@@ -133,7 +133,7 @@ const CLS = Bench.choiceTable({key: 'cls', rows: VIT, cols: [
   {id: 'k', name: 'Water- or fat-soluble?', choice: ['Water-soluble', 'Fat-soluble'], want: r => r.fat ? 'Fat-soluble' : 'Water-soluble', open: r => SOL.done(r, {id: 'w'}),
     why: r => r.fat ? {'Water-soluble': 'Its oil floated on water and dissolved in CH₂Cl₂.'} : {'Fat-soluble': r.kind === 'fol' ? 'It barely dissolved in water, but it did not dissolve in CH₂Cl₂ at all. Folic acid is a B vitamin.' : 'It dissolved in water.'},
     right: r => r.fat ? 'Vitamins A, D, E and K are mostly hydrocarbon and are stored in body fat.' : 'B vitamins and vitamin C have many polar groups; extra leaves in the urine.', hints: () => ['Use your A.2 and A.3 results. The Introduction lists which letters are fat-soluble.']},
-  {id: 'f', name: 'A.4 Main function in the body', choice: Object.values(FUN), want: r => FUN[r.id], hints: r => ['Use Table 1 and the Introduction (📋 References).', ({a: 'Too little causes night blindness.', b: 'Thiamine, riboflavin and niacin are coenzymes in oxidation reactions.', c: 'Too little causes scurvy: bleeding gums, slow-healing wounds.', d: 'Too little causes rickets in children.', e: 'It protects fats in membranes from oxidation.', f: 'Needed to make DNA bases; low levels cause anemia.'})[r.id]]}]});
+  {id: 'f', name: 'A.4 Main function in the body', choice: Object.values(FUN), want: r => FUN[r.id], why: r => Object.fromEntries(VIT.filter(v => v.id !== r.id).map(v => [FUN[v.id], `That is the main job of ${v.name.replace(/ \(.*\)$/, '')}. Check Table 1 for ${r.name.replace(/ \(.*\)$/, '')}.`])), hints: r => ['Use Table 1 and the Introduction (📋 References).', ({a: 'Too little causes night blindness.', b: 'Thiamine, riboflavin and niacin are coenzymes in oxidation reactions.', c: 'Too little causes scurvy: bleeding gums, slow-healing wounds.', d: 'Too little causes rickets in children.', e: 'It protects fats in membranes from oxidation.', f: 'Needed to make DNA bases; low levels cause anemia.'})[r.id]]}]});
 function renderSol(el){ SOL.render(el, `<h2>💊 A. Solubility of vitamins</h2><p class="tip">A.2: each vitamin in water. A.3 (fume hood): only the vitamins that did not dissolve in water, in methylene chloride. Tablet fillers can leave a little white solid; judge the vitamin itself.</p>`);
   const d = document.createElement('div'); el.appendChild(d); d.innerHTML = `<h3>Water- or fat-soluble? A.4 functions</h3>${CLS.html()}${solDone() ? fb('✅ Part A done. Dispose of the CH₂Cl₂ tubes in the halogenated waste (Clean-up station).', 'good') + L.nextBtn('setup', 'Set up the buret') : ''}`; CLS.wire(d); L.wireGo(d); }
 const solDone = () => SOL.allDone() && CLS.done();
@@ -246,7 +246,9 @@ function flow(t, dv, fast){ const b = bur();
   b.R = +(b.R + dv).toFixed(4); t.added += dv; t.eq += dv * b.c;
   if (t.swirl) t.swirlT += dv; else t.unmix += dv; noteFlash(t);
   if (b.R > 25.0){ t.ranOut = true; L.stopHold(); } }
-function advance(t){ const P = prepOf(t), s = P[t.step]; t.step++; if (t.step >= P.length){ setMg(t); t.ph = 'check'; } save(); rer(); }
+function advance(t){ const P = prepOf(t), s = P[t.step]; t.step++; if (t.step >= P.length){ setMg(t); t.ph = 'check'; } save(); rer(); ctlInView(); }
+/* after Record the balance box goes away and the page gets shorter: iOS left the next step above the screen. Bring the controls' heading back. */
+function ctlInView(){ const h = document.querySelector('#station .bench .ctl h3'); if (!h) return; const r = h.getBoundingClientRect(); if (r.top < 40 || r.top > innerHeight * .7) scrollTo(0, Math.max(0, scrollY + r.top - 60)); }
 function prepSay(t, id){ return ({lab: t.key === 'B' ? 'The label says <b>100 mg</b> of vitamin C per tablet.' : `The label says <b>${E().pow.mg} mg</b> vitamin C per <b>${E().pow.g} g</b> serving.`, cr: 'Crushed to a fine powder.',
   ac: t.key === 'B' ? 'Swirled. The tablet fillers leave it cloudy; that is fine, because only vitamin C reacts with iodine.' : 'Acetic acid added: slightly acidic slows the breakdown of vitamin C by air.', st: 'Starch added.', pl: 'The flask sits on white paper under the buret tip.',
   fl: 'Pulp stays on the cheesecloth; the juice runs through.', m: 'Measured 20.0 mL of juice in the graduated cylinder and poured it in.', w: 'Water added.'})[id] || ''; }
@@ -323,7 +325,7 @@ function benchHTML(key, label){ let t = cur(key); const k = kept(key);
   else if (busy && t.ph !== 'prep') ctl = '';
   else ctl = trialCtl(t);
   if (busy && t && t.ph === 'check') ctl = fb('Finish the titration that is under the buret first.', 'warn');
-  return {html: `<div class="bench"><div class="scene" id="scn">${sceneSVG(t && t.ph !== 'prep' ? t : null)}</div><div class="ctl"><h3 style="margin-top:0">${esc(label)}</h3>${ctl}${L.obsHTML('')}</div></div>`, t}; }
+  return {html: `<div class="bench"><div class="scene" id="scn">${sceneSVG(t && t.ph !== 'prep' ? t : null)}</div><div class="ctl"><h3 style="margin-top:0">${esc(label)}</h3>${ctl}${L.obsHTML('What you see in the flask shows here.')}</div></div>`, t}; }
 function wireBench(key){ const t = cur(key); on('new_' + key, () => { newTrial(key); rer(); }); on('again_' + key, () => { newTrial(key); rer(); }); if (t) wireTrial(t); }
 
 /* ======================= notebook + calculations ======================= */
@@ -397,7 +399,7 @@ function renderHeat(el){ const h = S().heat, F = h.fl, ready = !!kept('Cj');
   const tk = ['D10', 'D30'].find(k => heated(k) && !kept(k) && (k === 'D10' || kept('D10')));
   const bh = tk ? benchHTML(tk, `D.4 Titrate the ${tk === 'D10' ? '10 min' : '30 min'} flask`) : null;
   el.innerHTML = `<h2>🔥 D. Heat destruction of vitamin C</h2><p class="tip">Same juice as Part C. Boil one flask 10 minutes and one 30 minutes, cool them quickly, then titrate them from your current buret reading.</p>
-   <div class="panel"><h3>Hot plate</h3>${heatHTML()}<div>${L.obsHTML('')}</div></div>
+   <div class="panel"><h3>Hot plate</h3>${heatHTML()}<div>${L.obsHTML('What you see on the hot plate shows here.')}</div></div>
    ${!ready && ['D10', 'D30'].some(heated) ? fb('Titrate the unheated juice in Part C first, so you can compare.', 'info') : ''}
    ${bh && ready ? bh.html : ''}${notebook()}
    ${kept('D10') ? `<div class="calcsec"><h3>D.5 10 min</h3>${L.cInput('d10_vol')}${L.cInput('d10_mg')}${L.cInput('d10_des')}${L.cInput('d10_pct')}</div>` : ''}

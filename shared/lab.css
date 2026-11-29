@@ -191,3 +191,4 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 .wisp{animation:wisp 2.4s ease-out infinite}
 .mol{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px;margin:4px;vertical-align:top;text-align:center;font-size:12.5px}
 .mol img,.mol svg{display:block;max-width:160px;height:auto;margin:0 auto}
+details.qbox>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}

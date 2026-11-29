@@ -23,7 +23,7 @@
 .kitbox.ckdone{background:var(--okbg);border-color:#a7d7b9}
 .kitbox h3{margin:0 0 6px}
 .kitbox svg{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
-.sels{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:6px 0}
+.sels{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:6px 0}.sels>.wide{grid-column:1/-1}/* long choices (Aldehyde (CHO) at C1) were cut off in a half-width box on phones */
 .sels label{display:block;font-size:13px;font-weight:700;color:var(--muted)}.sels select{width:100%}
 .twom{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
 </style>
@@ -53,11 +53,12 @@ function wireK(root){
     c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
   root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { CHK[b.dataset.kc](); save(); rer(); });
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHW[b.dataset.ks](); save(); rer(); });
-  root.querySelectorAll('[data-bs]').forEach(x => x.onchange = () => { const [k, f] = x.dataset.bs.split('|'); bd(k)[f] = x.value; save(); rer(); const n = document.querySelector(`[data-bs="${k}|${f}"]`); if (n) n.focus({preventScroll: true}); }); }
+  root.querySelectorAll('[data-bs]').forEach(x => x.onchange = () => { const [k, f] = x.dataset.bs.split('|'); bd(k)[f] = x.value; if (!CK(k).ok) CK(k).fb = ''; /* the old ✗ message was about the model before this change */ save(); x.blur(); /* close the iOS picker before the box is redrawn under it (else its menu stays open) */ rer(); /* keep keyboard focus on the redrawn box, but not on touch screens: focusing a <select> on iOS opens its picker again */
+    const n = !matchMedia('(pointer: coarse)').matches && document.querySelector(`[data-bs="${k}|${f}"]`); if (n) n.focus({preventScroll: true}); }); }
 /* builder state: S().bd[key] = {field: value}; a builder is a set of <select data-bs="key|field"> */
 const DEF = {};
 const bd = k => { const s = S(); s.bd = s.bd || {}; return s.bd[k] = s.bd[k] || Object.assign({}, DEF[k] || {}); };
-function selHTML(k, f, label, opts){ const v = bd(k)[f]; return `<div><label for="s_${k}_${f}">${label}</label><select class="num" id="s_${k}_${f}" data-bs="${k}|${f}">${opts.map(([val, t]) => `<option value="${val}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`; }
+function selHTML(k, f, label, opts){ const v = bd(k)[f]; return `<div${opts.some(o => o[1].length > 14) ? ' class="wide"' : ''}><label for="s_${k}_${f}">${label}</label><select class="num" id="s_${k}_${f}" data-bs="${k}|${f}">${opts.map(([val, t]) => `<option value="${val}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`; }
 const TGT = {}; /* the right build for each key (used by Show answer and autoPlay) */
 function reg(k, target, check, hints, msg){ TGT[k] = target; CHK[k] = () => { const m = check(bd(k)); if (m) ckFail(k, m); else ckPass(k, msg); }; HNT[k] = hints;
   SHW[k] = () => { S().bd[k] = Object.assign({}, target); ckShow(k, msg); }; }

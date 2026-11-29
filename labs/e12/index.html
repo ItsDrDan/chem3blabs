@@ -112,7 +112,8 @@ const mineA = () => S().A.mine ? aa(S().A.mine) : aa('ala');
 const CALC_A = {
   a1s: chc('A.1 Structure of your amino acid (uncharged form)', () => [...AA.map(freeF), `H₃N⁺–${res(mineA())}–COO⁻`].filter((v, i, a) => a.indexOf(v) === i).sort(), () => freeF(mineA()), {
     hints: () => [`Your R group is –${mineA().R}. Every amino acid has H₂N–, an α carbon with H and R, and –COOH.`, 'The manual asks for the uncharged form, not the zwitterion (H₃N⁺ … COO⁻).'],
-    why: () => ({[`H₃N⁺–${res(mineA())}–COO⁻`]: 'That is the charged (zwitterion) form found in water at pH 7. Build the uncharged form: –NH₂ and –COOH.'}), right: () => `The α carbon holds –NH₂, –COOH, H and the R group –${mineA().R}.`}),
+    why: () => { const m = mineA(), w = {[`H₃N⁺–${res(m)}–COO⁻`]: 'That is the charged (zwitterion) form found in water at pH 7. Build the uncharged form: –NH₂ and –COOH.'};
+      AA.forEach(a => { if (a.id !== m.id) w[freeF(a)] = `That is ${a.nm.toLowerCase()} (R = –${a.R}). Your ${m.nm.toLowerCase()} has R = –${m.R} on the α carbon.`; }); return w; }, right: () => `The α carbon holds –NH₂, –COOH, H and the R group –${mineA().R}.`}),
   a2s: chc('A.2 The two amino acids joined by your peptide bond', () => dipep().sort(), () => dipep()[0], {hints: () => ['The chain’s C=O carbon is now bonded to your N. Your –COOH is the new C-terminus.'],
     why: () => { const [ok, w1, w2, w3] = dipep(); return {[w1]: 'That joins two –COOH groups (an anhydride-like bond). A peptide bond is C(=O)–NH: acid to amine.', [w2]: 'Those two are not joined yet. Condensation removed water and joined them.', [w3]: 'That puts your amino acid on the N-terminus side. You added yours to the C-terminus of the chain.'}; },
     right: () => 'Water left, and the carbonyl carbon of the chain bonded to your nitrogen.'}),
@@ -153,7 +154,7 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
   h += `<div class="bench"><div class="scene">${chainSVG(A)}</div><div class="ctl"><b>On the board</b>${boardHTML(A)}</div></div>`;
   if (!A.mine){ h += `<h3>A.1 Choose your amino acid</h3><p class="tip">Two groups already called theirs: ${A.pre.map(i => aa(i).nm).join(' and ')}. Pick one that is not taken (Table E.1 in Appendix E).</p>
     <div class="chips">${AA.map(a => `<button class="btn" data-aa="${a.id}">${a.nm} (${a.ab})</button>`).join('')}</div>${A.msg ? fb(A.msg, 'warn') : ''}`; }
-  else { const m = aa(A.mine); h += `<h3>A.1 Your amino acid: ${m.nm} (${m.ab}), R = –${esc(m.R)}</h3><p class="tip">Build the uncharged form in the model kit, then choose the structure you built.</p>${L.cInput('a1s')}`;
+  else { const m = aa(A.mine); h += `<h3 id="a1h">A.1 Your amino acid: ${m.nm} (${m.ab}), R = –${esc(m.R)}</h3><p class="tip">Build the uncharged form in the model kit, then choose the structure you built.</p>${L.cInput('a1s')}`;
     if (L.cdone('a1s')) h += A.tape ? fb(`✅ Tape on the α carbon: <b>${m.ab}</b>.`, 'good') : `<div class="btnrow"><button class="btn go" id="tape">🏷 Write ${m.ab} on masking tape and stick it to the α carbon</button></div>`;
     if (A.tape){ h += `<h3>A.2 Condensation</h3>`;
       if (A.added < A.si) h += `<p class="tip">${A.si - A.added} group${A.si - A.added > 1 ? 's go' : ' goes'} before you.</p><div class="btnrow"><button class="btn go" id="nextG">▶ Watch the next group (${aa(A.ord[A.added]).ab}) condense</button></div>`;
@@ -180,7 +181,9 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
     if (id === 'gly'){ A.msg = 'Glycine already started the chain. Choose a different amino acid.'; }
     else if (A.pre.includes(id)){ A.msg = `${aa(id).nm} is already on the board for another group. No amino acid is repeated.`; note(`A.1: first chose ${aa(id).nm}, already taken.`); }
     else { A.mine = id; A.msg = ''; const rest = shuffle(AA.filter(a => a.id !== 'gly' && a.id !== id && !A.pre.includes(a.id)).map(a => a.id)); const others = shuffle([...A.pre, ...rest.slice(0, A.n - 3)]); others.splice(A.si, 0, id); A.ord = others; }
-    save(); rer(); });
+    save(); rer();
+    /* the 13-chip list collapses when you pick: bring the new A.1 heading back into view (iOS left you at References) */
+    const hd = A.mine === id && $('a1h'); if (hd){ const t = hd.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollTo(0, scrollY + t - 12); } });
   const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
   on('tape', () => { A.tape = true; }); on('nextG', () => { A.added++; }); on('water', () => { A.c = 3; }); on('bond', () => { A.c = 4; A.added++; A.msg = ''; });
   on('nextH', () => { A.removed++; }); on('apart', () => { A.apart = true; });
@@ -246,10 +249,10 @@ const recV = k => +S().C.recs[k];
 const BAL = {id: 'top', type: 'top', label: '', item: () => { const C = S().C, st = CST[C.at]; if (!st) return 0; return {wb: C.beaker, wbm: C.beaker + C.milkG, wwg: C.wg, wgc: C.wg + wetMass(C)}[st.id] || 0; }, onLabel: 'On the pan', putLabel: 'Put it on the pan', onRecord: null};
 const offPan = () => { const b = L.balanceState('top'); if (b){ b.on = false; b.recent = []; } };
 const CALC_C = {
-  c1m: {lab: 'C.1 Mass of milk (g)', dec: 2, want: () => recV('bm') - recV('beaker'), hints: () => ['Mass of beaker and milk − mass of beaker.'], wrong: v => Math.abs(v + recV('bm') - recV('beaker')) < .01 ? 'Subtract the empty beaker from the full one, not the other way.' : ''},
+  c1m: {lab: 'C.1 Mass of milk (g)', dec: 2, want: () => recV('bm') - recV('beaker'), hints: () => ['Mass of beaker and milk − mass of beaker.'], wrong: v => Math.abs(v + recV('bm') - recV('beaker')) < .01 ? 'Subtract the empty beaker from the full one, not the other way.' : Math.abs(v - recV('bm')) < .01 ? 'That is the beaker and milk together. Subtract the empty beaker’s mass to get the milk alone.' : Math.abs(v - recV('beaker')) < .01 ? 'That is the empty beaker. The milk is the difference between the full and the empty beaker.' : ''},
   c2ph: {lab: 'C.2 pH of milk', sci: false, tolAbs: .5, want: () => S().C.ph0, hints: () => ['Match the paper with the closest color on the chart.', 'Milk is close to neutral.']},
   c3ph: {lab: 'C.3 pH when casein precipitates', sci: false, tolAbs: .5, want: () => S().C.phEnd ?? 4.6, hints: () => ['Match the paper with the closest color on the chart.', 'The casein comes out in the acidic range.']},
-  c4m: {lab: 'C.4 Mass of casein (g)', dec: 2, want: () => recV('wgc') - recV('wg'), hints: () => ['Mass of watch glass and casein − mass of watch glass.']},
+  c4m: {lab: 'C.4 Mass of casein (g)', dec: 2, want: () => recV('wgc') - recV('wg'), hints: () => ['Mass of watch glass and casein − mass of watch glass.'], wrong: v => Math.abs(v - recV('wgc')) < .01 ? 'That is the watch glass and casein together. Subtract the empty watch glass.' : Math.abs(v + recV('wgc') - recV('wg')) < .01 ? 'Subtract the empty watch glass from the full one, not the other way.' : ''},
   c5p: {lab: 'C.5 Percent casein (%)', get sf(){ const m = Math.abs(L.use('c4m', recV('wgc') - recV('wg'))); return m >= 1 ? 3 : 2; }, want: () => 100 * L.use('c4m', recV('wgc') - recV('wg')) / L.use('c1m', recV('bm') - recV('beaker')),
     hints: () => ['% casein = mass of casein ÷ mass of milk × 100%.', 'Your casein mass sets the significant figures.']}};
 function caseinSVG(){ const C = S().C, K = Art.kit(), W = 380, H = 260, by = 226; let o = K.room(W, H, by); const at = C.at, onHeat = CST[at] && CST[at].id === 'warm';
@@ -271,9 +274,11 @@ function caseinSVG(){ const C = S().C, K = Art.kit(), W = 380, H = 260, by = 226
   const alt = `Casein setup: ${milkIn ? (acid ? (coag >= .95 ? 'white curds in a clear, pale yellow-green liquid' : 'white curds in liquid that is still milky') : 'white milk') + ` at ${Math.round(C.T)} °C` : past('filt') ? 'casein on the watch glass' : 'empty beaker'}${showPh != null ? '; pH paper shows a color to match' : ''}.`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${K.defs()}${o}</svg>`; }
 const swatchHTML = () => `<div class="swatch" role="img" aria-label="pH paper color chart from pH 3 (red) through 6 (yellow) and 7 (yellow-green) to 9 (blue-green), in steps of 0.5">${[3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(p => `<span style="background-color:${phColor(p)}"><i>${p}</i></span>`).join('')}</div>`;
+/* the balance box is taller than the next step's button: after Record the page shrinks and iOS left the next step under the top edge */
+const nowInView = () => { const n = document.querySelector('#station .steps .now'); if (!n) return; const r = n.getBoundingClientRect(); if (r.top < 50 || r.bottom > innerHeight - 60) scrollTo(0, Math.max(0, scrollY + r.top - innerHeight * .3)); };
 function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
   const stepsH = `<ol class="steps">${CST.map((x, i) => `<li class="${i < C.at ? 'ok' : i === C.at ? 'now' : ''}">${esc(x.label)}${x.id === 'press' && C.press ? ` <b>(${C.press === 'press' ? 'pressed' : 'not pressed'})</b>` : x.id === 'dry' && C.dryMin ? ` <b>(${C.dryMin} min)</b>` : x.id === 'acid' && C.drops ? ` <b>(${C.drops} drops)</b>` : ''}</li>`).join('')}</ol>`;
-  if (st){ if (st.kind === 'bal'){ BAL.label = st.label.replace(/^C\.\d /, ''); BAL.onRecord = raw => { C.recs[st.rec] = raw; offPan(); C.at++; C.msg = ''; save(); rer(); }; ctl = L.balanceHTML(BAL); }
+  if (st){ if (st.kind === 'bal'){ BAL.label = st.label.replace(/^C\.\d /, ''); BAL.onRecord = raw => { C.recs[st.rec] = raw; offPan(); C.at++; C.msg = ''; save(); rer(); nowInView(); }; ctl = L.balanceHTML(BAL); }
     else if (st.kind === 'do') ctl = `<div class="btnrow"><button class="btn go" id="cdo">${esc(st.label.replace(/^C\.\d /, ''))}</button></div>`;
     else if (st.kind === 'pick') ctl = `<div class="chips">${st.choices.map(([t, v]) => `<button class="btn go" data-cpk="${v}">${esc(t)}</button>`).join('')}</div>`;
     else if (st.kind === 'heat') ctl = `<p class="tip">Thermometer: <b>${Math.round(C.T)} °C</b></p><div class="btnrow"><button class="btn go" id="cht">🔥 Warm 1 min</button><button class="btn primary" id="coff" ${C.heatMin ? '' : 'disabled'}>Take it off the heat</button></div>`;
@@ -288,7 +293,7 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
    <div class="bench"><div class="scene">${caseinSVG()}</div><div class="ctl">${stepsH}${ctl}${C.msg ? fb(C.msg, 'warn') : ''}${ph}</div></div>${calcs ? '<h3>Your numbers</h3>' + calcs : ''}
    ${casDone() ? fb('✅ Part C done. Casein saved for Part D.', 'good') + L.nextBtn('col', 'Go to Part D') : ''}`;
   if (st && st.kind === 'bal') L.wireBalance(BAL, rer); L.wireCalc(el);
-  const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; }, nx = () => { C.at++; C.msg = ''; };
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { const a0 = C.at; f(); save(); rer(); if (C.at !== a0) nowInView(); }; }, nx = () => { C.at++; C.msg = ''; };
   on('cdo', () => { if (st.id === 'ph1') C.ph1 = true; if (st.id === 'ph2') C.ph2 = true; nx(); });
   el.querySelectorAll('[data-cpk]').forEach(b => b.onclick = () => { C.press = b.dataset.cpk; if (C.press === 'wet') note('C.4: did not press the water out of the casein.'); nx(); save(); rer(); });
   on('cht', () => { C.heatMin++; C.T = tempOf(C.heatMin); C.Tmax = Math.max(C.Tmax, C.T); C.msg = C.T > 70 ? 'Very hot milk: the whey proteins start to come out with the casein.' : ''; });

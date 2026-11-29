@@ -20,10 +20,11 @@
 .cards>div{min-width:0}
 .tapbox{position:relative;max-width:440px;margin:6px auto}.tapbox svg{display:block;width:100%;height:auto}
 .tp{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;min-width:0;min-height:0;border-radius:50%;padding:0;border:2px dashed #94a3b8;background:rgba(255,255,255,.35);font-size:24px;font-weight:800;color:#b45309;line-height:1}
+.tp::before{content:'';position:absolute;inset:-5px;border-radius:50%}/* 46-px touch area around the 36-px ring */
 .tp::before{content:"";position:absolute;inset:-5px;border-radius:50%}
 .tp[aria-pressed="true"]{border:3px solid #d97706;background:rgba(254,243,199,.9)}
 .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:6px 0}
-.slots label{font-size:13.5px;font-weight:700;display:block}.slots select{width:100%;min-height:44px;font-size:16px}
+.slots label{font-size:13.5px;font-weight:700;display:block}.slots select{width:100%;min-height:44px;font-size:16px;border:1px solid #9fb2c2;border-radius:10px;padding:8px 11px;background:#fff}/* border + background make iOS Safari honor min-height (a plain native select stayed ~27 pt tall) */
 .mini{font-size:13.5px;color:var(--muted)}
 .ab2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
 #report .box{border:1px solid #999;border-radius:6px;padding:6px 8px;margin:6px 0;break-inside:avoid}#report .box svg{max-width:200px;height:auto;vertical-align:middle}
@@ -33,7 +34,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=1"></script>
 <script src="../../shared/bench.js?v=1"></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L, V3 = K.V3;
@@ -281,7 +282,7 @@ function renderGroup(el, G){ let cur = S().cur[G.id]; if (!G.nums.includes(+cur)
   el.querySelectorAll('[data-stack]').forEach(b => b.onclick = () => { S().stack[b.dataset.stack] = 1; save(); rer(); });
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = () => { const k = b.dataset.tap, i = /^\d+$/.test(b.dataset.i) ? +b.dataset.i : b.dataset.i, a = starOf(k), j = a.indexOf(i); if (j >= 0) a.splice(j, 1); else a.push(i); save(); rer(); const n = document.querySelector(`[data-tap="${k}"][data-i="${b.dataset.i}"]`); if (n) n.focus({preventScroll: true}); });
   el.querySelectorAll('[data-sl]').forEach(s => s.onchange = () => { const key = s.dataset.sl, i = +s.dataset.i, v = +s.value, m = /^([AB])(\d+)$/.exec(key), w = /^([12])_(\d+)$/.exec(key);
-    const arr = m ? ST(+m[2])[m[1]] : ST(+w[2])['d' + w[1]]; arr[i] = v; save(); rer(); const n = $(s.id); if (n) n.focus({preventScroll: true}); });
+    const arr = m ? ST(+m[2])[m[1]] : ST(+w[2])['d' + w[1]]; arr[i] = v; const ck = K.CK(m ? `bd${m[1]}_${m[2]}` : `wd${w[1]}_${w[2]}`); if (!ck.ok) ck.fb = ''; /* old ✗ message was about the model before this change */ save(); s.blur(); rer(); /* no focus back on touch screens: focusing a <select> on iOS reopens its picker */ const n = !matchMedia('(pointer: coarse)').matches && $(s.id); if (n) n.focus({preventScroll: true}); });
   el.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { const n = +b.dataset.fl, i = +b.dataset.i, sg = sug(ST(n).s); ST(n).en = (ST(n).en || sg.rows).slice(); ST(n).en[i] = ST(n).en[i] === 'R' ? 'L' : 'R'; save(); rer(); const x = document.querySelector(`[data-fl="${n}"][data-i="${i}"]`); if (x) x.focus({preventScroll: true}); });
   K.wireViewers(el); K.wireFoot(el); L.wireCalc(el); }
 
