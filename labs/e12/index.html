@@ -13,9 +13,13 @@
      Part C (casein): top-loading balance (0.01 g). Milk pH 6.55–6.8; pH after d drops of 10% acetic acid = pH0 − 2.3(1 − e^(−d/35)) − 0.004d;
      fraction of casein that comes out = 1/(1 + e^((pH − 5.0)/0.15)), × 0.85 if the milk was below 40 °C, ×(1 − 0.15(4.0 − pH)) below pH 4;
      above 70 °C whey proteins come out too (×1.12). Whey looks milky while less than 95% has come out. Dry casein = 2.6–2.8% of the milk;
-     the wet solid holds 2.6× its mass of water (1.1× if pressed with a paper towel), falling as e^(−t/25 min) while it dries.
+     the wet solid holds 4.4× its mass of water (2.8× if pressed with a paper towel), falling only slowly, as e^(−t/120 min), while it air-dries
+     on the watch glass. About 17.5–20.5 mL of milk is measured out (eyeballed in the 25-mL cylinder).
+     Calibrated to class data FA22–FA25 (n = 28 casein results from 31 report sheets, 5 courses): % casein median 9.6%, 10th–90th percentile 7.3–14.4%
+     (students weigh damp casein the same day; dry casein would be about 2.7%); milk 13.7–22.5 g; pH paper read milk 6–7 and the whey 4–5;
+     gelatin gave only a faint or no ninhydrin color on 23 of 31 sheets (strength 0.85 → 0.40), and solid casein often looked blue in biuret.
      Part D: biuret violet for gelatin, albumin and casein only when the tube was made basic (NaOH); glycine and tyrosine stay blue.
-     Ninhydrin color = strength × (1 − e^(−t/80 s)) in the boiling bath; positive when ≥ 0.3 (tyrosine is weak: a saturated solution).
+     Ninhydrin color = strength × (1 − e^(−t/80 s)) in the boiling bath; positive when ≥ 0.3 (tyrosine is weak: a saturated solution; gelatin is weak: few free –NH₂ per gram).
      Pure functions are tested by selfTest(). -->
 <style>
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -67,13 +71,13 @@ const phOf = (ph0, d) => ph0 - 2.3 * (1 - Math.exp(-d / 35)) - 0.004 * d;
 const fOut = p => 1 / (1 + Math.exp((p - 5.0) / 0.15));
 function coagOf(ph0, d, T){ const p = phOf(ph0, d); return fOut(p) * (T >= 40 ? 1 : 0.85) * (p < 4 ? 1 - 0.15 * (4 - p) : 1); }
 const tempOf = m => 22 + 68 * (1 - Math.exp(-m / 4));
-function wetMass(C){ const dry = C.milkG * C.cas * (C.coag || 0) * (C.Tmax > 70 ? 1.12 : 1), W = (C.press === 'press' ? 1.1 : 2.6) * Math.exp(-(C.dryMin || 0) / 25); return dry * (1 + W); }
+function wetMass(C){ const dry = C.milkG * C.cas * (C.coag || 0) * (C.Tmax > 70 ? 1.12 : 1), W = (C.press === 'press' ? 2.8 : 4.4) * Math.exp(-(C.dryMin || 0) / 120); return dry * (1 + W); }
 const PHC = [[3, '#d9342b'], [4, '#ec6a2a'], [5, '#f2a230'], [6, '#e9cf3a'], [7, '#9cc94a'], [8, '#3fae6a'], [9, '#2f8f9e']];
 function phColor(p){ p = Math.max(3, Math.min(9, p)); for (let i = 0; i < PHC.length - 1; i++){ const [a, ca] = PHC[i], [b, cb] = PHC[i + 1]; if (p <= b) return Art.mix(ca, cb, (p - a) / (b - a)); } return PHC[PHC.length - 1][1]; }
 
 /* ======================= color tests (Part D) ======================= */
 const BLUE = '#4f8fd8', DBLUE = '#2f5fc0', VIOL = '#7d3fb0', PINKV = '#a64d9c', NIN0 = '#f3efcf', PURP = '#4b2a8c', CLR = '#eef4f7', ALB = '#f3efd6';
-const SAMP = [{id: 'gly', name: 'Glycine', pep: false, nin: 1, sol: CLR}, {id: 'tyr', name: 'Tyrosine', pep: false, nin: .55, sol: CLR}, {id: 'gel', name: 'Gelatin', pep: true, nin: .85, sol: '#f5f1dc'},
+const SAMP = [{id: 'gly', name: 'Glycine', pep: false, nin: 1, sol: CLR}, {id: 'tyr', name: 'Tyrosine', pep: false, nin: .55, sol: CLR}, {id: 'gel', name: 'Gelatin', pep: true, nin: .4, sol: '#f5f1dc'},
   {id: 'alb', name: 'Egg albumin', pep: true, nin: .7, sol: ALB}, {id: 'cas', name: 'Casein (from Part C)', pep: true, nin: .6, solid: true}];
 const smp = id => SAMP.find(x => x.id === id);
 const biuPos = (id, base) => smp(id).pep && base;                 /* violet only for 2+ peptide bonds, and only in base */
@@ -83,7 +87,7 @@ const ninPos = (id, t) => ninI(id, t) >= 0.3;
 /* ======================= state ======================= */
 const fresh = () => { const pool = shuffle(AA.filter(a => a.id !== 'gly').map(a => a.id)), n = L.rint(5, 7);
   return {introSeen: false, alb: false, A: {pre: pool.slice(0, 2), mine: null, n, si: L.rint(1, n - 2), ord: null, added: 0, tape: false, c: 0, removed: 0, h: 0, apart: false, msg: ''},
-    C: {at: 0, beaker: +rnd(68.5, 74.5).toFixed(3), milkG: +(rnd(19.6, 20.4) * 1.035).toFixed(3), cas: rnd(.026, .028), ph0: +rnd(6.55, 6.8).toFixed(2), wg: +rnd(28, 42).toFixed(3),
+    C: {at: 0, beaker: +rnd(68.5, 74.5).toFixed(3), milkG: +(rnd(17.5, 20.5) * 1.035).toFixed(3), cas: rnd(.026, .028), ph0: +rnd(6.55, 6.8).toFixed(2), wg: +rnd(28, 42).toFixed(3),
       heatMin: 0, T: 22, Tmax: 22, drops: 0, coag: 0, phEnd: null, press: null, dryMin: 0, recs: {}, msg: '', ph1: false, ph2: false}}; };
 
 /* ======================= intro + safety ======================= */
@@ -268,7 +272,7 @@ function caseinSVG(){ const C = S().C, K = Art.kit(), W = 380, H = 260, by = 226
   const showPh = past('ph1') && at <= cIdx('warm') ? C.ph0 : past('ph2') && at <= cIdx('wwg') ? C.phEnd : null;
   if (showPh != null) o += `<rect x="250" y="${by - 90}" width="16" height="60" rx="2" fill="#f8f6ee" stroke="#94a3b8"/><rect x="250" y="${by - 90}" width="16" height="22" rx="2" fill="${phColor(showPh)}"/>` + K.label(258, by - 98, 'pH paper', {fs: 9.5});
   if (past('wwg')){ const cx = 300, cy = by - 8; o += K.shadow(cx, by, 46, 3) + `<ellipse cx="${cx}" cy="${cy}" rx="44" ry="8" fill="${K.glassFill()}" stroke="#7b8a97"/>`;
-    if (past('rinse')){ const wet = C.press === 'press' ? .5 : 1, d = Math.exp(-(C.dryMin || 0) / 25); o += `<ellipse cx="${cx}" cy="${cy - 5}" rx="22" ry="8" fill="${Art.mix('#fffdf4', '#e9ecdf', wet * d)}" stroke="#c9c5b2"/>`; if (wet * d > .3) o += `<ellipse cx="${cx - 6}" cy="${cy - 8}" rx="6" ry="2" fill="#fff" opacity=".8"/>`; }
+    if (past('rinse')){ const wet = C.press === 'press' ? .5 : 1, d = Math.exp(-(C.dryMin || 0) / 120); o += `<ellipse cx="${cx}" cy="${cy - 5}" rx="22" ry="8" fill="${Art.mix('#fffdf4', '#e9ecdf', wet * d)}" stroke="#c9c5b2"/>`; if (wet * d > .3) o += `<ellipse cx="${cx - 6}" cy="${cy - 8}" rx="6" ry="2" fill="#fff" opacity=".8"/>`; }
     o += K.label(cx, by - 30, past('rinse') ? 'casein on watch glass' : 'watch glass', {fs: 9.5}); }
   if (CST[at] && ['filt', 'rinse'].includes(CST[at].id)) o += `<path d="M210 ${by - 120} L260 ${by - 120} L240 ${by - 80} V${by - 60} H230 V${by - 80} Z" fill="${K.glassFill()}" stroke="#5b7184"/><path d="M215 ${by - 118} L255 ${by - 118} L235 ${by - 84} Z" fill="#fbfaf5" stroke="#c9c5b2"/>` + K.label(235, by - 128, 'funnel + filter paper', {fs: 9.5});
   const alt = `Casein setup: ${milkIn ? (acid ? (coag >= .95 ? 'white curds in a clear, pale yellow-green liquid' : 'white curds in liquid that is still milky') : 'white milk') + ` at ${Math.round(C.T)} °C` : past('filt') ? 'casein on the watch glass' : 'empty beaker'}${showPh != null ? '; pH paper shows a color to match' : ''}.`;
@@ -318,7 +322,7 @@ const DG = Bench.grid({key: 'D', rows: SAMP.map(x => ({id: x.id, name: x.name, s
       if (R.done.s){ if (cas && !(R.done.na && base)) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; else if (!cas) ly.push({mL: 2, c: x.sol, op: .5}); }
       if (R.done.na && base) ly[0] = {mL: cas ? 2 : 4, c: x.sol || CLR, op: .5};
       if (R.done.cu){ const pos = biuPos(r.id, base), col = pos ? (r.id === 'gel' ? PINKV : VIOL) : r.id === 'gly' && base ? DBLUE : BLUE; ly[0] = {mL: (ly[0] ? ly[0].mL : 0) + .25, c: col, op: .75, cloud: !base ? .25 : 0, cc: '#cfe2f7'};
-        tag = pos ? (r.id === 'gel' ? 'pink-violet' : 'violet') : r.id === 'gly' && base ? 'deep blue' : 'light blue'; } }
+        tag = pos ? (r.id === 'gel' ? 'pink-violet' : r.id === 'cas' ? 'violet on the curds, liquid bluish' : 'violet') : r.id === 'gly' && base ? 'deep blue' : 'light blue'; } }
     else { if (R.done.s){ if (x.solid) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; else ly.push({mL: 2, c: x.sol, op: .5}); }
       if (R.done.nh){ const I = ninI(r.id, R.t.heat || 0), col = Art.mix(NIN0, r.id === 'tyr' ? '#6b4aa6' : PURP, I); ly[0] = {mL: x.solid ? 1 : 3, c: col, op: .55 + .35 * I}; if (x.solid && I > .2) solid = {c: Art.mix('#fbfaf3', PURP, I * .8), kind: 'chunks', n: 5};
         tag = I < .12 ? 'pale yellow' : I < .3 ? 'faint lilac' : I < .55 ? 'light violet' : 'blue-violet'; }
@@ -403,6 +407,11 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (!(coagOf(6.65, 60, 50) > .95 && coagOf(6.65, 30, 50) < .5 && coagOf(6.65, 60, 25) < .9)) bad('casein precipitation model');
   if (!(phOf(6.65, 60) > 4.3 && phOf(6.65, 60) < 4.8)) bad('pH after 3 mL acid');
   const C = {milkG: 20.7, cas: .027, coag: .97, Tmax: 50, press: 'press', dryMin: 0}; if (!(wetMass(C) > wetMass(Object.assign({}, C, {dryMin: 30})))) bad('drying lowers mass');
+  /* class data FA22–FA25: % casein median 9.6, 10th–90th percentile 7.3–14.4 (damp casein weighed the same day) */
+  const pc = o => 100 * wetMass(Object.assign({}, C, o)) / C.milkG;
+  if (!(pc({dryMin: 20}) > 7.5 && pc({dryMin: 20}) < 10.5)) bad('careful student (pressed, dried 20 min) lands in the class range');
+  if (!(pc({press: 'wet', dryMin: 0}) > 12.5 && pc({press: 'wet', dryMin: 0, Tmax: 75}) < 17)) bad('not pressed, not dried: class high end');
+  if (ninPos('gel', 60) || !ninPos('gel', 240) || ninI('gel', 300) > .45) bad('gelatin ninhydrin faint (class data FA22–FA25)');
   if (biuPos('gly', true) || !biuPos('alb', true) || biuPos('alb', false)) bad('biuret');
   if (!ninPos('gly', 240) || !ninPos('tyr', 240) || ninPos('tyr', 60) || !ninPos('cas', 240)) bad('ninhydrin');
   const c = counts(5); if (c.aa !== 6 || c.bonds !== 5 || c.water !== 5) bad('counts');
