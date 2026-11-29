@@ -113,11 +113,11 @@ T.zoom = (R, o) => { const Z = 70, lo = Math.max(-.3, Math.min(R.H - 1.5, o.h - 
   s += `<text x="${n(re - 58)}" y="12" font-size="10" fill="#5b4a22">cm</text>`;
   const desc = `Magnified view of ${o.title || 'the plate'} with a centimeter ruler beside it, marked every millimeter. The ruler's 0 is at the ${o.zero === 'origin' ? 'origin line' : 'bottom edge of the plate'}.`;
   return `<svg class="zoom" viewBox="0 0 280 ${Hh}" role="img" aria-label="${esc(desc)}" style="max-height:none;width:100%;max-width:340px">${s}</svg>`; };
-/* a 600-mL (or 400-mL) beaker developing chamber with plates in it. runs = [R, …] (the first is in front). o = {W, H, cover, inside, label} */
+/* a 600-mL (or 400-mL) beaker developing chamber with plates in it. runs = [R, …] (the first is in front). o = {W, H, cover, inside, label, empty (no solvent poured yet)} */
 T.chamber = (runs, o = {}) => { const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H - 30, U = o.U || 15, bw = o.bw || 150, bh = o.bh || 180, cx = W / 2, R0 = runs[0];
   let s = K.room(W, H, by); const xl = cx - bw / 2, xr = cx + bw / 2, top = by - bh, B = `M${xl} ${top} V${by - 6} Q${xl} ${by} ${xl + 6} ${by} H${xr - 6} Q${xr} ${by} ${xr} ${by - 6} V${top}`;
   s += K.shadow(cx, by, bw * .6, 3);
-  if (R0 && R0.p) s += K.liquid({xL: xl, xR: xr, y: by - R0.p * U, yb: by + 1, c: '#d8e6f2', op: .75, d: 1.2, clip: K.clip(B + 'Z')});
+  if (R0 && R0.p && !o.empty) s += K.liquid({xL: xl, xR: xr, y: by - R0.p * U, yb: by + 1, c: '#b9d2ea', op: .9, d: 1.2, clip: K.clip(B + 'Z')});
   if (o.inside) runs.slice().reverse().forEach((R, i, a) => { const back = i < a.length - 1, x = cx - R.W * U / 2 + (back ? 7 : 0); s += `<g${back ? ' opacity=".55"' : ''}>${T.plate(R, {x, y: by - 2 - R.H * U, U, wet: true, lab: false})}</g>`; });
   s += K.glass(`M${xl - 4} ${top - 4} L${xl} ${top}` + B.slice(B.indexOf(' V')) + ` L${xr + 4} ${top - 4}`, {sw: 1.6}) + K.hl(xl + 4, top + 6, by - 8, 2.6);
   if (o.cover) s += `<path d="M${xl - 6} ${top - 3} Q${cx} ${top - 10} ${xr + 6} ${top - 3}" stroke="#94a3b8" stroke-width="3" fill="none" opacity=".8"/>`;

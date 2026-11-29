@@ -142,7 +142,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
       <ol class="steps">${st.map(stepLi).join('')}</ol>
       ${bd ? `<div class="qbox"><label for="bobs"><b>📝 Your observation.</b> ${cfg.ask ? cfg.ask(r, c) : 'What do you see?'}</label><textarea id="bobs" rows="3">${esc(R.obs || '')}</textarea>
         <p class="tip" id="bmiss" aria-live="polite">${miss ? '👉 ' + miss : '✅ Good observation.'}</p></div>
-        ${!miss ? `<div class="qbox"><b>Result</b>${L.cInput(k, 'What does this test show?')}${L.cdone(k) && cfg.why ? L.fb(cfg.why(r, c, R), 'good') : ''}</div>` : ''}` : ''}
+        <div class="qbox" id="bres" ${miss ? 'hidden' : ''}><b>Result</b>${L.cInput(k, 'What does this test show?')}${L.cdone(k) && cfg.why ? L.fb(cfg.why(r, c, R), 'good') : ''}</div>` : ''}
       <div class="btnrow">${bd ? `<button type="button" class="btn" data-bredo="1">↺ Redo this tube</button>` : ''}${nextOpen(r, c) ? `<button type="button" class="btn primary" data-bnextcell="1">Next tube →</button>` : ''}</div></div></div>`; }
   const fmtT = t => t >= 60 ? `${+(t / 60).toFixed(1)} min` : `${Math.round(t)} s`;
   const nextOpen = (r, c) => done(r, c) && pairs().some(([a, b]) => !done(a, b));
@@ -161,7 +161,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
     el.querySelectorAll('[data-bwait]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bwait]; R.t[s.id] = (R.t[s.id] || 0) + s.secs; L.save(); rer(); });
     el.querySelectorAll('[data-bnext]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bnext]; R.done[s.id] = true; adv(); });
     const ta = document.getElementById('bobs'); if (ta){ ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you saw in your own words.'); }; ta.ondrop = e => e.preventDefault();
-      let was = !obsMiss(r, c); ta.oninput = () => { R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (!m !== was){ was = !m; const pos = ta.selectionStart; rer(); const t2 = document.getElementById('bobs'); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(pos, pos); } catch (_) {} } } }; }
+      ta.oninput = () => { R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'), rb = document.getElementById('bres'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (rb) rb.hidden = !!m; }; }
     L.wireCalc(el);
     const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept; your result call stays if it was right.')) return; Object.assign(R, {done: {}, val: {}, t: {}, at: 0}); L.save(); rer(); };
     const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ S().bench._active = cfg.key; g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }

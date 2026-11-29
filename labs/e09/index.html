@@ -31,7 +31,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=1"></script>
 <script src="../../shared/bench.js?v=1"></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L, PH = Kit.ph;
@@ -93,7 +93,8 @@ function renderCls(el){ el.innerHTML = `<h2>📚 A.1 Classify the lipids</h2><di
 /* ======================= A.2–A.3 appearance and odor ======================= */
 const A2 = Bench.choiceTable({key: 'a2', rows: LIP, cols: [
   {id: 'a', name: 'A.2 Appearance', choice: APP, want: r => r.app, open: r => !!S().look[r.id], why: r => r.solid ? {'Colorless to pale yellow oily liquid': 'Look again: this one is a solid.', 'Yellow-green oily liquid': 'Look again: this one is a solid.', 'Yellow-orange oily liquid': 'Look again: this one is a solid.'} : {'White solid': 'Look again: this one is a liquid.', 'Yellow-brown sticky solid': 'Look again: this one is a liquid.'}, hints: () => ['Look at the picture of the tube: solid or liquid? What color?']},
-  {id: 'o', name: 'A.3 Odor', choice: ODOR, want: r => r.odor, open: r => !!S().waft[r.id], hints: () => ['Use what you noticed when you wafted.']}]});
+  {id: 'o', name: 'A.3 Odor', choice: ODOR, want: r => r.odor, open: r => !!S().waft[r.id], hints: () => ['Use what you noticed when you wafted.'],
+    why: r => Object.fromEntries(ODOR.filter(x => x !== r.odor).map(x => [x, x === 'Fishy odor' ? `Only the vitamin A capsule smells fishy; ${r.name.toLowerCase()} does not.` : r.odor === 'Little or no odor' ? `${r.name} barely smells at all when you waft it: it is not volatile.` : x === 'Little or no odor' ? `${r.name} does have a smell when you waft it. Which kind?` : `That is not how ${r.name.toLowerCase()} smelled when you wafted it. Think about where it comes from.`]))}]});
 function vialSVG(r){ const K = Art.kit(); let o = K.room(140, 150, 128);
   o += Bench.tube(K, {x: 52, top: 28, bot: 122, w: 34, px: 13, layers: r.solid ? [] : [{mL: .35, c: r.c, op: .8}], solid: r.solid ? {c: r.c, kind: r.kind, n: 7} : null});
   return `<svg viewBox="0 0 140 150" role="img" aria-label="Tube of ${esc(r.name)}: ${r.app.toLowerCase()}.">${K.defs()}${o}</svg>`; }
@@ -155,7 +156,7 @@ const BRT = Bench.choiceTable({key: 'brt', rows: BRL.map(id => ({id, name: BYID[
     why: r => BYID[r.id].unsat ? {Saturated: 'The color kept disappearing: Br₂ was being used up by C=C bonds.'} : {Unsaturated: 'The color stayed at once: no C=C to react with.'},
     right: r => BYID[r.id].unsat ? 'Each C=C adds one Br₂, and these chains have plenty of them.' : 'Stearic acid has only C–C single bonds.', hints: () => ['A color that stays = nothing left to react with = no C=C.']}]});
 function brScene(){ const cur = S().brCur;
-  const tubes = BRL.map(id => { const R = brRec(id), l = BYID[id], col = brColor(l.unsat, R.n, R.sw), ly = [{mL: 1.5, c: Art.mix(Art.mix(DCM, l.c, .3), BR, col), op: .6 + .35 * col}];
+  const tubes = BRL.map(id => { const R = brRec(id), l = BYID[id], col = R.sw ? brColor(l.unsat, R.n, true) : brColor(l.unsat, R.n - 1, true) /* unswirled: the new drop is the band on top; the bulk keeps the color it had */, ly = [{mL: 1.5, c: Art.mix(Art.mix(DCM, l.c, .3), BR, col), op: .6 + .35 * col}];
     if (R.n && !R.sw) ly.push({mL: .25, c: BR, op: .9});
     return {layers: ly, px: 30, label: (id === cur ? '▶ ' : '') + l.name.replace(' acid', '').replace(' oil', '')}; });
   const R = brRec(cur), col = brColor(BYID[cur].unsat, R.n, R.sw);
@@ -181,7 +182,7 @@ function renderBr(el){ const s = S(), id = s.brCur, R = brRec(id), l = BYID[id];
 const brDone = () => BRL.every(id => brRec(id).done) && BRT.done();
 
 /* ======================= C. hand lotion ======================= */
-const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Beaker 1 on the pan', putLabel: 'Put Beaker 1 on the pan', item: () => S().b1 + S().lo.ste + S().lo.cet + S().lo.lan, onRecord: null};
+const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Beaker 1 on the pan', putLabel: 'Put Beaker 1 on the pan', tareWarn: false /* taring with Beaker 1 on is the intended step here */, item: () => S().b1 + S().lo.ste + S().lo.cet + S().lo.lan, onRecord: null};
 const balMsg = (m, k) => { const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); };
 const SOL = {ste: {name: 'stearic acid', g: 3, big: [.4, .8]}, cet: {name: 'cetyl alcohol', g: 1, big: [.2, .4]}, lan: {name: 'lanolin', g: 2, big: [.4, .7]}};
 const solidStep = id => ({id, kind: 'custom', label: `Weigh about ${SOL[id].g} g of ${SOL[id].name} into Beaker 1 (tare first).`,
@@ -208,7 +209,8 @@ const LOTS = [{id: 'c1', name: 'C.1 (all ingredients)'}, {id: 'c2', name: 'C.2 (
 const lotKind = id => ({c1: S().made.c1, c2: 'flakes', c3: 'runny', c4: 'smooth'})[id];
 const LOT = Bench.choiceTable({key: 'lot', rows: LOTS, cols: [
   {id: 'd', name: 'Description', choice: DESCS, skip: r => r.id === 'c4', want: r => DESC[lotKind(r.id) || 'smooth'], open: r => !!S().made[r.id], hints: () => ['Look at the beaker in the picture.']},
-  {id: 'p', name: 'pH (step 4)', choice: ['4', '5', '6', '7', '8', '9', '10', '11'], want: r => String(PH.read(LOT_PH[r.id])), open: r => !!S().phd[r.id], hints: () => ['Match the pH paper square to the chart in References.']}]});
+  {id: 'p', name: 'pH (step 4)', choice: ['4', '5', '6', '7', '8', '9', '10', '11'], want: r => String(PH.read(LOT_PH[r.id])), open: r => !!S().phd[r.id], hints: () => ['Match the pH paper square to the chart in References.'],
+    why: r => { const w = PH.read(LOT_PH[r.id]); return Object.fromEntries(['4', '5', '6', '7', '8', '9', '10', '11'].filter(x => +x !== w).map(x => [x, `Compare the paper with the chart again: it is ${+x > w ? 'less basic (lower)' : 'more basic (higher)'} than ${x}.`])); }}]});
 LOT.calc && Object.entries(LOT.calc).forEach(([k, d]) => { const id = k.split('_')[1];
   if (k.endsWith('_d')){ d.why = () => ({[DESC.smooth]: 'Look at your beaker: it is not a smooth, even cream.', [DESC.grainy]: 'There are no waxy bits in this one.', [DESC.flakes]: 'Look again: this did form a lotion or a liquid, not flakes on water.', [DESC.runny]: 'This one is not thin and runny.'});
     Object.defineProperty(d, 'right', {get: () => ({smooth: 'The triethanolamine and stearic acid made a soap that holds the oil droplets in the water: an emulsion.', grainy: 'The wax phase was not hot enough when the water went in, so bits of wax froze before they could spread out. Hotter beakers give a smooth lotion.', runny: id === 'c3' ? 'Without stearic acid there is no soap to hold the oil in the water and nothing to thicken it, so it stays thin and separates.' : 'The phases were not stirred together well enough to make a stable emulsion.', flakes: 'Without the base there is no soap (emulsifier), so the stearic acid and waxes solidify and float on the water.'})[lotKind(id)]}); }

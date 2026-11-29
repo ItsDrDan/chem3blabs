@@ -26,7 +26,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=1"></script>
 <script src="../../shared/bench.js?v=1"></script>
-<script src="kit.js?v=1"></script>
+<script src="kit.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, gauss} = L, T = Kit.TLC;
@@ -111,10 +111,12 @@ function renderModels(el){ const s = S();
     <div class="grp">A.1 Build</div><div class="picks">${MODS.map(([id, lab]) => `<button class="btn ${s.modelSeen[id] ? '' : 'go'}" data-mod="${id}" aria-pressed="${s.model === id}">${esc(lab)}</button>`).join('')}</div>
     <div class="grp">A.2–A.4 Glycine</div><div class="picks">${FORMS.map(([id, lab], i) => `<button class="btn ${s.modelSeen['f_' + id] ? '' : 'go'}" data-frm="${id}" aria-pressed="${s.model === 'gly-' + id}" ${i && !s.modelSeen.f_z ? 'disabled' : ''}>${esc(lab)}</button>`).join('')}</div>
     ${s.modelSeen.f_z ? fb('✅ Instructor check: glycine zwitterion model shown.', 'good') : ''}</div></div>
-   ${A1.html()}${A2.html()}${modelsDone() ? L.nextBtn('prep', 'Go to Part B') : ''}`;
+   ${modelsDone() ? '' : '<p class="tip">👆 Each row below opens once you show that model with the buttons above.</p>'}${A1.html()}${A2.html()}${modelsDone() ? L.nextBtn('prep', 'Go to Part B') : ''}`;
   A1.wire(el); A2.wire(el);
-  el.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { s.model = b.dataset.mod; s.modelSeen[b.dataset.mod] = 1; save(); rer(); });
-  el.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { s.model = 'gly-' + b.dataset.frm; s.modelSeen['f_' + b.dataset.frm] = 1; save(); rer(); }); }
+  /* on a phone the model sits above the buttons: after a change, bring the picture back into view if it scrolled off the top */
+  const showModel = () => setTimeout(() => { const sc = document.querySelector('.bench .scene'); if (!sc) return; const t = sc.getBoundingClientRect().top; if (t < 0) scrollTo(0, scrollY + t - 8); }, 30);
+  el.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { s.model = b.dataset.mod; s.modelSeen[b.dataset.mod] = 1; save(); rer(); showModel(); });
+  el.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { s.model = 'gly-' + b.dataset.frm; s.modelSeen['f_' + b.dataset.frm] = 1; save(); rer(); showModel(); }); }
 const modelsDone = () => A1.done() && A2.done();
 
 /* ======================= B.1–B.3 prepare and spot ======================= */
@@ -135,7 +137,7 @@ const PREP = Kit.Flow({key: 'prep', steps: () => [
     if (id === 'spot' && v !== 'ok') note({same: 'Spotted aspartic acid the same number of times as the others.', over: 'Overloaded the spots.', under: 'Spotted each sample only once.'}[v]);
     if (id === 'unk') s.gotUnk = true; }});
 function prepScene(){ const R = PREP.rec(), R1 = RUNS()[0];
-  if (R.at < 2) return T.chamber(RUNS(), {cover: R.val.cov === 'cover', alt: `600-mL beaker${R.done.mix ? ' with 0.5 cm of solvent' : ', empty'}${R.val.cov === 'cover' ? ', covered with parafilm' : ''}.`, label: R.done.mix ? '2:1 isopropyl alcohol : 0.5 M NH₄OH' : '600-mL beaker', chips: R.done.mix ? ['in the fume hood'] : []});
+  if (R.at < 2) return T.chamber(RUNS(), {cover: R.val.cov === 'cover', empty: !R.done.mix, alt: `600-mL beaker${R.done.mix ? ' with 0.5 cm of solvent' : ', empty'}${R.val.cov === 'cover' ? ', covered with parafilm' : ''}.`, label: R.done.mix ? '2:1 isopropyl alcohol : 0.5 M NH₄OH' : '600-mL beaker', chips: R.done.mix ? ['in the fume hood'] : []});
   return T.bench(RUNS(), {U: 17, names: ['Plate 1', 'Plate 2'], alt: `Two cellulose plates on a paper towel${R1.marked ? `, origin lines drawn ${R1.ink ? 'in ink' : 'in pencil'} ${R1.origin} cm from the bottom` : ''}${R1.spotted ? ', samples spotted' : ''}.`}); }
 function renderPrep(el){ const s = S();
   el.innerHTML = `<h2>🧪 B.1–B.3 Prepare the chamber and spot the plates</h2><p class="tip">Two plates: Plate 1 has Phe, Ala, Glu and your unknown; Plate 2 has Ser, Lys, Asp and your unknown.</p>
@@ -226,7 +228,8 @@ IDS.forEach(id => ['a', 'n', 'b'].forEach((f, j) => { B12[`b12_${id}_${f}`] = {l
   right: ['Every –COOH and –NH₂ group carries H⁺ in strong acid.', 'At pH 7.4 the –COOH groups are –COO⁻ and the –NH₂ groups are –NH₃⁺.', 'In strong base no group carries an extra H⁺: only the –COO⁻ groups are charged.'][j],
   hints: () => [j === 0 ? 'In acid: count the –NH₃⁺ groups (each +1). All –COOH are neutral.' : j === 2 ? 'In base: count the –COO⁻ groups (each −1). All –NH₂ are neutral.' : 'At pH 7.4: +1 for each –NH₃⁺ and −1 for each –COO⁻.', id === 'lys' ? 'Lysine has two amino groups.' : (id === 'asp' || id === 'glu') ? 'This R group has a second –COOH.' : 'This R group has no acid or base group.']}; }));
 const b12Keys = () => S().unk.ids.flatMap(id => ['a', 'n', 'b'].map(f => `b12_${id}_${f}`));
-function rfSummary(){ return [0, 1].map(p => `<tr><th>Plate ${p + 1}</th>${itemsOf(p).filter(x => x.id !== 'f').map(x => `<td>${esc(x.label)}: <b>${esc(S().calc.v['rf' + p + '_' + x.id] || '—')}</b></td>`).join('')}</tr>`).join(''); }
+/* one row per spot (three narrow columns) so it fits a phone without sideways scrolling */
+function rfSummary(){ return '<tr><th>Plate</th><th>Spot</th><th>R<sub>f</sub></th></tr>' + [0, 1].map(p => itemsOf(p).filter(x => x.id !== 'f').map(x => `<tr><td>${p + 1}</td><td>${esc(x.label)}</td><td><b>${esc(S().calc.v['rf' + p + '_' + x.id] || '—')}</b></td></tr>`).join('')).join(''); }
 function renderIdent(el){ const s = S();
   el.innerHTML = `<h2>🔎 B.11–B.12 Identify Unknown ${esc(s.unk.letter)}</h2><div class="tablewrap"><table><tbody>${rfSummary()}</tbody></table></div>
    <p class="tip">Each unknown spot should match one known on the same plate (same R<sub>f</sub> and color). A spot with no match on one plate matches a known on the other plate.</p>${ID.html()}
@@ -251,7 +254,8 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1', name: 'Q.1 Valine zwi
   cols: [{id: 'f', name: 'Structure', choice: r => r.id.startsWith('q6') ? ['all –NH₂ as –NH₃⁺ and all –COOH intact', 'all –NH₂ as –NH₂ and all –COOH as –COO⁻', 'one –NH₃⁺ and one –COO⁻'] : ['H₃N⁺–CH(CH(CH₃)₂)–COO⁻', 'H₃N⁺–CH(CH(CH₃)₂)–COOH', 'H₂N–CH(CH(CH₃)₂)–COO⁻', 'H₂N–CH(CH(CH₃)₂)–COOH'],
       want: r => ({q1: 'H₃N⁺–CH(CH(CH₃)₂)–COO⁻', q2: 'H₃N⁺–CH(CH(CH₃)₂)–COOH', q6l: 'all –NH₂ as –NH₃⁺ and all –COOH intact', q6a: 'all –NH₂ as –NH₃⁺ and all –COOH intact'})[r.id],
       why: r => r.id.startsWith('q6') ? {'all –NH₂ as –NH₂ and all –COOH as –COO⁻': 'That is the form in strong base.', 'one –NH₃⁺ and one –COO⁻': 'That is a zwitterion; strong acid puts H⁺ on every group that can take one.'} : {'H₂N–CH(CH(CH₃)₂)–COOH': 'The uncharged form is almost never present in water.', 'H₂N–CH(CH(CH₃)₂)–COO⁻': 'That is the form in base.', 'H₃N⁺–CH(CH(CH₃)₂)–COOH': r.id === 'q1' ? 'That is the form in acid.' : '', 'H₃N⁺–CH(CH(CH₃)₂)–COO⁻': r.id === 'q2' ? 'That is the zwitterion; in acid the –COO⁻ takes back an H⁺.' : ''}, hints: () => ['Zwitterion: –NH₃⁺ and –COO⁻. Acid: H⁺ on everything. Base: H⁺ off everything.']},
-    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({q1: '0', q2: '1+', q6l: '2+', q6a: '1+'})[r.id], right: r => ({q1: 'One + and one −.', q2: 'Only –NH₃⁺ is charged.', q6l: 'Two –NH₃⁺ groups.', q6a: 'One –NH₃⁺; both –COOH are neutral.'})[r.id], hints: () => ['+1 for each –NH₃⁺, −1 for each –COO⁻.']}]});
+    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({q1: '0', q2: '1+', q6l: '2+', q6a: '1+'})[r.id], right: r => ({q1: 'One + and one −.', q2: 'Only –NH₃⁺ is charged.', q6l: 'Two –NH₃⁺ groups.', q6a: 'One –NH₃⁺; both –COOH are neutral.'})[r.id], hints: () => ['+1 for each –NH₃⁺, −1 for each –COO⁻.'],
+      why: r => Object.fromEntries(CHG.filter(x => x !== ({q1: '0', q2: '1+', q6l: '2+', q6a: '1+'})[r.id]).map(x => [x, ({q1: 'The zwitterion has one –NH₃⁺ (+1) and one –COO⁻ (−1): they cancel.', q2: 'In acid only the –NH₃⁺ is charged; –COOH is neutral.', q6l: 'Lysine in acid has two –NH₃⁺ groups and no –COO⁻.', q6a: 'Aspartic acid in acid has one –NH₃⁺; both –COOH groups are neutral.'})[r.id]]))}]});
 const QW = [
   {t: 'Q.3', q: 'List the six known amino acids from highest R<sub>f</sub> to lowest (use your results). Explain the order using the polarity and charge of their R groups. Does it agree with the trend in the Introduction?', hint: 'Nonpolar R groups dissolve in the moving solvent; polar and charged R groups stay with the water-coated cellulose. The basic solvent makes acidic R groups extra negative.',
     ideas: [['the order (Phe first)', /phe/i], ['nonpolar travels farther', /nonpolar|hydrophobic/i], ['polar or charged stays low', /polar|charg|acidic|ionic/i]], sample: 'My order was phenylalanine, alanine, serine, lysine, glutamic acid, aspartic acid. Phenylalanine and alanine have nonpolar R groups that dissolve in the solvent, so they travel farthest. Serine is polar, and lysine, glutamic acid and aspartic acid have charged R groups held by the polar water-coated cellulose, so they stay near the origin. This agrees with the Introduction.'},

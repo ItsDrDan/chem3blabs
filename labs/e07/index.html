@@ -108,6 +108,7 @@ const ISOC = Bench.choiceTable({key: 'isoc', rows: ISO, cols: [
   {id: 'n', name: 'Carbon groups on N', choice: ['0', '1', '2', '3'], want: r => String(r.n), open: r => ckOK('iso_' + r.id), hints: () => ['Count the dark carbon-group pieces bonded to the N in your model. Count groups, not carbon atoms.'],
     why: r => r.id === 'ip' || r.id === 'pr' ? {'3': 'That counts the carbon atoms. Count the groups bonded to N: one group, even though it has 3 carbons.'} : {}},
   {id: 'c', name: '1°, 2°, or 3°?', choice: ['1°', '2°', '3°'], want: r => r.cls, open: r => ckOK('iso_' + r.id), hints: () => ['One carbon group = 1°, two = 2°, three = 3°.'],
+    why: r => Object.fromEntries(['1°', '2°', '3°'].filter(x => x !== r.cls).map(x => [x, `${r.name} has ${['one', 'two', 'three'][r.n - 1]} carbon group${r.n > 1 ? 's' : ''} on N, so it is ${r.cls}, not ${x}.${r.n === 1 && x === '3°' ? ' Count groups, not carbon atoms.' : ''}`])),
     right: r => r.id === 'ip' ? 'Isopropylamine is 1°: only one carbon group is on N. It does not matter that the N is on a middle carbon.' : ''}]});
 /* A.4 methylamine + H+ */
 const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'site', name: 'Where does the H⁺ (from HCl) bond?'}, {id: 'bonds', name: 'Bonds to N in the new ion'}, {id: 'chg', name: 'Charge on the new ion'}, {id: 'eq', name: 'A.4 Equation and amine salt'}, {id: 'pred', name: 'A.4 Prediction for C.1'}],
@@ -140,7 +141,10 @@ function renderA(el){ const s = S(); const isoA = ISO.slice(0, 2), isoB = ISO.sl
    ${ISOC.done() ? `<h3>A.4 An amine acting as a base</h3><div class="kitbox">${meSVG(A4.done1())}</div>${A4.html()}${A4.done() ? L.discHTML(sub([1])) + fb('✅ Instructor check: the lone pair on N accepts H⁺ to form the methylammonium ion; prediction explained. Models taken apart and returned to the kit.', 'good') : ''}` : ''}
    ${aDone() ? L.nextBtn('b', 'Go to Part B') : ''}`;
   A1.wire(el); ISOC.wire(el); A4.wire(el); ckWire(el); L.wireDisc(el, QW, () => {});
-  el.querySelectorAll('[data-sl]').forEach(x => x.onchange = () => { const [id, i] = x.dataset.sl.split('|'); slotsOf(id)[+i] = x.value; save(); rer(); }); }
+  el.querySelectorAll('[data-sl]').forEach(x => x.onchange = () => { const [id, i] = x.dataset.sl.split('|'), sl = slotsOf(id); sl[+i] = x.value; save();
+    /* redraw only the picture: a full re-render replaces the open select and leaves the iOS picker stuck open */
+    const T = ISO.find(t => t.id === id), box = x.closest('.kitbox');
+    setTimeout(() => { const g = box.querySelector('svg'); if (g) g.outerHTML = nSVG(sl, `Model of ${T.name}: N bonded to ${sl.map(q => GRP[q].t).join(', ')}.`); }, 0); }); }
 const aDone = () => A1.done() && ISO.every(T => ckOK('iso_' + T.id)) && ISOC.done() && A4.done() && L.discDone(sub([0, 1]));
 
 /* ======================= B. amines in tubes ======================= */
@@ -162,6 +166,7 @@ const B1 = Bench.choiceTable({key: 'b1', rows: AM, cols: [
   {id: 'f', name: 'B.1 Condensed structural formula', choice: ['C₆H₅–NH₂', 'C₆H₅–NH–CH₃', '(CH₃CH₂)₃N', 'C₆H₅–CH₂–NH₂', 'CH₃CH₂–NH₂'], want: r => r.f, hints: r => ['Look at the structures in the References panel (📋).'],
     why: () => ({'C₆H₅–CH₂–NH₂': 'That is benzylamine: the N is on a CH₂, not on the ring.', 'CH₃CH₂–NH₂': 'That is ethylamine: only one ethyl group.'})},
   {id: 'c', name: 'B.1 Classification', choice: ['1°', '2°', '3°'], want: r => r.cls, hints: () => ['Count the carbon groups on N. A benzene ring counts as one.'],
+    why: r => ({ani: {'2°': 'Aniline has only the ring on N (plus two H): one carbon group.', '3°': 'Aniline has only the ring on N (plus two H): one carbon group.'}, nma: {'1°': 'Count the methyl on N too: ring + CH₃ = two carbon groups.', '3°': 'N-methylaniline still has one N–H: only two carbon groups.'}, tea: {'1°': 'Triethylamine has three ethyl groups on N and no N–H.', '2°': 'Triethylamine has three ethyl groups on N and no N–H.'}})[r.id],
     right: r => r.id === 'nma' ? 'One ring + one methyl = two carbon groups: 2°.' : r.id === 'tea' ? 'Three ethyl groups: 3° (no N–H bond).' : 'One ring on N: 1°.'}]});
 const B2 = Bench.grid({key: 'b2', rows: AMR, cols: [{id: 'od', name: 'B.2 Odor', short: 'Odor', reagent: '5 drops of the amine, in the fume hood'}],
   steps: r => [{id: 'a', kind: 'do', label: `In the fume hood, add 5 drops of ${r.name.toLowerCase()} to tube ${amOf(r.id).n}`},
@@ -202,7 +207,7 @@ function phExtra(K, g, ph, dip){ const x = g.xs[0] + g.tw + 30, y = g.top + 30; 
   if (dip) o += K.label(g.xs[0] + g.tw / 2, g.bot - 30, 'paper in tube', {fs: 9}) + `<rect x="${g.xs[0] + g.tw / 2 - 4}" y="${g.bot - 60}" width="8" height="34" fill="${PHC[ph]}" stroke="#334155" stroke-width=".6"/>`;
   return o; }
 function renderB(el){ const parts = [[B2, '<h3>B.2 Odor</h3><p class="tip">In the fume hood. Never put your nose over a tube.</p>'], [B3, '<h3>B.3 Solubility in water</h3>'], [B4, '<h3>B.4 pH</h3><p class="tip">Save these three tubes for Part C.</p>']];
-  el.innerHTML = `<h2>👃 B. Odor, solubility, and basicity of amines</h2><p class="tip">B.1: label tubes 1–3. Draw each amine and classify it.</p><div class="molrow">${AM.map(a => `<figure><img src="../../img/mol/${({ani: 'aniline', nma: 'e7_nmethylaniline', tea: 'e7_triethylamine'})[a.id]}.svg" alt="Skeletal structure of ${a.name.toLowerCase()}, ${a.f}"><figcaption>${a.n}. ${esc(a.name)}</figcaption></figure>`).join('')}</div>${B1.html()}<div id="bg"></div>`;
+  el.innerHTML = `<h2>👃 B. Odor, solubility, and basicity of amines</h2><p class="tip">B.1: label tubes 1–3. Draw each amine and classify it.</p><div class="molrow">${AM.map(a => `<figure><img src="../../img/mol/${({ani: 'aniline', nma: 'e7_nmethylaniline', tea: 'e7_triethylamine'})[a.id]}.svg?v=2" alt="Skeletal structure of ${a.name.toLowerCase()}, ${a.f}"><figcaption>${a.n}. ${esc(a.name)}</figcaption></figure>`).join('')}</div>${B1.html()}<div id="bg"></div>`;
   B1.wire(el); if (!B1.done()) return; let host = $('bg');
   for (const [G, head] of parts){ const d = document.createElement('div'); host.appendChild(d); G.render(d, head); if (!G.allDone()) return; host = d; }
   const e = document.createElement('div'); e.innerHTML = L.nextBtn('c', 'Go to Part C'); host.appendChild(e); L.wireGo(e); }

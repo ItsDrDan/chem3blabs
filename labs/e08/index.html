@@ -190,7 +190,8 @@ const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'f', name: 'A. Fermentati
   cols: [{id: 'set', name: 'Carbohydrates consistent with your result', choice: SETCH, want: r => setFor(r.id), hints: () => ['Use your own result for the unknown in that test, and the results of the known sugars.'],
     why: () => ({[SETS.x]: 'Your result can be read. Which sugars gave that same result?'})}]});
 const ID_CH = UNKS.map(id => CARB[id].name);
-const UID = Bench.choiceTable({key: 'uid', rows: [{id: 'id', name: 'Identity of the unknown'}], cols: [{id: 'a', name: 'Your unknown is', choice: ID_CH, want: () => CARB[S().unk.id].name, hints: () => ['Which one carbohydrate is in all four of your lists?']}]});
+const UID = Bench.choiceTable({key: 'uid', rows: [{id: 'id', name: 'Identity of the unknown'}], cols: [{id: 'a', name: 'Your unknown is', choice: ID_CH, want: () => CARB[S().unk.id].name, hints: () => ['Which one carbohydrate is in all four of your lists?'],
+  why: () => Object.fromEntries(ID_CH.filter(n => n !== CARB[S().unk.id].name).map(n => [n, `${n} is not in all four of your lists. Find the test where it drops out.`]))}]});
 function unkConflict(){ const lists = ['f', 'b', 's', 'i'].map(setFor); if (lists.includes(SETS.x)) return true; const names = ID_CH.filter(n => lists.every(l => l.toLowerCase().includes(n.toLowerCase()))); return !(names.length === 1 && names[0] === CARB[S().unk.id].name); }
 function renderU(el){ el.innerHTML = `<h2>🔎 D.3 Identify Unknown ${S().unk.num}</h2><p class="tip">Do this after you read the fermentation tubes (last 30 minutes of lab).</p>
   <table><tr><th>Test</th><th>Your result</th></tr>${[['Fermentation', unkCall(A, 'f')], ['Benedict’s', unkCall(B, 'ben')], ['Seliwanoff’s', unkCall(C, 'sel')], ['Iodine', unkCall(D, 'iod')]].map(([a, b]) => `<tr><td>${a}</td><td>${esc(b || '—')}</td></tr>`).join('')}</table>
@@ -279,7 +280,13 @@ const F = Bench.grid({key: 'f', rows: fRow(), cols: FCOLS,
   want: (r, c, R) => { const f = food(); if (c.id === 'b') return benCall(benE(f.red, R.t.h || 0)); if (c.id === 's'){ const col = selColor(fSel(R.t.h1 || 0)); return col === 'deep red' ? 'Deep red by 1 minute (+)' : col === 'light pink' ? 'Light pink (slow)' : 'Colorless (–)'; } return iodCall(iodColor(f.iod, 1, false)); },
   wrong: () => ({}), hint: (r, c) => [c.id === 'b' ? 'Clear blue = negative; green to brick-red = reducing sugar.' : c.id === 's' ? 'Deep red within 1 minute = fructose or sucrose.' : 'Blue-black = starch.'],
   why: (r, c) => { const f = food(); return c.id === 'b' ? (f.red > .3 ? `${f.name} has reducing sugars.` : `${f.name} has little or no reducing sugar.`) : c.id === 's' ? (f.sel === 'fast' ? `${f.name} has fructose or sucrose.` : `${f.name} has no fructose or sucrose.`) : (f.iod ? `${f.name} contains starch.` : `${f.name} has no starch.`); }});
-const FC = Bench.choiceTable({key: 'fc', rows: [{id: 'c', name: 'Carbohydrate(s) that may be present'}], cols: [{id: 'a', name: 'Your conclusion', choice: FOOD_CH, want: () => food().want, hints: () => ['Use your three results and Parts B–D as your reference.', 'Benedict’s + = reducing sugar; Seliwanoff’s fast red = fructose or sucrose; iodine blue-black = starch.']}]});
+const FC = Bench.choiceTable({key: 'fc', rows: [{id: 'c', name: 'Carbohydrate(s) that may be present'}], cols: [{id: 'a', name: 'Your conclusion', choice: FOOD_CH, want: () => food().want, hints: () => ['Use your three results and Parts B–D as your reference.', 'Benedict’s + = reducing sugar; Seliwanoff’s fast red = fructose or sucrose; iodine blue-black = starch.'],
+  why: () => { const f = food(), red = f.red > .3, fast = f.sel === 'fast';
+    return {[FOOD_CH[0]]: red ? 'Your Benedict’s test was positive, so a reducing sugar is present (sucrose is not reducing).' : 'Check your Seliwanoff’s result: sucrose turns deep red within 1 minute.',
+      [FOOD_CH[1]]: !red ? 'Your Benedict’s test was negative: no reducing sugar.' : 'Your Seliwanoff’s test was not fast red, so there is no ketose.',
+      [FOOD_CH[2]]: !red ? 'Your Benedict’s test was negative: no reducing sugar.' : 'Your Seliwanoff’s test turned red fast, so a ketose (fructose) is present.',
+      [FOOD_CH[3]]: 'Your iodine test was not blue-black, so there is no starch.',
+      [FOOD_CH[4]]: 'At least one of your tests was positive.'}; }}]});
 function renderF(el){ F.render(el, `<h2>🍯 F. Testing a food: ${esc(food().name)}</h2><p class="tip">The food is a lab material now: never taste it.</p>`);
   if (F.allDone()){ const d = document.createElement('div'); d.innerHTML = FC.html() + L.discHTML(sub([1])) + (fDone() ? L.nextBtn('clean', 'Clean up') : ''); el.appendChild(d); FC.wire(d); L.wireDisc(d, QW, () => {}); L.wireGo(d); } }
 const fDone = () => F.allDone() && FC.done() && L.discDone(sub([1]));
