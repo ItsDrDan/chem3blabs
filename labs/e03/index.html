@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 3 Hydrocarbons · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 3: build alkene models, compare organic and inorganic compounds, test solubility and combustion, run the bromine and KMnO4 tests, and identify an unknown hydrocarbon.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 3 Hydrocarbons (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube: Br2 + alkene decolorizes at once (light or dark); alkane in bright light fades as exp(-t/240 s) and gives HBr,
@@ -23,7 +23,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -98,7 +98,8 @@ function renderModels(el){ const s = S();
    ${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
   MOD.wire(el); A3.wire(el);
   $('tw').onclick = () => { s.twist = Math.min(90, s.twist + 30); save(); rer(); }; $('tw0').onclick = () => { s.twist = 0; save(); rer(); };
-  $('mk').onclick = () => { s.trans = !s.trans; s.seenTrans = true; s.twist = 0; save(); rer(); }; }
+  $('mk').onclick = () => { s.trans = !s.trans; s.seenTrans = true; s.twist = 0; save(); rer(); };
+  L.scene(el.querySelector('.bench .scene'), [{box: [228, 44, 92, 112], label: 'Right carbon', tap: '#tw', verb: 'tap to twist it 30°'}, {box: [150, 76, 60, 48], label: 'Double bond', tap: '#mk', verb: s.trans ? 'tap to show cis again' : 'tap to pull a bond out'}]); }
 const modelsDone = () => MOD.done() && A3.done() && !!S().seenTrans;
 
 /* ======================= B. color, odor, state ======================= */
@@ -111,7 +112,7 @@ const SUBS = [
   {id: 'h2o', name: 'Water', f: 'H₂O', state: 'Colorless liquid', odor: 'No odor', bond: 'Covalent', org: 'Inorganic', mp: 0, liq: WATER}];
 const ODOR_TXT = {nacl: 'You smell nothing.', ki: 'You smell nothing.', bz: 'A very faint smell, hard to notice.', chx: 'A strong smell, like gasoline.', tol: 'A strong, sweet smell, like paint thinner.', h2o: 'You smell nothing.'};
 const PROP = Bench.choiceTable({key: 'prop', rows: SUBS, cols: [
-  {id: 'f', name: 'B.3 Formula', choice: ['NaCl', 'KI', 'C₇H₆O₂', 'C₆H₁₂', 'C₇H₈', 'H₂O', 'C₆H₆', 'C₆H₁₀'], want: r => r.f, why: r => ({NaCl: 'NaCl is sodium chloride.', KI: 'KI is potassium iodide.', 'C₇H₆O₂': 'C₇H₆O₂ is benzoic acid.', 'C₆H₁₂': 'C₆H₁₂ is cyclohexane.', 'C₇H₈': 'C₇H₈ is toluene.', 'H₂O': 'H₂O is water.', 'C₆H₆': 'C₆H₆ is benzene, which is not one of these samples.', 'C₆H₁₀': 'C₆H₁₀ is cyclohexene, which is not one of these samples.'}), hints: r => ['Use the label and the References panel.']},
+  {id: 'f', name: 'B.3 Formula', choice: ['NaCl', 'KI', 'C₇H₆O₂', 'C₆H₁₂', 'C₇H₈', 'H₂O', 'C₆H₆', 'C₆H₁₀'], want: r => r.f, why: r => ({NaCl: 'NaCl is sodium chloride.', KI: 'KI is potassium iodide.', 'C₇H₆O₂': 'C₇H₆O₂ is benzoic acid.', 'C₆H₁₂': 'C₆H₁₂ is cyclohexane.', 'C₇H₈': 'C₇H₈ is toluene.', 'H₂O': 'H₂O is water.', 'C₆H₆': 'C₆H₆ is benzene, which is not one of these samples.', 'C₆H₁₀': 'C₆H₁₀ is cyclohexene, which is not one of these samples.'}), hints: r => ['Write the formula from the name. For the organic samples, count the C, H and O atoms in the Structures box (References). Each corner of a ring is a C.']},
   {id: 'st', name: 'B.3 Color and physical state', choice: ['White solid', 'Colorless liquid', 'Yellow liquid', 'Colorless gas'], want: r => r.state, open: r => !!S().look[r.id], why: r => ({'White solid': 'The vial does not hold a white solid: look at the picture again.', 'Colorless liquid': 'The vial does not hold a liquid: look at the picture again.', 'Yellow liquid': 'None of these samples is yellow. Look at the vial again.', 'Colorless gas': 'A gas would not stay in an open vial. The sample is a solid or a liquid.'}), hints: () => ['Look at the picture of the vial.']},
   {id: 'od', name: 'B.3 Odor', choice: ['No odor', 'Faint odor', 'Strong, gasoline-like odor', 'Strong, sweet paint-thinner odor'], want: r => r.odor, open: r => !!S().waft[r.id], why: r => ({'No odor': 'You did smell something when you wafted: ' + ODOR_TXT[r.id], 'Faint odor': 'When you wafted: ' + ODOR_TXT[r.id], 'Strong, gasoline-like odor': 'When you wafted: ' + ODOR_TXT[r.id] + ' Gasoline-like is cyclohexane.', 'Strong, sweet paint-thinner odor': 'When you wafted: ' + ODOR_TXT[r.id] + ' Paint thinner is toluene.'}), hints: () => ['Use what you noticed when you wafted.']},
   {id: 'bd', name: 'B.4 Ionic or covalent?', choice: ['Ionic', 'Covalent'], want: r => r.bond, why: r => ({Ionic: `${r.f} has only nonmetals (C, H, O), which share electrons: covalent.`, Covalent: `${r.f} is a metal with a nonmetal, which transfer electrons: ionic.`}), hints: () => ['A metal with a nonmetal is ionic. Nonmetals only (C, H, O) share electrons: covalent.']},
@@ -122,7 +123,7 @@ function vialSVG(r){ const K = Art.kit(); let o = K.room(140, 150, 128);
   return `<svg viewBox="0 0 140 150" role="img" aria-label="Vial of ${esc(r.name)}: ${r.state.toLowerCase()}.">${K.defs()}${o}</svg>`; }
 function renderProps(el){ const s = S();
   el.innerHTML = `<h2>👃 B. Color, odor, and physical state</h2><p class="tip">The six samples are set out as capped display vials. Tap <b>Look</b>, then smell each one the safe way: a breath of fresh air first, then waft.</p>
-   <div class="vials">${SUBS.map(r => `<div class="vial">${s.look[r.id] ? vialSVG(r) : '<div style="height:110px;display:grid;place-items:center" class="tip">(capped)</div>'}<b>${esc(r.name)}</b>
+   <div class="vials">${SUBS.map(r => `<div class="vial" style="position:relative" data-v="${r.id}">${s.look[r.id] ? vialSVG(r) : '<div style="height:110px;display:grid;place-items:center" class="tip">(capped)</div>'}<b>${esc(r.name)}</b>
      <div class="btnrow">${s.look[r.id] ? (s.waft[r.id] ? '' : s.fresh === r.id ? `<button class="btn go" data-wf="${r.id}">👋 Waft toward your nose</button>` : `<button class="btn go" data-fa="${r.id}">🌬 Breath of fresh air</button>`) : `<button class="btn go" data-lk="${r.id}">👀 Look</button>`}</div>
      <div class="odor" aria-live="polite">${s.waft[r.id] ? '👃 ' + ODOR_TXT[r.id] : ''}</div></div>`).join('')}</div>
    ${PROP.html()}<h3>B.4 Melting points</h3><p class="tip">Look up each melting point (°C) in the Handbook table (📋 References).</p>${SUBS.map(r => L.cInput('mp_' + r.id, r.name + ' (°C)')).join('')}
@@ -130,7 +131,8 @@ function renderProps(el){ const s = S();
   PROP.wire(el);
   el.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { s.look[b.dataset.lk] = 1; save(); rer(); });
   el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { s.fresh = b.dataset.fa; save(); rer(); });
-  el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { s.waft[b.dataset.wf] = 1; s.fresh = null; save(); rer(); }); }
+  el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { s.waft[b.dataset.wf] = 1; s.fresh = null; save(); rer(); });
+  el.querySelectorAll('.vial[data-v]').forEach(v => { const id = v.dataset.v; if (v.querySelector(':scope > svg') && !s.waft[id]) L.scene(v, [{box: [36, 20, 68, 108], label: '', tap: [`[data-fa="${id}"]`, `[data-wf="${id}"]`], verb: s.fresh === id ? 'Tap to waft' : 'Tap: fresh air first'}]); }); }
 const propsDone = () => PROP.done() && SUBS.every(r => L.cdone('mp_' + r.id));
 
 /* ======================= C. solubility ======================= */
@@ -185,9 +187,10 @@ function dishSVG(r){ const K = Art.kit(); let o = K.room(220, 160, 138); const l
   return `<svg viewBox="0 0 220 160" role="img" aria-label="Evaporating dish of ${esc(r.name)}${lit ? (r.id === 'nacl' ? ': it does not burn' : `: yellow flame, ${soot > .6 ? 'heavy black smoke and soot' : 'a little smoke'}`) : ''}.">${K.defs()}${o}</svg>`; }
 function renderComb(el){ const s = S();
   el.innerHTML = `<h2>🔥 D. Combustion (instructor demonstration)</h2><p class="tip">Your instructor lights 5 drops of each in the fume hood, one dish at a time. You stay behind the sash with your bottles capped.</p>
-   <div class="vials">${DISH.map(r => `<div class="vial dish">${dishSVG(r)}<b>${esc(r.name === 'Unknown' ? 'Unknown #' + s.unk.num : r.name)}</b><div class="btnrow">${s.lit[r.id] ? '' : `<button class="btn go" data-lt="${r.id}">🔥 Light it</button>`}</div></div>`).join('')}</div>
+   <div class="vials">${DISH.map(r => `<div class="vial dish" style="position:relative" data-d="${r.id}">${dishSVG(r)}<b>${esc(r.name === 'Unknown' ? 'Unknown #' + s.unk.num : r.name)}</b><div class="btnrow">${s.lit[r.id] ? '' : `<button class="btn go" data-lt="${r.id}">🔥 Light it</button>`}</div></div>`).join('')}</div>
    ${COMB.html()}${COMB.done() ? fb('✅ Every hydrocarbon burns; NaCl does not. The more carbon per hydrogen, the sootier the flame.', 'good') + L.nextBtn('br', 'Go to Part E') : ''}`;
-  COMB.wire(el); el.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { s.lit[b.dataset.lt] = 1; save(); rer(); }); }
+  COMB.wire(el); el.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { s.lit[b.dataset.lt] = 1; save(); rer(); });
+  el.querySelectorAll('.vial[data-d]').forEach(v => { const id = v.dataset.d; if (!s.lit[id]) L.scene(v, [{box: [60, 96, 100, 40], label: 'Dish', tap: `[data-lt="${id}"]`, verb: 'tap to light it'}]); }); }
 
 /* ======================= E. bromine test ======================= */
 const ROWS = [...HCS, {id: 'unk', name: 'Unknown', short: 'Unknown'}];
@@ -276,15 +279,55 @@ const QW = [
   {t: 'Q.3', q: 'A white solid has no odor, is soluble in water, and is not flammable. Organic or inorganic? Explain.', hint: 'Compare with NaCl and KI.', ideas: [['inorganic', /inorganic/i], ['a reason', /odor|water|solub|flam|burn|ionic/i]], sample: 'It is probably inorganic. Like NaCl it has no odor, dissolves in water and does not burn, which fits an ionic compound.'},
   {t: 'Q.4', q: 'A clear liquid with a gasoline-like odor forms a layer when added to water. Organic or inorganic? Explain.', hint: 'Compare with cyclohexane.', ideas: [['organic', /\borganic/i], ['a reason', /odor|layer|nonpolar|insolub|water/i]], sample: 'It is organic. Like cyclohexane it has a strong odor and is nonpolar, so it does not mix with water and forms a separate layer.'}];
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${QN.html()}${Q5.html()}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); Q5.wire(el); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${QN.html()}${Q5.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); Q5.wire(el); }
 const qsDone = () => L.discDone(QW) && QN.done() && Q5.done();
+
+/* ======================= lab detective ======================= */
+/* after the Questions: what was really in each tube, what a careful test shows, the student's own calls and technique slips.
+   Reads only; never changes data or grades. Uses the last run of each tube (a redo replaces the earlier run). */
+const tick3 = ok => ok ? '✅' : '⚠️';
+const ideal = (id, g) => g === BRG ? brWant(id, {done: {s: 1, b: 1, li: 1, lt: 1}, val: {li: 'light', lt: 'moist'}, t: {w2: 300}}) : (famOf(id) === 'alkene' ? KM_CH[0] : KM_CH[1]);
+const FAMTXT = {alkane: 'an alkane (like cyclohexane)', alkene: 'an alkene (like cyclohexene)', aromatic: 'an aromatic compound (like toluene)'};
+function slips(id){ const B = BRG.rec({id}, {id: 'br'}), K = KMG.rec({id}, {id: 'km'}), fam = famOf(id), out = [];
+  if (fam !== 'alkene' && B.done.li && B.val.li !== 'light') out.push(B.val.li === 'dark' ? 'Br₂ tube kept away from the lamp, so substitution never started' : 'Br₂ tube not put in the light although it was still red-orange');
+  if (fam !== 'alkene' && B.val.li === 'light' && B.done.w2 && (B.t.w2 || 0) < 300) out.push(`only ${Math.round((B.t.w2 || 0) / 60)} min under the lamp (5–10 min needed)`);
+  if (B.done.lt && B.val.lt === 'dry') out.push('dry litmus: HBr only shows on moist paper');
+  if (B.done.lt && B.val.lt === 'dip') out.push('litmus dipped in the liquid: the bromine bleaches it');
+  if (K.done.sh && K.val.sh !== 1) out.push('KMnO₄ tube not shaken, so the layers barely touched');
+  return out; }
+const rowLab = r => r.id === 'unk' ? 'Unknown #' + S().unk.num : r.name;
+function missList(){ const c = L.S.calc; return Object.keys(L.cfg.calc).filter(k => (c.tries[k] || 0) || c.as[k]).map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${c.as[k] ? '👀 answer shown' + ((c.tries[k] || 0) > 0 ? ` after ${c.tries[k]} wrong tries` : '') : `${c.tries[k]} wrong ${c.tries[k] === 1 ? 'try' : 'tries'}`}, then <b>${esc(L.answerFor(k))}</b>.</li>`); }
+function detHTML(){ const s = S(), u = s.unk, v = L.S.calc.v, cl = (g, id) => v[g.kid({id}, {id: g === BRG ? 'br' : 'km'})] || '—';
+  const rows = ROWS.map(r => { const sl = slips(r.id); return `<tr><th scope="row">${esc(rowLab(r))}</th><td>${FAMTXT[famOf(r.id)]}</td><td>Br₂: ${esc(ideal(r.id, BRG))}<br>KMnO₄: ${esc(ideal(r.id, KMG))}</td>
+    <td>Br₂: ${esc(cl(BRG, r.id))}<br>KMnO₄: ${esc(cl(KMG, r.id))}</td><td>${sl.length ? sl.map(esc).join('; ') : 'No slips recorded.'}</td></tr>`; }).join('');
+  const my = v[UNK.kid({id: 'f'}, {id: 'a'})], soot = SOOT[u.fam], miss = missList();
+  return `<h3>Your unknown</h3><p>Unknown #${u.num} was <b>${FAMTXT[u.fam]}</b>. You called it <b>${esc(my || '—')}</b>${L.S.calc.as[UNK.kid({id: 'f'}, {id: 'a'})] ? ' (answer shown)' : (L.S.calc.tries[UNK.kid({id: 'f'}, {id: 'a'})] ? ' (not on the first try)' : ' on the first try')}.</p>
+   <ul><li>Bromine, careful test: ${esc(ideal('unk', BRG))}. ${u.fam === 'alkene' ? 'Only a C=C removes the color at once.' : 'No C=C: the color does not vanish in the first minute.'}</li>
+   <li>KMnO₄, careful test: ${esc(ideal('unk', KMG))}. ${u.fam === 'alkene' ? 'The C=C is oxidized and brown MnO₂ forms.' : 'No C=C, so it stays purple.'}</li>
+   <li>Combustion: ${soot.toLowerCase()} soot. ${u.fam === 'aromatic' ? 'Heavy soot is what sets an aromatic apart from an alkane when both tests are negative.' : u.fam === 'alkane' ? 'Little soot plus two negative tests points to an alkane.' : 'The two positive tests already pin it down.'}</li></ul>
+   <h3>Tube by tube</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Tube by tube (scrolls sideways)"><table style="min-width:640px"><tr><th scope="col">Tube</th><th scope="col">Really in it</th><th scope="col">A careful test shows</th><th scope="col">Your call</th><th scope="col">Technique slips</th></tr>${rows}</table></div>
+   <p class="tip">“Careful test”: tube in bright light for 5 minutes, moist litmus held above the mouth, KMnO₄ tube shaken and watched for 60 s.</p>
+   <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
+function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), nonAlk = ROWS.filter(r => famOf(r.id) !== 'alkene'), B = id => BRG.rec({id}, {id: 'br'}), K = id => KMG.rec({id}, {id: 'km'});
+  chk(nonAlk.every(r => B(r.id).val.li === 'light'), 'Put every still-colored bromine tube under the lamp', 'A still-colored bromine tube stayed out of the light');
+  chk(nonAlk.every(r => B(r.id).val.li !== 'light' || (B(r.id).t.w2 || 0) >= 300), 'Left the lamp tubes in the light for at least 5 minutes', 'A lamp tube came out before 5 minutes');
+  chk(ROWS.every(r => B(r.id).val.lt === 'moist'), 'Tested for HBr with moist litmus held above the tube', 'Used dry litmus or dipped the litmus into a tube');
+  chk(ROWS.every(r => K(r.id).val.sh === 1), 'Shook every KMnO₄ tube', 'Left a KMnO₄ tube unshaken');
+  chk(!S().notes.some(n => /^Waste:/.test(n)), 'Sorted every waste item right the first time', 'Chose the wrong waste container at least once');
+  const g = [...BRG.pairs().map(([r, c]) => BRG.kid(r, c)), ...KMG.pairs().map(([r, c]) => KMG.kid(r, c))], first = g.filter(k => !(L.S.calc.tries[k] || L.S.calc.as[k])).length;
+  chk(first === g.length, 'Called every test tube right on the first try', `Called ${first} of ${g.length} test tubes right on the first try`);
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${tick3(ok)} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your answers are in, so here is what really happened on your bench. Nothing here changes your data or your grade.</p>${detHTML()}<details class="panel" open><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', MOD.table() + A3.table()) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
   + sec('C. Solubility', C1.table() + C2.table() + ORGC.table()) + sec('D. Combustion (Unknown #' + S().unk.num + ')', COMB.table()) + sec('E. Bromine test', BRG.table() + E3.table()) + sec('F. KMnO₄ test', KMG.table())
   + sec('G. Unknown #' + S().unk.num, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1 Names', QN.table()) + sec('Q.5', Q5.table()); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1 Names', QN.table()) + sec('Q.5', Q5.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e03', code: 'Exp 3', title: 'Hydrocarbons', key: 'chem3b.e03.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build alkene models, compare organic and inorganic compounds, test solubility and combustion, run the bromine and KMnO₄ tests, and identify an unknown hydrocarbon.', fresh,
@@ -300,16 +343,32 @@ L.start({id: 'e03', code: 'Exp 3', title: 'Hydrocarbons', key: 'chem3b.e03.v1', 
     {id: 'unk', title: 'G. Unknown', short: 'Identify it', done: () => UNK.done(), open: () => COMB.done() && BRG.allDone() && KMG.allDone(), render: renderUnk},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => BRG.allDone() && KMG.allDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'G.1, Q.1–Q.5', done: qsDone, open: () => UNK.done(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'models', 'props', 'sol', 'comb', 'br', 'kmn', 'unk', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A–F in any order. Part G opens when D, E and F are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown #${S().unk.num}: ${L.S.calc.v[UNK.kid({id: 'f'}, {id: 'a'})] || '?'} (actual ${S().unk.fam})`,
-    payload: () => ({unk: S().unk, br: BRG.payload(), km: KMG.payload(), as: L.S.calc.as, notes: S().notes})},
-  refs: `<div class="ref"><b>Table 2: expected results</b><table><tr><th>Family</th><th>Combustion</th><th>Br₂</th><th>KMnO₄</th></tr>
+    payload: () => ({unk: S().unk, br: BRG.payload(), km: KMG.payload(), as: L.S.calc.as, notes: S().notes, technique: techList()})},
+  media: [
+    {t: 'Cis and trans alkenes (lectures)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2&q=cis', k: 'lecture', d: 'Why a C=C cannot rotate, and how to draw and name cis and trans isomers.'},
+    {t: 'Addition reactions of alkenes (lecture)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2&q=addition', k: 'lecture', d: 'What adds across a C=C double bond, step by step.'},
+    {t: 'All Ch 2 lectures: alkanes, alkenes and alkynes', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2', k: 'lecture', d: 'Dr. Dan’s lecture videos for this unit.'},
+    {t: 'Bond Voyage! (organic reactions game)', u: 'https://itsdrdan.github.io/organicreactions/', k: 'game', d: 'Practice addition, substitution and combustion reactions.'},
+    {t: 'Spot It: functional groups', u: 'https://itsdrdan.github.io/organic/?mode=spot&view=lab', k: 'sim', d: 'Tap the C=C, the benzene ring and other groups in real molecules.'}],
+  refs: `<div class="ref"><b>Families of hydrocarbons</b><br>Hydrocarbons contain only C and H. <b>Alkane</b>: only single bonds (saturated). <b>Alkene</b>: a C=C double bond. <b>Alkyne</b>: a C≡C triple bond. Alkenes and alkynes are unsaturated. <b>Aromatic</b>: has a benzene ring, which does not react like an alkene.</div>
+   <div class="ref"><b>cis and trans</b><br>Atoms turn freely around a single bond. A C=C double bond cannot turn, so the groups on it stay where they are.<br><b>cis</b>: the two carbon groups are on the <b>same side</b> of the double bond.<br><b>trans</b>: the two carbon groups are on <b>opposite sides</b>.</div>
+   <div class="ref"><b>Table 1: organic and inorganic compounds (general trends)</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Property</th><th>Organic</th><th>Inorganic (ionic)</th></tr>
+    <tr><td>Bonding</td><td>covalent</td><td>ionic</td></tr><tr><td>Solubility</td><td>most hydrocarbons dissolve in nonpolar solvents, not in water</td><td>many dissolve in water, not in nonpolar solvents</td></tr>
+    <tr><td>Odor</td><td>many have a strong odor</td><td>usually no odor</td></tr><tr><td>Melting and boiling points</td><td>low (many are liquids or gases)</td><td>high (usually solids)</td></tr>
+    <tr><td>Electrical conductivity</td><td>poor or none</td><td>conduct when melted or dissolved in water</td></tr><tr><td>Flammability</td><td>usually flammable</td><td>usually not flammable</td></tr></table></div><small>These are trends, not rules.</small></div>
+   <div class="ref"><b>Table 2: expected results</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Family</th><th>Combustion</th><th>Br₂</th><th>KMnO₄</th></tr>
     <tr><td>Alkane</td><td>little smoke</td><td>stays; fades slowly in bright light, HBr turns moist blue litmus red</td><td>stays purple</td></tr>
     <tr><td>Alkene</td><td>some smoke</td><td><b>color gone at once</b></td><td><b>brown within 60 s</b></td></tr>
-    <tr><td>Aromatic</td><td>yellow, heavy black soot</td><td>stays (CH₃ may react slowly in light)</td><td>stays purple</td></tr></table></div>
+    <tr><td>Aromatic</td><td>yellow, heavy black soot</td><td>stays (CH₃ may react slowly in light)</td><td>stays purple</td></tr></table></div></div>
+   <div class="ref"><b>D. Combustion</b><br>CH₄ + 2 O₂ → CO₂ + 2 H₂O + heat (methane)<br>C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O + heat (propane)<br>More carbon per hydrogen (like an aromatic ring) means a yellow, smoky flame with black soot.</div>
+   <div class="ref"><b>E. Bromine test (Br₂ in CH₂Cl₂, red-orange)</b><br><b>Addition</b> (alkene): Br₂ adds across the C=C, one Br on each carbon of the double bond. The product is colorless, so the color is gone at once, even in the dark. No HBr forms.<br><b>Substitution</b> (alkane, bright light only): one Br replaces one H, and HBr gas forms: R–H + Br₂ → R–Br + HBr. HBr is an acid: it turns <b>moist</b> blue litmus red.<br>A benzene ring does not react (it needs a catalyst).</div>
+   <div class="ref"><b>F. KMnO₄ (Baeyer) test</b><br>Purple KMnO₄ oxidizes a C=C: two –OH groups add, one on each carbon of the double bond (a diol forms). The KMnO₄ becomes MnO₂, a <b>brown solid</b>. Shake the tube: the layers do not mix by themselves.</div>
+   <div class="ref"><b>Structures</b><div class="rgrid"><figure><img src="../../img/mol/e3_cyclohexane.svg" alt="Six carbons in a ring, all single bonds" loading="lazy"><figcaption>cyclohexane</figcaption></figure><figure><img src="../../img/mol/e3_toluene.svg" alt="Benzene ring with one CH3 group" loading="lazy"><figcaption>toluene</figcaption></figure><figure><img src="../../img/mol/benzoic.svg" alt="Benzene ring with one COOH group" loading="lazy"><figcaption>benzoic acid</figcaption></figure></div></div>
    <div class="ref"><b>📋 Handbook: melting points</b><br>NaCl 801 °C · KI 681 °C · benzoic acid 122 °C · cyclohexane 6.5 °C · toluene −95 °C · water 0 °C</div>
-   <div class="ref"><b>Formulas</b><br>cyclohexane C₆H₁₂ · cyclohexene C₆H₁₀ · toluene C₇H₈ · benzoic acid C₇H₆O₂</div>
    <div class="ref"><b>Densities</b><br>cyclohexane 0.78 · toluene 0.87 · water 1.00 g/mL</div>
    <div class="ref"><b>Waste</b><br>Halogenated: Br₂, CH₂Cl₂ and organic halides only. Non-halogenated organic: any tube with organic compounds. Aqueous: dissolved chemicals in water, no organics. Solid. Trash: litmus, matches.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 3 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The bromine fades in bright light by substitution on a few-minute scale; the KMnO₄ only reacts quickly when the two layers are shaken together.</p>'});
@@ -340,6 +399,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('comb'); DISH.forEach(r => q(`[data-lt="${r.id}"]`).click()); solve();
   grid('br', 'red-orange color stayed then faded, litmus blue red'); L.go('br'); solve(); grid('kmn', 'purple stayed or turned brown color');
   L.go('unk'); solve(); L.go('clean'); WST.list(); ['br|hal', 'km|non', 'c1|non', 'nw|aq', 'nc|non', 'li|trash'].forEach(x => q(`[data-wst="${x}"]`).click());
-  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The bromine test and the KMnO4 purple brown test and soot from the flame; organic odor solubility water burns inorganic layer nonpolar.')); solve(); L.go('report'); };
+  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The bromine test and the KMnO4 purple brown test and soot from the flame; organic odor solubility water burns inorganic layer nonpolar.')); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

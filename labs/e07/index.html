@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 7 Amines and Amides · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 7: build and classify amines, test their odor, solubility and pH, turn them into amine salts with HCl, and hydrolyze acetamide and benzamide in acid and base.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 7 Amines and Amides (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube (5 drops of amine, 2 mL water):
@@ -21,7 +21,7 @@
 <style>
 .molrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
 .molrow figure{margin:0;text-align:center;font-size:14px}.molrow img{height:110px;width:auto;max-width:150px;background:#fff}
-.kitbox{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.kitbox{position:relative;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:8px 0}
 .kitbox svg{width:100%;max-width:380px;height:auto;display:block;margin:0 auto}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slots label{font-size:13px;font-weight:700;color:var(--muted)}.slots select{width:100%}
@@ -31,7 +31,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -46,6 +46,10 @@ function ckFail(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? 
 function ckPass(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + msg, 'good'); }
 function ckShow(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + msg + ' (marked as Show Answer in your report)', 'info'); }
 const ckSA = k => CK(k).as ? ' <i>(SA)</i>' : '';
+/* lab detective records: the first wrong pick on each answer box, and technique slips seen on the bench (kept even after a redo) */
+const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
+const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; save(); } };
+function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
 function ckFoot(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
   return `<div class="btnrow"><button type="button" class="btn primary" data-kc="${k}">${label}</button><button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
 function ckWire(root){
@@ -171,7 +175,7 @@ const B1 = Bench.choiceTable({key: 'b1', rows: AM, cols: [
 const B2 = Bench.grid({key: 'b2', rows: AMR, cols: [{id: 'od', name: 'B.2 Odor', short: 'Odor', reagent: '5 drops of the amine, in the fume hood'}],
   steps: r => [{id: 'a', kind: 'do', label: `In the fume hood, add 5 drops of ${r.name.toLowerCase()} to tube ${amOf(r.id).n}`},
     {id: 'sm', kind: 'pick', label: 'Note the odor', choices: [['Breath of fresh air first, then waft toward your nose', 'waft'], ['Hold the tube under your nose and sniff', 'sniff']]}],
-  look: (r, c, R) => amTube(r.id, R.done.a ? {} : null, R.val.sm === 'sniff' ? ['⚠️ a noseful of vapor: eyes watering'] : R.val.sm === 'waft' ? ['👃 ' + (r.id === 'tea' ? 'strong fishy smell' : 'faint musty smell')] : []),
+  look: (r, c, R) => (R.val.sm === 'sniff' && slip('sniff', `B.2: ${r.name.toLowerCase()} was sniffed right over the tube instead of wafted.`), amTube(r.id, R.done.a ? {} : null, R.val.sm === 'sniff' ? ['⚠️ a noseful of vapor: eyes watering'] : R.val.sm === 'waft' ? ['👃 ' + (r.id === 'tea' ? 'strong fishy smell' : 'faint musty smell')] : [])),
   ask: () => 'How strong was the smell, and what did it smell like?', keys: () => [[/smell|odor|odour|scent|fish|musty|faint|strong|weak|nothing/i, 'What did you smell?']],
   choices: () => ODOR, want: (r, c, R) => R.val.sm === 'sniff' ? ODOR[3] : amOf(r.id).odor,
   wrong: (r, c, R) => R.val.sm === 'sniff' ? {} : {[ODOR[3]]: 'You wafted, so this was a safe test. Use what you smelled.', 'No odor': 'Small amines are volatile. Even the aromatic ones give a faint smell.', [ODOR[0]]: r.id === 'tea' ? '' : 'Aniline-type amines are much less volatile than triethylamine: the smell is faint.', [ODOR[1]]: r.id === 'tea' ? 'Triethylamine is small and volatile: the smell is strong.' : ''},
@@ -187,7 +191,7 @@ function amTube(id, st, chips, extra){ const a = amOf(id), ly = [], o = st || {}
   return {tubes: [{layers: ly, drops, solid, px: 30, label: `Tube ${a.n}`, tag: a.name}], chips: chips || [], alt: `Tube ${a.n}, ${a.name}${st ? '' : ', empty'}. ${(chips || []).join(', ')}`, extra}; }
 const B3 = Bench.grid({key: 'b3', rows: AMR, cols: [{id: 'sol', name: 'B.3 Solubility in water', short: 'Water', reagent: '2 mL distilled water'}],
   steps: () => [{id: 'w', kind: 'do', label: 'Add 2 mL of distilled water'}, {id: 'mx', kind: 'pick', label: 'Mix it', choices: [['Stir with a clean, dry stirring rod', 1], ['Do not stir', 0]]}, {id: 'st', kind: 'wait', label: 'Let it stand, then look', secs: 15, need: 30}],
-  look: (r, c, R) => amTube(r.id, {water: R.done.w, stir: R.val.mx === 1}, R.done.mx ? [R.val.mx ? 'stirred' : 'not stirred'] : []),
+  look: (r, c, R) => (R.done.mx && R.val.mx === 0 && slip('stir', `B.3: the ${r.name.toLowerCase()} tube was not stirred before it was read.`), amTube(r.id, {water: R.done.w, stir: R.val.mx === 1}, R.done.mx ? [R.val.mx ? 'stirred' : 'not stirred'] : [])),
   ask: () => 'Is it a clear solution, cloudy, or are there oily drops or a layer?', keys: () => [[/clear|cloud|oil|drop|layer|dissolv|mix|milky|separat/i, 'Clear, cloudy, or oily drops?']],
   choices: () => SOL, want: (r, c, R) => solOf(r.id, R.val.mx === 1),
   wrong: (r, c, R) => R.val.mx === 1 ? {[SOL[0]]: 'Look again: is there anything cloudy or oily in the tube?', [SOL[1]]: r.id === 'tea' ? 'Your tube is one clear layer.' : 'Look again at the drops on the surface.', [SOL[2]]: r.id === 'tea' ? 'Your stirred tube is one clear layer.' : 'Your tube is cloudy, with only a few drops at the bottom.'} : {[SOL[0]]: 'Your tube still shows a separate layer or drops: it was never mixed.', [SOL[1]]: 'Your unstirred tube shows a separate layer or drops.'},
@@ -196,7 +200,7 @@ const B3 = Bench.grid({key: 'b3', rows: AMR, cols: [{id: 'sol', name: 'B.3 Solub
 const B4 = Bench.grid({key: 'b4', rows: AMR, cols: [{id: 'ph', name: 'B.4 pH', short: 'pH', reagent: 'pH paper and a stirring rod'}],
   steps: r => [{id: 'p', kind: 'pick', label: 'Test the pH', choices: [['Rinse and dry the rod, dip it, and touch it to pH paper', 'ok'], [`Use the rod straight from the ${r.id === 'tea' ? 'aniline' : 'triethylamine'} tube (no rinse)`, 'dirty'], ['Drop the pH paper into the tube', 'dip']]},
     {id: 'm', kind: 'do', label: 'Match the color to the chart on the container'}],
-  look: (r, c, R) => { const ph = R.done.p ? phRead(r.id, R.val.p) : null;
+  look: (r, c, R) => { const ph = R.done.p ? phRead(r.id, R.val.p) : null; if (R.val.p === 'dirty') slip('rod', `B.4: the stirring rod was not rinsed before the ${r.name.toLowerCase()} pH test.`); if (R.val.p === 'dip') slip('dip', `B.4: the pH paper was dropped into the ${r.name.toLowerCase()} tube.`);
     return Object.assign(amTube(r.id, {water: 1, stir: 1}, ph ? ['pH paper color: see the chart'] : []), {extra: ph ? (K, g) => phExtra(K, g, ph, R.val.p === 'dip') : null, alt: `Tube ${amOf(r.id).n}${ph ? ` with pH paper the color of pH ${ph} on the chart` : ''}.`}); },
   ask: () => 'What color was the pH paper, and which pH on the chart did it match?', keys: () => [[/color|colou|blue|green|purple|violet|teal|dark|ph|\d/i, 'What color did the paper turn?']],
   choices: () => [7, 8, 9, 10, 11, 12].map(p => 'pH ' + p), want: (r, c, R) => 'pH ' + phRead(r.id, R.val.p),
@@ -222,7 +226,7 @@ const C1 = Bench.grid({key: 'c1', rows: AMR, cols: [{id: 'hcl', name: 'C.1 After
   steps: (r, c) => { const R = C1.rec ? C1.rec(r, c) : {val: {}}, st = []; let k = 1;
     for (; k <= 14; k++){ st.push({id: 'h' + k, kind: 'pick', label: `Add 10% HCl, stir, then touch the rod to blue litmus`, choices: [['+5 drops, stir, test', 5], ['+1 drop, stir, test', 1], ['Stop adding HCl', 0]]}); if (R.val['h' + k] == null || R.val['h' + k] === 0) break; }
     st.push({id: 'wf', kind: 'do', label: 'Breath of fresh air, then waft: any odor now?'}); return st; },
-  look: (r, c, R) => { const d = hclDrops(R), f = fracH(r.id, d), red = litmusRed(r.id, d), tested = d > 0;
+  look: (r, c, R) => { const d = hclDrops(R), f = fracH(r.id, d), red = litmusRed(r.id, d), tested = d > 0; if (R.done.wf && !red) slip('hcl', `C.1: HCl was stopped at ${d} drops for ${r.name.toLowerCase()}, before blue litmus turned red.`);
     const chips = [`${d} drop${d === 1 ? '' : 's'} of HCl added`]; if (tested) chips.push('litmus: ' + (red ? 'red' : 'still blue')); if (R.done.wf) chips.push('👃 ' + (f >= 1 ? 'no amine smell' : 'amine smell still there'));
     return Object.assign(amTube(r.id, {water: 1, stir: 1, f, hcl: d}, chips), {bottles: [['HCl', '#e2e8f0']], extra: tested ? (K, g) => Bench.litmus(g.xs[0] + g.tw + 44, g.top + 90, red ? '#d9536f' : '#4c78d0') + K.label(g.xs[0] + g.tw + 44, g.top + 112, 'blue litmus', {fs: 9}) : null}); },
   ask: () => 'How does the tube look now compared with Part B, and is the odor still there?', keys: () => [[/clear|cloud|oil|dissolv|drop|layer|same/i, 'How does the mixture look now?'], [/smell|odor|odour|scent/i, 'What about the odor?']],
@@ -273,7 +277,8 @@ function renderDM(el){ const s = S(), st1 = dmOK('rm') ? 2 : s.mark ? 1 : 0, st3
    ${st1 === 0 ? '<div class="btnrow"><button class="btn go" id="mark">✂️ Mark the atoms you will remove</button></div>' : DM1.html()}
    ${DM1.done() ? fb('✅ Instructor check: amidation shown with models (–OH and H removed as water, C–N bond formed).', 'good') + `<h3>D.3 Hydrolysis of acetamide</h3><div class="kitbox">${hydSVG(st3)}</div>` + DM3.html() : ''}
    ${DM.done() ? fb('✅ Instructor check: hydrolysis of acetamide shown with models (C–N bond broken, water added).', 'good') + L.nextBtn('d', 'Go to the amide tubes') : ''}`;
-  DM1.wire(el); DM3.wire(el); const m = $('mark'); if (m) m.onclick = () => { s.mark = 1; save(); rer(); }; }
+  DM1.wire(el); DM3.wire(el); const m = $('mark'); if (m) m.onclick = () => { s.mark = 1; save(); rer(); };
+  if (m) L.scene(el.querySelector('.kitbox'), [{box: [140, 44, 130, 86], label: 'Acid –OH and an ammonia H', tap: '#mark', verb: 'tap to mark them'}]); }
 
 /* ======================= D. amide tubes (D.2, D.4, D.5) ======================= */
 const AD = [{id: 'acet', name: 'Acetamide', short: 'Acetamide'}, {id: 'benz', name: 'Benzamide', short: 'Benzamide'}];
@@ -282,7 +287,7 @@ const d2Want = (id, mixed) => id === 'acet' ? (mixed ? D2CH[0] : D2CH[1]) : D2CH
 const D2 = Bench.grid({key: 'd2', rows: AD, cols: [{id: 'w', name: 'D.2 Odor and solubility in water', short: 'Water', reagent: 'spatula tip of amide, 2 mL water'}],
   steps: r => [{id: 's', kind: 'do', label: `Put a spatula tip of ${r.name.toLowerCase()} in tubes ${r.id === 'acet' ? '1 and 2' : '3 and 4'}`}, {id: 'od', kind: 'do', label: 'Breath of fresh air, then waft'},
     {id: 'w', kind: 'do', label: 'Add 2 mL of water to each tube'}, {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Stir or shake gently', 1], ['Leave it standing', 0]]}],
-  look: (r, c, R) => { const mixed = R.val.mx === 1, gone = R.done.mx && r.id === 'acet' && mixed, ly = R.done.w ? [{mL: 2, c: WATER, op: .6, cloud: r.id === 'benz' && mixed ? .25 : 0, cc: '#f8fafc'}] : [];
+  look: (r, c, R) => { if (R.done.mx && R.val.mx === 0) slip('d2mix', `D.2: the ${r.name.toLowerCase()} tubes were not mixed.`); const mixed = R.val.mx === 1, gone = R.done.mx && r.id === 'acet' && mixed, ly = R.done.w ? [{mL: 2, c: WATER, op: .6, cloud: r.id === 'benz' && mixed ? .25 : 0, cc: '#f8fafc'}] : [];
     const sol = R.done.s && !gone ? {c: '#fbfbf7', kind: r.id === 'benz' ? 'powder' : 'chunks', n: R.done.mx && r.id === 'acet' ? 4 : 7} : null;
     const chips = []; if (R.done.od) chips.push('👃 little or no odor'); if (R.done.mx) chips.push(mixed ? 'mixed' : 'not mixed');
     return {tubes: [{layers: ly, solid: sol, px: 30, label: 'Tube ' + (r.id === 'acet' ? 1 : 3), tag: r.name}, {layers: ly, solid: sol, px: 30, label: 'Tube ' + (r.id === 'acet' ? 2 : 4), tag: ''}], chips, alt: `${r.name} tubes: ${gone ? 'clear solution, solid dissolved' : R.done.w ? 'solid still at the bottom' : 'solid only'}.`}; },
@@ -318,7 +323,10 @@ const D45 = Bench.grid({key: 'd45', rows: AD, cols: DCOLS,
     if (R.val.lt === 'dip') return 'NaOH itself turns red litmus blue, so this says nothing about ammonia. Redo with a fresh strip held above the tube.';
     if (R.val.lt === 'dry') return 'Ammonia gas has to dissolve in water on the paper to act as a base. Redo with a moistened strip.';
     return hydFrac(r.id, 'base', t) > .5 ? 'In base the NH₃ is not protonated, so it escapes as a gas and turns the moist red litmus blue: positive for hydrolysis.' : `After only ${Math.round(t / 60)} min too little NH₃ came off. Redo and heat for the full 5 minutes.`; }});
-function dLook(r, c, R){ const acid = c.id === 'acid', t = R.t.h || 0, inB = R.done.in && !R.done.out, fr = hydFrac(r.id, c.id, t), chips = [];
+function dLook(r, c, R){ const tt = R.t.h || 0, who = `${r.name.toLowerCase()} with ${c.id === 'acid' ? 'HCl' : 'NaOH'}`;
+  if (R.val.sm === 'sniff') slip('dsniff', `D.4: the hot ${r.name.toLowerCase()} tube was sniffed directly.`); if (R.done.h && tt < 300) slip('dshort', `D.4–D.5: ${who} was heated only ${+(tt / 60).toFixed(1)} min (the manual says 5).`);
+  if (R.val.lt === 'dry') slip('dry', `D.5: a dry litmus strip was used over the ${who} tube.`); if (R.val.lt === 'dip') slip('dipl', `D.5: the litmus touched the NaOH in the ${r.name.toLowerCase()} tube.`);
+  const acid = c.id === 'acid', t = R.t.h || 0, inB = R.done.in && !R.done.out, fr = hydFrac(r.id, c.id, t), chips = [];
   const ly = R.done.r ? [{mL: 2.2, c: acid ? HCLc : '#f1f5f9', op: .6, cloud: r.id === 'benz' && !inB && R.done.out && acid ? .2 : 0}] : [];
   let solid = null; if (!R.done.r) solid = {c: '#fbfbf7', kind: r.id === 'benz' ? 'powder' : 'chunks', n: 5};
   else if (r.id === 'benz' && !R.done.in) solid = {c: '#fbfbf7', kind: 'powder'};
@@ -378,9 +386,43 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'phen', name: 'Q.1 Phenylep
     why: r => ({phen: {'1°': 'There are two carbon groups on that N.', '3°': 'The N still has one H.'}, meth: {'1°': 'Count again: the N has a methyl group too.', '3°': 'The N still has one H.'}, hist: {'2°': 'The side-chain N has only one carbon group.', '3°': 'The side-chain N has two H atoms.'},
       fish: {'Amides, such as acetamide': 'Amides have little odor.', 'Carboxylic acids, such as acetic acid': 'Acids smell sour, not fishy.'}, q5: {'CH₃CH₂CH₂CH₂NH–Cl + H₂ (chlorobutylamine)': 'Cl⁻ is a separate ion; the N gains H⁺.', 'CH₃CH₂CH₂CH₂Cl + NH₃': 'The C–N bond does not break.'},
       q6: {'C₆H₅COOH + NH₄⁺ Cl⁻': 'Those are the acid-hydrolysis products.', 'C₆H₅NH₂ + HCOONa': 'The bond that breaks is the C–N bond of the amide, not a C–C bond.'}, q6b: {'Sodium benzoate': 'It is a salt that stays dissolved; it has no odor and does not reach the paper.', Water: 'Water is neutral.'}})[r.id]}]});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><div class="molrow">${[['phenylephrine', 'Phenylephrine'], ['methamphetamine', 'Methamphetamine'], ['histamine', 'Histamine']].map(([f, n]) => `<figure><img src="../../img/mol/${f}.svg" alt="Skeletal structure of ${n.toLowerCase()}"><figcaption>${n}</figcaption></figure>`).join('')}</div>${QC.html()}${L.discHTML(sub([3, 4, 5]))}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`;
-  QC.wire(el); L.wireDisc(el, QW, () => {}); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><div class="molrow">${[['phenylephrine', 'Phenylephrine'], ['methamphetamine', 'Methamphetamine'], ['histamine', 'Histamine']].map(([f, n]) => `<figure><img src="../../img/mol/${f}.svg" alt="Skeletal structure of ${n.toLowerCase()}"><figcaption>${n}</figcaption></figure>`).join('')}</div>${QC.html()}${L.discHTML(sub([3, 4, 5]))}<div id="qnext">${qsDone() && cDone() && dDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`;
+  QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() && cDone() && dDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); L.wireGo(el); }
 const qsDone = () => QC.done() && L.discDone(sub([3, 4, 5]));
+
+/* ======================= lab detective ======================= */
+/* what the simulation really had in each tube, how the student's calls went, and the technique slips it recorded (never changes grades) */
+const TW = (cap, head, rows) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(cap)} (scrolls sideways)"><table class="t"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k];
+  if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
+  return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
+function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid});
+  const tB = TW('Parts B and C tubes', ['Tube', 'What was really there', 'B.2 Odor', 'B.3 Water', 'B.4 pH', 'C.1 HCl'], AM.map(a => { const d = hclDrops(C1.rec({id: a.id}, {id: 'hcl'}));
+    return [`<b>${a.n}. ${esc(a.name)}</b>`, `${a.f}, ${a.cls}. ${esc(a.odor)}; stirred in water: ${esc(solOf(a.id, true).toLowerCase())}; pH ${a.pH}. With HCl the odor is gone after about ${a.need} drops and blue litmus turns red at ${a.need + 1}. You added ${d}.`,
+      callTxt(K(B2, a.id, 'od')), callTxt(K(B3, a.id, 'sol')), callTxt(K(B4, a.id, 'ph')), callTxt(K(C1, a.id, 'hcl'))]; }));
+  const tD = TW('Part D tubes', ['Amide', 'What was really there', 'D.2 Water', 'D.4 HCl, heat', 'D.5 NaOH, heat'], AD.map(r => { const Ra = D45.rec(r, DCOLS[0]), Rb = D45.rec(r, DCOLS[1]), ta = Ra.t.h || 0, tb = Rb.t.h || 0;
+    return [`<b>${esc(r.name)}</b>`, `${r.id === 'acet' ? 'Small and very soluble once stirred' : 'Only slightly soluble in cold water'}. In HCl, ${Math.round(hydFrac(r.id, 'acid', ta) * 100)} % hydrolyzed in your ${+(ta / 60).toFixed(1)} min (5 min gives ${Math.round(hydFrac(r.id, 'acid', 300) * 100)} %). In NaOH, ${Math.round(hydFrac(r.id, 'base', tb) * 100)} % in your ${+(tb / 60).toFixed(1)} min (5 min gives ${Math.round(hydFrac(r.id, 'base', 300) * 100)} %). A careful test shows: “${esc(acidWant(r.id, {val: {sm: 'waft'}, t: {h: 300}}))}” in acid and “${esc(baseWant(r.id, {val: {lt: 'moist'}, t: {h: 300}}))}” in base.`,
+      callTxt(K(D2, r.id, 'w')), callTxt(K(D45, r.id, 'acid')), callTxt(K(D45, r.id, 'base'))]; }));
+  const sl = Object.values(DET().slip), grid = new Set([B2, B3, B4, C1, D2, D45].flatMap(g => g.pairs().map(([r, c]) => g.kid(r, c))));
+  const miss = Object.keys(L.cfg.calc).filter(k => !grid.has(k) && (L.S.calc.tries[k] || L.S.calc.as[k])).map(k => `${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].want())}”.`)
+    .concat(ISO.filter(T => CK('iso_' + T.id).t).map(T => `A.3 model of ${T.name.toLowerCase()}: ${CK('iso_' + T.id).as ? '👀 shown' : '✅ built'} after ${CK('iso_' + T.id).t} tr${CK('iso_' + T.id).t > 1 ? 'ies' : 'y'}; right build ${T.f}.`));
+  return `<h3>Parts B and C: your three amines</h3>${tB}<p class="tip">Each amine was 5 drops in 2 mL of water. 10% HCl is 2.9 M, so one drop is 0.145 mmol of H⁺.</p><h3>Part D: your two amides</h3>${tD}
+   <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every tube was run the way the manual says.</p>'}
+   <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p>Every other answer and model was right on the first try.</p>'}`; }
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
+  chk(!d.sniff && !d.dsniff, 'Odors wafted, never sniffed', 'Sniffed a tube directly at least once');
+  chk(!d.stir, 'Amine tubes stirred before reading solubility', 'An amine tube was read without stirring');
+  chk(!d.rod, 'Rod rinsed and dried between pH tests', 'Rod not rinsed between pH tests');
+  chk(!d.dip, 'pH paper touched with the rod', 'pH paper dropped into a tube');
+  chk(!d.hcl, 'HCl added until blue litmus turned red', 'HCl stopped before the litmus endpoint');
+  chk(!d.d2mix, 'Amide tubes mixed', 'An amide tube was not mixed');
+  chk(!d.dshort, 'Each amide heated the full 5 minutes', 'An amide was heated less than 5 minutes');
+  chk(!d.dry && !d.dipl, 'Moist red litmus held above the NaOH tubes', 'Litmus was dry or touched the NaOH');
+  chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container');
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your observations and answers are in, so here is what really happened in each of your tubes.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -390,11 +432,11 @@ function dataHTML(){ return L.reportHeader('Data') + sec('A. Classification and 
   + sec('B. Odor, solubility, and basicity', B1.table() + B2.table() + B3.table() + B4.table()) + sec('C. Amine salts', C1.table() + `<p>HCl drops used: ${AM.map(a => `${a.name} ${hclDrops(C1.rec({id: a.id}, {id: 'hcl'}))}`).join('; ')}</p>` + C2.table())
   + sec('D. Amides', DM.table() + '<p>Instructor checks D.1 and D.3: shown in the simulation.</p>' + D2.table() + D45.table() + `<p>Heating times (min): ${D45.pairs().map(([r, c]) => `${r.name} ${c.id === 'acid' ? 'HCl' : 'NaOH'} ${+((D45.rec(r, c).t.h || 0) / 60).toFixed(1)}`).join('; ')}</p>`)
   + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc([...safetyNotes(), ...S().notes].join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1, Q.2, Q.5, Q.6', QC.table()); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1, Q.2, Q.5, Q.6', QC.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e07', code: 'Exp 7', title: 'Amines and Amides', key: 'chem3b.e07.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build and classify amines, test their odor, solubility and pH, turn them into amine salts with HCl, and hydrolyze acetamide and benzamide in acid and in base.', fresh: () => ({ck: {}, iso: {}, mark: 0}),
-  calc: Object.assign({}, SAF.calc, A1.calc, ISOC.calc, A4.calc, B1.calc, B2.calc, B3.calc, B4.calc, C1.calc, C2.calc, DM.calc, D2.calc, D45.calc, QC.calc),
+  calc: trackFirst(Object.assign({}, SAF.calc, A1.calc, ISOC.calc, A4.calc, B1.calc, B2.calc, B3.calc, B4.calc, C1.calc, C2.calc, DM.calc, D2.calc, D45.calc, QC.calc)),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'a', title: 'A. Amine models', short: 'Classify, C₃H₉N, H⁺', done: aDone, open: () => SAF.done(), render: renderA},
@@ -404,14 +446,23 @@ L.start({id: 'e07', code: 'Exp 7', title: 'Amines and Amides', key: 'chem3b.e07.
     {id: 'd', title: 'D. Amide tubes', short: 'Hydrolysis', done: dDone, open: () => SAF.done(), render: renderD},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => cDone() && dDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => aDone(), render: renderQs},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'c', 'dm', 'd', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && cDone() && dDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'c', 'dm', 'd', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A–D. Part C uses your tubes from Part B.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `HCl drops: ${AM.map(a => hclDrops(C1.rec({id: a.id}, {id: 'hcl'}))).join('/')}`, payload: () => ({b2: B2.payload(), b3: B3.payload(), b4: B4.payload(), c1: C1.payload(), d2: D2.payload(), d45: D45.payload(), as: L.S.calc.as, notes: S().notes})},
+  report: {data: dataHTML, calc: calcHTML, summary: () => `HCl drops: ${AM.map(a => hclDrops(C1.rec({id: a.id}, {id: 'hcl'}))).join('/')}`, payload: () => ({b2: B2.payload(), b3: B3.payload(), b4: B4.payload(), c1: C1.payload(), d2: D2.payload(), d45: D45.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
   refs: `<div class="ref"><b>Classifying amines</b><br>Count the carbon groups on N: 1 = primary (1°), 2 = secondary (2°), 3 = tertiary (3°), 4 with a + charge = quaternary (4°) ammonium ion. A benzene ring counts as one group. NH₃ is not an amine.</div>
-    <div class="ref"><b>Structures</b><br>aniline C₆H₅–NH₂ · N-methylaniline C₆H₅–NH–CH₃ · triethylamine (CH₃CH₂)₃N · acetamide CH₃CONH₂ · benzamide C₆H₅CONH₂</div>
+    <div class="ref"><b>The amines in Part B</b><div class="rgrid"><figure><img src="../../img/mol/aniline.svg" alt="Aniline: an NH2 group on a benzene ring." loading="lazy"><figcaption>1. aniline</figcaption></figure><figure><img src="../../img/mol/e7_nmethylaniline.svg?v=2" alt="N-methylaniline: a benzene ring bonded to an N that carries one H and one CH3." loading="lazy"><figcaption>2. N-methylaniline</figcaption></figure><figure><img src="../../img/mol/e7_triethylamine.svg?v=2" alt="Triethylamine: an N bonded to three ethyl groups." loading="lazy"><figcaption>3. triethylamine</figcaption></figure></div></div>
+    <div class="ref"><b>An amine is a weak base (Figure 3a)</b><br>R–NH₂ + H₂O ⇌ R–NH₃⁺ + OH⁻<br>amine + water ⇌ alkylammonium ion + hydroxide ion. The lone pair on N takes an H⁺, and the OH⁻ left behind makes the pH above 7.</div>
+    <div class="ref"><b>Amine salts (Figure 3b)</b><br>amine + HCl → amine salt, for example R–NH₂ + HCl → R–NH₃⁺ Cl⁻<br>Name the salt by changing <b>-amine</b> to <b>-ammonium</b> and adding chloride: ethylamine → ethylammonium chloride. The salt is ionic: it dissolves in water and has no odor.</div>
     <div class="ref"><b>Expected behavior</b><br>Small alkyl amines: strong fishy odor, soluble, pH 11–12. Aromatic amines: faint odor, slightly soluble or insoluble, pH about 8–9.<br>With HCl: amine → ammonium salt (ionic): clear solution, no odor. Blue litmus turns red once acid is in excess.</div>
-    <div class="ref"><b>Amide hydrolysis</b><br>Acid (HCl, heat): carboxylic acid + NH₄⁺Cl⁻ (acetic acid smells of vinegar; no ammonia odor). Base (NaOH, heat): carboxylate salt + NH₃ gas (moist red litmus held above the tube turns blue).</div>
+    <div class="ref"><b>Amides (Figure 4)</b><div class="rgrid"><figure><img src="../../img/mol/benzamide.svg" alt="Benzamide: a benzene ring bonded to a C=O that is bonded to NH2." loading="lazy"><figcaption>benzamide</figcaption></figure><figure><img src="../../img/mol/n_methylacetamide.svg" alt="N-methylacetamide: acetamide with one H on N replaced by CH3." loading="lazy"><figcaption>N-methylacetamide</figcaption></figure></div>
+     An amide has its N bonded to a C=O. Name it from the acid: <b>-oic acid → -amide</b> (propanoic acid → propanamide). The lone pair on N is shared with the C=O, so it is not free to take H⁺: amides are not bases.<br>Amidation example: CH₃CH₂COOH + NH₃ → CH₃CH₂CONH₂ + H₂O (heat)<br>propanoic acid + ammonia → propanamide + water</div>
+    <div class="ref"><b>Amide hydrolysis (Figure 5)</b><br>Acid (HCl, heat): carboxylic acid + NH₄⁺Cl⁻ (acetic acid smells of vinegar; no ammonia odor). Base (NaOH, heat): carboxylate salt + NH₃ gas (moist red litmus held above the tube turns blue).</div>
     <div class="ref"><b>Waste</b><br>Non-halogenated organic: tubes from Parts B, C and D (cooled) and first rinses. Later rinses: drain with plenty of water. Trash: litmus paper, pH paper, gloves.</div>`,
+  media: [{t: 'Hydrolysis of amides with acids and bases', u: 'https://www.youtube.com/watch?v=HU4KHyptdVA', k: 'video', d: 'Dr. Dan: split the amide, then the acid-base step.'},
+    {t: 'Unit 8 lectures: amines and amides', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=8', k: 'lecture', d: 'Every lecture video for this unit in the Demo Library.'},
+    {t: 'Bond Voyage!: draw the product', u: 'https://itsdrdan.github.io/organicreactions/?mode=product', k: 'game', d: 'Practice amine salt, amidation and hydrolysis products.'},
+    {t: 'Spot It: functional groups', u: 'https://itsdrdan.github.io/organic/?mode=spot&view=lab', k: 'game', d: 'Tap the amine or amide group in real molecules.'}],
   sources: '<p>Procedure, tables and questions follow Experiment 7 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Drop counts for C.1 come from 5 drops of each amine and 10% (2.9 M) HCl; amide hydrolysis rates are set so that 5 minutes in the boiling bath gives a clear result and 1 minute does not.</p>'});
 
 /* ======================= self test ======================= */
@@ -455,6 +506,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]'); if (!b) break; b.click(); }
     typeIn(q('#bobs'), 'vinegar smell odor, litmus paper turned blue, ammonia smell'); solve(); }
   L.go('clean'); [['bc', 'non'], ['dt', 'non'], ['r1', 'non'], ['r2', 'drain'], ['left', 'non'], ['pap', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
-  L.go('qs'); solve(); ans(); L.go('report'); };
+  L.go('qs'); solve(); ans(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

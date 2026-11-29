@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workshop: Chirality Stations · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual chirality workshop: 20 stations. Turn and stack 3-D models to tell same molecules, enantiomers and diastereomers apart, star chiral carbons, draw wedge-dash structures and Fischer projections, label sugars D or L, and find hemiacetals, hemiketals, acetals and ketals.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Workshop: Chirality Stations (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      The manual's Answer Sheet carries only station numbers; the tasks follow its suggested setup (instructor note):
      1, 2, 4 pairs of one-chiral-carbon models (same or enantiomers); 3 a carbon with three different groups (achiral); 5, 6 build two printed
@@ -33,7 +33,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script src="../../shared/modelkit.js?v=1"></script>
 <script>
 'use strict';
@@ -253,7 +253,7 @@ const HAW = {
 [13, 14].forEach(n => WS[n] = {title: 'An open-chain sugar', what: () => n === 13 ? 'a sugar with 4–6 carbons' : 'a sugar with 4–6 carbons', task: 'Star the chiral carbons, label it D or L, then draw its enantiomer.',
   html: () => { const sg = sug(ST(n).s); let h = tapHTML('st_' + n, fischer(sg), null, 'Star every chiral carbon', {name: i => `Carbon at row ${i + 1}`, tip: 'In a Fischer projection each crossing is a carbon. Tap the chiral ones, then check.'});
     if (!ckok('st_' + n)) return h; h += ci('dl_' + n); if (!cdo('dl_' + n)) return h;
-    const e = ST(n).en || sg.rows; h += `<div class="fld"><div class="lab2">Draw its enantiomer${K.SAk('en_' + n)}</div><div class="ab2"><div>${fischer(sg, {rows: e, aria: 'Your drawing: ' + e.map(r => r === 'R' ? 'OH right' : 'OH left').join(', ')}).svg}</div><div>${ckok('en_' + n) ? '' : `<p class="mini">Tap a row to move its –OH to the other side.</p><div class="chips" style="flex-direction:column">${e.map((r, i) => `<button type="button" class="btn" data-fl="${n}" data-i="${i}">Row ${i + 1}: –OH on the ${r === 'R' ? 'right ▸' : '◂ left'}</button>`).join('')}</div>`}</div></div>${K.footHTML('en_' + n, '✓ Check my enantiomer')}</div>`;
+    const e = ST(n).en || sg.rows; h += `<div class="fld"><div class="lab2">Draw its enantiomer${K.SAk('en_' + n)}</div><div class="ab2"><div class="fsc" data-n="${n}" style="position:relative;width:100%;max-width:240px;margin:0 auto">${fischer(sg, {rows: e, aria: 'Your drawing: ' + e.map(r => r === 'R' ? 'OH right' : 'OH left').join(', ')}).svg}</div><div>${ckok('en_' + n) ? '' : `<p class="mini">Tap a row to move its –OH to the other side.</p><div class="chips" style="flex-direction:column">${e.map((r, i) => `<button type="button" class="btn" data-fl="${n}" data-i="${i}">Row ${i + 1}: –OH on the ${r === 'R' ? 'right ▸' : '◂ left'}</button>`).join('')}</div>`}</div></div>${K.footHTML('en_' + n, '✓ Check my enantiomer')}</div>`;
     return h; }, done: () => ckok('st_' + n) && cdo('dl_' + n) && ckok('en_' + n)});
 [15, 16].forEach(n => { const gr = () => ONE[n].gr;
   WS[n] = {title: 'A four-carbon molecule', what: () => ONE[n].name, task: 'Star the chiral carbon, draw the model with wedges and dashes, then draw its enantiomer.',
@@ -284,7 +284,10 @@ function renderGroup(el, G){ let cur = S().cur[G.id]; if (!G.nums.includes(+cur)
   el.querySelectorAll('[data-sl]').forEach(s => s.onchange = () => { const key = s.dataset.sl, i = +s.dataset.i, v = +s.value, m = /^([AB])(\d+)$/.exec(key), w = /^([12])_(\d+)$/.exec(key);
     const arr = m ? ST(+m[2])[m[1]] : ST(+w[2])['d' + w[1]]; arr[i] = v; const ck = K.CK(m ? `bd${m[1]}_${m[2]}` : `wd${w[1]}_${w[2]}`); if (!ck.ok) ck.fb = ''; /* old ✗ message was about the model before this change */ save(); s.blur(); rer(); /* no focus back on touch screens: focusing a <select> on iOS reopens its picker */ const n = !matchMedia('(pointer: coarse)').matches && $(s.id); if (n) n.focus({preventScroll: true}); });
   el.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { const n = +b.dataset.fl, i = +b.dataset.i, sg = sug(ST(n).s); ST(n).en = (ST(n).en || sg.rows).slice(); ST(n).en[i] = ST(n).en[i] === 'R' ? 'L' : 'R'; save(); rer(); const x = document.querySelector(`[data-fl="${n}"][data-i="${i}"]`); if (x) x.focus({preventScroll: true}); });
-  K.wireViewers(el); K.wireFoot(el); L.wireCalc(el); }
+  K.wireViewers(el); K.wireFoot(el); L.wireCalc(el);
+  /* hands-on: tap a row of the Fischer drawing to flip its –OH (drives the same row buttons) */
+  el.querySelectorAll('.fsc').forEach(f => { const n = +f.dataset.n, sg = sug(ST(n).s), y0 = 72 + (sg.keto ? 42 : 0);
+    if (f.parentElement.querySelector('[data-fl]')) L.scene(f, sg.rows.map((_, i) => ({box: [14, y0 + 42 * i - 17, 172, 34], label: 'Row ' + (i + 1), tap: `[data-fl="${n}"][data-i="${i}"]`, verb: 'Tap to flip'}))); }); }
 
 /* ======================= intro, finish ======================= */
 const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'parts', name: 'Your kit uses magnetic atoms. Which is true?'}, {id: 'station', name: 'A station has prebuilt models. When you leave it…'}, {id: 'waste', name: 'What waste does this workshop make?'}],
@@ -296,8 +299,39 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2><p>Many 
   <ul><li>A <b>chiral carbon</b> holds <b>four different groups</b> (star it *).</li><li>Mirror images that cannot be stacked are <b>enantiomers</b>. Stereoisomers that are not mirror images are <b>diastereomers</b>.</li><li>In these models <b>one ball stands for a whole group</b> (OH, CH₃, COOH …) so you can see the four groups on a carbon.</li></ul>
   <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Go to any group of stations; pairs start at different stations.', 'good') + L.nextBtn('g1', 'Go to stations 1–4') : ''}`; SAF.wire(el); }
 function renderClean(el){ const s = S(); el.innerHTML = `<h2>✅ Finish: kit and stamp</h2>${!allDone() ? '<p class="tip">Finish all 20 stations first.</p>' : `<ol class="steps"><li class="${s.kit ? 'ok' : 'now'}">Return your model kit with all its pieces.${s.kit ? '' : '<div class="btnrow"><button class="btn go" id="kit">📦 Return the kit</button></div>'}</li>
-   <li class="${s.stamp ? 'ok' : s.kit ? 'now' : ''}">Have your instructor stamp or sign the Answer Sheet.${s.kit && !s.stamp ? '<div class="btnrow"><button class="btn go" id="stamp">🙋 Show my Answer Sheet</button></div>' : ''}</li></ol>${s.stamp ? fb('✅ Instructor check: workshop complete (all 20 stations), kit returned with all pieces.', 'good') + L.nextBtn('report', 'Make my Answer Sheet') : ''}`}`;
+   <li class="${s.stamp ? 'ok' : s.kit ? 'now' : ''}">Have your instructor stamp or sign the Answer Sheet.${s.kit && !s.stamp ? '<div class="btnrow"><button class="btn go" id="stamp">🙋 Show my Answer Sheet</button></div>' : ''}</li></ol>${s.stamp ? fb('✅ Instructor check: workshop complete (all 20 stations), kit returned with all pieces.', 'good') + L.nextBtn('det', 'See your review') : ''}`}`;
   const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; }; on('kit', () => { s.kit = 1; }); on('stamp', () => { s.stamp = 1; }); }
+
+/* ======================= lab detective: items missed on the first try, with the reason ======================= */
+/* reads only what the student already did (calc tries / Show Answer, kit checks); changes nothing */
+const mC = k => { const c = S().calc; return {t: c.tries[k] || 0, sa: !!c.as[k]}; }, mK = k => { const c = K.CK(k); return {t: c.t || 0, sa: !!c.as}; };
+const firstTry = m => !m.t && !m.sa;
+const rightOf = k => { const d = L.cfg.calc[k]; return d && d.right ? (typeof d.right === 'function' ? d.right() : d.right) : ''; };
+const CKWHY = {st: 'A chiral carbon holds four different groups. CH₂, CH₃, C=O, C=C and benzene-ring carbons never do.', an: 'The anomeric carbon is the one bonded to two O atoms: the ring O and one more O.',
+  bdA: 'Plain bonds lie in the plane, the wedge points toward you, the dash away. A model one swap off is the mirror image.', bdB: 'Plain bonds lie in the plane, the wedge points toward you, the dash away. A model one swap off is the mirror image.',
+  en: 'The enantiomer has every chiral carbon reversed: every –OH moves to the other side.', wd1: 'Two groups flat in the plane, the group nearest you on the wedge, the farthest on the dash.', wd2: 'The enantiomer is the mirror image: swap any two groups of the first drawing.'};
+const CKWHAT = {st: 'Star the chiral carbons', an: 'Find the anomeric carbon', bdA: 'Build structure A', bdB: 'Build structure B', en: 'Draw the enantiomer', wd1: 'Wedge-dash drawing of the model', wd2: 'Wedge-dash drawing of the enantiomer'};
+const TAGOF = k => /^(rel|ch|nc)_/.test(k) ? 'rel' : /^(st|an|cls)_/.test(k) ? 'ring' : /^(dl|dlA|dlB|en)_/.test(k) ? 'dl' : 'draw';
+function detItems(){ const out = [];
+  for (let n = 1; n <= 20; n++){ const ks = Object.keys(CAL).filter(k => new RegExp(`_${n}[ab]?$`).test(k)), cks = Object.keys(CKWHY).map(p => `${p}_${n}`).filter(k => K.CHECKS[k]);
+    ks.forEach(k => out.push({n, what: CAL[k].lab.replace(/^Station \d+: /, '').replace(/\?$/, ''), m: mC(k), ans: CAL[k].want(), why: rightOf(k), tag: TAGOF(k)}));
+    cks.forEach(k => { const p = k.split('_')[0]; out.push({n, what: CKWHAT[p], m: mK(k), ans: '', why: CKWHY[p], tag: TAGOF(k)}); }); }
+  return out; }
+const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show Answer` : wt(m.t);
+function detHTML(){ const all = detItems(), miss = all.filter(x => !firstTry(x.m)), n = all.length;
+  if (!miss.length) return fb(`✅ All ${n} answers right on the first try. Nothing to review.`, 'good');
+  return `<p>${n - miss.length} of ${n} answers were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>Station ${x.n} · ${esc(x.what)}${x.ans ? ':' : ''}</b> ${esc(x.ans)} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
+function techList(){ const it = detItems(), out = [], frac = (tag, good, bad) => { const L0 = it.filter(x => x.tag === tag); if (!L0.length) return; const k = L0.filter(x => firstTry(x.m)).length; out.push([k === L0.length, `${k === L0.length ? good : bad}: ${k}/${L0.length}`]); };
+  frac('rel', 'Every chiral / same / enantiomer / diastereomer call right on the first try', 'Chiral, same, enantiomer and diastereomer calls right on the first try');
+  frac('draw', 'Every model and wedge-dash drawing right on the first try', 'Models and wedge-dash drawings right on the first try');
+  frac('dl', 'Every D/L label and Fischer enantiomer right on the first try', 'D/L labels and Fischer enantiomers right on the first try');
+  frac('ring', 'Every chiral-carbon star and sugar-ring answer right on the first try', 'Chiral-carbon stars and sugar-ring answers right on the first try');
+  const clean = Array.from({length: 20}, (_, i) => i + 1).filter(n => it.filter(x => x.n === n).every(x => firstTry(x.m))).length; out.push([clean === 20, `Stations with every answer right on the first try: ${clean}/20`]);
+  const sa = it.filter(x => x.m.sa).length; out.push([!sa, sa ? `Show Answer used ${K.plural(sa, 'time')}` : 'No Show Answer used']);
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your Answer Sheet is done, so here is a review: every answer you missed on the first try (or opened with Show Answer), and why the right answer is right.</p>${detHTML()}<details class="panel" open><summary><b>✅ Summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my Answer Sheet')}`; }
 
 /* ======================= report (Answer Sheet) ======================= */
 const ans = k => `${esc(L.S.calc.v[k] || '—')}${L.SA(k)}`;
@@ -311,7 +345,7 @@ function boxHTML(n){ const W = WS[n], st = ST(n); let h = `<div class="box"><b>S
   if ([19, 20].includes(n)) h += `Chiral carbons starred: ${starOf('st_' + n).length}${K.SAk('st_' + n)}`;
   return h + '</div>'; }
 const dataHTML = () => L.reportHeader('Answer Sheet') + `<section><h2>Stations 1–20</h2>${Array.from({length: 20}, (_, i) => boxHTML(i + 1)).join('')}<p>${S().stamp ? '☑ Workshop complete (all 20 stations) · ☑ Model kit returned with all pieces · Instructor check shown.' : '☐ Not finished.'}</p>${SAF.table()}</section>`;
-const calcHTML = () => L.reportHeader('Station drawings') + `<section><h2>Printed structures and sugar rings</h2>${[9, 10, 11, 12].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(HAW[n].name)}<br>${haworth(HAW[n].rings, HAW[n].W, HAW[n].aria, HAW[n].extra || '').svg}</div>`).join('')}${[19, 20].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(WS[n].what())}<br>${skeletal(SK['s' + n]).svg}</div>`).join('')}</section>`;
+const calcHTML = () => L.reportHeader('Station drawings') + `<section><h2>Printed structures and sugar rings</h2>${[9, 10, 11, 12].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(HAW[n].name)}<br>${haworth(HAW[n].rings, HAW[n].W, HAW[n].aria, HAW[n].extra || '').svg}</div>`).join('')}${[19, 20].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(WS[n].what())}<br>${skeletal(SK['s' + n]).svg}</div>`).join('')}</section><section><h2>Summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`;
 
 L.start({id: 'wchir', code: 'Workshop', title: 'Chirality Stations', key: 'chem3b.wchir.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Twenty stations: stack 3-D models to tell same molecules, enantiomers and diastereomers apart, star chiral carbons, draw wedge-dash and Fischer structures, label sugars D or L, and name the groups on sugar rings.', fresh,
@@ -319,14 +353,19 @@ L.start({id: 'wchir', code: 'Workshop', title: 'Chirality Stations', key: 'chem3
   stations: [{id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     ...GRP.map(G => ({id: G.id, title: G.title, short: G.short, done: () => gDone(G), open: () => SAF.done(), render: el => renderGroup(el, G)})),
     {id: 'clean', title: 'Finish', short: 'Kit and stamp', done: () => !!(S().stamp && S().kit), open: allDone, render: renderClean},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => allDone() && !!S().stamp && !!S().detSeen, open: () => allDone() && !!S().stamp, render: renderDet},
     {id: 'report', title: 'Answer Sheet', short: 'PDFs', done: () => !!S().sent, open: () => allDone() && !!S().stamp, render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then the stations in any order (pairs start at different stations). Each group of stations has its own tab.</li><li>Turn every model: drag it, or use the turn buttons or arrow keys. One ball stands for a whole group.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your Answer Sheet marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `${Array.from({length: 20}, (_, i) => i + 1).filter(n => WS[n].done()).length}/20 stations`, payload: () => ({as: L.S.calc.as, st: S().st})},
-  refs: `<div class="ref"><b>Chiral carbons and stereoisomers</b><br>Chiral carbon: four different groups (star it *). Never chiral: CH₂, CH₃, C=C, C=O and benzene-ring carbons. Same molecule: every group stacks. Enantiomers: mirror images, every chiral carbon reversed. Diastereomers: stereoisomers that are not mirror images (some, not all, reversed). Meso: chiral carbons but an internal mirror plane, so achiral.</div>
+  report: {data: dataHTML, calc: calcHTML, summary: () => `${Array.from({length: 20}, (_, i) => i + 1).filter(n => WS[n].done()).length}/20 stations`, payload: () => ({as: L.S.calc.as, st: S().st, technique: techList()})},
+  refs: `<div class="ref"><b>Chiral carbons and stereoisomers</b><br>Chiral carbon: four different groups (star it *). Never chiral: CH₂, CH₃, C=C, C=O and benzene-ring carbons. A molecule with one chiral carbon is chiral; its mirror image is a different molecule, its enantiomer. To compare two models, try to stack one on the other: if every group matches, they are the same molecule. Enantiomers: mirror images, every chiral carbon reversed. Diastereomers: stereoisomers that are not mirror images (some, not all, reversed). Meso: chiral carbons but an internal mirror plane, so achiral.</div>
    <div class="ref"><b>Wedge-dash</b><br>Plain line: in the plane of the paper. Solid wedge: toward you. Dashed wedge: away from you. Swapping any two groups gives the mirror image.</div>
-   <div class="ref"><b>Fischer projections and D/L</b><br>Carbon chain vertical, C1 (the C=O end) at the top. Horizontal lines point toward you, vertical lines away. The chiral carbon farthest from the C=O (just above the bottom CH₂OH): –OH right = D, left = L. The enantiomer has every –OH flipped.</div>
-   <div class="ref"><b>Anomeric carbon (bonded to two O)</b><div class="tablewrap"><table><tr><th>Groups on it</th><th>Name</th></tr><tr><td>–OH, –OR, H</td><td>Hemiacetal</td></tr><tr><td>–OH, –OR, no H</td><td>Hemiketal</td></tr><tr><td>–OR, –OR, H</td><td>Acetal</td></tr><tr><td>–OR, –OR, no H</td><td>Ketal</td></tr></table></div><small>A glycosidic bond is an acetal or ketal. The ring O counts as one –OR.</small></div>
+   <div class="ref"><b>Fischer projections and D/L</b><br>Carbon chain vertical, C1 at the top, so the carbonyl (C=O) carbon is as near the top as possible. Horizontal lines point toward you, vertical lines away. The chiral carbon farthest from the C=O (just above the bottom CH₂OH): –OH right = D, left = L. The enantiomer has every –OH flipped.</div>
+   <div class="ref"><b>Anomeric carbon (bonded to two O)</b><div class="tablewrap"><table><tr><th>Groups on it</th><th>Name</th></tr><tr><td>–OH, –OR, H</td><td>Hemiacetal</td></tr><tr><td>–OH, –OR, no H</td><td>Hemiketal</td></tr><tr><td>–OR, –OR, H</td><td>Acetal</td></tr><tr><td>–OR, –OR, no H</td><td>Ketal</td></tr></table></div><small>A glycosidic bond is an acetal or ketal. The ring O counts as one –OR. How a sugar’s –OH adds to its C=O to close the ring: manual Appendix E and the Types of Carbohydrates workshop.</small></div>
    <div class="ref"><b>Hazards and waste</b><br>Model pieces stay out of your mouth; pick up dropped pieces. Magnets away from pacemakers and implants. Leave every station as you found it. No chemical waste: return any pieces you used.</div>`,
+  media: [{t: 'CHEM 3B Unit 6 lectures: chirality', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=6', k: 'lecture', d: 'Chiral carbons, enantiomers and diastereomers.'},
+    {t: 'Spot the Chiral Carbon', u: 'https://itsdrdan.github.io/stereochemistry/?topic=find', k: 'game', d: 'Tap every chiral carbon in real molecules.'},
+    {t: 'Fischer and Haworth projections', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=9&q=haworth', k: 'lecture', d: 'Draw sugar rings from Fischer projections.'},
+    {t: 'Stereochemistry practice', u: 'https://itsdrdan.github.io/stereochemistry/', k: 'game', d: 'Same, enantiomers or diastereomers? D or L?'}],
   sources: '<p>Workshop goals, stations and Answer Sheet follow “Workshop: Chirality Stations” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0); the station tasks follow the manual’s suggested setup. 3-D models use ideal tetrahedral angles, with one ball per group.</p>'});
 
 /* ======================= self test ======================= */
@@ -358,6 +397,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s);
     if ([15, 16].includes(n)){ taps('st_' + n, SK['s' + n].chiral); slotsSet('1_' + n, ST(n).a); q(`[data-kc="wd1_${n}"]`).click(); slotsSet('2_' + n, swap(ST(n).a, 0, 1)); q(`[data-kc="wd2_${n}"]`).click(); }
     if ([17, 18].includes(n)) for (let j = 0; j < 3; j++) solve();
     if ([19, 20].includes(n)) taps('st_' + n, SK['s' + n].chiral); } }
-  L.go('clean'); q('#kit').click(); q('#stamp').click(); L.go('report'); };
+  L.go('clean'); q('#kit').click(); q('#stamp').click(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

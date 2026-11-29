@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9 Lipids · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 9: classify seven lipids, describe them, test their solubility in water and methylene chloride, count bromine drops to find unsaturation, and make a hand lotion.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 9 Lipids (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls (3-try rule, Show answer marked SA).
      Models: in water (A.4) oils and oleic acid float as a separate layer (density 0.89–0.92), stearic acid flakes and cholesterol powder
@@ -30,7 +30,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script src="../../shared/labkit.js?v=2"></script>
 <script>
 'use strict';
@@ -171,6 +171,7 @@ function renderBr(el){ const s = S(), id = s.brCur, R = brRec(id), l = BYID[id];
    </div></div>${BRT.html()}${brDone() ? fb('✅ Part B recorded.', 'good') + L.nextBtn('lot', 'Go to Part C') : ''}`;
   BRT.wire(el);
   el.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { s.brCur = b.dataset.bt; save(); rer(); });
+  brHands(el);
   if (R.done) return;
   $('drop').onclick = () => { R.n++; R.sw = false; save(); rer(); };
   $('sw').onclick = () => { R.sw = true; const col = brColor(l.unsat, R.n, true); if (col > .2 && R.stay == null) R.first = R.first || R.n;
@@ -179,6 +180,10 @@ function renderBr(el){ const s = S(), id = s.brCur, R = brRec(id), l = BYID[id];
   $('stop').onclick = () => { const m = $('brMsg'); if (!R.sw){ m.innerHTML = fb('Swirl first. A drop sitting on top always looks orange; only the color after swirling counts.', 'warn'); note('Tried to stop a bromine count without swirling.'); return; }
     if (brColor(l.unsat, R.n, true) <= .2){ m.innerHTML = fb('After swirling, the color is gone: it did not stay. Keep adding drops.', 'warn'); return; }
     R.done = true; R.stay = String(R.first || R.n); if (R.n > (R.first || R.n)) note(`Kept adding bromine to ${l.name.toLowerCase()} after the color stayed (${R.n} drops); the count is the first drop that stayed.`); save(); rer(); }; }
+/* hands-on: Bench.scene puts 4 tubes (34 wide, 30 apart) from x = 58 and the Br₂ bottle at x = 340 in a 380 × 270 picture */
+function brHands(el){ const cur = S().brCur, tb = i => [54 + i * 64, 40, 42, 176];
+  L.scene(el.querySelector('.scene'), BRL.map((id, i) => id === cur ? {box: tb(i), label: BYID[id].name.replace(' acid', '').replace(' oil', ''), tap: '#sw', verb: 'tap to swirl'} : {box: tb(i), label: BYID[id].name.replace(' acid', '').replace(' oil', ''), tap: `[data-bt="${id}"]`, verb: 'tap to pick this tube', quiet: true})
+    .concat([{box: [334, 186, 40, 52], label: 'Br₂', drag: [{to: tb(BRL.indexOf(cur)), btn: '#drop', label: 'the tube (1 drop)'}], below: true}])); }
 const brDone = () => BRL.every(id => brRec(id).done) && BRT.done();
 
 /* ======================= C. hand lotion ======================= */
@@ -240,9 +245,16 @@ function renderLot(el){ const s = S(), done = LO.done();
      <div class="btnrow">${s.made[r.id] ? (s.phd[r.id] ? `<svg viewBox="0 0 44 14" width="88" height="28" role="img" aria-label="pH paper with lotion on it">${PH.strip(null, 2, 1, LOT_PH[r.id])}</svg>` : `<button class="btn go" data-ph="${r.id}">Spread a thin layer on pH paper</button>`) : `<button class="btn go" data-mk="${r.id}">${r.id === 'c4' ? 'Get a commercial lotion' : 'Make it (leave one ingredient out)'}</button>`}</div></div>`).join('')}</div>
      <div class="ref">${PH.chart()}</div>${LOT.html()}` : ''}
    ${lotDone() ? fb('✅ Part C recorded.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
-  LO.wire(el); LOT.wire(el);
+  LO.wire(el); LOT.wire(el); lotHands(el);
   el.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { s.made[b.dataset.mk] = lotKind(b.dataset.mk) || 'smooth'; save(); rer(); });
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { s.phd[b.dataset.ph] = 1; save(); rer(); }); }
+/* hands-on: drag Beaker 1 onto the balance, tap the balance to tare, tap the water bath or the beaker to wait or stir */
+function lotHands(el){ const at = LO.rec().at, on = L.balanceState('top') && L.balanceState('top').on, items = [];
+  if (at < 3){ if (!on) items.push({box: [30, 144, 60, 58], label: 'Beaker 1', drag: [{to: [120, 100, 140, 60], btn: '[data-bp="top"]', label: 'the pan'}]});
+    items.push({box: [104, 162, 172, 36], label: 'Balance', tap: '[data-bz="top"]', verb: 'tap to tare', below: true});
+    if (on) items.push({box: [160, 86, 60, 58], label: 'Beaker 1', tap: '#sSm', verb: 'tap to add a little solid'}); }
+  else if (at === 5 || at === 6 || at === 9) items.push({box: at === 9 ? [136, 110, 110, 112] : [110, 90, 160, 132], label: at === 9 ? 'Lotion' : 'Water bath', tap: '[data-fwait^="lo|"]', verb: at === 9 ? 'tap to stir 1 min' : 'tap to heat 1 min'});
+  L.scene(el.querySelector('.scene'), items); }
 const lotDone = () => LO.done() && LOT.done();
 
 /* ======================= clean-up ======================= */
@@ -269,8 +281,51 @@ const QW = [
   {t: 'Q.4c', q: 'Oleic acid (one C=C) melts at 13 °C and linoleic acid (two C=C) at −5 °C. Explain why more double bonds give a lower melting point.', hint: 'What does a cis double bond do to the shape of the chain?', ideas: [['cis bends / kinks', /bend|kink|cis/i], ['cannot pack closely / weaker attractions', /pack|attract|london|dispersion|close/i]], sample: 'Each cis double bond puts a bend in the chain. More bends mean the chains cannot pack closely together, so the attractions between them are weaker and less energy is needed to melt them.'},
   {t: 'Q.5', q: 'How does leaving out triethanolamine (C.2) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.2 descriptions and pH.', ideas: [['no emulsion / separates / flakes', /flake|separat|lump|no lotion|emuls|wax/i], ['pH or acid', /ph|acid/i]], sample: 'Without triethanolamine no lotion formed: waxy flakes floated on a watery liquid because there was no soap to act as an emulsifier. The pH was lower, about 6, because nothing neutralized the stearic acid.'},
   {t: 'Q.6', q: 'How does leaving out stearic acid (C.3) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.3 descriptions and pH.', ideas: [['thin / runny / separates', /thin|runny|separat|watery/i], ['pH or base', /ph|bas/i]], sample: 'Without stearic acid the lotion was thin and runny and an oily layer separated, because no soap formed to hold the oil in the water and nothing thickened it. The pH was high, about 10, because the triethanolamine base was not neutralized.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.discHTML(QW)}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; QC.wire(el); L.wireDisc(el, QW, () => {}); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.discHTML(QW)}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el);
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.discDone(QW);
+
+/* ======================= lab detective ======================= */
+/* what really happened on the bench: read-only, never changes calls or grades; opens after the Questions station */
+const TW = (t, h, lab) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${lab} (scrolls sideways)"><table class="t">${h}${t}</table></div>`;
+const firstTry = k => { const c = S().calc; return c.as[k] ? '👀 answer shown' : (c.tries[k] || 0) ? `✓ after ${c.tries[k]} miss${c.tries[k] === 1 ? '' : 'es'}` : c.ok[k] ? '✅ first try' : '—'; };
+const MIXW = {shake: 'shaken, stopper held', loose: 'shaken, stopper not held (it flew off)', none: 'not shaken', swirl: 'swirled, no stopper', stop: 'stoppered and shaken (stopper popped)'};
+function detSolub(){ return TW(LIP.map(l => { const w = AW.rec({id: l.id}, {id: 'w'}), d = AD.rec({id: l.id}, {id: 'd'}), kw = AW.kid({id: l.id}, {id: 'w'}), kd = AD.kid({id: l.id}, {id: 'd'});
+    return `<tr><td>${esc(l.name)}</td><td>${esc(waterWant(l.id, 'shake'))}<br><small>you: ${esc(MIXW[w.val.mx] || '—')}; ${firstTry(kw)}</small></td><td>Soluble<br><small>you: ${esc(MIXW[d.val.mx] || '—')}; ${firstTry(kd)}</small></td></tr>`; }).join(''),
+    '<tr><th>Lipid</th><th>A.4 Water: a careful test shows</th><th>A.5 CH₂Cl₂: a careful test shows</th></tr>', 'Solubility truth table'); }
+function detBr(){ return TW(BRL.map(id => { const l = BYID[id], R = brRec(id);
+    return `<tr><td>${esc(l.name)}</td><td>${l.unsat ? 'Yes' : 'No'}</td><td>${l.unsat ? 'over 1 mmol of C=C: hundreds of drops’ worth' : 'none: the first drop stays'}</td><td>${esc(R.stay || '—')}</td><td>${l.unsat ? (R.stay === 'more than 20' ? '✅ matches' : '⚠️ should be more than 20') : (+R.stay <= 2 ? '✅ matches' : '⚠️ should stay at 1–2 drops')}</td></tr>`; }).join(''),
+    '<tr><th>Sample</th><th>C=C?</th><th>Br₂ the tube can use</th><th>Your count</th><th>Check</th></tr>', 'Bromine truth table')
+    + '<p class="tip">20 drops of 1% Br₂ is only about 60 µmol of Br₂, far less than the C=C bonds in 10–15 drops of an oil, so an unsaturated tube never runs out within 20 drops.</p>'; }
+function detLot(){ const lo = S().lo, k = S().made.c1, why = [];
+  if (lo.T1 < 75) why.push(`Beaker 1 came out at ${Math.round(lo.T1)} °C (it needs 75 °C or more so the stearic acid, mp 70 °C, stays melted when the water goes in)`);
+  if (lo.T2 < 70) why.push(`Beaker 2 came out at ${Math.round(lo.T2)} °C (it needs 70 °C or more, or it chills the wax phase)`);
+  if (lo.pour === 'dump') why.push('Beaker 2 was dumped in at once instead of poured slowly while stirring');
+  if (lo.stir < 3) why.push(`stirred only ${lo.stir} min (3–5 min are needed to make a stable emulsion)`);
+  const rows = LOTS.map(r => { const k2 = `lot_${r.id}_p`, t = LOT_PH[r.id]; return `<tr><td>${esc(r.name)}</td><td>${t.toFixed(1)}</td><td>${PH.read(t)}</td><td>${esc(S().calc.v[k2] || '—')}${L.SA(k2)}</td></tr>`; }).join('');
+  return `<p>Your C.1 lotion: <b>${esc(DESC[k] || '—')}</b>. Beaker 1 reached ${Math.round(lo.T1)} °C, Beaker 2 ${Math.round(lo.T2)} °C, ${lo.pour === 'slow' ? 'poured slowly' : 'dumped in'}, stirred ${lo.stir} min.</p>
+   ${why.length ? `<p>What moved it away from a smooth lotion:</p><ul>${why.map(w => `<li>${w.charAt(0).toUpperCase() + w.slice(1)}.</li>`).join('')}</ul>` : '<p>✅ Hot enough beakers, a slow pour and enough stirring: that is why it came out smooth.</p>'}
+   ${TW(rows, '<tr><th>Lotion</th><th>True pH</th><th>pH paper shows</th><th>Your pH</th></tr>', 'Lotion pH truth table')}
+   <p class="tip">C.1 is slightly basic: triethanolamine made a soap with stearic acid, with a little base left over. C.2 has no base (acidic flakes). C.3 has base and no acid to use it up.</p>`; }
+const QKEYS = () => Object.keys(L.cfg.calc).filter(k => /^(a1|a2|qc)_/.test(k));
+function detMiss(){ const c = S().calc, m = QKEYS().filter(k => c.as[k] || (c.tries[k] || 0) > 0);
+  return m.length ? `<ul>${m.map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${esc(L.answerFor(k))} <small>(${firstTry(k)})</small></li>`).join('')}</ul>` : '<p>✅ Every classification, description and question choice was right on the first try.</p>'; }
+function detHTML(){ return `<h3>A. What was really in each tube</h3>${detSolub()}<p class="tip">Lipids are mostly nonpolar: none dissolve in water, and all dissolve in CH₂Cl₂ once mixed. An unshaken lecithin tube only looks like a lump; shaken, it forms a cloudy emulsion.</p>
+  <h3>B. Bromine: what each tube could really take</h3>${detBr()}<h3>C. Your lotion</h3>${detLot()}<h3>Items you missed the first time</h3>${detMiss()}`; }
+function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {});
+  const wx = LIP.filter(l => AW.rec({id: l.id}, {id: 'w'}).val.mx !== 'shake').length, dx = LIP.filter(l => AD.rec({id: l.id}, {id: 'd'}).val.mx !== 'swirl').length;
+  chk(!wx, 'A.4: shook every water tube with the stopper held', `A.4: ${wx} water tube(s) not shaken with the stopper held`);
+  chk(!dx, 'A.5: swirled every CH₂Cl₂ tube, no stopper', `A.5: ${dx} CH₂Cl₂ tube(s) not swirled open`);
+  chk(!n.some(t => /without swirling/.test(t)), 'B: swirled after each drop before judging the color', 'B: tried to stop a count without swirling');
+  chk(!n.some(t => /Kept adding bromine/.test(t)), 'B: stopped at the first drop whose color stayed', 'B: kept adding bromine after the color stayed');
+  chk(S().lo.T1 >= 75 && S().lo.T2 >= 70, 'C: both beakers hot enough (75 °C and 70 °C or more)', 'C: a beaker came out of the bath too cool');
+  chk(S().lo.pour === 'slow', 'C: poured Beaker 2 slowly while stirring', 'C: dumped Beaker 2 in at once');
+  chk(S().lo.stir >= 3, 'C: stirred the lotion 3 min or more', 'C: stirred the lotion less than 3 min');
+  chk(!wm.length, 'Waste sorted right the first time', `Waste: ${wm.length} item(s) put in the wrong container first`);
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your observations and answers are in, so here is what really happened on your bench. Nothing here changes your report.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -278,7 +333,7 @@ function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Phys
   + sec('B. Bromine test', `<table><thead><tr><th>Sample (from A.5)</th><th>B.2 Drops until the color stays</th></tr></thead><tbody>${BRL.map(id => `<tr><th>${esc(BYID[id].name)}</th><td>${esc(brRec(id).stay || '—')}</td></tr>`).join('')}</tbody></table>` + BRT.table())
   + sec('C. Hand lotion', `<p>Masses (g): stearic acid ${esc(s.lo.rec_ste || '—')}, cetyl alcohol ${esc(s.lo.rec_cet || '—')}, lanolin ${esc(s.lo.rec_lan || '—')}. Beaker 1 reached ${Math.round(s.lo.T1)} °C; Beaker 2 ${Math.round(s.lo.T2)} °C; stirred ${s.lo.stir} min.</p>` + LOT.table())
   + sec('Notes and clean-up', `<p>${WST.done() ? 'Clean-up done.' : 'Clean-up not finished.'} ${esc(s.notes.join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + sec('Q.1, Q.4a, Q.7', QC.table()) + L.answersHTML(QW, 'Written answers'); }
+function calcHTML(){ return L.reportHeader('Questions') + sec('Q.1, Q.4a, Q.7', QC.table()) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e09', code: 'Exp 9', title: 'Lipids', key: 'chem3b.e09.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Classify seven lipids, describe them, test their solubility in water and methylene chloride, count bromine drops to find unsaturation, and make a hand lotion.', fresh,
@@ -293,15 +348,37 @@ L.start({id: 'e09', code: 'Exp 9', title: 'Lipids', key: 'chem3b.e09.v1', source
     {id: 'lot', title: 'C. Lotion', short: 'Make and test', done: lotDone, open: () => SAF.done(), render: renderLot},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => brDone() && lotDone() && AW.allDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => brDone() && lotDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => L.cfg.stations.slice(0, -1).every(m => m.done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A, B and C. Part B uses your A.5 tubes. Part C can be done any time.</li><li>In each test, do the bench steps and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `Lotion C.1: ${S().made.c1 || '?'}; bromine: ${BRL.map(id => BYID[id].name + ' ' + (brRec(id).stay || '?')).join(', ')}`, payload: () => ({aw: AW.payload(), ad: AD.payload(), br: S().br, lo: S().lo, notes: S().notes, as: L.S.calc.as})},
-  refs: `<div class="ref"><b>Table 1: classes of lipids</b><div class="tablewrap"><table><tr><th>Class</th><th>Components</th><th>Hydrolyzable?</th></tr><tr><td>Waxes</td><td>fatty acid + long-chain alcohol</td><td>Yes</td></tr><tr><td>Fats and oils (triacylglycerols)</td><td>fatty acids + glycerol</td><td>Yes</td></tr><tr><td>Glycerophospholipids (lecithin)</td><td>fatty acids, glycerol, phosphate, amino alcohol</td><td>Yes</td></tr><tr><td>Steroids (cholesterol)</td><td>four fused rings</td><td>No</td></tr><tr><td>Free fatty acids, fat-soluble vitamins</td><td>no ester or amide bonds</td><td>No</td></tr></table></div></div>
-   <div class="ref"><b>Table 2 (part)</b>: stearic acid C18, CH₃(CH₂)₁₆COOH, mp 70 °C · oleic acid C18, one cis C=C, mp 13 °C · linoleic −5 °C · linolenic −11 °C</div>
-   <div class="ref"><b>Bromine test</b>: red-orange Br₂ adds across each C=C and loses its color. Unsaturated: the color keeps disappearing drop after drop. Saturated: the color stays.</div>
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Lotion C.1: ${S().made.c1 || '?'}; bromine: ${BRL.map(id => BYID[id].name + ' ' + (brRec(id).stay || '?')).join(', ')}`, payload: () => ({aw: AW.payload(), ad: AD.payload(), br: S().br, lo: S().lo, notes: S().notes, as: L.S.calc.as, technique: techList()})},
+  refs: `<div class="ref"><b>Table 1: classes of lipids</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Class</th><th>Components</th><th>Hydrolyzable?</th></tr><tr><td>Waxes</td><td>fatty acid + long-chain alcohol</td><td>Yes</td></tr><tr><td>Fats and oils (triacylglycerols)</td><td>fatty acids + glycerol</td><td>Yes</td></tr><tr><td>Glycerophospholipids</td><td>fatty acids, glycerol, phosphate, amino alcohol</td><td>Yes</td></tr><tr><td>Sphingolipids</td><td>fatty acid, sphingosine, phosphate, amino alcohol</td><td>Yes</td></tr><tr><td>Glycosphingolipids</td><td>fatty acid, sphingosine, monosaccharide(s)</td><td>Yes</td></tr><tr><td>Steroids</td><td>four fused rings: three cyclohexane rings and one cyclopentane ring</td><td>No</td></tr></table></div>
+     <p class="tip" style="margin:4px 0 0">Ester or amide bonds = hydrolyzable.</p>
+     <figure class="rfig"><a href="../../img/ref/e09_wax.png" target="_blank" rel="noopener"><img src="../../img/ref/e09_wax.png" alt="Figure 1. A wax: a 16-carbon fatty acid joined by an ester bond to a 30-carbon alcohol, labeled hydrolyzable." loading="lazy"></a><figcaption>Figure 1: a wax. Its ester bond makes it hydrolyzable. <small>(Tap the picture to enlarge it.)</small></figcaption></figure></div>
+   <div class="ref"><b>Structures to look up for A.1</b><div class="rgrid"><figure><img src="../../img/mol/lecithin.svg" alt="Lecithin: a glycerol backbone with two fatty acid chains joined by ester bonds and a phosphate group linked to choline, which carries a plus charge." loading="lazy"><figcaption>Lecithin</figcaption></figure><figure><img src="../../img/mol/retinol.svg" alt="Vitamin A (retinol): a six-membered ring with three methyl groups attached to a chain of alternating double bonds that ends in CH2OH." loading="lazy"><figcaption>Vitamin A (retinol)</figcaption></figure></div></div>
+   <div class="ref"><b>Triacylglycerols</b>: esters of glycerol and three fatty acids, formed by condensation (water is removed).
+     <figure class="rfig"><a href="../../img/ref/e09_triacylglycerol.png" target="_blank" rel="noopener"><img src="../../img/ref/e09_triacylglycerol.png" alt="Figure 2. Glycerol (three OH groups) plus three palmitic acid molecules, by condensation with 3 H2O removed, gives glyceryl tripalmitate, a triacylglycerol with three ester bonds, plus 3 H2O." loading="lazy"></a><figcaption>Figure 2: formation of a triacylglycerol from glycerol and three fatty acids. <small>(Tap the picture to enlarge it.)</small></figcaption></figure>
+     <b>Q.1 reactants</b><div class="rgrid"><figure><img src="../../img/mol/glycerol.svg" alt="Glycerol: a three-carbon chain with an OH group on each carbon." loading="lazy"><figcaption>Glycerol</figcaption></figure><figure><img src="../../img/mol/acetic.svg" alt="Acetic (ethanoic) acid: a CH3 group attached to a COOH group." loading="lazy"><figcaption>Acetic (ethanoic) acid</figcaption></figure></div></div>
+   <div class="ref"><b>Table 2: some fatty acids</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>C</th><th>mp (°C)</th><th>Name</th><th>Source</th></tr>
+     <tr><th colspan="4">Saturated (only single C–C bonds)</th></tr>
+     <tr><td>12</td><td>44</td><td>Lauric</td><td>Coconut</td></tr><tr><td>14</td><td>54</td><td>Myristic</td><td>Nutmeg</td></tr><tr><td>16</td><td>63</td><td>Palmitic</td><td>Palm</td></tr><tr><td>18</td><td>70</td><td>Stearic</td><td>Animal fat</td></tr>
+     <tr><th colspan="4">Monounsaturated (one cis C=C)</th></tr>
+     <tr><td>16</td><td>0</td><td>Palmitoleic</td><td>Butterfat</td></tr><tr><td>18</td><td>13</td><td>Oleic</td><td>Olive, corn</td></tr>
+     <tr><th colspan="4">Polyunsaturated (two or more cis C=C)</th></tr>
+     <tr><td>18</td><td>−5</td><td>Linoleic</td><td>Safflower, sunflower</td></tr><tr><td>18</td><td>−11</td><td>Linolenic</td><td>Flaxseed, canola</td></tr></table></div>
+     <div class="rgrid"><figure><img src="../../img/mol/fa_stearic.svg" alt="Stearic acid: a straight zigzag chain of 18 carbons with only single bonds, ending in COOH." loading="lazy"><figcaption>Stearic</figcaption></figure><figure><img src="../../img/mol/fa_oleic.svg" alt="Oleic acid: an 18-carbon chain ending in COOH with one cis C=C double bond in the middle that bends the chain." loading="lazy"><figcaption>Oleic</figcaption></figure><figure><img src="../../img/mol/fa_linoleic.svg" alt="Linoleic acid: an 18-carbon chain ending in COOH with two cis C=C double bonds." loading="lazy"><figcaption>Linoleic</figcaption></figure><figure><img src="../../img/mol/fa_linolenic.svg" alt="Linolenic acid: an 18-carbon chain ending in COOH with three cis C=C double bonds." loading="lazy"><figcaption>Linolenic</figcaption></figure></div></div>
+   <div class="ref"><b>Bromine test</b>: red-orange Br₂ adds across each C=C and the product is colorless. Each C=C uses up one Br₂. Unsaturated: the color keeps disappearing drop after drop. Saturated: the color stays.
+     <p style="margin:6px 0 0">For any C=C: R–CH=CH–R′ + Br₂ (red-orange) → R–CHBr–CHBr–R′ (colorless). R and R′ are the rest of the chain. One Br adds to each of the two double-bond carbons.</p></div>
+   <div class="ref"><b>Table 3: hand lotion ingredients</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 3 (scrolls sideways)"><table><tr><th>Ingredient</th><th>Formula or description</th><th>Role</th></tr>
+     <tr><td>Stearic acid</td><td>a saturated fatty acid (18 C)</td><td>Thickens the lotion (also see Q.7)</td></tr><tr><td>Cetyl alcohol</td><td>CH₃(CH₂)₁₅OH, a long-chain alcohol</td><td>Thickens and softens</td></tr><tr><td>Lanolin</td><td>mixture of waxes from sheep’s wool</td><td>Forms a protective, moisture-holding layer</td></tr><tr><td>Triethanolamine</td><td>N(CH₂CH₂OH)₃, an amine (a base)</td><td>See Q.7</td></tr><tr><td>Glycerol (glycerin)</td><td>HOCH₂CH(OH)CH₂OH</td><td>Attracts and holds water in the skin</td></tr><tr><td>Water</td><td>H₂O</td><td>Main ingredient; dissolves the polar ingredients</td></tr><tr><td>Ethanol</td><td>CH₃CH₂OH</td><td>Helps the ingredients mix; evaporates quickly</td></tr></table></div>
+     <p class="tip" style="margin:4px 0 0">A lotion is an emulsion: oil droplets spread through water, held there by an emulsifier (a polar end and a nonpolar end).</p></div>
    <div class="ref"><b>Densities</b>: oils about 0.9 g/mL · water 1.00 · CH₂Cl₂ 1.33 g/mL</div>
    <div class="ref"><b>pH chart</b>${PH.chart()}</div>
    <div class="ref"><b>Waste</b>: CH₂Cl₂ and bromine tubes → halogenated. Lipid and water tubes → non-halogenated organic. Lotion (wiped out), capsule shells, wood sticks, pH paper → trash. Never pour fats or lotion down the sink.</div>`,
+  media: [{t: 'Lipids: making a triacylglycerol (condensation)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=condensation', k: 'lecture', d: 'Short lecture for Q.1: glycerol + fatty acids.'},
+    {t: 'Lipids: saponification (making soap)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=saponification', k: 'lecture', d: 'How a soap holds oil in water, like the emulsifier in your lotion.'},
+    {t: 'Unit 10 Lipids: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10', k: 'lecture', d: 'The whole lipids unit in the Demo Library.'},
+    {t: 'Lipid Lab: build and break fats', u: 'https://itsdrdan.github.io/lipids/?topic=lab&view=lab', k: 'game', d: 'Tap the bonds to build a fat, wax or soap, or hydrolyze one.'}],
   sources: '<p>Procedure, tables and questions follow Experiment 9 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The bromine counts follow from the amounts in the manual: 20 drops of 1% Br₂ is far less than the C=C bonds in 10–15 drops of an oil.</p>'});
 
 /* ======================= self test ======================= */
@@ -331,6 +408,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
     const enough = st.id === 'h1' ? S().lo.T1 >= 80 : st.id === 'h2' ? S().lo.T2 >= 80 : st.id === 'stir' ? S().lo.stir >= 4 : true; void R; (enough ? q('[data-fnext]') : w).click(); }
   LOTS.forEach(r => { const m = q(`[data-mk="${r.id}"]`); if (m) m.click(); q(`[data-ph="${r.id}"]`).click(); }); solve();
   L.go('clean'); [['dcm', 'hal'], ['wat', 'non'], ['lot', 'trash'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
-  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Insoluble in water but soluble in organic nonpolar CH2Cl2 solvent; like dissolves like. The color faded past 20 drops. Cis bends cannot pack; flakes separate wax, pH acid; thin runny separates, pH base.')); L.go('report'); };
+  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Insoluble in water but soluble in organic nonpolar CH2Cl2 solvent; like dissolves like. The color faded past 20 drops. Cis bends cannot pack; flakes separate wax, pH acid; thin runny separates, pH base.')); L.go('det'); L.go('report'); };
 </script>
 </body></html>

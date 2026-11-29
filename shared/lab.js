@@ -59,7 +59,7 @@ const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).tri
 
 /* ---------------- state ---------------- */
 const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: []});
-const save = () => { try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
+const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
 function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
   if (!S.station) S.station = CFG.stations[0].id; }
@@ -96,7 +96,7 @@ function chrome(){
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
    <div class="main"><section class="card" id="station" tabindex="-1" aria-label="Current station"></section>
-    <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}
+    <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}${CFG.media && CFG.media.length ? `<details id="mediaBox"><summary>🎬 Watch and review</summary><div class="body"><ul class="media">${CFG.media.map(m => `<li><a href="${esc(m.u)}" target="_blank" rel="noopener">${({video: '🎥', lecture: '📊', sim: '🧪', game: '🎮'})[m.k] || '🔗'} ${esc(m.t)}</a>${m.d ? `<small>${esc(m.d)}</small>` : ''}</li>`).join('')}</ul></div></details>` : ''}
      ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
      <details><summary>📚 About this simulation</summary><div class="body">${CFG.sources || ''}<p class="tip">Part of the <a href="${HUB}">FCC CHEM 3B Virtual Lab Hub</a>. Created by Dr. Dan Kwasniewski, Fresno City College.</p></div></details></aside></div>
    <div id="report"></div></main>
@@ -174,11 +174,18 @@ function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el
   el.addEventListener('focus', () => { if (!el.dataset.sel) return; delete el.dataset.sel; all(); setTimeout(all, 0);
     const keep = e => { e.preventDefault(); el.removeEventListener('mouseup', keep); }; el.addEventListener('mouseup', keep); setTimeout(() => el.removeEventListener('mouseup', keep), 600); });
   el.addEventListener('input', () => { delete el.dataset.sel; }); }
+/* anonymous practice stats for Dr. Dan's Game Stats page (games/track.js; off when opened locally, honors Do Not Track):
+   one record per answer box, the first time it resolves on this device. ver 'out1' outcome: pick 0 right on the first try,
+   1 right after a miss, 3 answer shown. No names, emails or typed answers are sent. */
+function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof window.ddTrack !== 'function') return; c.st[k] = 1; save();
+  const m = CFG.stations.find(x => x.id === S.station) || {}, shown = !!c.as[k], miss = (c.tries[k] || 0) > 0;
+  try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code} · ${String(m.title || m.id || '').replace(/<[^>]+>/g, '')}`, correct: !shown && !miss,
+    item: (CFG.id + '.' + k).slice(0, 40), key: 0, ver: 'out1', pick: shown ? (miss ? 1 : 3) : (miss ? 1 : 0)}); } catch (e) {} }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
   else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
   else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])} (marked as Show Answer in your report).`, 'info'); }
-  save();
+  save(); if (c.ok[k] && !was) stat(k);
   if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); const nx = fromKey && document.querySelector('#station .crow input.num:not([readonly])'); if (nx) nx.focus({preventScroll: true}); return; }
   const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr); if (fromKey){ const me = $('c_' + k); if (me) me.focus(); } }
 
@@ -482,7 +489,9 @@ function practiceReport(el){
   el.innerHTML = `<h2>📄 Report</h2><div class="qbox"><p style="margin-top:0"><b>🔒 Practice mode.</b> Every station in this lab is open for practice. The report PDFs open only with a <b>make-up link</b> from your instructor, for a lab you are approved to make up. Your work so far is saved on this device, so it will be here when you get a link.</p>
    <label class="f" for="mkIn">Got a make-up link? Tap it, or paste it here.</label><input class="num" id="mkIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
    <div class="btnrow"><button class="btn primary" id="mkGo">🔓 Unlock my report</button></div><div id="mkFb" aria-live="polite">${MUmsg ? fb(MUmsg, 'bad') : ''}</div></div>
+   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
    <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
+  wireFileBtns(el);
   $('mkGo').onclick = async () => { const f = $('mkFb'), v = $('mkIn').value; if (!v.trim()){ f.innerHTML = fb('Paste the whole link first.', 'bad'); return; }
     const r = await checkMakeup(v); if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}.`); render(); } else f.innerHTML = fb(muWhy(r), 'bad'); };
   $('reset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); }; }
@@ -498,8 +507,9 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
    ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
   ${R.extra ? R.extra() : ''}
   <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
+  <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
-  if (MU) S.name = MU.n; else $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
+  wireFileBtns(el); if (MU) S.name = MU.n; else $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
   const pr = html => { $('report').innerHTML = html; window.print(); };
   $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
   if (to) $('send').onclick = async () => { const f = $('sendFb');
@@ -528,8 +538,90 @@ function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last
     ['#station .steps', 'The yellow step is what to do now. It turns green with a ✓ when you finish it.'],
     ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
     ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
-function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); initMakeup(); return S; }
-return {start, render, go, save, announce, toast, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+/* ---------------- hands-on scene layer ---------------- */
+/* Lab.scene(sceneEl, items): makes things in a bench picture tappable, draggable and press-and-hold, for mouse and touch.
+   Each item drives a control that already exists in the step panel, so the keyboard and screen-reader path is always those buttons
+   (the overlay is aria-hidden) and the lab logic is not duplicated. Coordinates are in the picture's viewBox units.
+   item = {box: [x, y, w, h], label, tap: '#btn', hold: '#holdBtn', drag: [{to: [x, y, w, h], btn: '#btn', label}], move: 'svg selector'}
+   An item shows only while one of its controls exists and is enabled; it pulses when that control is the highlighted next step. */
+const SCN = new WeakMap();
+const ctl1 = sel => { const b = document.querySelector('#station ' + sel); return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null ? b : null; };
+const ctlOf = sel => { if (!sel) return null; if (Array.isArray(sel)){ const c = sel.map(ctl1).filter(Boolean); return c.find(b => b.classList.contains('go')) || (c.length === 1 ? c[0] : null); } return ctl1(sel); };   /* a list: the highlighted one, or the only one; never a guess between choices */
+function scene(el, items){ if (!el) return; let st = SCN.get(el); if (!st){ st = {items: []}; SCN.set(el, st);
+    new MutationObserver(() => { if (!el.isConnected) return; if (!el.querySelector(':scope > .hotl')) draw(el); else place(el); }).observe(el, {childList: true});
+    if (window.ResizeObserver) new ResizeObserver(() => place(el)).observe(el); }
+  st.items = items || []; draw(el); }
+function vbMap(el){ const svg = el.querySelector(':scope > svg'); if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return null; const vb = svg.viewBox.baseVal, R = svg.getBoundingClientRect(), E = el.getBoundingClientRect();
+  const k = Math.min(R.width / vb.width, R.height / vb.height), ox = R.left - E.left + (R.width - vb.width * k) / 2, oy = R.top - E.top + (R.height - vb.height * k) / 2;
+  return (x, y) => [ox + (x - vb.x) * k, oy + (y - vb.y) * k]; }
+function draw(el){ const st = SCN.get(el); if (!st) return; let L0 = el.querySelector(':scope > .hotl'); if (L0) L0.remove();
+  L0 = document.createElement('div'); L0.className = 'hotl'; L0.setAttribute('aria-hidden', 'true'); el.appendChild(L0);
+  const svg = el.querySelector(':scope > svg'); st.auto = svg ? [...svg.querySelectorAll('[data-tap],[data-hold]')].map(e => ({el: e, label: e.dataset.label || '', tap: e.dataset.tap && e.dataset.tap.includes(',') ? e.dataset.tap.split(',') : e.dataset.tap, hold: e.dataset.hold, below: e.dataset.below === '1', quiet: e.dataset.quiet === '1'})) : [];   /* a comma list: the highlighted one, as for a list */
+  st.items.concat(st.auto).forEach((it, i) => { const d = document.createElement('div'); d.className = 'hot'; d.dataset.i = i; d.innerHTML = `<span class="hotlab">${esc(it.label || '')}</span>`; L0.appendChild(d); wireHot(el, d, it); });
+  place(el); }
+function place(el){ const st = SCN.get(el), L0 = el.querySelector(':scope > .hotl'); if (!st || !L0) return; const m = vbMap(el); if (!m) return;
+  const all = st.items.concat(st.auto || []), E = el.getBoundingClientRect();
+  L0.querySelectorAll('.hot').forEach(d => { const it = all[+d.dataset.i]; let a, b;
+    if (it.el){ const q = it.el.getBoundingClientRect(); a = [q.left - E.left, q.top - E.top]; b = [q.right - E.left, q.bottom - E.top]; } else { const [x, y, w, h] = it.box; a = m(x, y); b = m(x + w, y + h); }
+    const tap = ctlOf(it.tap), hld = ctlOf(it.hold), drags = (it.drag || []).filter(t => ctlOf(t.btn));
+    const live = !!(tap || hld || drags.length); d.hidden = !live;
+    d.classList.toggle('go', !!((tap && tap.classList.contains('go')) || (hld && hld.classList.contains('go')) || drags.some(t => ctlOf(t.btn).classList.contains('go'))));
+    d.classList.toggle('dragx', !!drags.length);
+    d.classList.toggle('below', !!it.below || a[1] < 44);
+
+    d.classList.toggle('quiet', !!it.quiet);   /* a large area: no pulse or outline until hovered */   /* near the top of the picture: put the label under it */
+    Object.assign(d.style, {left: a[0] + 'px', top: a[1] + 'px', width: Math.max(28, b[0] - a[0]) + 'px', height: Math.max(28, b[1] - a[1]) + 'px'});
+    const hint = drags.length ? `Drag to ${drags.map(t => t.label).join(' or ')}` : hld ? 'Press and hold' : tap ? (it.verb || 'Tap') : '';
+    const lb = d.querySelector('.hotlab'); lb.textContent = (it.label ? it.label + ': ' : '') + hint; lb.style.marginLeft = '';
+    /* keep the label inside the picture: measure it and nudge it back in */
+    const SE = el.getBoundingClientRect(), LR = lb.getBoundingClientRect(); if (!d.hidden && LR.width){ const over = LR.left < SE.left + 4 ? SE.left + 4 - LR.left : LR.right > SE.right - 4 ? SE.right - 4 - LR.right : 0; if (over) lb.style.marginLeft = over + 'px'; } }); }
+function wireHot(el, d, it){ let drag = null, holding = null;
+  const zones = () => { const m = vbMap(el); return (it.drag || []).map(t => { const b = ctlOf(t.btn); if (!b || !m) return null; const [x, y, w, h] = t.to, a = m(x, y), c = m(x + w, y + h); return {t, b, a, c}; }).filter(Boolean); };
+  const showZones = zs => { el.querySelectorAll('.dropz').forEach(z => z.remove()); zs.forEach(z => { const q = document.createElement('div'); q.className = 'dropz'; q.setAttribute('aria-hidden', 'true');
+    Object.assign(q.style, {left: z.a[0] + 'px', top: z.a[1] + 'px', width: (z.c[0] - z.a[0]) + 'px', height: (z.c[1] - z.a[1]) + 'px'}); q.innerHTML = `<span>${esc(z.t.label)}</span>`; el.querySelector(':scope > .hotl').appendChild(q); z.q = q; }); };
+  const mover = () => it.move ? el.querySelector(`:scope > svg ${it.move}`) : null;
+  d.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (_) {}
+    const hb = ctlOf(it.hold); if (hb && !(it.drag || []).some(t => ctlOf(t.btn))){ holding = hb; hb.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 0})); d.classList.add('on'); return; }
+    drag = {x0: e.clientX, y0: e.clientY, on: false, zs: null}; });
+  d.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.on && Math.hypot(dx, dy) > 8){ drag.zs = zones(); if (!drag.zs.length){ drag = null; return; } drag.on = true; d.classList.add('dragging'); showZones(drag.zs); }
+    if (!drag.on) return; d.style.transform = `translate(${dx}px, ${dy}px)`; const g = mover(); if (g){ const m = vbMap(el), k = m ? (m(1, 0)[0] - m(0, 0)[0]) : 1; g.setAttribute('transform', `translate(${dx / k} ${dy / k})`); }
+    const E = el.getBoundingClientRect(), px = e.clientX - E.left, py = e.clientY - E.top; drag.over = drag.zs.find(z => px >= z.a[0] && px <= z.c[0] && py >= z.a[1] && py <= z.c[1]) || null;
+    drag.zs.forEach(z => z.q.classList.toggle('over', z === drag.over)); });
+  const end = () => { if (holding){ holding.dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); holding = null; d.classList.remove('on'); return; }
+    if (!drag) return; const D = drag; drag = null; el.querySelectorAll('.dropz').forEach(z => z.remove()); d.classList.remove('dragging'); d.style.transform = ''; const g = mover(); if (g) g.removeAttribute('transform');
+    if (!D.on){ const tb = ctlOf(it.tap); if (tb) tb.click(); else if ((it.drag || []).length) toast('Drag it to ' + (it.drag || []).filter(t => ctlOf(t.btn)).map(t => t.label).join(' or ') + '.'); return; }
+    if (D.over) D.over.b.click(); };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); d.addEventListener('lostpointercapture', () => { if (holding || drag) end(); });
+  d.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false}); d.addEventListener('contextmenu', e => e.preventDefault()); }
+
+/* ---------------- progress: welcome back, save to a file, load from a file ---------------- */
+/* Work saves in this browser only. A student who switches devices (or clears the browser) can download a progress file
+   and load it into the same lab anywhere. The file is the lab's own saved state; loading checks it is for this lab. */
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString(); };
+function exportProgress(){ save(); const blob = new Blob([JSON.stringify({lab: CFG.key, code: CFG.code, title: CFG.title, savedAt: new Date().toISOString(), data: S}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CHEM3B-${CFG.code.replace(/\W+/g, '')}-progress${S.name ? '-' + S.name.trim().replace(/\W+/g, '_') : ''}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); announce('Progress file downloaded.'); toast('💾 Progress file saved to your downloads.'); }
+function importProgress(){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {}
+      if (!j || !j.data || j.lab !== CFG.key){ toast(j && j.code ? `That file is for ${j.code}, not ${CFG.code}.` : 'That is not a progress file for this lab.'); return; }
+      if (!confirm(`Load the progress saved ${j.savedAt ? new Date(j.savedAt).toLocaleString() : ''}? It replaces the work in this lab on this device.`)) return;
+      try { localStorage.setItem(CFG.key, JSON.stringify(j.data)); } catch (e) {} location.reload(); };
+    rd.readAsText(f); }; inp.click(); }
+const fileBtns = () => `<button class="btn" data-xp>💾 Save my work to a file</button><button class="btn" data-ip>📂 Load a saved file</button>`;
+function wireFileBtns(root){ root.querySelectorAll('[data-xp]').forEach(b => b.onclick = exportProgress); root.querySelectorAll('[data-ip]').forEach(b => b.onclick = importProgress); }
+/* welcome back: shown once per visit when there is saved work */
+function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CFG.stations[0], any = CFG.stations.some(m => { try { return m.done(); } catch (e) { return false; } });
+  const t0 = Date.parse(S.started || '') || 0; if (!any && S.station === first.id && !(S.savedAt - t0 > 4000)) return;   /* only when there is real work (saved a few seconds after starting) */ const m = CFG.stations.find(x => x.id === S.station) || first, box = document.createElement('div');
+  box.className = 'resume panel'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Welcome back');
+  box.innerHTML = `<div><b>👋 Welcome back.</b> Your work in this lab is saved on this device (last saved ${esc(agoTxt(S.savedAt))}). You are at <b>${esc(m.title)}</b>.</div>
+    <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
+  const st = $('stations'); st.parentNode.insertBefore(box, st);
+  box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
+function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = 'https://itsdrdan.github.io/games/track.js'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
+function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
+return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),

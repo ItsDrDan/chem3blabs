@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 10 Aspirin and Analgesics · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 10: make aspirin from salicylic acid, collect it by vacuum filtration, find your percent yield, test pH and purity with FeCl3, and identify the analgesics in a pain reliever by TLC.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 10 Aspirin and Analgesics (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Salicylic acid (138.12) + acetic anhydride → aspirin (180.16) + acetic acid, H3PO4 catalyst; 5 mL anhydride (53 mmol) is in excess.
      Physics of the batch (pure function batch()): conversion X = 1 − e^(−t/τ) in the boiling bath, τ = 2.2 min with H3PO4, 18 min without;
@@ -27,7 +27,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script src="../../shared/labkit.js?v=2"></script>
 <script>
 'use strict';
@@ -80,7 +80,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'hood', name: 'Where do y
     right: r => ({hood: 'Acetic anhydride also reacts with water, so the glassware must be dry.', uv: 'The UV light makes the plate glow; the spots show as dark areas.', eat: 'It contains leftover acid and salicylic acid, and it was made with lab-grade reagents.'})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Aspirin is <b>acetylsalicylic acid</b>: the phenol –OH of salicylic acid turned into an ester with acetic anhydride. Salicylic acid is the <b>limiting reactant</b>.</p>
-  <div class="molrow"><div class="mol"><img src="../../img/mol/salicylic.svg" alt="Salicylic acid: a benzene ring with COOH and OH next to each other"><b>Salicylic acid</b><br>138.12 g/mol</div><div class="mol"><img src="../../img/mol/aspirin.svg" alt="Aspirin: a benzene ring with COOH and an acetyl ester next to each other"><b>Aspirin</b><br>180.16 g/mol</div></div>
+  <div class="molrow"><div class="mol"><img src="../../img/mol/salicylic.svg" alt="Salicylic acid: a benzene ring with COOH and OH next to each other"><b>Salicylic acid</b><br>138.12 g/mol</div><div class="mol"><img src="../../img/mol/aspirin_plain.svg" alt="Aspirin: a benzene ring with COOH and an acetyl ester next to each other"><b>Aspirin</b><br>180.16 g/mol</div></div>
   <p class="tip">Part A: make, collect and weigh your aspirin, then find the percent yield. Part B: pH and FeCl₃ purity tests. Part C: TLC of pain relievers. You can start Part C while your reaction heats or your crystals dry.</p>
   <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles on; gloves for acetic anhydride, H₃PO₄ and TLC plates.', 'good') + L.nextBtn('weigh', 'Weigh the salicylic acid') : ''}`; SAF.wire(el); }
 
@@ -145,7 +145,14 @@ function renderWeigh(el){ const st = W1.rec().at;
   el.innerHTML = `<h2>⚖️ A.1 Weigh the salicylic acid</h2><p class="tip">Weigh the empty watch glass first, then the watch glass with about 2.00 g of salicylic acid on it.</p>
    <div class="bench"><div class="scene">${st < 2 ? balSVG({glass: true, onPan: balOn(), heap: A().sa, jar: 'salicylic acid', alt: `Top-loading balance${balOn() ? ' with the watch glass on the pan' : ''}. ${A().sa ? 'White salicylic acid powder on the watch glass.' : ''}`}) : flaskSVG({solid: .6, alt: 'The 125-mL flask with white salicylic acid powder in the bottom.', chips: A().wetFlask ? ['flask is wet'] : []})}</div>
    <div class="ctl">${W1.html()}${notebook()}</div></div>${W1.done() ? fb('✅ Salicylic acid weighed and in the flask.', 'good') + L.nextBtn('rx', 'Go to the fume hood') : ''}`;
-  W1.wire(el); }
+  W1.wire(el); balHands(el, st < 2, st === 1 ? '#saBig' : null); }
+/* hands-on (Lab.scene): in balSVG the watch glass sits at (70, 198) off the pan, the pan at (190, 146), the jar at (300, 150) */
+function balHands(el, show, add){ if (!show) return L.scene(el.querySelector('.scene'), []); const on = balOn(), items = [];
+  if (!on) items.push({box: [30, 178, 80, 30], label: 'Watch glass', drag: [{to: [128, 104, 124, 52], btn: '[data-bp="top"]', label: 'the pan'}]});
+  else items.push({box: [150, 128, 80, 30], label: 'Watch glass', tap: '[data-bp="top"]', verb: 'tap to take it off', quiet: true});
+  items.push({box: [104, 164, 172, 34], label: 'Balance', tap: '[data-bz="top"]', verb: 'tap to tare', below: true});
+  if (add && on) items.push({box: [294, 140, 54, 62], label: 'Salicylic acid', drag: [{to: [146, 104, 88, 52], btn: add, label: 'the watch glass'}], below: true});
+  L.scene(el.querySelector('.scene'), items); }
 function notebook(){ const w = S().w, m = S().m, c = v => v ? esc(v) : '<i>—</i>';
   return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table><tbody><tr><td>A.1 Watch glass (g)</td><td>${c(w.recWG)}</td></tr><tr><td>Watch glass + salicylic acid (g)</td><td>${c(w.recWGSA)}</td></tr><tr><td>A.8 Watch glass (g)</td><td>${c(m.recWG)}</td></tr><tr><td>Watch glass + aspirin (g)</td><td>${c(m.recWGA)}</td></tr></tbody></table></div></div>`; }
 
@@ -177,7 +184,8 @@ function rxScene(){ const R = RX.rec(), at = R.at, b = Bt(); let o = {alt: '', c
   else { o.mL = 56; o.bath = at === 8 ? 'ice' : null; o.xtal = b.C; o.cloud = .1; o.rod = A().onset != null && E().stubborn; o.alt = `The flask ${at === 8 ? 'in the ice bath' : 'out of the ice'}; crystals: ${crysWord(b.C)}.`; o.chips = [at === 8 ? 'ice bath' : 'ready to filter', `crystals: ${crysWord(b.C)}`]; }
   return flaskSVG(o); }
 function renderRx(el){ el.innerHTML = `<h2>🔥 A.2–A.5 Make the aspirin</h2><p class="tip">Acetic anhydride is in excess; salicylic acid limits the yield. Water at the end destroys the extra anhydride and makes the aspirin crystallize.</p>
-   <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${RX.html()}</div></div>${RX.done() ? fb('✅ Crystals formed.', 'good') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el); }
+   <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${RX.html()}</div></div>${RX.done() ? fb('✅ Crystals formed.', 'good') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el);
+  L.scene(el.querySelector('.scene'), [{box: [88, 50, 124, 190], label: 'Flask', tap: ['[data-fdo="rx"]', '[data-fwait^="rx|"]'], verb: 'tap to do this step'}, {box: [150, 20, 50, 60], label: 'Stirring rod', tap: '[data-fmore^="rx|"]', verb: 'tap to scratch the flask', below: true}]); }
 
 /* ======================= A.6–A.7 vacuum filtration ======================= */
 const FI = LabKit.Flow({key: 'fi', steps: () => [
@@ -196,7 +204,8 @@ function renderFilt(el){ const R = FI.rec(), b = Bt();
   const sc = filterSVG({paper: R.at >= 1, hose: true, vac: R.at >= 2 && R.at < 6, cake: R.done.pour ? Math.min(1, b.solid / 2.4) : 0, wet: b.w, filt: R.done.pour ? 45 : 0, slurry: R.at === 3,
     alt: `Vacuum filtration: Büchner funnel on a clamped filter flask${R.done.pour ? `, a white layer of crystals on the paper that looks ${wetWord(b.w)}` : ''}.`, chips: R.done.pour ? [`crystals look ${wetWord(b.w)}`] : []});
   el.innerHTML = `<h2>🌀 A.6–A.7 Collect the crystals</h2><p class="tip">Check the flask and funnel for cracks. Hose off first, then vacuum off.</p>
-   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${FI.html()}</div></div>${FI.done() ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el); }
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${FI.html()}</div></div>${FI.done() ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el);
+  L.scene(el.querySelector('.scene'), [{box: [114, 46, 92, 70], label: 'Büchner funnel', tap: ['[data-fdo="fi"]', '[data-fwait^="fi|"]'], verb: 'tap to do this step'}]); }
 
 /* ======================= A.8 weigh the aspirin ======================= */
 const M8 = LabKit.Flow({key: 'm8', steps: () => [
@@ -210,7 +219,7 @@ const M8 = LabKit.Flow({key: 'm8', steps: () => [
 function renderMass(el){ const R = M8.rec(), on = balOn(), b = Bt();
   el.innerHTML = `<h2>⚖️ A.8 Weigh your aspirin</h2><p class="tip">Weigh a second clean watch glass, move the crystals onto it, let them dry, and weigh again.</p>
    <div class="bench"><div class="scene">${balSVG({glass: true, onPan: on, heap: R.done.xfer ? b.solid : 0, alt: `Balance and watch glass${R.done.xfer ? ' with white aspirin crystals that look ' + wetWord(b.w) : ''}.`})}</div><div class="ctl">${M8.html()}${notebook()}</div></div>
-   ${M8.done() ? fb('✅ Aspirin weighed.', 'good') + L.nextBtn('calc', 'Calculate your yield') : ''}`; M8.wire(el); }
+   ${M8.done() ? fb('✅ Aspirin weighed.', 'good') + L.nextBtn('calc', 'Calculate your yield') : ''}`; M8.wire(el); balHands(el, R.at === 0 || R.at === 3, null); }
 
 /* ======================= A.9–A.12 calculations ======================= */
 const CALC = {
@@ -297,14 +306,16 @@ const tlcDevDone = () => CD.done() && !plateProblem();
 function renderTprep(el){ const R = CP.rec(), s = S();
   const sc = R.at < 2 ? T.chamber([RUN()], {cover: R.val.cov === 'cover', empty: !R.done.sol, bw: 120, bh: 150, alt: `400-mL beaker${R.done.sol ? ' with ½ cm of TLC solvent' : ''}.`, label: R.done.sol ? '75% ethyl acetate / 25% hexane' : '400-mL beaker'}) : T.bench([RUN()], {U: 22, names: ['TLC plate'], alt: `Silica TLC plate${RUN().marked ? ', origin line drawn' : ''}${RUN().spotted ? ', six samples spotted' : ''}.`});
   el.innerHTML = `<h2>🧫 C.1–C.3 Prepare and spot the TLC plate</h2><p class="tip">Silica gel is very polar. Less polar compounds travel farther.</p>
-   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${esc(OTC[s.otc].name)}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el); }
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${esc(OTC[s.otc].name)}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el);
+  L.scene(el.querySelector('.scene'), [{box: R.at < 2 ? [126, 86, 128, 156] : [120, 44, 140, 228], label: R.at < 2 ? 'Beaker' : 'TLC plate', tap: '[data-fdo="cp"]', verb: 'tap to do this step'}]); }
 function renderTdev(el){ const R = CD.rec(), P = RUN(), prob = CD.done() ? plateProblem() : '';
   const sc = R.at === 0 ? T.chamber([P], {cover: true, bw: 120, bh: 150, alt: 'Covered chamber, ready.'}) : R.at === 1 ? T.chamber([P], {inside: true, cover: true, bw: 120, bh: 150, alt: `The plate in the chamber. ${frontWord(P)}`, chips: [LabKit.fmt(P.t, 'min')]})
     : T.bench([P], {U: 22, wet: R.at < 4, show: R.at >= 5, uv: R.at >= 5, circled: R.at >= 6, lamp: R.at >= 5, names: ['TLC plate'], alt: `The developed plate${R.at >= 5 ? ' glowing green under UV light with dark spots' : ''}.`});
   el.innerHTML = `<h2>🔦 C.4–C.5 Develop and view under UV</h2><div class="bench"><div class="scene">${sc}</div><div class="ctl">${CD.html()}
    ${prob ? fb('⚠️ ' + prob + ' Prepare a new plate.', 'bad') + '<div class="btnrow"><button class="btn go" id="redo">↺ New plate</button></div>' : ''}
    ${CD.done() && !prob && P.load === 'over' ? fb('Big, streaked spots: measure their centers.', 'warn') : ''}</div></div>${tlcDevDone() ? L.nextBtn('tmeas', 'Measure the plate') : ''}`;
-  CD.wire(el); const b = $('redo'); if (b) b.onclick = redo; }
+  CD.wire(el); const b = $('redo'); if (b) b.onclick = redo;
+  if (!prob) L.scene(el.querySelector('.scene'), [{box: R.at < 2 ? [126, 86, 128, 156] : [120, 44, 140, 228], label: R.at < 2 ? 'Chamber' : 'TLC plate', tap: ['[data-fdo="cd"]', R.at === 1 ? '[data-fwait="cd|2"]' : '[data-fwait^="cd|"]'], verb: R.at === 1 ? 'tap to wait' : 'tap to do this step'}]); }
 const tItems = () => { const R = RUN(), out = [{id: 'f', label: 'Solvent front', h: R.mark, li: null}];
   R.lanes.forEach((ln, li) => T.seen(R, li).slice(0, 3).forEach((sp, i, a) => out.push({id: `${li}_${i}`, li, i, label: li === 5 ? `6 OTC spot ${i + 1}` : `${li + 1} ${AN[LANE_IDS[li]].name}${a.length > 1 ? ' (' + (i + 1) + ')' : ''}`, h: R.origin + sp.d}))); return out; };
 const tsp = (li, i) => { const s = T.seen(RUN(), li)[i]; return s ? s.d : 0; }, tfr = () => RUN().mark - RUN().origin;
@@ -351,8 +362,79 @@ const QW = [
   {t: 'Q.3', q: 'Explain the differences in the pH values in B.1. How does the buffered aspirin compare with the non-buffered aspirin, and why?', hint: 'Which samples are acids? What does the buffer contain?', ideas: [['aspirin is a weak acid', /acid/i], ['buffered is higher pH', /higher|less acidic|base|basic|neutraliz/i]], sample: 'Salicylic acid and aspirin are carboxylic acids, so their solutions were acidic, around pH 3. The buffered aspirin had a higher pH because it contains a mild base that neutralizes some of the acid.'},
   {t: 'Q.4', q: 'Which of samples 2–5 gave the darkest purple with FeCl₃? What causes the color, and what does it tell you about that sample?', hint: 'Purple = a phenol. Which molecule has one?', ideas: [['names the sample', /sample|tube|my aspirin|commercial|buffered|reagent|part a/i], ['salicylic acid / phenol', /salicyl|phenol/i]], sample: 'My aspirin from Part A gave the darkest purple. The color comes from salicylic acid, whose phenol group forms a purple complex with Fe3+, so my aspirin still contains some unreacted or hydrolyzed salicylic acid.'},
   {t: 'Q.6', q: 'Which known analgesic traveled farthest on your plate, and which the shortest distance? Use polarity to explain.', hint: 'Silica is very polar; the solvent is much less polar.', ideas: [['farthest one', /ibuprofen/i], ['shortest one', /caffeine/i], ['polarity', /polar/i]], sample: 'Ibuprofen traveled farthest because it is the least polar, so it stays dissolved in the solvent instead of sticking to the polar silica. Caffeine traveled the least because it is the most polar and sticks strongly to the silica.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.cInput('tabs')}${L.discHTML(QW)}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; QC.wire(el); L.wireCalc(el); L.wireDisc(el, QW, () => {}); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.cInput('tabs')}${L.discHTML(QW)}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el); L.wireCalc(el);
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.cdone('tabs') && L.discDone(QW);
+
+/* ======================= lab detective ======================= */
+/* what really happened on the bench: read-only (never changes calls or grades); opens after the Questions station */
+const TW = (t, h, lab) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${lab} (scrolls sideways)"><table class="t">${h}${t}</table></div>`;
+const g2 = x => (Math.round(x * 100) / 100).toFixed(2), pctD = (y, t) => { const d = (y - t) / t * 100, r = Math.round(Math.abs(d)); return r === 0 ? 'within 1 %' : `${r} % ${d > 0 ? 'high' : 'low'}`; };
+/* the batch step by step (same model as batch()): where every gram of possible aspirin went */
+function lossBook(){ const e = E(), a = A(), b = Bt(), mSA = b.mSA, theo = b.theo, X = b.X;
+  const hot = a.cool != null && a.cool < 4, hydro = (a.dump ? .03 : 0) + (hot ? .02 : 0), spat = (a.dump ? e.spat : 0) + (hot ? .02 : 0), asp = b.asp;
+  const sol = .06 + .12 * Math.exp(-(a.ice || 0) / 3), xt = Math.max(0, asp - sol) * b.C;
+  const keep = e.base * (a.paper === 'dry' ? .97 : 1) * (a.rinse === 'none' ? .92 : .99), diss = a.rinse === 'ice' ? .02 : a.rinse === 'warm' ? .09 : 0, cA = Math.max(0, xt * keep - diss);
+  return {mSA, theo, unreacted: theo * (1 - X), broke: theo * X - asp, dissolved: asp - xt, glass: xt * (1 - keep), rinse: Math.min(diss, xt * keep), cA, solid: b.solid, sa: b.solid - cA, water: b.solid * b.w, extra: b.wet - b.solid * (1 + b.w), wet: b.wet}; }
+function causesA(){ const a = A(), out = [];
+  if (!a.cat) out.push('No H₃PO₄ catalyst: the reaction is about 8 times slower, so much of the salicylic acid never reacted.');
+  if (a.heat < 8) out.push(`Heated only ${a.heat} min: some salicylic acid was still unreacted.`);
+  if (a.wetFlask) out.push('Wet flask: water used up some of the acetic anhydride, so about a quarter of the salicylic acid could not react.');
+  if (a.cool != null && a.cool < 4) out.push('Water added while the flask was still hot: some aspirin spattered out and some hydrolyzed back to salicylic acid.');
+  if (a.dump) out.push('All 20 drops squirted in at once: it boiled up, spattered and hydrolyzed a little aspirin.');
+  if (a.ice < 10) out.push(`Ice bath only ${a.ice} min: crystals were still forming, and more aspirin stayed dissolved in the water.`);
+  if (a.paper === 'dry') out.push('Dry filter paper: some crystals slipped under the edge of the paper.');
+  if (a.rinse === 'warm') out.push('Rinsed with room-temperature water: it dissolved some of your aspirin.');
+  if (a.rinse === 'none') out.push('No rinse: crystals stayed in the flask, and acid stayed on the crystals.');
+  if (a.vac < 5) out.push(`Vacuum-dried only ${a.vac} min: the crystals held extra water.`);
+  if (a.air < 10) out.push(`Air-dried only ${a.air} min before weighing: the water on the crystals was weighed as aspirin.`);
+  if (a.xfer === 'scrape') out.push('Scraped the filter paper: paper fibers were weighed as aspirin.');
+  return out; }
+function detA(){ const B = lossBook(), v = S().calc.v, th = L.readNum(v.theo).v, ac = L.readNum(v.act).v, pc = L.readNum(v.pct).v, truePct = B.cA / B.theo * 100;
+  const row = (t, x) => `<tr><td>${t}</td><td>${g2(x)}</td></tr>`;
+  return `${TW(`<tr><td>Salicylic acid in the flask</td><td>${g2(B.mSA)} g</td><td>${L.cv('mSA')} g</td><td>${isFinite(L.readNum(v.mSA).v) ? pctD(L.readNum(v.mSA).v, B.mSA) : '—'}</td></tr>
+     <tr><td>Theoretical yield</td><td>${g2(B.theo)} g</td><td>${L.cv('theo')} g</td><td>${isFinite(th) ? pctD(th, B.theo) : '—'}</td></tr>
+     <tr><td>What you weighed as “aspirin”</td><td>${g2(B.wet)} g</td><td>${L.cv('act')} g</td><td>${isFinite(ac) ? pctD(ac, B.wet) : '—'}</td></tr>
+     <tr><td>Pure, dry aspirin really collected</td><td>${g2(B.cA)} g</td><td colspan="2">—</td></tr>
+     <tr><td>Percent yield</td><td>${truePct.toFixed(1)} % (pure, dry)</td><td>${L.cv('pct')} %</td><td>${isFinite(pc) ? `${Math.round(pc - truePct) >= 0 ? '+' : '−'}${Math.abs(Math.round(pc - truePct))} points` : '—'}</td></tr>`,
+     '<tr><th><span class="sr">Quantity</span></th><th>True on your bench</th><th>Yours</th><th>Difference</th></tr>', 'Part A truth table')}
+   <h3>Where the possible aspirin went (g)</h3>${TW(row('Never formed (salicylic acid left unreacted)', B.unreacted) + row('Spattered or hydrolyzed back to salicylic acid', B.broke) + row('Stayed dissolved in the cold water (filtrate)', B.dissolved) + row('Left on the flask, rod, funnel and paper', B.glass) + row('Dissolved by the rinse water', B.rinse) + `<tr><th>Collected as pure aspirin</th><th>${g2(B.cA)}</th></tr>`,
+     `<tr><th>Theoretical yield</th><th>${g2(B.theo)}</th></tr>`, 'Aspirin loss table')}
+   <h3>What else was on your watch glass (g)</h3>${TW(row('Salicylic acid mixed in with the crystals', B.sa) + row('Water still held by the crystals', B.water) + row('Paper fibers and leftover acid', B.extra), '<tr><th>Besides aspirin</th><th>g</th></tr>', 'Extra mass table')}
+   ${(c => c.length ? `<h3>What moved your Part A numbers</h3><ul>${c.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>✅ Careful work at every step. Even so, some aspirin always stays dissolved in the cold water and on the glassware, so no real batch reaches 100 %.</p>')(causesA())}`; }
+function detB(){ const f = Bt().fSA * 100, lv = feLevel('t4');
+  return `<p>Your Part A aspirin was really <b>${f < .1 ? 'less than 0.1' : f.toFixed(1)} % salicylic acid</b> by mass, so FeCl₃ gives <b>${FE_CH[lv].toLowerCase()}</b> (below 0.3 %: none; 0.3–3 %: faint; above 3 %: strong). Your call: ${esc(S().calc.v[BG.kid({id: 't4'}, {id: 'fe'})] || '—')}.</p>
+   <p class="tip">Commercial aspirin (tube 2) ${E().old ? 'had taken up a little moisture in its bottle, so a trace hydrolyzed: faint purple' : 'was fresh: no purple'}. The reagent-grade bottle (tube 5) ${E().oldR ? 'had also taken up moisture: faint purple' : 'was fresh: no purple'}.</p>`; }
+function detC(){ const R = RUN(), its = tItems().filter(x => x.id !== 'f'), trueF = T.frontH(R) - R.origin, yF = L.readNum(S().calc.v.tf).v, out = [];
+  const rows = its.map(x => { const sp = T.seen(R, x.li)[x.i], cp = sp && R.lanes[x.li].comps.find(c => c.id === sp.ids[0]), y = L.readNum(S().calc.v['trf' + x.id]).v;
+    return `<tr><td>${esc(x.label)}</td><td>${cp ? esc(AN[cp.id].name) + (sp.ids.length > 1 ? ' (+ ' + sp.ids.slice(1).map(i => AN[i].name).join(', ') + ')' : '') : '—'}</td><td>${cp ? cp.rf.toFixed(2) : '—'}</td><td>${L.cv('trf' + x.id)}</td><td>${cp && isFinite(y) ? (y - cp.rf >= 0 ? '+' : '−') + Math.abs(y - cp.rf).toFixed(2) : '—'}</td></tr>`; }).join('');
+  if (R.mark != null && trueF - (R.mark - R.origin) > .2) out.push(`You marked the front ${(trueF - (R.mark - R.origin)).toFixed(1)} cm below where it really stopped (marked after the plate dried), so every R<sub>f</sub> came out high.`);
+  if (T.ranOff(R)) out.push('The front ran off the top of the plate: the spots kept moving after the front stopped, so R<sub>f</sub> values came out high.');
+  if (R.load === 'over') out.push('Overloaded spots streak and their centers sit a little high.');
+  if (R.ink) out.push('An ink origin line ran up the lanes.');
+  if (R.lanes.some(l => l.comps.some(c => c.carry))) out.push('One capillary for every solution: each lane picked up some of the one before it, so extra faint spots appeared.');
+  if (isFinite(yF) && Math.abs(yF - (R.mark - R.origin)) > .15) out.push(`Your solvent distance (${yF} cm) differs from your own pencil line (${(R.mark - R.origin).toFixed(1)} cm): a ruler reading slip.`);
+  return `<p>Lane 6 really held: <b>${OTC[S().otc].ids.map(id => AN[id].name).join(', ')}</b> (${esc(OTC[S().otc].name)}). The solvent front really traveled ${trueF.toFixed(2)} cm from the origin; your pencil line sat at ${(R.mark - R.origin).toFixed(2)} cm.</p>
+   ${TW(rows, '<tr><th>Spot</th><th>Really</th><th>True R<sub>f</sub> on your plate</th><th>Your R<sub>f</sub></th><th>Difference</th></tr>', 'TLC truth table')}
+   ${out.length ? `<ul>${out.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>✅ Front marked right away, good spots: your R<sub>f</sub> values are close to the truth.</p>'}${S().tries ? `<p class="tip">You ran ${S().tries + 1} plates; these numbers are for the last one.</p>` : ''}`; }
+function detHTML(){ return `<h3>A. Your aspirin batch</h3>${detA()}<h3>B. Purity</h3>${detB()}<h3>C. Your TLC plate</h3>${detC()}`; }
+function techList(){ const a = A(), R = RUN(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {});
+  chk(!a.wetFlask, 'Dry flask for the salicylic acid', 'Washed the solid in with water (wet flask)');
+  chk(a.cat, 'Added the H₃PO₄ catalyst', 'Left out the catalyst');
+  chk(a.heat >= 8, `Heated ${a.heat} min (enough to dissolve everything)`, `Heated only ${a.heat} min`);
+  chk(!(a.cool != null && a.cool < 4) && !a.dump, 'Cooled first, then added the water one drop at a time', 'Water added hot or all at once');
+  chk(a.ice >= 10, 'Ice bath the full 10 min', `Ice bath only ${a.ice} min`);
+  chk(a.paper === 'wet' && a.rinse === 'ice', 'Wet filter paper and ice-cold rinses', 'Dry paper or the wrong rinse');
+  chk(a.vac >= 5 && a.air >= 10, 'Dried the crystals before weighing', 'Weighed damp crystals');
+  chk(a.xfer === 'care', 'Lifted the crystals off without scraping the paper', 'Scraped the filter paper');
+  chk(!n.some(t => /water backed up/.test(t)), 'Hose off before the vacuum off', 'Vacuum turned off with the hose on');
+  chk(!n.some(t => /uncovered|in pen|0\.3 cm|one capillary|Overloaded|only once/i.test(t)), 'TLC: covered chamber, pencil origin at 1 cm, clean small spots', 'TLC: a plate-preparation slip');
+  chk(!n.some(t => /ran off|out early|after the plate dried/.test(t)), 'TLC: front marked right away, about 1 cm from the top', 'TLC: front timing or marking slip');
+  chk(!wm.length, 'Waste sorted right the first time', `Waste: ${wm.length} item(s) put in the wrong container first`);
+  return out; }
+const techHTML = () => { const T2 = techList(); return `<ul class="ideas">${T2.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T2.filter(x => x[0]).length}/${T2.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and answers are in, so here is what really happened on your bench. Nothing here changes your report.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`, v = k => esc(S().calc.v[k] || '—') + L.SA(k);
@@ -360,7 +442,7 @@ function dataHTML(){ const s = S(), w = s.w, m = s.m; return L.reportHeader('Dat
   + sec('B. Testing aspirin products', BG.table()) + sec('C. TLC (OTC: ' + esc(OTC[s.otc].name) + ')', (RUN().spotted ? `<div style="max-width:260px">${T.bench([RUN()], {U: 18, show: true, uv: true, circled: true, names: ['TLC plate'], alt: 'Sketch of the TLC plate.'})}</div>` : '') + `<p>C.6 Distance moved by solvent: ${v('tf')} cm. Plates run: ${s.tries + 1}.</p><table><thead><tr><th>Spot</th><th>Distance (cm)</th><th>R<sub>f</sub></th></tr></thead><tbody>${tItems().filter(x => x.id !== 'f').map(x => `<tr><th>${esc(x.label)}</th><td>${v('td' + x.id)}</td><td>${v('trf' + x.id)}</td></tr>`).join('')}</tbody></table>`)
   + sec('Notes and clean-up', `<p>${cleanDone() ? 'Clean-up done.' : 'Clean-up not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Calculations and Questions') + sec('A.9–A.12', `<p>A.9 Mass of salicylic acid: ${v('mSA')} g<br>A.10 Theoretical yield: ${v('mSA')} g × (1 mol / 138.12 g) × (1 mol aspirin / 1 mol SA) × (180.16 g / mol) = ${v('theo')} g<br>A.11 Actual yield: ${v('act')} g<br>A.12 Percent yield: ${v('act')} g ÷ ${v('theo')} g × 100% = ${v('pct')} %</p>`)
-  + sec('C.7 OTC pain reliever', ID.table()) + sec('Q.1 and Q.5', QC.table()) + sec('Q.2', `<p>${v('tabs')} tablets of 325 mg</p>`) + L.answersHTML(QW, 'Written answers'); }
+  + sec('C.7 OTC pain reliever', ID.table()) + sec('Q.1 and Q.5', QC.table()) + sec('Q.2', `<p>${v('tabs')} tablets of 325 mg</p>`) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e10', code: 'Exp 10', title: 'Aspirin and Analgesics', key: 'chem3b.e10.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Make aspirin from salicylic acid, collect it by vacuum filtration, find your percent yield, test pH and purity with FeCl₃, and identify the analgesics in a pain reliever by TLC.', fresh,
@@ -378,15 +460,26 @@ L.start({id: 'e10', code: 'Exp 10', title: 'Aspirin and Analgesics', key: 'chem3
     {id: 'tmeas', title: 'C.6–C.7 Rf', short: 'Identify', done: tMeasDone, open: tlcDevDone, render: renderTmeas},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: () => testDone() && tlcDevDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => calcDone() && testDone() && tMeasDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => L.cfg.stations.slice(0, -1).every(m => m.done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Part A in order. Part C (TLC) can be done any time after the safety check, for example while your reaction heats.</li><li>Every bench choice changes your batch. You read the balance and the ruler yourself, so your numbers are your own data.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `Yield ${S().calc.v.pct || '?'}%; OTC ${OTC[S().otc].name}`, payload: () => ({a: S().a, w: S().w, m: S().m, otc: S().otc, b: BG.payload(), notes: S().notes, as: L.S.calc.as})},
-  refs: `<div class="ref"><b>Molar masses</b><br>salicylic acid C₇H₆O₃ 138.12 g/mol · aspirin C₉H₈O₄ 180.16 g/mol · 1 mol salicylic acid → 1 mol aspirin</div>
-   <div class="ref"><b>Percent yield</b> = actual (g) ÷ theoretical (g) × 100%. Over 100% usually means wet crystals.</div>
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Yield ${S().calc.v.pct || '?'}%; OTC ${OTC[S().otc].name}`, payload: () => ({a: S().a, w: S().w, m: S().m, otc: S().otc, b: BG.payload(), notes: S().notes, as: L.S.calc.as, technique: techList()})},
+  refs: `<div class="ref"><b>Figure 1: synthesis of aspirin</b><div class="rxn"><img src="../../img/mol/salicylic.svg" alt="Salicylic acid: a benzene ring with a COOH group and an OH group on neighboring carbons." loading="lazy"><span class="op">+</span><img src="../../img/mol/anhydride.svg" alt="Acetic anhydride: two acetyl groups, CH3C=O, joined through one oxygen atom." loading="lazy"><span class="ar">→<br><small>H₃PO₄, heat</small></span><img src="../../img/mol/aspirin_plain.svg" alt="Aspirin (acetylsalicylic acid): a benzene ring with a COOH group and, on the neighboring carbon, an O–C(=O)–CH3 group." loading="lazy"><span class="op">+</span><img src="../../img/mol/acetic.svg" alt="Acetic acid: a CH3 group attached to a COOH group." loading="lazy"></div>
+     <p class="tip" style="margin:2px 0 0">salicylic acid + acetic anhydride → aspirin + acetic acid. Acetic anhydride (5 mL) is in excess; salicylic acid is the limiting reactant.</p></div>
+   <div class="ref"><b>Molar masses</b><br>salicylic acid C₇H₆O₃ 138.12 g/mol · aspirin C₉H₈O₄ 180.16 g/mol · 1 mol salicylic acid → 1 mol aspirin</div>
+   <div class="ref"><b>Theoretical yield (example)</b>: from 1.50 g of salicylic acid:<br>1.50 g × (1 mol salicylic acid / 138.12 g) × (1 mol aspirin / 1 mol salicylic acid) × (180.16 g aspirin / 1 mol) = <b>1.96 g aspirin</b>.<br><small>Use your own mass of salicylic acid in A.10.</small></div>
+   <div class="ref"><b>Percent yield</b> = actual (g) ÷ theoretical (g) × 100%. Example: 1.62 g ÷ 1.96 g × 100% = 82.7%. Over 100% usually means wet crystals.</div>
+   <div class="ref"><b>Tablets (Q.2)</b>: a typical aspirin tablet holds 325 mg (0.325 g) of aspirin; the rest is binder.</div>
+   <div class="ref"><b>Figure 2: pain relievers and caffeine</b><div class="rgrid"><figure><img src="../../img/mol/aspirin_plain.svg" alt="Aspirin: a benzene ring with COOH and an acetyl ester group on neighboring carbons." loading="lazy"><figcaption>Aspirin</figcaption></figure><figure><img src="../../img/mol/acetaminophen.svg" alt="Acetaminophen: a benzene ring with an OH group on one end and an NH–C(=O)–CH3 amide group on the opposite end." loading="lazy"><figcaption>Acetaminophen</figcaption></figure><figure><img src="../../img/mol/ibuprofen.svg" alt="Ibuprofen: a benzene ring with a branched four-carbon (isobutyl) chain on one end and a CH(CH3)COOH group on the other." loading="lazy"><figcaption>Ibuprofen</figcaption></figure><figure><img src="../../img/mol/naproxen.svg" alt="Naproxen: two fused benzene rings (naphthalene) with a CH3O group on one end and a CH(CH3)COOH group on the other." loading="lazy"><figcaption>Naproxen</figcaption></figure><figure><img src="../../img/mol/caffeine.svg" alt="Caffeine: a six-membered ring fused to a five-membered ring, with four nitrogens, two C=O groups and three methyl groups." loading="lazy"><figcaption>Caffeine (a stimulant)</figcaption></figure></div></div>
+   <div class="ref"><b>Part B tubes</b><div class="tablewrap" tabindex="0" role="region" aria-label="Part B tubes (scrolls sideways)"><table><tr><th>Tube</th><th>Sample</th></tr><tr><td>1</td><td>0.15% salicylic acid (positive control)</td></tr><tr><td>2</td><td>Commercial aspirin (crushed)</td></tr><tr><td>3</td><td>Buffered aspirin (crushed)</td></tr><tr><td>4</td><td>Aspirin made in Part A</td></tr><tr><td>5</td><td>Acetylsalicylic acid (reagent grade)</td></tr></table></div></div>
    <div class="ref"><b>pH chart</b>${PH.chart()}</div>
    <div class="ref"><b>FeCl₃ test</b>: a phenol (salicylic acid) gives purple. Pure aspirin stays the yellow-orange of FeCl₃. Tube 1 is the positive control. The test cannot show whether a sample meets the USP limit.</div>
-   <div class="ref"><b>TLC</b>: silica (very polar) with 75% ethyl acetate / 25% hexane. Less polar compounds travel farther. R<sub>f</sub> = spot ÷ solvent, both from the origin.</div>
+   <div class="ref"><b>TLC</b>: silica (very polar) with 75% ethyl acetate / 25% hexane. Less polar compounds travel farther.<br>R<sub>f</sub> = (origin to spot center) ÷ (origin to solvent front), both in cm, to 2 significant figures.</div>
    <div class="ref"><b>Waste</b>: filtrate, Part B tubes, TLC solvent → non-halogenated organic. Aspirin and filter paper → solid. Capillaries → broken glass box. Toothpicks, plates, gloves → trash.</div>`,
+  media: [{t: 'How to make esters (esterification)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=7&q=esterification', k: 'lecture', d: 'Aspirin is made by turning a phenol –OH into an ester.'},
+    {t: 'Hydrolysis of esters', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=7&q=hydrolysis', k: 'lecture', d: 'For Q.5: why old aspirin smells like vinegar.'},
+    {t: 'Unit 7 Carboxylic acids and esters: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=7', k: 'lecture', d: 'The whole unit in the Demo Library.'},
+    {t: 'Organic Reactions game', u: 'https://itsdrdan.github.io/organicreactions/', k: 'game', d: 'Practice predicting esterification and hydrolysis products.'}],
   sources: '<p>Procedure, tables and questions follow Experiment 10 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Each student’s batch is simulated from their own choices (catalyst, heating and ice time, how the water is added, rinses, drying), so yields differ from student to student.</p>'});
 
 /* ======================= self test ======================= */
@@ -420,6 +513,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('tprep'); flow(); L.go('tdev'); flow('cd', () => { const R = Lab.S.flow.cd; return R.at === 1 ? T.hv(RUN()) >= 8.9 : true; });
   L.go('tmeas'); for (const it of tItems()){ q(`[data-it="${it.id}"]`).click(); if (it.id === 'f') put('tf'); else { put('td' + it.id); put('trf' + it.id); } } solve();
   L.go('clean'); [['filt', 'non'], ['tubes', 'non'], ['tlc', 'non'], ['xt', 'solid'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click()); solve();
-  L.go('qs'); solve(); put('tabs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Aspirin is an acid; buffered has a base so higher pH. My aspirin part A salicylic acid phenol purple. Ibuprofen farthest, caffeine shortest, polar silica.')); L.go('report'); };
+  L.go('qs'); solve(); put('tabs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Aspirin is an acid; buffered has a base so higher pH. My aspirin part A salicylic acid phenol purple. Ibuprofen farthest, caffeine shortest, polar silica.')); L.go('det'); L.go('report'); };
 </script>
 </body></html>

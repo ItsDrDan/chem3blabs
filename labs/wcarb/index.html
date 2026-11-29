@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workshop Types of Carbohydrates · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual carbohydrate workshop: build D- and L-glyceraldehyde, build Fischer projections of glucose, galactose and fructose, close their rings into α and β Haworth structures, join disaccharides, and build amylose, amylopectin and cellulose.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Workshop: Types of Carbohydrates (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      A model-building workshop: no chemicals, no instruments. The "model kit" is a set of checked builders:
        A.1 glyceraldehyde: a central carbon with four bonding sites in the Fischer orientation (top and bottom point away,
@@ -19,7 +19,7 @@
      Every check uses the 3-try rule (Show answer after 3 tries, marked SA). Wrong builds get a specific reason.
      Pure checkers are tested by selfTest(). -->
 <style>
-.kitbox{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.kitbox{position:relative;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;margin:8px 0}
 .kitbox.ckdone{background:var(--okbg);border-color:#a7d7b9}
 .kitbox h3{margin:0 0 6px}
 .kitbox svg{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
@@ -31,7 +31,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -42,10 +42,13 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const SHOW = 3, CHK = {}, HNT = {}, SHW = {};
 const CK = k => { const s = S(); s.ck = s.ck || {}; return s.ck[k] = s.ck[k] || {t: 0, ok: false, as: false, fb: '', h: 0}; };
 const ok = k => !!CK(k).ok;
-function ckFail(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
+function ckFail(k, msg){ const c = CK(k); c.t++; const d = DET(); if (!(k in d.bfirst)) d.bfirst[k] = msg; c.fb = fb(msg + (c.t >= SHOW ? '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>' : ''), 'bad'); }
 function ckPass(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + msg, 'good'); }
 function ckShow(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + msg + ' (marked as Show Answer in your report)', 'info'); }
 const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+/* lab detective records: the first wrong pick on each answer box and the first reason a model build was rejected */
+const DET = () => { const s = S(); s.det = s.det || {first: {}, bfirst: {}}; s.det.bfirst = s.det.bfirst || {}; return s.det; };
+function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
 function foot(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
   return `<div class="btnrow"><button type="button" class="btn primary" data-kc="${k}">${label}</button><button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
 function wireK(root){
@@ -59,8 +62,8 @@ function wireK(root){
 const DEF = {};
 const bd = k => { const s = S(); s.bd = s.bd || {}; return s.bd[k] = s.bd[k] || Object.assign({}, DEF[k] || {}); };
 function selHTML(k, f, label, opts){ const v = bd(k)[f]; return `<div${opts.some(o => o[1].length > 14) ? ' class="wide"' : ''}><label for="s_${k}_${f}">${label}</label><select class="num" id="s_${k}_${f}" data-bs="${k}|${f}">${opts.map(([val, t]) => `<option value="${val}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`; }
-const TGT = {}; /* the right build for each key (used by Show answer and autoPlay) */
-function reg(k, target, check, hints, msg){ TGT[k] = target; CHK[k] = () => { const m = check(bd(k)); if (m) ckFail(k, m); else ckPass(k, msg); }; HNT[k] = hints;
+const TGT = {}, BMSG = {}; /* the right build for each key (used by Show answer and autoPlay); its success message */
+function reg(k, target, check, hints, msg){ TGT[k] = target; BMSG[k] = msg; CHK[k] = () => { const m = check(bd(k)); if (m) ckFail(k, m); else ckPass(k, msg); }; HNT[k] = hints;
   SHW[k] = () => { S().bd[k] = Object.assign({}, target); ckShow(k, msg); }; }
 
 /* ======================= drawing ======================= */
@@ -147,7 +150,8 @@ function renderA1(el){ const s = S(), card = (k, t) => `<div class="kitbox ${ok(
    <div class="twom">${card('g1', 'Model 1')}${ok('g1') ? card('g2', 'Model 2 (mirror image)') : ''}</div>
    ${ok('g2') ? (s.stacked ? stackSVG() : '<div class="btnrow"><button class="btn go" id="stk">🔁 Try to stack model 2 on model 1</button></div>') : ''}
    ${ok('g2') ? A1T.html() : ''}${a1Done() ? fb('✅ Instructor check: D- and L-glyceraldehyde models shown.', 'good') + L.nextBtn('a2', 'Go to A.2') : ''}`;
-  wireK(el); A1T.wire(el); const b = $('stk'); if (b) b.onclick = () => { s.stacked = 1; save(); rer(); }; }
+  wireK(el); A1T.wire(el); const b = $('stk'); if (b){ b.onclick = () => { s.stacked = 1; save(); rer(); };
+    const box = el.querySelectorAll('.twom .kitbox')[1]; if (box) L.scene(box, [{box: [10, 20, 240, 150], label: 'Model 2', tap: '#stk', verb: 'tap to set it on model 1'}]); } }
 const a1Done = () => ok('g1') && ok('g2') && A1T.done();
 
 /* ======================= A.2–A.3 Fischer and Haworth ======================= */
@@ -312,8 +316,24 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q2', name: 'Q.2 The glycos
   cols: [{id: 'a', name: 'Your answer', choice: r => ({q2: ['α-1,4: C1 of the first glucose to C4 of the second', 'β-1,4: C1 of the first glucose to C4 of the second', 'α-1,6: C1 of the first glucose to C6 of the second'], q4a: ['D-glucose only', 'D-glucose and D-fructose', 'Maltose only'], q4b: ['D-galactose and D-glucose', 'Two D-glucose', 'D-glucose and D-fructose']})[r.id],
     want: r => ({q2: 'α-1,4: C1 of the first glucose to C4 of the second', q4a: 'D-glucose only', q4b: 'D-galactose and D-glucose'})[r.id], hints: () => ['Use Tables 2 and 3 (📋 References).'],
     why: r => ({q2: {'β-1,4: C1 of the first glucose to C4 of the second': 'The first glucose in maltose is α.', 'α-1,6: C1 of the first glucose to C6 of the second': 'α-1,6 is the branch bond in amylopectin.'}, q4a: {'D-glucose and D-fructose': 'Amylose is only glucose.', 'Maltose only': 'Complete hydrolysis goes all the way to monosaccharides.'}, q4b: {'Two D-glucose': 'That is maltose.', 'D-glucose and D-fructose': 'That is sucrose.'}})[r.id]}]});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1]))}${QC.html()}${L.discHTML(sub([2, 3, 4, 5]))}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; QC.wire(el); L.wireDisc(el, QW, () => {}); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1]))}${QC.html()}${L.discHTML(sub([2, 3, 4, 5]))}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See your review') : ''}</div>`; QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See your review') : ''; L.wireGo(n); } }); L.wireGo(el); }
 const qsDone = () => QC.done() && L.discDone(sub([1, 2, 3, 4, 5]));
+
+/* ======================= lab detective ======================= */
+/* a review of every model and answer that was not right on the first try, with the reason for the right one (never changes grades) */
+const bName = k => { const [t, x] = k.split('_'); return t === 'g1' ? 'A.1 Model 1 of glyceraldehyde' : t === 'g2' ? 'A.1 Model 2 (mirror image)' : t === 'fx' ? `Fischer projection of ${SUG[x].name}` : t === 'hw' ? `Haworth structure of ${HW[x].name}` : t === 'di' ? `Disaccharide: ${DI[x].name}` : t === 'po' ? `Polysaccharide: ${PO[x].name}` : k; };
+const BKEYS = ['g1', 'g2', 'fx_glc', 'hw_aglc', 'hw_bglc', 'fx_gal', 'hw_agal', 'fx_fru', 'hw_afru', 'di_mal', 'di_lac', 'di_suc', 'po_amy', 'po_amp', 'po_cel'];
+function detRows(){ const c = L.S.calc, d = DET(), out = [];
+  BKEYS.forEach(k => { const C = CK(k); if (!C.t && !C.as) return; const why = (HNT[k] ? HNT[k]() : [])[0] || '';
+    out.push({what: bName(k), how: C.as ? `👀 shown after ${C.t} tries` : `✅ built after ${C.t} miss${C.t > 1 ? 'es' : ''}`, first: d.bfirst[k] ? 'Your first check said: ' + String(d.bfirst[k]).replace(/<[^>]+>/g, '') : '', right: BMSG[k] ? 'Right: ' + BMSG[k] : (k === 'g2' ? 'The mirror image swaps only the left and right groups.' : ''), why}); });
+  Object.keys(L.cfg.calc).filter(k => c.tries[k] || c.as[k]).forEach(k => { const def = L.cfg.calc[k], H = def.hints ? def.hints() : [], R = typeof def.right === 'function' ? def.right() : def.right;
+    out.push({what: def.lab, how: c.as[k] ? `👀 shown after ${c.tries[k] || 0} tries` : `✅ right after ${c.tries[k]} miss${c.tries[k] > 1 ? 'es' : ''}`, first: d.first[k] ? `You first chose “${d.first[k]}”.` : '', right: `Right answer: ${def.want()}.`, why: R || H[0] || ''}); });
+  return out; }
+function detHTML(){ const R = detRows(), nB = BKEYS.length, okB = BKEYS.filter(k => ok(k) && !CK(k).t && !CK(k).as).length, nC = Object.keys(L.cfg.calc).length, okC = Object.keys(L.cfg.calc).filter(k => L.S.calc.ok[k] && !L.S.calc.tries[k] && !L.S.calc.as[k]).length;
+  return `<p>Models right on the first check: <b>${okB} of ${nB}</b>. Answers right on the first try: <b>${okC} of ${nC}</b>.</p>
+   ${R.length ? `<h3>What you missed at first, and why the right answer is right</h3><ul class="ideas">${R.map(r => `<li><b>${esc(r.what)}</b> (${r.how}). ${r.first ? esc(r.first) + ' ' : ''}${esc(r.right)}${r.why ? ` <i>${esc(r.why)}</i>` : ''}</li>`).join('')}</ul>` : '<p>Everything was right on the first try. Nothing to review.</p>'}`; }
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your models and answers are in, so here is a review of every one that was not right the first time.</p>${detHTML()}${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -324,12 +344,12 @@ function dataHTML(){ const g = k => SLOTS.map(([s, l]) => `${l.split(' ')[0]} ${
   + sec('A.3 D-galactose and D-fructose', `<table>${bline('fx_gal', 'Fischer projection of D-galactose')}${bline('hw_agal', 'Haworth α-D-galactose')}${bline('fx_fru', 'Fischer projection of D-fructose')}${bline('hw_afru', 'Haworth α-D-fructose')}</table>` + A3T.table())
   + sec('B. Disaccharides', `<table>${Object.keys(DI).map(id => bline('di_' + id, `${DI[id].name}: ${uName(DI[id].L)} C${DI[id].from} → C${DI[id].to} ${uName(DI[id].R)} (${DI[id].bond})`)).join('')}</table>` + BT.table())
   + sec('C. Polysaccharides', `<table>${Object.keys(PO).map(id => bline('po_' + id, PO[id].name)).join('')}</table>` + CT.table()) + sec('Kit', CL.table()); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.2, Q.4', QC.table()); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.2, Q.4', QC.table()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'wcarb', code: 'Workshop', title: 'Types of Carbohydrates', key: 'chem3b.wcarb.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build D- and L-glyceraldehyde, Fischer projections of glucose, galactose and fructose, their α and β ring forms, the disaccharides maltose, lactose and sucrose, and the polysaccharides amylose, amylopectin and cellulose.',
   fresh: () => ({ck: {}, bd: {}}),
-  calc: Object.assign({}, SAF.calc, A1T.calc, A2T.calc, A3T.calc, BT.calc, CT.calc, CL.calc, QC.calc),
+  calc: trackFirst(Object.assign({}, SAF.calc, A1T.calc, A2T.calc, A3T.calc, BT.calc, CT.calc, CL.calc, QC.calc)),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'a1', title: 'A.1 Glyceraldehyde', short: 'D and L', done: a1Done, open: () => SAF.done(), render: renderA1},
@@ -339,14 +359,24 @@ L.start({id: 'wcarb', code: 'Workshop', title: 'Types of Carbohydrates', key: 'c
     {id: 'c', title: 'C. Polysaccharides', short: 'Starch, cellulose', done: cDone, open: () => SAF.done(), render: renderC},
     {id: 'clean', title: 'Clean-up', short: 'Kit away', done: () => CL.done(), open: () => SAF.done(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => a3Done() && bDone() && cDone(), render: renderQs},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a1', 'a2', 'a3', 'b', 'c', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a1', 'a2', 'a3', 'b', 'c', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then build each model. Pick the pieces with the menus under each picture, then check it.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `Builds: ${Object.keys(S().ck || {}).filter(ok).length}; Show Answer: ${Object.keys(S().ck || {}).filter(k => CK(k).as).length}`, payload: () => ({bd: S().bd, as: L.S.calc.as})},
-  refs: `<div class="ref"><b>Figure 1: Fischer projections (C2 to C5)</b><br>D-glucose: CHO; OH right, left, right, right; CH₂OH<br>D-galactose: CHO; OH right, left, left, right; CH₂OH<br>D-fructose: CH₂OH; C=O; OH left, right, right; CH₂OH</div>
-   <div class="ref"><b>D or L</b><br>Look at the chiral carbon farthest from the C=O (C5 in a hexose): –OH on the right = D, on the left = L.</div>
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Builds: ${Object.keys(S().ck || {}).filter(ok).length}; Show Answer: ${Object.keys(S().ck || {}).filter(k => CK(k).as).length}`, payload: () => ({bd: S().bd, as: L.S.calc.as, det: DET(), review: detRows()})},
+  refs: `<div class="ref"><b>Table 1: common monosaccharides</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Sugar</th><th>Type</th><th>Formula</th><th>Sources</th></tr>
+    <tr><td>Glucose</td><td>aldohexose</td><td>C₆H₁₂O₆</td><td>fruit juices, honey, corn syrup; hydrolysis of starch, maltose, sucrose and lactose</td></tr>
+    <tr><td>Galactose</td><td>aldohexose</td><td>C₆H₁₂O₆</td><td>hydrolysis of lactose (milk sugar)</td></tr>
+    <tr><td>Fructose</td><td>ketohexose</td><td>C₆H₁₂O₆</td><td>fruit juices, honey; hydrolysis of sucrose</td></tr></table></div></div>
+   <div class="ref"><b>D or L</b><br>Glyceraldehyde, HOCH₂CH(OH)CHO, is the simplest aldose; its middle carbon is chiral. Look at the chiral carbon farthest from the C=O (C5 in a hexose): –OH on the right = D, on the left = L.</div>
+   <div class="ref"><b>Haworth structures</b><br>The ring is drawn as a flat hexagon seen slightly from above: the ring O at the <b>back right</b>, C1 on the <b>right</b>, and the thick lines are the edge nearest you. Each group points straight up or straight down.</div>
    <div class="ref"><b>Fischer → Haworth (D sugars)</b><br>Right → down · Left → up · C5 –CH₂OH → up<br>α: anomeric –OH down (opposite the CH₂OH) · β: anomeric –OH up</div>
+   <div class="ref"><b>How a sugar ring closes</b><br>A ring forms when an –OH near the end of the chain adds to the C=O carbon. The ring holds that O plus the carbons between. The old C=O carbon becomes the <b>anomeric carbon</b>, a new chiral center.</div>
    <div class="ref"><b>Table 2: disaccharides</b><br>Maltose: glucose + glucose, α-1,4 · Lactose: galactose + glucose, β-1,4 · Sucrose: glucose C1 to fructose C2, α-1,β-2</div>
    <div class="ref"><b>Table 3: glucose polymers</b><br>Amylose α-1,4, unbranched · Amylopectin α-1,4 + α-1,6 branches every ~25 · Glycogen α-1,4 + α-1,6 every 8–12 · Cellulose β-1,4, unbranched</div>`,
+  media: [{t: 'Fischer to Haworth: D and L glucose', u: 'https://www.youtube.com/watch?v=5L0AmyTCyi4', k: 'video', d: 'Dr. Dan: close the glucose ring step by step.'},
+    {t: 'Haworth projections: ketose edition', u: 'https://www.youtube.com/watch?v=xMjXa2mliZA', k: 'video', d: 'Dr. Dan: drawing a ketose ring.'},
+    {t: 'Unit 9 lectures: carbohydrates', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=9', k: 'lecture', d: 'Every lecture video for this unit in the Demo Library.'},
+    {t: 'Carbohydrates game', u: 'https://itsdrdan.github.io/carbohydrates/', k: 'game', d: 'Practice sugar types, rings and glycosidic bonds.'}],
   sources: '<p>Procedure, tables and questions follow Workshop: Types of Carbohydrates in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0).</p>'});
 
 /* ======================= self test ======================= */
@@ -371,6 +401,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('a3'); build('fx_gal', TGT.fx_gal); build('hw_agal', TGT.hw_agal); solve(); build('fx_fru', TGT.fx_fru); solve(); build('hw_afru', TGT.hw_afru); solve();
   L.go('b'); build('di_mal', TGT.di_mal); solve(); q('#hyd').click(); solve(); build('di_lac', TGT.di_lac); solve(); build('di_suc', TGT.di_suc); solve();
   L.go('c'); for (const id of ['amy', 'amp', 'cel']){ const k = 'po_' + id; PO[id].n && Array.from({length: PO[id].n}).forEach(() => q(`[data-pa="${k}|${PO[id].an}"]`).click()); if (PO[id].br) q(`[data-pb="${k}"]`).click(); q(`[data-kc="${k}"]`).click(); solve(); ans(); L.go('c'); }
-  L.go('clean'); solve(); L.go('qs'); solve(); ans(); L.go('report'); };
+  L.go('clean'); solve(); L.go('qs'); solve(); ans(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

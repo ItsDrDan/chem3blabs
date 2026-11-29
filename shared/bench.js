@@ -78,6 +78,7 @@ function bottle(K, x, yb, label, c, o = {}){ const w = o.w || 30, h = o.h || 44,
 /* full bench picture. o = {W (default 380), H (default 270), tubes: [tube specs without x/top/bot; label + tag allowed],
    bath: {T, x}, bottles: [[label, color]], chips: ['text', …] (shown top-left: what is happening now), alt: 'text',
    extra: (K, g) => svg drawn on top; g = {xs: tube left edges, tw, top, bot, by, W, H}} . Bench.litmus(x, y, color) and Bench.lamp(x, y) are ready-made extras. */
+let GEO = null;
 function scene(o){ const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H - 34, T = o.tubes || [], nT = T.length;
   let s = K.room(W, H, by);
   const bw = o.bath ? 140 : 0, bx = o.bath ? (o.bath.x || W - 82) : 0;
@@ -92,6 +93,11 @@ function scene(o){ const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H -
   if (o.bath){ s += bath(K, bx, by, o.bath.T);
     T.forEach((t, i) => { if (!t.inBath) return; const x = bx - 40 + (i % 3) * 22; s += tube(K, Object.assign({w: 20, px: (t.px || 13) * .62}, t, {x, top: by - 150, bot: by - 26, label: '', tag: null})) + K.label(x + 10, by - 158, t.label || '', {fs: 9}); }); }
   (o.bottles || []).forEach(([lab, c], i) => { s += bottle(K, W - 40 - i * 38 - (o.bath ? bw : 0), by, lab, c); });
+  /* where things sit in this picture (viewBox units), for the hands-on layer in grid() */
+  GEO = {tubes: T.map((t, i) => o.bath && t.inBath ? null : [x0 + i * (tw + gap) - 4, top - 6, tw + 8, bot - top + 12]).filter(Boolean),
+    bottles: (o.bottles || []).map(([lab], i) => ({lab: String(lab), box: [W - 44 - i * 38 - (o.bath ? bw : 0), by - 70, 38, 70]})),
+    bath: o.bath ? [bx - 70, by - 160, 140, 160] : null,
+    bathTube: o.bath && T.some(t => t.inBath) ? [bx - 44, by - 160, 30, 140] : null};
   if (o.extra) s += o.extra(K, {xs: T.map((t, i) => x0 + i * (tw + gap)), tw, top, bot, by, W, H});
   (o.chips || []).slice(0, 4).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt || 'Test tubes in a rack.')}">${K.defs()}${s}</svg>`; }
@@ -152,6 +158,17 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
     el.innerHTML = (intro || '') + pickHTML() + (r && c ? benchHTML(r, c) : `<p class="tip">Tap a <b>+</b> square to start that test: the row is the sample, the column is the test.</p>`);
     wire(el, r, c); }
   function rer(){ const y = scrollY; L.render(); scrollTo(0, y); }
+  /* hands-on picture (Lab.scene): tap the tubes to do the step in front of you, drag the named reagent bottle onto the tube,
+     tap the water bath to wait. Each one presses the same button in the step list, so the keyboard path is unchanged. */
+  function hands(el, s, R){ const sc = el.querySelector('#bScene'); if (!sc || !L.scene || !GEO || !s) return; const T = GEO.tubes; if (!T.length && !GEO.bath) return;
+    const tb = T.length ? (() => { const xs = T.map(b => b[0]), x1 = Math.max(...T.map(b => b[0] + b[2])); return [Math.min(...xs), T[0][1], x1 - Math.min(...xs), T[0][3]]; })() : null;
+    const items = [], lab = (s.label || '').toLowerCase();
+    if (s.kind === 'do'){ const bt = GEO.bottles.find(b => b.lab && lab.includes(b.lab.toLowerCase().replace(/[^a-z0-9₀-₉ ]/gi, '').trim()));
+      if (bt && tb) items.push({box: bt.box, label: bt.lab, drag: [{to: tb, btn: '[data-bdo]', label: 'the tube'}], below: true});
+      if (tb) items.push({box: tb, label: 'Tube', tap: '[data-bdo]', verb: 'tap to do this step'}); }
+    else if (s.kind === 'wait'){ const z = GEO.bath || tb; if (z) items.push({box: z, label: GEO.bath ? 'Water bath' : 'Tube', tap: '[data-bwait]', verb: 'tap to wait'});
+      if (GEO.bath && GEO.bathTube) items.push({box: GEO.bathTube, label: 'Tube', tap: '[data-bnext]', verb: 'tap to take it out'}); }
+    L.scene(sc, items); }
   function wire(el, r, c){ const g = G();
     el.querySelectorAll('[data-bcell]').forEach(b => b.onclick = () => { g.cur = b.dataset.bcell; S().bench._active = cfg.key; L.save(); rer(); const sc = document.getElementById('bScene'); if (sc && sc.getBoundingClientRect().top > innerHeight * .6) sc.scrollIntoView({block: 'start', behavior: L.reduceMotion() ? 'auto' : 'smooth'}); });
     if (!r || !c) return; const R = rec(r, c), st = stepsOf(r, c);
@@ -164,6 +181,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
       ta.oninput = () => { R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'), rb = document.getElementById('bres'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (rb) rb.hidden = !!m; }; }
     L.wireCalc(el);
     const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept; your result call stays if it was right.')) return; Object.assign(R, {done: {}, val: {}, t: {}, at: 0}); L.save(); rer(); };
+    hands(el, st[R.at], R);
     const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ S().bench._active = cfg.key; g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }
   /* report table: one row per sample, one column per test: the student's observation and call */
   function table(){ return `<table><thead><tr><th>Sample</th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => {

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 2 Structures of Alkanes · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 2: build alkanes, constitutional isomers, cycloalkanes and haloalkanes with a virtual model kit, draw wedge-dash, complete and condensed formulas, name every isomer, and look up how branching changes the boiling point.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 2 Structures of Alkanes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      No chemicals: the model kit is the instrument. The kit holds what the manual's instructor note asks for: 5 black C, 12 white H, 2 green Cl,
      2 orange Br, 1 purple I, plus flexible bonds (small rings). The builder refuses a 13th H or a 5th bond on C, and closing a 3- or 4-ring
@@ -22,7 +22,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script src="../../shared/modelkit.js?v=1"></script>
 <script>
 'use strict';
@@ -126,7 +126,9 @@ function wedgeHTML(){ const w = S().wd, ok = K.CK('wd').ok;
   const svg = `<svg viewBox="0 0 200 170" role="img" aria-label="Your wedge-dash drawing of methane: ${WP.map((p, i) => p[2] + ' bond ' + WT[w[i]]).join(', ')}.">${WP.map((p, i) => bondPath(p[0], p[1], w[i])).join('')}${ok ? '' : WP.map((p, i) => `<text x="${(100 + (p[0] - 100) * .5 + (i === 0 ? 12 : i === 1 ? -4 : i === 2 ? -12 : 4)).toFixed(0)}" y="${(82 + (p[1] - 82) * .5 + (i === 1 ? -10 : i === 3 ? -10 : 4)).toFixed(0)}" text-anchor="middle" font-size="13" fill="#7c3aed" font-weight="800">${['①', '②', '③', '④'][i]}</text>`).join('')}<text x="100" y="90" text-anchor="middle" font-size="22" font-weight="800" fill="#14232f" stroke="#fff" stroke-width="6" paint-order="stroke">C</text>${WP.map(p => `<text x="${p[0] + (p[0] < 100 ? -14 : p[0] > 100 ? 14 : 0)}" y="${p[1] + (p[1] < 60 ? -6 : 8)}" text-anchor="middle" font-size="18" font-weight="700" fill="#14232f">H</text>`).join('')}</svg>`;
   return `<div class="fld"><div class="lab2">A.1 Wedge-dash drawing of methane${K.SAk('wd')}</div><p class="tip" style="margin:2px 0">Turn your 3-D model, then tap each bond button until the drawing shows the shape: plain = in the paper, solid wedge = toward you, dashed = away.</p>
    <div class="wd">${svg}</div>${ok ? '' : `<div class="chips" role="group" aria-label="Bond types">${WP.map((p, i) => `<button type="button" class="btn" data-wd="${i}">${['①', '②', '③', '④'][i]} ${K.cap1(p[2])}: <b>${['plain', 'wedge ▲', 'dashed'][w[i]]}</b></button>`).join('')}</div>`}${K.footHTML('wd', '✓ Check my drawing')}</div>`; }
-function wireWedge(el){ el.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const i = +b.dataset.wd; S().wd[i] = (S().wd[i] + 1) % 3; save(); rer(); const n = document.querySelector(`[data-wd="${i}"]`); if (n) n.focus({preventScroll: true}); }); }
+function wireWedge(el){ el.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const i = +b.dataset.wd; S().wd[i] = (S().wd[i] + 1) % 3; save(); rer(); const n = document.querySelector(`[data-wd="${i}"]`); if (n) n.focus({preventScroll: true}); });
+  /* hands-on: tap a bond in the drawing to change it (drives the same bond buttons) */
+  const wd = el.querySelector('.wd'); if (wd && el.querySelector('[data-wd]')) L.scene(wd, [[88, 24, 24, 50, 'below'], [44, 88, 50, 34], [110, 102, 42, 44], [124, 74, 54, 24]].map(([x, y, w, h, b], i) => ({box: [x, y, w, h], label: ['①', '②', '③', '④'][i], tap: `[data-wd="${i}"]`, verb: 'Tap to change', below: !!b}))); }
 
 /* ---------- Part C: ring questions ---------- */
 const NUM = ['', '', '', 'three', 'four', 'five', 'six'];
@@ -264,8 +266,53 @@ const qsDone = () => Q1.done() && L.discDone(QW) && q4Done() && q5Done();
 function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><h3>Q.1 IUPAC names</h3>${Q1.html()}${L.discHTML(QW)}
   <h3>Q.4 Skeletal structures of the dichloropropanes</h3><p class="tip">Pick the skeletal (line-angle) drawing of each of your four D.4 isomers.</p>${DCP.map((x, i) => `<div class="fld">${K.choiceHTML('q4_' + i, ord(DCP, i).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
   <h3>Q.5 The four constitutional isomers of C₄H₉Cl</h3><p class="tip">Pick the skeletal drawing of each one. Two drawings in each set are not C₄H₉Cl at all.</p>${C4.map((x, i) => `<div class="fld">${K.choiceHTML('q5_' + i, ord(C4X, i + 4).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
-  ${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`;
+  ${qsDone() ? L.nextBtn('det', 'See your review') : ''}`;
   Q1.wire(el); L.wireDisc(el, QW, () => {}); K.wireChoice(el); K.wireFoot(el); }
+
+/* ======================= lab detective: items missed on the first try, with the reason ======================= */
+/* reads only what the student already did (calc tries / Show Answer, kit checks); changes nothing */
+const mC = k => { const c = S().calc; return {t: c.tries[k] || 0, sa: !!c.as[k]}; }, mK = k => { const c = K.CK(k); return {t: c.t || 0, sa: !!c.as}; };
+const firstTry = m => !m.t && !m.sa;
+const rightOf = k => { const d = L.cfg.calc[k]; return d && d.right ? (typeof d.right === 'function' ? d.right() : d.right) : ''; };
+const chRight = k => { const d = K.CHOICE[k]; return d && d.right ? (typeof d.right === 'function' ? d.right() : d.right) : ''; };
+function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => out.push({where, what, m, ans, why, tag});
+  const cond = (w, id, g) => add(w, 'Condensed formula', mK('cf_' + id), fm(K.condensed(g)), 'Each carbon written with its H atoms, in chain order; a branch or halogen goes right after the carbon that holds it.', 'cond');
+  const props = (w, key, iso) => { if (!iso) return; [['mm', 'Molar mass', () => `${(+K.molarMass(iso.t).toFixed(2)).toFixed(2)} g/mol`, `${fm(K.hill(iso.t))}: count C × 12.01 + H × 1.008.`],
+    ['mp', 'Melting point', () => `${String(iso.mp).replace('-', '−')} °C`, `Handbook value for ${iso.name}.`], ['bp', 'Boiling point', () => `${String(iso.bp).replace('-', '−')} °C`, `Handbook value for ${iso.name}.`],
+    ['de', 'Density', () => `${iso.d.toFixed(3)} g/mL`, `Handbook value for ${iso.name}.`], ['st', 'State and temperature of the density', () => iso.st, 'Always record the state and temperature with a density.']]
+    .forEach(([p, lab, a, why]) => add(w, lab, mC(`${p}_${key}`), a(), why, 'hb')); };
+  Object.entries(M).forEach(([id, m]) => { const w = `${m.step} ${K.cap1(m.name)}`;
+    add(w, 'Model', mK('b_' + id), `${m.name}, ${fm(m.f)}`, m.n ? `${NUM[m.n]} carbons in a ring, each with 2 H (CₙH₂ₙ).` : 'Every carbon has 4 bonds; every H and halogen has 1.', 'build');
+    if (id === 'a1') add(w, 'Wedge-dash drawing', mK('wd'), 'two plain lines, one wedge, one dash', 'Two bonds lie in the plane, one points toward you and one away: a tetrahedron (109.5°) on flat paper.', 'draw');
+    if (m.n){ add(w, 'Condensed formula (ring)', mK('cc_' + id), `ring of ${m.n} CH₂ groups`, chRight('cc_' + id), 'draw'); add(w, 'Geometric formula', mK('geo_' + id), ['', '', '', 'triangle', 'square', 'pentagon'][m.n], chRight('geo_' + id), 'draw');
+      add(w, 'Name', mC('nm_' + id), m.name, rightOf('nm_' + id), 'name'); }
+    else cond(w, id, K.molOf(id).g.a.length ? K.molOf(id).g : m.t); });
+  props('B.3 Butane', 'bu', P4[0]); props('B.3 2-Methylpropane', 'ib', P4[1]);
+  ['p', 'q'].forEach(s => slots(s).forEach(id => { const iso = slotIso(id), w = `${s === 'p' ? 'B.4' : 'D.4'} isomer ${id.slice(1)}`;
+    add(w, 'Model', mK('b_' + id), iso || '—', s === 'p' ? 'Five carbons, twelve H, and a carbon skeleton you had not built yet.' : 'Three carbons, two Cl in a new pair of positions.', 'build');
+    add(w, 'Name', mC('nm_' + id), iso || '—', rightOf('nm_' + id), 'name'); cond(w, id, K.molOf(id).g);
+    if (s === 'p') props(`B.5 ${iso || 'isomer ' + id.slice(1)}`, id, P5.find(x => x.name === iso)); }));
+  Object.keys(Q1.calc).forEach(k => add('Q.1', Q1.calc[k].lab.replace(/: Q\.1 IUPAC name$/, ''), mC(k), Q1.calc[k].want(), rightOf(k), 'name'));
+  DCP.forEach((x, i) => add('Q.4', x.name, mK('q4_' + i), 'its skeletal drawing', 'Number the three carbons (corners and line ends): the numbers in the name tell which carbons hold the Cl atoms.', 'draw'));
+  C4.forEach((x, i) => add('Q.5', x.name, mK('q5_' + i), 'its skeletal drawing', 'Same formula C₄H₉Cl: count the carbons in the longest chain, look for a branch, then find the Cl.', 'draw'));
+  return out; }
+const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show Answer` : wt(m.t);
+function detHTML(){ const all = detItems(), miss = all.filter(x => !firstTry(x.m)), n = all.length;
+  if (!miss.length) return fb(`✅ All ${n} items right on the first try. Nothing to review.`, 'good');
+  return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(x.ans)} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
+function techList(){ const it = detItems(), out = [], frac = (tag, good, bad) => { const L0 = it.filter(x => x.tag === tag), k = L0.filter(x => firstTry(x.m)).length; out.push([k === L0.length, `${k === L0.length ? good : bad}: ${k}/${L0.length}`]); };
+  frac('build', 'Every model built right on the first check', 'Models built right on the first check');
+  frac('cond', 'Every condensed formula right on the first try', 'Condensed formulas right on the first try');
+  frac('draw', 'Every drawing (wedge-dash, ring, skeletal) right on the first try', 'Drawings (wedge-dash, ring, skeletal) right on the first try');
+  frac('name', 'Every name right on the first try', 'Names right on the first try');
+  frac('hb', 'Every molar mass and handbook value right on the first try', 'Molar masses and handbook values right on the first try');
+  const notes = [...new Set(Object.values(S().mol || {}).flatMap(m => m.notes))]; out.push([!notes.length, notes.length ? `The kit refused or flagged ${K.plural(notes.length, 'move')} (for example: ${notes[0]})` : 'Never asked the kit for a bond or a piece it cannot give']);
+  const sa = it.filter(x => x.m.sa).length; out.push([!sa, sa ? `Show Answer used ${K.plural(sa, 'time')}` : 'No Show Answer used']);
+  out.push([!!(S().returned && CLN.done()), S().returned ? 'Models taken apart; pieces counted and returned' : 'Kit not returned yet']);
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your answers are in, so here is a review: every item you missed on the first try (or opened with Show Answer), and why the right answer is right.</p>${detHTML()}<details class="panel" open><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -283,7 +330,7 @@ function dataHTML(){ const s = S(); const w = s.wd, wsvg = `<svg viewBox="0 0 20
   + sec('D.5 Instructor check and check-out', `<p>${s.check ? '☑ Models and report complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart, pieces counted and returned.' : ''}</p>${CLN.table()}${SAF.table()}<p>${esc(Object.values(S().mol || {}).flatMap(m => m.notes).join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions and Problems') + sec('Q.1', Q1.table()) + L.answersHTML(QW, 'Q.2–Q.3')
   + sec('Q.4 Dichloropropanes', DCP.map((x, i) => `<p>${esc(x.name)}${K.SAk('q4_' + i)}: ${K.CK('q4_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join(''))
-  + sec('Q.5 Isomers of C₄H₉Cl', C4.map((x, i) => `<p>${esc(x.name)}${K.SAk('q5_' + i)}: ${K.CK('q5_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join('')); }
+  + sec('Q.5 Isomers of C₄H₉Cl', C4.map((x, i) => `<p>${esc(x.name)}${K.SAk('q5_' + i)}: ${K.CK('q5_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join('')) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e02', code: 'Exp 2', title: 'Structures of Alkanes', key: 'chem3b.e02.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit, draw them in wedge-dash, complete and condensed formulas, and name every isomer.', fresh,
@@ -298,16 +345,30 @@ L.start({id: 'e02', code: 'Exp 2', title: 'Structures of Alkanes', key: 'chem3b.
     {id: 'pd4', title: 'D. Dichloropropanes', short: 'D.4', done: d4Done, open: () => SAF.done(), render: el => renderSet(el, 'q')},
     {id: 'clean', title: 'D.5 Check-out', short: 'Instructor check, kit', done: cleanDone, open: allBuilt, render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.5', done: qsDone, open: () => bDone() && b4Done() && d4Done(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'pa', 'pb', 'pb4', 'pc', 'pd', 'pd4', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A–D in any order. Build each model, then answer its boxes. Your complete structural formulas are drawn from your own models.</li><li>The kit is real: 5 C, 12 H, 2 Cl, 2 Br, 1 I. Take a model apart (or use ✕ Remove) to reuse pieces.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `B.4: ${slots('p').map(slotIso).join(', ')}; D.4: ${slots('q').map(slotIso).join(', ')}`, payload: () => ({as: L.S.calc.as, b4: slots('p').map(slotIso), d4: slots('q').map(slotIso)})},
-  refs: `<div class="ref"><b>Table 1: alkanes</b><br>1 meth · 2 eth · 3 prop · 4 but · 5 pent · 6 hex · 7 hept · 8 oct · 9 non · 10 dec. Continuous chain CₙH₂ₙ₊₂; cycloalkane CₙH₂ₙ.</div>
-   <div class="ref"><b>IUPAC naming</b><br>1) Longest continuous chain = parent. 2) Number from the end nearest a substituent. 3) –CH₃ methyl, –CH₂CH₃ ethyl; halogens fluoro, chloro, bromo, iodo. 4) di-, tri-, tetra- with a number for each; alphabetical order; commas between numbers, hyphens between numbers and words. 5) A tie: the lower number goes to the substituent first in the alphabet.</div>
-   <div class="ref"><b>📋 Handbook (selected alkanes)</b><div class="tablewrap"><table><tr><th>Compound</th><th>M (g/mol)</th><th>mp (°C)</th><th>bp (°C)</th><th>Density (g/mL)</th></tr>
-     <tr><td>Butane</td><td>58.12</td><td>−138.3</td><td>−0.5</td><td>0.573 (liquid, 25 °C, under pressure)</td></tr><tr><td>2-Methylpropane</td><td>58.12</td><td>−159.4</td><td>−11.7</td><td>0.551 (liquid, 25 °C, under pressure)</td></tr>
-     <tr><td>Pentane</td><td>72.15</td><td>−129.7</td><td>36.1</td><td>0.626 (liquid, 20 °C)</td></tr><tr><td>2-Methylbutane</td><td>72.15</td><td>−159.9</td><td>27.8</td><td>0.620 (liquid, 20 °C)</td></tr><tr><td>2,2-Dimethylpropane</td><td>72.15</td><td>−16.6</td><td>9.5</td><td>0.591 (liquid, 25 °C, under pressure)</td></tr></table></div><small>Different handbooks differ slightly in the last digit.</small></div>
-   <div class="ref"><b>Atomic masses</b><br>C 12.01 · H 1.008</div>
+  report: {data: dataHTML, calc: calcHTML, summary: () => `B.4: ${slots('p').map(slotIso).join(', ')}; D.4: ${slots('q').map(slotIso).join(', ')}`, payload: () => ({as: L.S.calc.as, technique: techList(), b4: slots('p').map(slotIso), d4: slots('q').map(slotIso)})},
+  refs: `<div class="ref"><b>Alkanes</b><br>Every carbon makes 4 single bonds, pointed to the corners of a tetrahedron: <b>109.5°</b>. Continuous chain: <b>CₙH₂ₙ₊₂</b>. Cycloalkane: <b>CₙH₂ₙ</b>.</div>
+   <div class="ref"><b>Wedge-dash drawings</b><br>Plain line: bond in the plane of the page. Solid wedge: bond toward you. Dashed wedge: bond away from you. A tetrahedral carbon drawn this way has two plain lines, one wedge and one dash.</div>
+   <div class="ref"><b>Ways to write a formula</b><br><b>Molecular:</b> only the number of each atom (C₃H₈).<br><b>Complete structural:</b> every atom and every bond as a line.<br><b>Condensed structural:</b> each carbon with its H atoms (hexane: CH₃CH₂CH₂CH₂CH₂CH₃); bonds to H not drawn. A branch goes in parentheses after its carbon: CH₃CH(CH₃)CH₂CH₂CH₃.<br><b>Skeletal (line-angle):</b> a zigzag of C–C bonds. Each corner and each line end is a carbon; H on carbon is not shown; Cl, Br and other atoms are always written.
+     <figure class="rfig"><img src="../../img/ref/e02_formats.png" alt="One branched nine-carbon alkane drawn three ways: every atom and bond; as CH3, CH and CH2 groups; and as a zigzag line with a carbon at each corner and line end" loading="lazy"><figcaption>3-Ethyl-2-methylhexane, C₉H₂₀, as a complete, a condensed and a skeletal formula.</figcaption></figure></div>
+   <div class="ref"><b>Table 1: the first ten continuous-chain alkanes</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1, the first ten alkanes (scrolls sideways)"><table><tr><th>Carbons</th><th>Name</th><th>Molecular formula</th><th>Condensed formula</th></tr>
+     ${[['meth', 'CH₄'], ['eth', 'C₂H₆'], ['prop', 'C₃H₈'], ['but', 'C₄H₁₀'], ['pent', 'C₅H₁₂'], ['hex', 'C₆H₁₄'], ['hept', 'C₇H₁₆'], ['oct', 'C₈H₁₈'], ['non', 'C₉H₂₀'], ['dec', 'C₁₀H₂₂']].map(([p, f], i) => `<tr><td>${i + 1}</td><td>${K.cap1(p)}ane</td><td>${f}</td><td>${i < 5 ? '<i>you write it</i>' : 'CH₃' + 'CH₂'.repeat(i - 1) + 'CH₃'}</td></tr>`).join('')}</table></div><small>You write the condensed formulas of the first five in Parts A and B.</small></div>
+   <div class="ref"><b>Molar mass</b><br>C 12.01 g/mol · H 1.008 g/mol. Example, propane C₃H₈: 3(12.01) + 8(1.008) = 44.09 g/mol. Isomers have the same formula, so the same molar mass.</div>
+   <div class="ref"><b>Isomers</b><br>Constitutional isomers: same molecular formula, different order of bonded atoms. Bending, turning or flipping a chain does not make a new isomer: name both models; the same name means the same compound.</div>
+   <div class="ref"><b>IUPAC naming</b><br>1) Longest continuous chain = parent (it is not always drawn straight). 2) Number from the end nearest a substituent. 3) –CH₃ methyl, –CH₂CH₃ ethyl; halogens fluoro, chloro, bromo, iodo; give each its carbon number. 4) di-, tri-, tetra- with a number for each; alphabetical order; commas between numbers, hyphens between numbers and words. 5) A tie: the lower number goes to the substituent first in the alphabet (2-bromo-3-chlorobutane).<br>Example: CH₃CH(CH₃)CH₂CH₂CH₃ is <b>2-methylpentane</b>. A methyl on carbon 1 only makes the chain longer: “1-methylpentane” is really hexane.</div>
+   <div class="ref"><b>Cycloalkanes</b><br>The ring has no end carbons, so it has 2 fewer H than the open chain (CₙH₂ₙ). Name: <b>cyclo-</b> + the alkane name with the same number of carbons. A <b>geometric formula</b> draws the ring as a polygon: each corner is a CH₂ group and each side is a C–C bond (cyclohexane, C₆H₁₂, is a hexagon). Small rings bend their bonds far from 109.5° (strain), so use flexible bonds.</div>
+   <div class="ref"><b>Haloalkanes</b><br>A halogen (F, Cl, Br, I) replaces an H and makes one bond, like H. Halo and alkyl groups are listed together in alphabetical order. Two halogens can sit on the same carbon or on different carbons.</div>
+   <div class="ref"><b>📋 Handbook (selected alkanes)</b><div class="tablewrap" tabindex="0" role="region" aria-label="Handbook table of alkanes (scrolls sideways)"><table><tr><th>Compound</th><th>mp (°C)</th><th>bp (°C)</th><th>Density (g/mL)</th><th>Density measured as</th></tr>
+     ${[['Butane', '−138.3', '−0.5', '0.573 (liquid, 25 °C, under pressure)'], ['2,2-Dimethylbutane', '−99.9', '49.7', '0.649 (liquid, 20 °C)'], ['2,3-Dimethylbutane', '−128.5', '58.0', '0.662 (liquid, 20 °C)'], ['2,2-Dimethylpropane', '−16.6', '9.5', '0.591 (liquid, 25 °C, under pressure)'],
+       ['Heptane', '−90.6', '98.4', '0.684 (liquid, 20 °C)'], ['Hexane', '−95.3', '68.7', '0.659 (liquid, 20 °C)'], ['2-Methylbutane', '−159.9', '27.8', '0.620 (liquid, 20 °C)'], ['2-Methylpentane', '−153.7', '60.3', '0.653 (liquid, 20 °C)'],
+       ['2-Methylpropane', '−159.4', '−11.7', '0.551 (liquid, 25 °C, under pressure)'], ['Pentane', '−129.7', '36.1', '0.626 (liquid, 20 °C)'], ['Propane', '−187.6', '−42.1', '0.493 (liquid, 25 °C, under pressure)']].map(([n, mp, bp, d]) => { const m = /^([\d.]+) \(liquid, (.*)\)$/.exec(d); return `<tr><td>${n}</td><td>${mp}</td><td>${bp}</td><td>${m[1]}</td><td>liquid, ${m[2]}</td></tr>`; }).join('')}</table></div><small>Alphabetical (numbers ignored). Find your compound by its name; work out molar masses yourself. Different handbooks differ slightly in the last digit.</small></div>
    <div class="ref"><b>Hazards and waste</b><br>Usual lab rules (no food or drink; goggles if chemicals are in the room). Small parts out of your mouth; pick up dropped pieces. Bend flexible bonds gently, pointed away from your face. No chemical waste: take models apart, return pieces to their compartments, count against the kit list, report missing or broken pieces. Trash: scrap paper and broken pieces (shown to your instructor first).</div>`,
+  media: [{t: 'CHEM 3B Unit 2 lectures: alkanes, isomers, naming', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2', k: 'lecture', d: 'The whole Unit 2 video list.'},
+    {t: 'Naming alkanes with branches', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2&q=naming', k: 'lecture', d: 'Longest chain, numbering, alphabetical order.'},
+    {t: 'Tips for drawing isomers', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=2&q=isomers', k: 'lecture', d: 'How to find every isomer without repeats.'},
+    {t: 'Organic naming practice', u: 'https://itsdrdan.github.io/organic/', k: 'game', d: 'Name and draw alkanes and other organic molecules.'}],
   sources: '<p>Procedure, tables and questions follow Experiment 2 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Handbook values are standard reference data. 3-D models use ideal tetrahedral angles; small rings are drawn flat.</p>'});
 
 /* ======================= self test ======================= */
@@ -342,6 +403,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   set('pb4', 'p', P5); q('[data-pick="b5"]').click(); solve(); set('pd4', 'q', DCP);
   L.go('clean'); ['ick', 'apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The molar mass is the same because the formula is the same; boiling melting density differ, more branching gives a lower boiling point from weaker London forces and less surface.'));
-  DCP.forEach((_, i) => pickBtn('q4_' + i)); C4.forEach((_, i) => pickBtn('q5_' + i)); L.go('report'); };
+  DCP.forEach((_, i) => pickBtn('q4_' + i)); C4.forEach((_, i) => pickBtn('q5_' + i)); L.go('det'); L.go('report'); };
 </script>
 </body></html>

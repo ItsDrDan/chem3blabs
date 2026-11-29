@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 13 Enzymes · CHEM 3B Virtual Lab Hub</title>
 <meta name="description" content="Virtual Experiment 13: follow the hydrolysis of starch by amylase with the iodine test, and see how enzyme concentration, temperature, pH and inhibitors change its activity.">
-<link rel="stylesheet" href="../../shared/lab.css?v=2"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 13 Enzymes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Starch left after t min: S = exp(−∫k dt), k = K0 · E · f(T) · A · g(pH) · i · a, with K0 = 4.6 /min, E = mL of amylase solution ÷ total mL,
      f(T) = Arrhenius with Ea = 60 kJ/mol (1 at 37 °C), A = fraction of enzyme still folded (dA/dt = −A · e^((T − 55)/3.5) per min: lost within
@@ -24,7 +24,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/bench.js?v=5"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L;
@@ -146,7 +146,9 @@ function renderA(el){ A1.render(el, `<h2>🧪 A. Effect of enzyme concentration<
   el.appendChild(d); L.wireCalc(d); L.wireGo(d);
   const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
   on('a2do', () => { A.at++; }); on('a2w', () => { A.warm++; }); on('a2n', () => { A.at++; }); on('a2t', () => a2Test()); on('a2w5', () => a2Adv(TGT[A.rows.length] - A.t));
-  d.querySelectorAll('[data-a2p]').forEach(b => b.onclick = () => { A.pip = b.dataset.a2p; A.at++; save(); rer(); }); }
+  d.querySelectorAll('[data-a2p]').forEach(b => b.onclick = () => { A.pip = b.dataset.a2p; A.at++; save(); rer(); });
+  /* hands-on picture: tap the 37 °C bath to do the next bath step or wait, tap the spot plate to test the four tubes */
+  const sc = d.querySelector('.scene'); if (sc && L.scene) L.scene(sc, [{box: [14, 132, 206, 104], label: '37 °C bath', tap: ['#a2do', '#a2w', '#a2w5'], verb: 'tap for the next step'}, {box: [238, 138, 116, 92], label: 'Spot plate', tap: '#a2t', verb: 'tap to test all four tubes'}]); }
 
 /* ======================= A.3 Benedict's + A.4 graph ======================= */
 const a2Last = i => { const R = S().A2.rows; return R.length ? R[R.length - 1].S[i] : 1; };
@@ -284,9 +286,66 @@ const QW = [
   {t: 'Q.5', q: 'The pH of the stomach is about 2. (a) What does this suggest about the optimum pH of pepsin? (b) What happens to pepsin in the small intestine (pH 6 to 7.4)? (c) What happens to salivary amylase when swallowed food reaches the stomach?', hint: 'Each enzyme works best where it works.', ideas: [['pepsin optimum is low', /low|acid|about 2|pH 2/i], ['pepsin stops in intestine', /stop|inactiv|less active|denatur/i], ['amylase stops in stomach', /amylase/i]], sample: 'Pepsin must have a low optimum pH, near 2. In the small intestine the pH is too high, so pepsin stops working. Salivary amylase stops working in the acidic stomach because it is denatured far from its optimum pH.'},
   {t: 'Q.6', q: 'In Part D, in which mixtures was starch hydrolyzed? Which added substances acted as inhibitors? How do heavy metal ions inhibit an enzyme, and how could ethanol affect it?', hint: 'Use your D.3 table.', ideas: [['NaCl hydrolyzed', /nacl|sodium chloride/i], ['silver inhibits', /silver|ag/i], ['–SH groups', /sh\b|sulfur|thiol|cysteine|irreversib/i], ['ethanol', /ethanol|alcohol/i]], sample: 'Starch was fully hydrolyzed with NaCl and with ethanol, but starch was still left with silver nitrate (red-brown), so only Ag+ acted as an inhibitor. Heavy metal ions bond tightly to –SH groups and permanently inactivate the enzyme. Ethanol can disrupt hydrogen bonds and denature an enzyme at higher concentrations.'},
   {t: 'Q.8', q: 'Compare how heat, strong acid or base, and heavy metal ions stop an enzyme from working. How are they similar, and how are they different? Answer in at least three complete sentences.', hint: 'Similar: all change the shape. Different: what each one breaks.', ideas: [['similar: shape / active site', /shape|active site|denatur|unfold/i], ['heat: H bonds, motion', /heat|motion|hydrogen/i], ['acid/base: charges, salt bridges', /charge|salt bridge/i], ['metals: –SH', /sh\b|sulfur|metal|bond tightly|irreversib/i]], sample: 'All three change the shape of the enzyme, so the active site no longer fits the substrate. Heat makes the molecule move so much that hydrogen bonds and hydrophobic interactions break. Strong acid or base changes the charges on R groups and breaks salt bridges, while heavy metal ions bond tightly to –SH groups in or near the active site.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}<h3>Q.7 Achromic-point data</h3><div class="tablewrap"><table><tr><th>Temperature (°C)</th><td>10</td><td>25</td><td>37</td><td>50</td><td>65</td></tr><tr><th>Time to achromic point (min)</th><td>24</td><td>9</td><td>4</td><td>7</td><td>no change after 30</td></tr></table></div>${Q7.html()}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`;
-  L.wireDisc(el, QW, () => {}); Q7.wire(el); }
+const qNext = () => qsDone() ? L.nextBtn('det', 'See what really happened') : '';
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}<h3>Q.7 Achromic-point data</h3><div class="tablewrap"><table><tr><th>Temperature (°C)</th><td>10</td><td>25</td><td>37</td><td>50</td><td>65</td></tr><tr><th>Time to achromic point (min)</th><td>24</td><td>9</td><td>4</td><td>7</td><td>no change after 30</td></tr></table></div>${Q7.html()}<div id="qnext">${qNext()}</div>`;
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); Q7.wire(el); }
 const qsDone = () => L.discDone(QW) && Q7.done();
+
+/* ======================= lab detective ======================= */
+/* Opens only after the questions are done. It re-runs the rate model for careful work under the same conditions and compares it
+   with the wells the student made and the colors the student called. It changes nothing. */
+const missN = k => L.S.calc.tries[k] || 0;
+const firstTag = k => L.S.calc.as[k] ? ' <i>(Show Answer)</i>' : missN(k) ? ` <i>(${missN(k)} wrong ${missN(k) === 1 ? 'try' : 'tries'} first)</i>` : L.cdone(k) ? ' <i>(first try)</i>' : '';
+const twrap = h => `<div class="tablewrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="t">${h}</table></div>`;
+const LVN = ['blue-black (0)', 'blue (1)', 'red-brown (2)', 'yellow-brown (3)'];
+const left = x => `${Math.round(x * 100)} % starch left`;
+/* careful run: full warming, mixed back into the same bath, full reaction time, drops cooled before iodine */
+function carefulS(kind, id){ const act = S().act;
+  if (kind === 'B') return simMix({E: .5, Tb: tbOf(id), teq: 10, ret: 'same', tr: 10, act}).S;
+  if (kind === 'C') return simMix({E: 4 / 12, Tb: 37, teq: 5, ret: 'same', tr: 15, pH: +id.slice(2), act}).S;
+  return simMix({E: 4 / 8.5, Tb: 37, teq: 5, ret: 'same', tr: 15, inh: INH[id], act}).S; }
+function slips(kind, R){ const out = [], eq = kind === 'B' ? 'eq' : 'wm', need = kind === 'B' ? 10 : 5, rxNeed = kind === 'B' ? 10 : 15, teq = (R.t[eq] || 0) / 60, tr = (R.t.rx || 0) / 60;
+  if (teq < need - 0.01) out.push(`mixed after only ${+teq.toFixed(1)} min in the bath (${need} min asked)`);
+  if (R.val.ret === 'rack') out.push('left the mixture in the rack at room temperature');
+  if (Math.abs(tr - rxNeed) > 0.01) out.push(`sampled after ${+tr.toFixed(1)} min (${rxNeed} min asked)`);
+  if (R.val.cool === 'hot') out.push('added iodine to hot drops: the blue color cannot form while hot');
+  return out; }
+function gridRows(kind, G, rows){ return rows.map(r => { const R = G.rec(r, {id: 'm'}), k = G.kid(r, {id: 'm'}), cs = carefulS(kind, r.id), ys = mixState(kind, r, R).S, yl = wellLv(kind, r, R), sl = slips(kind, R);
+  return `<tr><td>${esc(r.name)}</td><td>${LVN[lvl(cs)]}<br><small>${left(cs)}</small></td><td>${LVN[yl]}<br><small>${R.val.cool === 'hot' ? 'tested hot' : left(ys)}</small>${sl.length ? `<br><small>⚠️ ${esc(sl.join('; '))}</small>` : ''}</td><td>${esc(L.S.calc.v[k] || '—')}${firstTag(k)}</td></tr>`; }).join(''); }
+function detHTML(){ const s = S(), A = s.A2, act = s.act;
+  const a2 = [0, 1, 2, 3].map(i => `<tr><td>Tube ${i + 1} (${[0, 3, 6, 10][i]} drops)</td>${TGT.map((t, r) => { const row = A.rows[r], k = `a2_${r}_${i}`, Sx = row ? row.S[i] : null, call = L.S.calc.v[k];
+    return `<td>${Sx == null ? '—' : `${LVN[lvl(Sx)]}<br><small>${left(Sx)}</small><br><small>you: ${esc(call || '—')}${firstTag(k)}</small>`}</td>`; }).join('')}</tr>`).join('');
+  const ben = [1, 2, 3, 4].map(i => { const r = {id: 't' + i}, R = A3.rec(r, {id: 'b'}), k = A3.kid(r, {id: 'b'}), h = 1 - a2Last(i - 1);
+    return `<tr><td>Tube ${i}</td><td>${Math.round(h * 100)} % of the starch hydrolyzed</td><td>heated ${Math.round((R.t.heat || 0) / 60)} min</td><td>${esc(L.S.calc.v[k] || '—')}${firstTag(k)}</td></tr>`; }).join('');
+  const temps = BR.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(s.Btemp[r.id] || '—')} °C</td><td>${tbOf(r.id).toFixed(1)} °C</td></tr>`).join('');
+  const tested = A.rows.map(r => r.t), late = tested.some((t, i) => t !== TGT[i]);
+  return `<p class="tip">Your amylase works at ${Math.round(act * 100)} % of the class average. “Careful run” below is the same mixture with full warming, back in its own bath, sampled on time and (for boiling) cooled before the iodine.</p>
+   <h3>Part A: how much starch was really left in each tube</h3>${twrap(`<tr><th>Tube</th>${TGT.map((t, r) => `<th>${t} min${A.rows[r] && A.rows[r].t !== t ? ` (tested at ${A.rows[r].t})` : ''}</th>`).join('')}</tr>${a2}`)}
+   ${A.pip === 'one' ? '<p>⚠️ <b>One pipette for everything:</b> each 0- and 5-minute sample carried a drop of amylase into tube 1, so your control hydrolyzed some starch. With clean pipettes, tube 1 stays blue-black (100 % starch left) all 10 minutes.</p>' : '<p>✅ Clean pipettes: your control (tube 1) stayed free of enzyme.</p>'}
+   ${late ? '<p>⚠️ Some rows were tested off schedule, so the times in your table are not the real times.</p>' : ''}
+   ${twrap(`<tr><th>A.3 Benedict’s</th><th>What really happened</th><th>Your heating</th><th>Your call</th></tr>${ben}`)}
+   <h3>Part B: temperature</h3>${twrap(`<tr><th>Bath</th><th>Your reading</th><th>True temperature</th></tr>${temps}`)}
+   ${twrap(`<tr><th>Bath</th><th>Careful run</th><th>Your well</th><th>Your call</th></tr>${gridRows('B', BG, BR)}`)}
+   <p class="tip">Cold slows the enzyme but does not destroy it; boiling denatures it for good. Your optional 37 °C retest${s.revive ? '' : ' (not done)'} shows the difference.</p>
+   <h3>Part C: pH</h3>${twrap(`<tr><th>Buffer</th><th>Careful run</th><th>Your well</th><th>Your call</th></tr>${gridRows('C', CG, CR)}`)}
+   <h3>Part D: inhibitors</h3>${twrap(`<tr><th>Added</th><th>Careful run</th><th>Your well</th><th>Your call</th></tr>${gridRows('D', DG, DR)}`)}
+   <p class="tip">In this model NaCl speeds amylase up a little (Cl⁻ helps it), about 10 % ethanol slows it to half, and Ag⁺ leaves only about 5 % of the enzyme working.</p>`; }
+function techList(){ const s = S(), A = s.A2, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), all = (G, rows) => rows.map(r => G.rec(r, {id: 'm'}));
+  const B = all(BG, BR), Cc = all(CG, CR), D = all(DG, DR);
+  chk(A.pip === 'clean', 'Used a clean pipette for each tube (Part A)', 'Sampled every tube with the amylase pipette');
+  chk(A.warm >= 5, 'Warmed the Part A tubes 5 minutes before adding amylase', `Warmed the Part A tubes only ${A.warm} min`);
+  chk(A.rows.every((r, i) => r.t === TGT[i]), 'Tested the Part A tubes on time (0, 5, 10 min)', 'Tested a Part A row off schedule');
+  chk(B.every(R => (R.t.eq || 0) >= 600), 'Let both Part B tubes reach the bath temperature (10 min)', 'Mixed a Part B pair before it reached the bath temperature');
+  chk([...Cc, ...D].every(R => (R.t.wm || 0) >= 300), 'Warmed the Part C and D tubes 5 min before mixing', 'Mixed a Part C or D pair before it was warm');
+  chk([...B, ...Cc, ...D].every(R => R.val.ret !== 'rack'), 'Put every mixture back in its bath', 'Left a mixture in the rack at room temperature');
+  chk(BG.rec({id: 'boil'}, {id: 'm'}).val.cool !== 'hot', 'Let the hot drops cool before adding iodine', 'Added iodine to hot drops');
+  chk([A1.rec({id: 'ben'}, {id: 'c'}), ...[1, 2, 3, 4].map(i => A3.rec({id: 't' + i}, {id: 'b'}))].every(R => (R.t.heat || 0) >= 180), 'Heated every Benedict’s tube 3–4 minutes', 'Took a Benedict’s tube out of the bath early');
+  chk(!s.notes.some(n => /eye not level/.test(n)), 'Read every thermometer at eye level', 'Read a thermometer with the eye not level');
+  chk(!Object.keys(((s.waste || {}).w || {}).miss || {}).length, 'Sorted all waste the first time', 'Chose a wrong waste container at least once');
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your data and answers are in, so here is what really happened on your bench. Nothing here changes your grade.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -299,7 +358,7 @@ function dataHTML(){ const s = S(), A = s.A2;
 function calcHTML(){ const s = S();
   return L.reportHeader('Graphs and Questions') + sec('A.4 Activity at 10 min vs drops', graphSVG({title: 'Activity at 10 min vs drops of amylase', xs: [0, 3, 6, 10], ys: [0, 1, 2, 3].map(lv10), xmin: 0, xmax: 10, ticks: [0, 2, 4, 6, 8, 10], xlab: 'Drops of amylase solution'}) + `<p>${cv('a4')}</p>`)
     + sec('B.4 Activity vs temperature', graphSVG({title: 'Activity vs temperature', xs: BR.map(r => s.Btemp[r.id] ? +s.Btemp[r.id] : tbOf(r.id)), ys: BR.map(r => bLv(r.id)), xmin: 0, xmax: 100, ticks: [0, 20, 40, 60, 80, 100], xlab: 'Temperature (°C)'}) + `<p>${cv('b4')}</p>`)
-    + sec('C.4 Activity vs pH', graphSVG({title: 'Activity vs pH', xs: PHS, ys: PHS.map(cLv), xmin: 0, xmax: 12, ticks: [0, 2, 4, 6, 8, 10, 12], xlab: 'pH'}) + `<p>${cv('c4')}</p>`) + L.answersHTML(QW, 'Questions and Problems') + sec('Q.7', Q7.table()); }
+    + sec('C.4 Activity vs pH', graphSVG({title: 'Activity vs pH', xs: PHS, ys: PHS.map(cLv), xmin: 0, xmax: 12, ticks: [0, 2, 4, 6, 8, 10, 12], xlab: 'pH'}) + `<p>${cv('c4')}</p>`) + L.answersHTML(QW, 'Questions and Problems') + sec('Q.7', Q7.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e13', code: 'Exp 13', title: 'Enzymes', key: 'chem3b.e13.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Follow the hydrolysis of starch by amylase with the iodine test, and find how enzyme concentration, temperature, pH and inhibitors change its activity.', fresh,
@@ -313,15 +372,22 @@ L.start({id: 'e13', code: 'Exp 13', title: 'Enzymes', key: 'chem3b.e13.v1', sour
     {id: 'd', title: 'D. Inhibitors', short: 'NaCl, ethanol, Ag⁺', done: dDone, open: () => SAF.done(), render: renderD},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => a3Done() && bDone() && cDone() && dDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: () => a3Done() && bDone() && cDone() && dDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => a3Done() && bDone() && cDone() && dDone() && qsDone(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'a3', 'b', 'c', 'd', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A–D in any order.</li><li>Do the bench steps in order and watch the time. Read every spot-plate well yourself and give its color and activity level (Table 2).</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `A4 ${L.S.calc.v.a4 || '?'}; B4 ${L.S.calc.v.b4 || '?'}; C4 ${L.S.calc.v.c4 || '?'}`, payload: () => ({A2: S().A2, Btemp: S().Btemp, A1: A1.payload(), A3: A3.payload(), B: BG.payload(), C: CG.payload(), D: DG.payload(), as: L.S.calc.as, notes: S().notes})},
+  report: {data: dataHTML, calc: calcHTML, summary: () => `A4 ${L.S.calc.v.a4 || '?'}; B4 ${L.S.calc.v.b4 || '?'}; C4 ${L.S.calc.v.c4 || '?'}`, payload: () => ({A2: S().A2, Btemp: S().Btemp, A1: A1.payload(), A3: A3.payload(), B: BG.payload(), C: CG.payload(), D: DG.payload(), as: L.S.calc.as, notes: S().notes, technique: techList()})},
   refs: `<div class="ref"><b>Table 2: iodine test → activity level</b><table><tr><th>Color</th><th>Starch left</th><th>Level</th></tr><tr><td>Blue-black</td><td>all</td><td>0 (none)</td></tr><tr><td>Blue</td><td>most</td><td>1 (low)</td></tr><tr><td>Red-brown</td><td>some (dextrins)</td><td>2 (moderate)</td></tr><tr><td>Yellow-brown</td><td>none</td><td>3 (high)</td></tr></table></div>
+   <div class="ref"><b>Reading a well</b><figure class="rfig"><img src="../../img/ref/e13_reading_wells.png" alt="Four spot-plate wells: blue-black means all starch left, activity 0 (none); blue means most starch left, activity 1 (low); red-brown means some left as dextrins, activity 2 (moderate); yellow-brown means no starch left, activity 3 (high). Yellow-brown is the color of the iodine reagent itself." loading="lazy"><figcaption>Figure 2b: How to read each well.</figcaption></figure></div>
+   <div class="ref"><b>What amylase does</b><br>Amylase cuts the α(1→4) glycosidic bonds inside starch chains. A long starch molecule is cut first into shorter pieces called dextrins, then mostly into the disaccharide maltose (with a little maltotriose and glucose). Iodine goes blue-black → blue → red-brown → yellow-brown as the starch is used up.</div>
    <div class="ref"><b>Table 1: tests</b><br>Iodine: starch blue-black; hydrolysis products stay yellow-brown.<br>Benedict’s (heat 3–4 min): starch stays clear blue; maltose/glucose give green, yellow, orange or a red-orange solid.</div>
    <div class="ref"><b>Table 3: amylase in Part A</b><br>Tube 1: 0 drops (control) · 2: 3 drops · 3: 6 drops · 4: 10 drops</div>
    <div class="ref"><b>Good technique</b><br>Bring starch and amylase to the bath temperature in separate tubes before mixing; return the mixture to the same bath; a clean pipette for each tube; let hot drops cool 30 s before adding iodine.</div>
    <div class="ref"><b>Waste</b><br>Halogenated: every iodine test. Aqueous: Benedict’s tubes, leftover mixtures, NaCl and AgNO₃ tubes. Non-halogenated organic: the ethanol tube. Trash: pipettes, gloves.</div>`,
-  sources: '<p>Procedure, tables and questions follow Experiment 13 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The rate model (Arrhenius speed-up, heat denaturation above about 50 °C, a pH optimum near 7) is a teaching model tuned so the iodine colors change on the manual’s time scale; a commercial amylase may differ.</p>'});
+  sources: '<p>Procedure, tables and questions follow Experiment 13 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The rate model (Arrhenius speed-up, heat denaturation above about 50 °C, a pH optimum near 7) is a teaching model tuned so the iodine colors change on the manual’s time scale; a commercial amylase may differ.</p>',
+  media: [{t: 'Enzyme Bench', u: 'https://itsdrdan.github.io/enzymes/?topic=bench&fam=temp,pH,sub&view=lab', k: 'sim', d: 'Change temperature, pH and substrate and watch the rate.'},
+    {t: 'Enzyme Bench: inhibitors', u: 'https://itsdrdan.github.io/enzymes/?topic=bench&fam=inh&view=lab', k: 'sim', d: 'Compare inhibitors, like Part D.'},
+    {t: 'Unit 12 review: enzymes and vitamins', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=12', k: 'lecture', d: 'Everything in the Demo Library for this unit.'},
+    {t: 'Enzymes game', u: 'https://itsdrdan.github.io/enzymes/', k: 'game', d: 'Practice for this unit.'}]});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
@@ -350,6 +416,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('b'); for (const id of ['ice', 'body', 'boil']){ click(`[data-rt="${id}"]`); q('#rdIn').value = S().Tb[id].toFixed(1); q('#rdRec').click(); }
   grid('b', OBS); L.go('b'); solve(); grid('c', OBS); L.go('c'); solve(); grid('d', OBS); L.go('d'); solve();
   L.go('clean'); [['iod', 'hal'], ['ben', 'aq'], ['mix', 'aq'], ['ag', 'aq'], ['eth', 'non'], ['pip', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
-  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Tube 4 with 10 drops was fastest and tube 1 control slowest; more active site; maltose not glucose because maltase; 37 °C best, cold slow but not destroyed, 100 denatured; pH 7, charges change salt bridge shape; pepsin low acid pH 2 stops, amylase denatured; NaCl hydrolyzed, silver Ag –SH irreversible, ethanol; heat hydrogen motion, metal sulfur.')); solve(); L.go('report'); };
+  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Tube 4 with 10 drops was fastest and tube 1 control slowest; more active site; maltose not glucose because maltase; 37 °C best, cold slow but not destroyed, 100 denatured; pH 7, charges change salt bridge shape; pepsin low acid pH 2 stops, amylase denatured; NaCl hydrolyzed, silver Ag –SH irreversible, ethanol; heat hydrogen motion, metal sulfur.')); solve(); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
 </script>
 </body></html>
