@@ -16,3 +16,7 @@ identify their unknowns, sort their waste, answer the manual's questions, and pr
 - After changing a `shared/` file, raise its `?v=` number on every page that loads it.
 
 Created by Dr. Dan Kwasniewski, Fresno City College. Free for instructors and students to use.
+
+## License
+
+CC BY 4.0 (see [LICENSE](LICENSE)): share and adapt with credit to "CHEM 3B Virtual Lab Hub by Daniel Kwasniewski, Fresno City College, CC BY 4.0". The Fresno City College name and logos (`img/brand/`) are not covered and belong to Fresno City College.
