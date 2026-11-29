@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 2 Structures of Alkanes · CHEM 3B Virtual Lab Hub</title>
+<meta name="description" content="Virtual Experiment 2: build alkanes, constitutional isomers, cycloalkanes and haloalkanes with a virtual model kit, draw wedge-dash, complete and condensed formulas, name every isomer, and look up how branching changes the boiling point.">
+<link rel="stylesheet" href="../../shared/lab.css?v=1">
+<!-- Experiment 2 Structures of Alkanes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+     No chemicals: the model kit is the instrument. The kit holds what the manual's instructor note asks for: 5 black C, 12 white H, 2 green Cl,
+     2 orange Br, 1 purple I, plus flexible bonds (small rings). The builder refuses a 13th H or a 5th bond on C, and closing a 3- or 4-ring
+     tells the student the bonds bend 60 or 90 degrees (strain) and to bend them gently, away from the face.
+     Every model is checked by graph isomorphism (any build order; isomers told apart). The complete structural formula is drawn from the
+     student's own model; condensed formulas are typed and read by a condensed-formula parser, then matched to the model (any correct
+     writing order is accepted). In B.4 and D.4 the student builds the isomers in any order; names and handbook values follow the isomer they built,
+     and a repeat of an earlier isomer is caught (bending or turning a chain is not a new isomer).
+     Handbook values (B.3, B.5) are standard handbook data; liquids of the gases are at 25 C under pressure. Pure functions are tested by selfTest(). -->
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;align-items:start}
+.wd{max-width:240px;margin:0 auto;position:relative}.wd svg{display:block;width:100%;height:auto}
+.kt td,.kt th{text-align:center;vertical-align:middle}
+.pic .btn img{max-width:130px}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=1"></script>
+<script src="../../shared/bench.js?v=1"></script>
+<script src="kit.js?v=1"></script>
+<script>
+'use strict';
+const L = Lab, K = Kit, {$, esc, fb} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const fm = K.fm, sub = s => String(s).replace(/(\d+)/g, d => [...d].map(x => '₀₁₂₃₄₅₆₇₈₉'[x]).join(''));
+const KITL = {C: 5, H: 12, Cl: 2, Br: 2, I: 1};
+const chain = n => K.HX(Array(n).fill('C').join(' '), Array.from({length: n - 1}, (_, i) => `${i}-${i + 1}`).join(' '));
+const ring = n => K.HX(Array(n).fill('C').join(' '), Array.from({length: n}, (_, i) => `${i}-${(i + 1) % n}`).join(' '));
+
+/* ======================= molecules ======================= */
+const M = {
+  a1: {t: chain(1), name: 'methane', f: 'CH4', step: 'A.1'}, a2: {t: chain(2), name: 'ethane', f: 'C2H6', step: 'A.2'}, a3: {t: chain(3), name: 'propane', f: 'C3H8', step: 'A.3'},
+  b1: {t: chain(4), name: 'butane', f: 'C4H10', step: 'B.1'}, b2: {t: K.HX('C C C C', '0-1 1-2 1-3'), name: '2-methylpropane', f: 'C4H10', step: 'B.2'},
+  c3: {t: ring(3), name: 'cyclopropane', f: 'C3H6', step: 'C.1', n: 3}, c4: {t: ring(4), name: 'cyclobutane', f: 'C4H8', step: 'C.2', n: 4}, c5: {t: ring(5), name: 'cyclopentane', f: 'C5H10', step: 'C.3', n: 5},
+  d1: {t: K.HX('C Cl', '0-1'), name: 'chloromethane', f: 'CH3Cl', step: 'D.1'}, d2: {t: K.HX('C C Br Br', '0-1 0-2 1-3'), name: '1,2-dibromoethane', f: 'C2H4Br2', step: 'D.2'}, d3: {t: K.HX('C C C I', '0-1 1-2 1-3'), name: '2-iodopropane', f: 'C3H7I', step: 'D.3'}};
+const P5 = [{name: 'pentane', t: chain(5), mp: -129.7, bp: 36.1, d: 0.626, st: 'Liquid at 20 °C'}, {name: '2-methylbutane', t: K.HX('C C C C C', '0-1 1-2 2-3 1-4'), mp: -159.9, bp: 27.8, d: 0.620, st: 'Liquid at 20 °C'},
+  {name: '2,2-dimethylpropane', t: K.HX('C C C C C', '0-1 1-2 1-3 1-4'), mp: -16.6, bp: 9.5, d: 0.591, st: 'Liquid at 25 °C (under pressure)'}];
+const P4 = [{name: 'butane', t: M.b1.t, mp: -138.3, bp: -0.5, d: 0.573, st: 'Liquid at 25 °C (under pressure)'}, {name: '2-methylpropane', t: M.b2.t, mp: -159.4, bp: -11.7, d: 0.551, st: 'Liquid at 25 °C (under pressure)'}];
+const DCP = [{name: '1,1-dichloropropane', t: K.HX('C C C Cl Cl', '0-1 1-2 0-3 0-4'), img: 'e2_11dcp', alt: 'three-carbon chain with two Cl on the end carbon'},
+  {name: '1,2-dichloropropane', t: K.HX('C C C Cl Cl', '0-1 1-2 0-3 1-4'), img: 'e2_12dcp', alt: 'three-carbon chain with Cl on an end carbon and on the middle carbon'},
+  {name: '1,3-dichloropropane', t: K.HX('C C C Cl Cl', '0-1 1-2 0-3 2-4'), img: 'e2_13dcp', alt: 'three-carbon chain with Cl on both end carbons'},
+  {name: '2,2-dichloropropane', t: K.HX('C C C Cl Cl', '0-1 1-2 1-3 1-4'), img: 'e2_22dcp', alt: 'three-carbon chain with two Cl on the middle carbon'}];
+const isoName = (g, list) => (list.find(x => K.iso(g, x.t)) || {}).name || null;
+/* longest carbon chain and number of carbon branches, for naming feedback */
+function chainInfo(g){ const C = g.a.map((x, i) => i).filter(i => g.a[i].el === 'C'); let best = 0;
+  C.forEach(s => { const d = new Map([[s, 1]]), q = [s]; while (q.length){ const v = q.shift(); K.nbrs(g, v).filter(x => g.a[x.k].el === 'C').forEach(x => { if (!d.has(x.k)){ d.set(x.k, d.get(v) + 1); best = Math.max(best, d.get(x.k)); q.push(x.k); } }); } best = Math.max(best, 1); });
+  return {n: C.length, longest: best, branches: C.length - best}; }
+
+/* ======================= state ======================= */
+const fresh = () => ({cur: {A: 'a1', B: 'b1', B4: 'p1', C: 'c3', D: 'd1', D4: 'q1'}, wd: [0, 0, 0, 0], check: 0, apart: 0, counted: 0, returned: 0, lost: L.pick(['white H ball', 'black C ball', 'green Cl ball'])});
+
+/* ======================= intro + safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [
+  {id: 'rules', name: 'No chemicals are dispensed today. Which lab rules still apply?'},
+  {id: 'flex', name: 'How do you close a small ring with flexible bonds?'},
+  {id: 'end', name: 'What do you do with the model kit at the end of lab?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({rules: ['All the usual rules: no food or drink, and goggles if chemicals are in the room', 'None: a model kit is not a chemical', 'Only “no running”'], flex: ['Bend them gently, with the model pointed away from my face', 'Bend them as far as they go so the ring stays shut', 'Warm them in my hands first, then snap them'], end: ['Take every model apart, put each piece in its compartment, count against the kit list, and report missing or broken pieces', 'Leave the models built for the next class', 'Put the broken pieces back in the kit without saying anything']})[r.id],
+    want: r => ({rules: 'All the usual rules: no food or drink, and goggles if chemicals are in the room', flex: 'Bend them gently, with the model pointed away from my face', end: 'Take every model apart, put each piece in its compartment, count against the kit list, and report missing or broken pieces'})[r.id],
+    why: r => ({rules: {'None: a model kit is not a chemical': 'Other experiments or chemicals may be in the room, and food or drink never belongs in a lab.', 'Only “no running”': 'All of the usual lab rules apply, including no food or drink and goggles when chemicals are present.'},
+      flex: {'Bend them as far as they go so the ring stays shut': 'Flexible bonds bent too far can snap and fly toward your face.', 'Warm them in my hands first, then snap them': 'Snapping is how they break. Bend gently, pointed away from your face.'},
+      end: {'Leave the models built for the next class': 'The next class needs every atom back in its compartment.', 'Put the broken pieces back in the kit without saying anything': 'Show broken pieces to your instructor first, then they go in the trash.'}})[r.id],
+    right: r => ({rules: 'Model kits only today, but the usual lab rules still apply.', flex: 'Small rings are strained: the bonds bend far from 109.5°.', end: 'Count the pieces against the kit list so the kit is complete for the next class.'})[r.id],
+    hints: () => ['Read Hazards and Waste Instructions in the 📋 References panel.']}]});
+const kitTable = () => `<div class="tablewrap"><table class="kt"><tr><th>Ball</th><th>Element</th><th>Bonds (holes)</th><th>In this kit</th></tr>${['C', 'H', 'Cl', 'Br', 'I'].map(e => { const E = K.EL[e]; return `<tr><td><span class="ball" style="background:radial-gradient(circle at 35% 30%,#fff,${E.c} 55%,${Art.dark(E.c, .38)});color:${E.tx}" aria-hidden="true">${e}</span> ${E.color}</td><td>${E.name}</td><td>${E.holes}</td><td>${KITL[e]}</td></tr>`; }).join('')}<tr><td colspan="4"><small>Plus straight bonds and flexible bonds for small rings.</small></td></tr></table></div>`;
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p><b>Alkanes</b> are saturated hydrocarbons: every carbon makes four single bonds, pointed to the corners of a tetrahedron (109.5°). In this lab you build alkanes, their isomers, cycloalkanes and haloalkanes with a model kit, draw them in several formats and name them.</p>
+  <h3>Safety check</h3>${SAF.html()}
+  ${SAF.done() ? `<h3>Your model kit</h3>${kitTable()}<p class="tip">Tap a ball to add it; the new ball stays selected, so the next ball you tap bonds to it. Tap two atoms to bond them (that is how you close a ring). <b>+H Fill holes</b> puts an H in every open hole. A model is done when every hole is filled.</p>` + fb('✅ Model kits only today. Pieces stay out of your mouth and off the floor.', 'good') + L.nextBtn('pa', 'Go to Part A') : ''}`;
+  SAF.wire(el); }
+
+/* ======================= shared: a molecule card (build → formulas) ======================= */
+const ctxOf = key => ({key, lim: KITL, ck: 'b_' + key, label: '✓ Check my model'});
+Object.entries(M).forEach(([id, m]) => K.regBuild(ctxOf(id), m.t, {okMsg: `Every hole is filled: this is ${m.name}.`, hints: m.n ? ['Join the carbons in a ring: tap the last carbon, then the first one, to close it.', 'Each ring carbon has 2 bonds to ring carbons, so it holds 2 H. Then tap “+H Fill holes”.'] : null,
+  isoMsg: id === 'b2' ? 'Every hole is filled, but this is still a straight chain of four carbons (butane), just bent or turned. 2-Methylpropane has a three-carbon chain with a CH₃ on the middle carbon.' : null}));
+const built = id => K.CK('b_' + id).ok;
+['a1', 'a2', 'a3', 'b1', 'b2', 'd1', 'd2', 'd3'].forEach(id => K.regCond('cf_' + id, () => K.molOf(id).g));
+const fullSVG = (g, label) => K.drawSVG(g, 'full', {label: 'Complete structural formula of ' + label + ': every atom and bond drawn', max: 320});
+const stepsHTML = st => { const now = st.findIndex(x => !x.d); return `<ol class="steps">${st.map((x, i) => `<li class="${x.d ? 'ok' : i === now ? 'now' : ''}">${x.t}</li>`).join('')}</ol>`; };
+function cardSteps(id){ const m = M[id], st = [{t: `${m.step} Build ${m.name}${m.n ? ' (close the ring)' : ''} with the kit.`, d: built(id)}];
+  if (id === 'a1') st.push({t: 'Draw methane with wedges and dashes.', d: K.CK('wd').ok});
+  if (m.n) st.push({t: 'Pick its condensed structural formula.', d: K.CK('cc_' + id).ok}, {t: 'Pick its geometric formula.', d: K.CK('geo_' + id).ok}, {t: 'Name it.', d: L.cdone('nm_' + id)});
+  else st.push({t: 'Write its condensed structural formula.', d: K.CK('cf_' + id).ok});
+  return st; }
+const cardDone = id => cardSteps(id).every(x => x.d);
+function cardHTML(id){ const m = M[id], g = K.molOf(id).g, st = cardSteps(id);
+  let h = `<div class="rowcard" id="mw"><h3>${m.step} ${K.cap1(m.name)}${m.n ? '' : ', ' + fm(m.f)}</h3>`;
+  if (id === 'b2') h += `<p class="tip">Make an isomer from your butane: take an end CH₃ off (✕ Remove its bond), take one H off a middle carbon, attach the CH₃ there, and put an H on the carbon that lost the CH₃ (+H Fill holes).</p>`;
+  h += `<div class="cards"><div class="ctl">${stepsHTML(st)}</div><div>`;
+  if (!built(id)) h += K.builderHTML(ctxOf(id));
+  else h += `<div aria-live="polite">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of ${m.name}`});
+  h += '</div></div>';
+  if (built(id)){ h += `<div class="fld"><div class="lab2">Complete structural formula (drawn from your model)</div>${fullSVG(g, m.name)}</div>`;
+    if (id === 'a1') h += wedgeHTML();
+    if (m.n) h += ringQs(id);
+    else if (id !== 'a1' || K.CK('wd').ok) h += K.textHTML('cf_' + id, 'Condensed structural formula', {ph: 'e.g. CH3CH2…', note: 'Type subscripts as plain numbers: CH3CH3.'}); }
+  return h + '</div>'; }
+function pickerHTML(ids, cur, lab = id => M[id].step, done = cardDone){ return `<div class="pk" role="group" aria-label="Models">${ids.map(id => `<button type="button" class="btn ${done(id) ? 'dn' : ''}" data-pick="${id}" aria-current="${id === cur}"><b>${lab(id)}</b><small>${done(id) ? '✓ done' : ' '}</small></button>`).join('')}</div>`; }
+function wireWork(el, P, cur){ el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur[P] = b.dataset.pick; save(); rer(); const w = $('mw'); if (w){ const t = w.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollBy(0, t - 10); } });
+  if (cur && $('bld_' + cur)) K.wireBuilder(ctxOf(cur)); K.wireViewers(el); K.wireFoot(el); K.wireText(el); K.wireChoice(el); L.wireCalc(el); wireWedge(el); }
+function cardStation(el, P, ids, head, extra){ let cur = S().cur[P]; if (![...ids, ...(extra ? extra.ids : [])].includes(cur)) cur = S().cur[P] = ids[0];
+  const isX = extra && extra.ids.includes(cur);
+  el.innerHTML = head + pickerHTML([...ids, ...(extra ? extra.ids : [])], cur, id => M[id] ? M[id].step : extra.lab(id), id => M[id] ? cardDone(id) : extra.done(id)) + (isX ? extra.html(cur) : cardHTML(cur)) + (extra && extra.after ? extra.after() : '');
+  if (!isX && cardDone(cur)){ const nx = ids.find(x => !cardDone(x)); const d = document.createElement('div'); d.innerHTML = fb(`✅ ${K.cap1(M[cur].name)} done.`, 'good') + (nx ? `<div class="btnrow"><button type="button" class="btn go" data-pick="${nx}">Next: ${M[nx].step} →</button></div>` : ''); $('mw').appendChild(d); }
+  wireWork(el, P, isX ? null : cur); }
+
+/* ---------- A.1 wedge-dash drawing of methane: tap each bond to set plain / wedge / dash ---------- */
+const WP = [[100, 22, 'top'], [40, 120, 'lower left'], [150, 146, 'lower right'], [176, 98, 'right']], WT = ['plain line', 'solid wedge', 'dashed wedge'];
+K.HINTS.wd = () => ['Two bonds lie in the plane of the paper: draw them as plain lines, about 109.5° apart (the top and lower-left bonds).', 'Of the two bonds drawn close together on the right, one comes toward you (solid wedge) and one goes away (dashed wedge).'];
+K.CHECKS.wd = () => { const w = S().wd, c = t => w.filter(x => x === t).length;
+  if (c(0) === 2 && w[0] === 0 && w[1] === 0 && c(1) === 1 && c(2) === 1) return K.passK('wd', 'Two bonds in the plane, one toward you, one away: a tetrahedron on flat paper.');
+  if (c(1) !== 1 || c(2) !== 1) return K.failK('wd', 'A tetrahedron has one bond coming toward you (one solid wedge) and one going away (one dashed wedge). Plain lines are in the plane.');
+  K.failK('wd', 'The two bonds drawn close together on the right are the ones that point out of the paper. The top and lower-left bonds are in the plane: plain lines.'); };
+K.SHOWS.wd = () => { S().wd = [0, 0, 1, 2]; K.showK('wd', 'Top and lower-left: plain; lower-right: solid wedge; right: dashed wedge.'); };
+function bondPath(x, y, t){ if (t === 0) return `<line x1="100" y1="82" x2="${x}" y2="${y}" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>`;
+  const dx = x - 100, dy = y - 82, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+  if (t === 1) return `<polygon points="100,82 ${x + nx * 8},${y + ny * 8} ${x - nx * 8},${y - ny * 8}" fill="#1e293b"/>`;
+  let s = ''; for (let k = 1; k <= 7; k++){ const f = k / 8, hw = 1 + 7 * f, px = 100 + dx * f, py = 82 + dy * f; s += `<line x1="${px + nx * hw}" y1="${py + ny * hw}" x2="${px - nx * hw}" y2="${py - ny * hw}" stroke="#1e293b" stroke-width="2"/>`; } return s; }
+function wedgeHTML(){ const w = S().wd, ok = K.CK('wd').ok;
+  const svg = `<svg viewBox="0 0 200 170" role="img" aria-label="Your wedge-dash drawing of methane: ${WP.map((p, i) => p[2] + ' bond ' + WT[w[i]]).join(', ')}.">${WP.map((p, i) => bondPath(p[0], p[1], w[i])).join('')}${ok ? '' : WP.map((p, i) => `<text x="${(100 + (p[0] - 100) * .5 + (i === 0 ? 12 : i === 1 ? -4 : i === 2 ? -12 : 4)).toFixed(0)}" y="${(82 + (p[1] - 82) * .5 + (i === 1 ? -10 : i === 3 ? -10 : 4)).toFixed(0)}" text-anchor="middle" font-size="13" fill="#7c3aed" font-weight="800">${['①', '②', '③', '④'][i]}</text>`).join('')}<text x="100" y="90" text-anchor="middle" font-size="22" font-weight="800" fill="#14232f" stroke="#fff" stroke-width="6" paint-order="stroke">C</text>${WP.map(p => `<text x="${p[0] + (p[0] < 100 ? -14 : p[0] > 100 ? 14 : 0)}" y="${p[1] + (p[1] < 60 ? -6 : 8)}" text-anchor="middle" font-size="18" font-weight="700" fill="#14232f">H</text>`).join('')}</svg>`;
+  return `<div class="fld"><div class="lab2">A.1 Wedge-dash drawing of methane${K.SAk('wd')}</div><p class="tip" style="margin:2px 0">Turn your 3-D model, then tap each bond button until the drawing shows the shape: plain = in the paper, solid wedge = toward you, dashed = away.</p>
+   <div class="wd">${svg}</div>${ok ? '' : `<div class="chips" role="group" aria-label="Bond types">${WP.map((p, i) => `<button type="button" class="btn" data-wd="${i}">${['①', '②', '③', '④'][i]} ${K.cap1(p[2])}: <b>${['plain', 'wedge ▲', 'dashed'][w[i]]}</b></button>`).join('')}</div>`}${K.footHTML('wd', '✓ Check my drawing')}</div>`; }
+function wireWedge(el){ el.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const i = +b.dataset.wd; S().wd[i] = (S().wd[i] + 1) % 3; save(); rer(); const n = document.querySelector(`[data-wd="${i}"]`); if (n) n.focus({preventScroll: true}); }); }
+
+/* ---------- Part C: ring questions ---------- */
+const NUM = ['', '', '', 'three', 'four', 'five', 'six'];
+const polySVG = (n, lab) => { const R = n === 3 ? 34 : 32, pts = Array.from({length: n}, (_, k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / n + (n === 4 ? Math.PI / 4 : 0); return [60 + R * Math.cos(a), 52 + R * Math.sin(a)]; });
+  return `<svg viewBox="0 0 120 104" width="120" height="104" aria-hidden="true"><polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#1e293b" stroke-width="${lab ? 1.6 : 3}"/>${lab ? pts.map(p => `<text x="${p[0].toFixed(1)}" y="${(p[1] + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#14232f" stroke="#fff" stroke-width="5" paint-order="stroke">${lab}</text>`).join('') : ''}</svg>`; };
+['c3', 'c4', 'c5'].forEach(id => { const n = M[id].n;
+  K.regChoice('cc_' + id, () => 'ch2', v => ({ch3: 'Each ring carbon is bonded to two other carbons, so only two H fit on it: CH₂, not CH₃.', ch: 'Each ring carbon makes 4 bonds: 2 to ring carbons and 2 to H. CH has only 3 bonds.', open: 'That is the open-chain alkane. The cycloalkane has no end carbons, and two fewer H.'})[v],
+    `${NUM[n]} CH₂ groups joined in a ring: C${sub(n)}H${sub(2 * n)}.`, () => ['Count the H atoms on each ring carbon in your model.'], v => ({ch2: 'Ring of CH₂ groups', ch3: 'Ring of CH₃ groups', ch: 'Ring of CH groups', open: 'Open chain'})[v]);
+  K.regChoice('geo_' + id, () => 'g' + n, v => `That polygon has ${+v.slice(1)} corners. Each corner is one CH₂: your ring has ${n} carbons.`, `A ${['', '', '', 'triangle', 'square', 'pentagon'][n]}: each corner is a CH₂ group.`, () => ['In a geometric formula each corner is a carbon (with its two H). Count the carbons in your ring.'], v => ({g3: 'Triangle', g4: 'Square', g5: 'Pentagon', g6: 'Hexagon'})[v]); });
+const RNAMES = ['cyclopropane', 'cyclobutane', 'cyclopentane', 'cyclohexane', 'propane', 'butane', 'pentane'];
+const NMC = {}; ['c3', 'c4', 'c5'].forEach(id => { const n = M[id].n; NMC['nm_' + id] = {lab: `${M[id].step} Name`, choice: RNAMES, want: () => M[id].name,
+  why: Object.fromEntries(RNAMES.filter(x => x !== M[id].name).map(x => [x, /^cyclo/.test(x) ? `${x} has ${({cyclopropane: 3, cyclobutane: 4, cyclopentane: 5, cyclohexane: 6})[x]} carbons in its ring; yours has ${n}.` : `${x} is the open chain. A ring needs the prefix cyclo-.`])),
+  right: `cyclo- for the ring, ${['', '', '', 'prop', 'but', 'pent'][n]}- for ${n} carbons, -ane for single bonds.`, hints: () => ['cyclo- + the alkane name with the same number of carbons (Table 1).']}; });
+function ringQs(id){ const n = M[id].n, o = [{v: 'ch2', html: polySVG(n, 'CH₂'), aria: `Ring of ${n} CH2 groups`}, {v: 'ch3', html: polySVG(n, 'CH₃'), aria: `Ring of ${n} CH3 groups`}, {v: 'ch', html: polySVG(n, 'CH'), aria: `Ring of ${n} CH groups`}, {v: 'open', html: `<span style="display:block;padding:30px 8px;font-weight:700">CH₃(CH₂)${sub(n - 2)}CH₃</span>`, aria: 'Open chain'}];
+  let h = `<div class="fld">${K.choiceHTML('cc_' + id, n === 4 ? [o[2], o[0], o[3], o[1]] : n === 5 ? [o[1], o[3], o[0], o[2]] : o, 'Condensed structural formula', {cls: 'pic'})}</div>`;
+  if (K.CK('cc_' + id).ok) h += `<div class="fld">${K.choiceHTML('geo_' + id, [3, 4, 5, 6].map(k => ({v: 'g' + k, html: polySVG(k), aria: ['', '', '', 'Triangle', 'Square', 'Pentagon', 'Hexagon'][k]})), 'Geometric formula', {cls: 'pic'})}</div>`;
+  if (K.CK('geo_' + id).ok) h += `<div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('nm_' + id)}</div></div>`;
+  return h; }
+
+/* ---------- B.3 / B.5 handbook tables ---------- */
+const STATES = ['Liquid at 25 °C (under pressure)', 'Liquid at 20 °C', 'Gas at 25 °C and 1 atm'];
+function propDefs(key, label, getIso){ const D = {}, g = () => getIso() || P5[0];
+  D[`mm_${key}`] = {lab: `${label}: molar mass (g/mol)`, want: () => +K.molarMass(g().t).toFixed(2), dec: 2, tolAbs: .015, sci: false, hints: () => ['C = 12.01, H = 1.008. Count the C and H in the formula.'], wrong: v => Math.abs(v - Math.round(K.molarMass(g().t))) < .6 && Math.abs(v - K.molarMass(g().t)) > .015 ? 'Use 12.01 for C and 1.008 for H, and give 2 decimal places.' : 'Recount the C and H atoms, then multiply by their atomic masses.'};
+  D[`mp_${key}`] = {lab: `${label}: melting point (°C)`, want: () => g().mp, tolAbs: .6, sci: false, hints: () => ['Use the 📋 Handbook table in the References panel.', 'A negative value needs the ± button or a minus sign.'], wrong: v => Math.abs(v + g().mp) < .6 ? 'Check the sign.' : Math.abs(v - g().bp) < .6 ? 'That is the boiling point.' : ''};
+  D[`bp_${key}`] = {lab: `${label}: boiling point (°C)`, want: () => g().bp, tolAbs: .6, sci: false, hints: () => ['Use the 📋 Handbook table in the References panel.'], wrong: v => Math.abs(v + g().bp) < .6 ? 'Check the sign.' : Math.abs(v - g().mp) < .6 ? 'That is the melting point.' : ''};
+  D[`de_${key}`] = {lab: `${label}: density (g/mL)`, want: () => g().d, tolAbs: .006, sci: false, hints: () => ['Use the 📋 Handbook table. Densities are in g/mL.']};
+  D[`st_${key}`] = {lab: `${label}: state and temperature of that density`, choice: STATES, want: () => g().st, why: () => Object.fromEntries(STATES.filter(x => x !== g().st).map(x => [x, x.startsWith('Gas') ? 'The handbook density is for the liquid. A gas at 1 atm is about 400 times less dense and is given in g/L.' : 'Read the temperature and condition printed next to the density in the handbook table.'])), right: 'Always record the state and temperature with a density.', hints: () => ['The handbook gives the conditions next to each density.']};
+  return D; }
+const propKeys = key => ['mm', 'mp', 'bp', 'de', 'st'].map(p => `${p}_${key}`);
+const PROPS = Object.assign({}, propDefs('bu', 'Butane', () => P4[0]), propDefs('ib', '2-Methylpropane', () => P4[1]));
+const propsHTML = (key, label) => `<div class="calcsec"><h3>${esc(label)}</h3><div class="cgrid">${propKeys(key).map(k => L.cInput(k, L.cfg.calc[k].lab.split(': ')[1])).join('')}</div></div>`;
+const b3Done = () => propKeys('bu').concat(propKeys('ib')).every(L.cdone);
+
+/* ======================= stations A, B, C, D ======================= */
+const aDone = () => ['a1', 'a2', 'a3'].every(cardDone), bDone = () => ['b1', 'b2'].every(cardDone) && b3Done(), cDone = () => ['c3', 'c4', 'c5'].every(cardDone), dDone = () => ['d1', 'd2', 'd3'].every(cardDone);
+function renderA(el){ cardStation(el, 'A', ['a1', 'a2', 'a3'], `<h2>🧩 A. Structure of alkanes</h2><p class="tip">Build each alkane. Your complete structural formula is drawn from your model; then write the condensed formula.</p>`,
+  {ids: [], after: () => aDone() ? fb('✅ Part A done.', 'good') + L.nextBtn('pb', 'Go to Part B') : ''}); }
+function renderB(el){ const g2 = K.molOf('b2').g; if (S().cur.B === 'b2' && !g2.a.length && built('b1')){ K.molOf('b2').g = K.cp(K.molOf('b1').g); save(); }
+  cardStation(el, 'B', ['b1', 'b2'], `<h2>🔀 B. Constitutional isomers of C₄H₁₀</h2><p class="tip">Same formula, different order of bonded atoms. Build butane, rebuild it into its isomer, then look up their properties.</p>`,
+    {ids: ['b3'], lab: () => 'B.3', done: b3Done, html: () => `<div class="rowcard" id="mw"><h3>B.3 Physical properties of the isomers of C₄H₁₀</h3><p class="tip">Use the 📋 Handbook table in the References panel. Include the state and temperature of each density.</p>${propsHTML('bu', 'Butane')}${propsHTML('ib', '2-Methylpropane (isobutane)')}${b3Done() ? fb('✅ Same molar mass, but the branched isomer boils lower.', 'good') : ''}</div>`,
+      after: () => bDone() ? fb('✅ B.1–B.3 done.', 'good') + L.nextBtn('pb4', 'Go to B.4: isomers of C₅H₁₂') : ''}); }
+function renderC(el){ cardStation(el, 'C', ['c3', 'c4', 'c5'], `<h2>⭕ C. Cycloalkanes</h2><p class="tip">Use the flexible bonds. Close each ring by tapping the last carbon, then the first.</p>`,
+  {ids: [], after: () => cDone() ? fb('✅ Part C done: CₙH₂ₙ, two fewer H than the open chain.', 'good') + L.nextBtn('pd', 'Go to Part D') : ''}); }
+function renderD(el){ cardStation(el, 'D', ['d1', 'd2', 'd3'], `<h2>🟢 D. Haloalkanes</h2><p class="tip">Use the green (Cl), orange (Br) and purple (I) balls. Each halogen makes one bond, like H.</p>`,
+  {ids: [], after: () => dDone() ? fb('✅ D.1–D.3 done.', 'good') + L.nextBtn('pd4', 'Go to D.4: dichloropropanes') : ''}); }
+
+/* ======================= isomer sets: B.4 (C5H12, 3) and D.4 (C3H6Cl2, 4) ======================= */
+const SETS = {p: {n: 3, list: P5, f: 'C5H12', what: 'isomer of C₅H₁₂', names: ['pentane', '2-methylbutane', '2,2-dimethylpropane', '1-methylbutane', '3-methylbutane', '2-ethylpropane', '1,1-dimethylpropane']},
+  q: {n: 4, list: DCP, f: 'C3H6Cl2', what: 'isomer of dichloropropane, C₃H₆Cl₂', names: ['1,1-dichloropropane', '1,2-dichloropropane', '1,3-dichloropropane', '2,2-dichloropropane', '3,3-dichloropropane', '2,3-dichloropropane', '1,1-dichloroethane']}};
+const slots = s => Array.from({length: SETS[s].n}, (_, i) => s + (i + 1));
+const slotIso = id => isoName(K.molOf(id).g, SETS[id[0]].list);
+const slotBuilt = id => K.CK('b_' + id).ok;
+function regSlot(id){ const s = id[0], SET = SETS[s], idx = +id.slice(1);
+  K.regBuild(ctxOf(id), null, {hints: s === 'p' ? ['Five carbons and twelve H. Start with the continuous chain, then move CH₃ groups to make branches.', 'Find the longest chain in each model. Two models with the same name are the same compound.'] : ['Three carbons in a chain, then put the two Cl on the carbons in a new way each time. Both Cl can be on the same carbon.'],
+    check: g => { const c = K.counts(g), want = K.parseF(SET.f).m;
+      if (!K.sameCounts(c, want)) return {msg: `This ${SET.what} needs ${fm(SET.f)}. Your model is ${fm(K.hill(g) || '—')}.`};
+      if (K.pieces(g) > 1) return {msg: 'Every atom has to be joined into one molecule.'};
+      const h = K.holesText(g); if (h.tot) return {msg: `Holes left: ${h.tot} (${h.txt}).`};
+      if (K.findCycle(g)) return {msg: 'This model has a ring. These isomers are open chains (a ring would need two fewer H).'};
+      const dup = slots(s).filter(o => o !== id && slotBuilt(o) && K.iso(K.molOf(o).g, g))[0];
+      if (dup) return {msg: `This is the same compound as your isomer ${dup.slice(1)}: it has the same longest chain and the same branches, just bent or turned. Rotating around single bonds does not make a new isomer. Build a different one.`};
+      return {ok: true, msg: `A ${SET.what}, different from your others.`}; }});
+  K.SHOWS['b_' + id] = () => { const used = slots(s).filter(o => o !== id && slotBuilt(o)).map(slotIso), t = SET.list.find(x => !used.includes(x.name)); K.molOf(id).g = K.cp(t.t); K.ui(id).hist = []; K.showK('b_' + id, 'Here is a model you have not built yet.'); };
+  K.regCond('cf_' + id, () => K.molOf(id).g); }
+[...slots('p'), ...slots('q')].forEach(regSlot);
+const NM = {}; [...slots('p'), ...slots('q')].forEach(id => { const SET = SETS[id[0]], w = () => slotIso(id) || SET.list[0].name;
+  NM['nm_' + id] = {lab: `Isomer ${id.slice(1)}: name`, choice: SET.names, want: w,
+    why: () => { const g = K.molOf(id).g, ci = chainInfo(g), m = {}; SET.names.forEach(x => { if (x === w()) return;
+      m[x] = ({'1-methylbutane': 'A methyl on carbon 1 just makes the chain longer: “1-methylbutane” is really pentane. Find the longest chain.', '3-methylbutane': 'Number the chain from the end nearer the branch: 2-, not 3-.', '2-ethylpropane': 'An ethyl branch on carbon 2 makes a longer chain: find the longest one.', '1,1-dimethylpropane': 'Methyls on carbon 1 extend the chain. Find the longest chain.',
+        '3,3-dichloropropane': 'Number from the end nearer the chlorines: 1,1-, not 3,3-.', '2,3-dichloropropane': 'Number from the end nearer the first Cl: 1,2-, not 2,3-.', '1,1-dichloroethane': 'Your chain has three carbons (propane), not two.'})[x]
+        || (id[0] === 'p' ? `${x} is a different isomer. Your model’s longest chain has ${ci.longest} carbons with ${K.plural(ci.branches, 'carbon')} in branches.` : `${x} is a different isomer. Look again at which carbons hold your two Cl atoms.`); }); return m; },
+    right: id[0] === 'p' ? 'Longest chain + branch positions, numbered from the end nearer a branch.' : 'Number from the end that gives the chlorines the lowest numbers.', hints: () => [id[0] === 'p' ? 'Find the longest continuous chain (Table 1), number it from the end nearer a branch, and name the branches.' : 'Number the three-carbon chain from the end nearer a Cl. Use di- and a number for each Cl.']}; });
+const slotDone = id => slotBuilt(id) && L.cdone('nm_' + id) && K.CK('cf_' + id).ok;
+const PSLOT = {}; slots('p').forEach(id => Object.assign(PSLOT, propDefs(id, 'Isomer ' + id.slice(1), () => P5.find(x => x.name === slotIso(id)))));
+const b5Done = () => slots('p').every(id => propKeys(id).every(L.cdone));
+function slotHTML(id){ const s = id[0], g = K.molOf(id).g, st = [{t: `Build a new ${SETS[s].what}.`, d: slotBuilt(id)}, {t: 'Name it.', d: L.cdone('nm_' + id)}, {t: 'Write its condensed structural formula.', d: K.CK('cf_' + id).ok}];
+  let h = `<div class="rowcard" id="mw"><h3>${s === 'p' ? 'B.4' : 'D.4'} Isomer ${id.slice(1)}</h3><div class="cards"><div class="ctl">${stepsHTML(st)}</div><div>`;
+  h += slotBuilt(id) ? `<div aria-live="polite">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of your isomer ${id.slice(1)}`}) : K.builderHTML(ctxOf(id));
+  h += '</div></div>';
+  if (slotBuilt(id)) h += `<div class="fld"><div class="lab2">Complete structural formula (drawn from your model)</div>${fullSVG(g, 'isomer ' + id.slice(1))}</div><div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('nm_' + id)}</div></div>`
+    + (L.cdone('nm_' + id) ? K.textHTML('cf_' + id, 'Condensed structural formula', {ph: 'e.g. CH3CH(CH3)…'}) : '');
+  const nx = slots(s).find(x => !slotDone(x)); if (slotDone(id)) h += fb(`✅ Isomer ${id.slice(1)} done.`, 'good') + (nx ? `<div class="btnrow"><button type="button" class="btn go" data-pick="${nx}">Next: isomer ${nx.slice(1)} →</button></div>` : '');
+  return h + '</div>'; }
+function renderSet(el, s){ const P = s === 'p' ? 'B4' : 'D4', ids = slots(s), xs = s === 'p' ? ['b5'] : [];
+  let cur = S().cur[P]; if (![...ids, ...xs].includes(cur)) cur = S().cur[P] = ids[0];
+  const head = s === 'p' ? `<h2>🔀 B.4–B.5 The three isomers of C₅H₁₂</h2><p class="tip">Build the continuous chain first, then the other two, in any order. Check that no two of your models have the same name.</p>`
+    : `<h2>🟢 D.4 The four isomers of dichloropropane, C₃H₆Cl₂</h2><p class="tip">Both chlorine atoms can be on the same carbon. Build all four, in any order, and name each.</p>`;
+  const allSlots = ids.every(slotDone), b5 = cur === 'b5';
+  el.innerHTML = head + pickerHTML([...ids, ...xs], cur, id => id === 'b5' ? 'B.5' : 'Isomer ' + id.slice(1), id => id === 'b5' ? b5Done() : slotDone(id))
+    + (b5 ? (allSlots ? `<div class="rowcard" id="mw"><h3>B.5 Physical properties of the isomers of C₅H₁₂</h3><p class="tip">Use the 📋 Handbook table. Your isomers, in the order you built them:</p>${ids.map(id => propsHTML(id, `Isomer ${id.slice(1)}: ${slotIso(id)}`)).join('')}${b5Done() ? fb('✅ Same molar mass; the more branched, the lower the boiling point.', 'good') : ''}</div>` : '<p class="tip">Build and name all three isomers first.</p>') : slotHTML(cur))
+    + ((s === 'p' ? allSlots && b5Done() : allSlots) ? fb(s === 'p' ? '✅ B.4–B.5 done.' : '✅ D.4 done: all four dichloropropanes.', 'good') + L.nextBtn(s === 'p' ? 'pc' : 'clean', s === 'p' ? 'Go to Part C' : 'D.5 Instructor check and clean-up') : '');
+  wireWork(el, P, b5 ? null : cur); }
+const b4Done = () => slots('p').every(slotDone) && b5Done(), d4Done = () => slots('q').every(slotDone);
+
+/* ======================= D.5 instructor check and clean-up ======================= */
+const CLN = Bench.choiceTable({key: 'cln', rows: [{id: 'lost', name: 'Your count is one piece short. It rolled under the bench.'}, {id: 'brk', name: 'One flexible bond snapped while you closed the cyclopropane ring.'}],
+  cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'lost' ? ['Pick it up and put it back in its compartment', 'Leave it: one piece does not matter', 'Throw it in the trash'] : ['Show it to your instructor, then put it in the trash', 'Put it back in the kit', 'Keep it'],
+    want: r => r.id === 'lost' ? 'Pick it up and put it back in its compartment' : 'Show it to your instructor, then put it in the trash',
+    why: r => r.id === 'lost' ? {'Leave it: one piece does not matter': 'A piece on the floor is a slipping hazard, and the next class needs it.', 'Throw it in the trash': 'It is not broken: it goes back in its compartment.'} : {'Put it back in the kit': 'A broken bond would snap again for the next student. Show your instructor first.', 'Keep it': 'Report broken pieces so the kit can be completed.'},
+    right: r => r.id === 'lost' ? 'Every piece goes back; dropped pieces are a slipping hazard.' : 'Broken pieces go in the trash after your instructor sees them.'}]});
+const allBuilt = () => aDone() && bDone() && b4Done() && cDone() && dDone() && d4Done();
+function renderClean(el){ const s = S(), ok = allBuilt();
+  el.innerHTML = `<h2>✅ D.5 Instructor check and clean-up</h2>
+   ${!ok ? '<p class="tip">Finish Parts A–D first.</p>' : s.check ? fb('✅ Instructor check: models and Report Sheet complete (initialed).', 'good') : `<p>All of your models and drawings are done. Show them to your instructor.</p><div class="btnrow"><button class="btn go" id="ick">🙋 Show my models and Report Sheet</button></div>`}
+   ${s.check ? `<h3>Lab check-out</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
+     <li class="${s.counted ? 'ok' : s.apart ? 'now' : ''}">Put each piece in its compartment and count against the kit list.${s.apart && !s.counted ? '<div class="btnrow"><button class="btn go" id="cnt">🔢 Count the pieces</button></div>' : ''}${s.counted ? ` One ${esc(s.lost)} is missing, and one flexible bond is broken.` : ''}</li>
+     <li class="${s.returned ? 'ok' : s.counted && CLN.done() ? 'now' : ''}">Return the kit; scrap paper goes in the trash.${s.counted && CLN.done() && !s.returned ? '<div class="btnrow"><button class="btn go" id="ret">📦 Return the kit</button></div>' : ''}</li></ol>
+     ${s.counted ? CLN.html() : ''}${s.returned ? fb('✅ Kit returned. No chemical waste today.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}` : ''}`;
+  CLN.wire(el); const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
+  on('ick', () => { s.check = 1; }); on('apart', () => { s.apart = 1; }); on('cnt', () => { s.counted = 1; }); on('ret', () => { s.returned = 1; }); }
+const cleanDone = () => !!(S().check && S().returned && CLN.done());
+
+/* ======================= questions ======================= */
+const Q1N = {a: 'propane', b: '2,3-dimethylpentane', c: '2,3-dimethylbutane', d: '2-bromo-3-methylbutane'};
+const Q1C = ['propane', '2,3-dimethylpentane', '3,4-dimethylpentane', '2-ethyl-3-methylbutane', '2,3-dimethylbutane', '2-isopropylpropane', '2-bromo-3-methylbutane', '3-bromo-2-methylbutane', '2-methyl-3-bromobutane'];
+const Q1 = Bench.choiceTable({key: 'q1', rows: [{id: 'a', name: 'a. CH₃–CH₂–CH₃'}, {id: 'b', name: 'b. CH₃–CH₂–CH(CH₃)–CH(CH₃)–CH₃'}, {id: 'c', name: 'c. CH₃–CH(CH₃)–CH(CH₃)–CH₃'}, {id: 'd', name: 'd. CH₃–CH(Br)–CH(CH₃)–CH₃'}],
+  cols: [{id: 'n', name: 'Q.1 IUPAC name', choice: Q1C, want: r => Q1N[r.id],
+    why: {'3,4-dimethylpentane': 'Number from the end nearer the first branch: 2,3-, not 3,4-.', '2-ethyl-3-methylbutane': 'The ethyl group is part of a longer chain: the longest chain has five carbons.', '2-isopropylpropane': 'Find the longest chain: four carbons, with two methyl groups.', '3-bromo-2-methylbutane': 'Both ends give 2,3. Then the substituent first in the alphabet (bromo) gets the lower number: 2-bromo.', '2-methyl-3-bromobutane': 'List substituents in alphabetical order: bromo before methyl.', 'propane': 'Count the carbons in the longest chain.', '2,3-dimethylpentane': 'Count the carbons in the longest chain, and check for a halogen.', '2,3-dimethylbutane': 'Count the carbons in the longest chain, and check for a halogen.', '2-bromo-3-methylbutane': 'Check: is there a Br in this structure?'},
+    right: r => ({a: 'Three carbons, no branches.', b: 'Longest chain 5 (pentane), methyls on C2 and C3 counting from the right.', c: 'Four-carbon chain with methyls on C2 and C3.', d: 'Both ends give 2,3; bromo comes first in the alphabet, so it gets C2.'})[r.id],
+    hints: () => ['Find the longest chain, number from the end nearer a substituent, list substituents alphabetically (IUPAC rules in 📋 References).']}]});
+const pic = (img, alt) => ({v: img, html: `<img src="../../img/mol/${img}.svg" alt="${esc(alt)}">`, aria: alt});
+DCP.forEach((x, i) => K.regChoice('q4_' + i, () => x.img, v => `That drawing is ${DCP.find(y => y.img === v).name}. Read the numbers: they tell you which carbons hold the Cl atoms.`, 'Each line end and corner is a carbon; the Cl positions match the numbers.', () => ['In a skeletal formula each corner and line end is a carbon. Number the three carbons and find where the Cl atoms are.'], v => 'Drawing of ' + DCP.find(y => y.img === v).name));
+const C4 = [{name: '1-chlorobutane', img: 'e2_1cb', alt: 'four-carbon chain, Cl on an end carbon'}, {name: '2-chlorobutane', img: 'e2_2cb', alt: 'four-carbon chain, Cl on the second carbon'}, {name: '1-chloro-2-methylpropane', img: 'e2_1c2mp', alt: 'three-carbon chain with a methyl on the middle carbon, Cl on an end carbon'}, {name: '2-chloro-2-methylpropane', img: 'e2_2c2mp', alt: 'three-carbon chain, the middle carbon holds a methyl and a Cl'}];
+const C4X = [...C4, {name: 'chlorocyclobutane (C₄H₇Cl)', img: 'e2_ccb', alt: 'four-carbon ring with Cl'}, {name: '1-chloropentane (C₅H₁₁Cl)', img: 'e2_1cp', alt: 'five-carbon chain, Cl on an end carbon'}];
+C4.forEach((x, i) => K.regChoice('q5_' + i, () => x.img, v => { const y = C4X.find(z => z.img === v); return /C₄H₇|C₅H/.test(y.name) ? `That drawing is ${y.name}: not C₄H₉Cl.` : `That drawing is ${y.name}. Check the longest chain and where the Cl is.`; }, 'Same formula C₄H₉Cl, a different arrangement.', () => ['Count the carbons (corners and line ends) and look for a ring.', 'Longest chain four carbons: butane. Longest chain three carbons with a branch: methylpropane.'], v => 'Drawing of ' + C4X.find(y => y.img === v).name));
+const ord = (a, k) => a.map((x, i) => [x, Math.sin(i * 7.3 + k * 3.1)]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
+const QW = [
+  {t: 'Q.2', q: 'Using your B.3 data, which physical property is identical for the two isomers of C₄H₁₀? Why?', hint: 'Isomers share one thing exactly.', ideas: [['molar mass', /molar mass|mass/i], ['same formula', /formula|same (number|atoms)|C4H10|C₄H₁₀/i]], sample: 'The molar mass is the same, 58.12 g/mol, because the two isomers have the same molecular formula, C4H10, with the same number of carbon and hydrogen atoms.'},
+  {t: 'Q.3', q: 'Which physical properties differ for the isomers in B.3 and B.5? Use your data to describe how branching affects the boiling point, and explain why.', hint: 'Compare pentane, 2-methylbutane and 2,2-dimethylpropane. Think about surface contact and London forces.', ideas: [['melting, boiling point, density differ', /boil|melt|density/i], ['more branching → lower boiling point', /branch/i], ['London forces / surface area', /london|dispersion|surface|contact/i]], sample: 'The melting points, boiling points and densities differ. The more branched the isomer, the lower the boiling point: pentane boils at 36.1 °C, 2-methylbutane at 27.8 °C and 2,2-dimethylpropane at 9.5 °C. A branched molecule is more compact, so it has less surface touching its neighbors and weaker London dispersion forces.'}];
+const q4Done = () => DCP.every((_, i) => K.CK('q4_' + i).ok), q5Done = () => C4.every((_, i) => K.CK('q5_' + i).ok);
+const qsDone = () => Q1.done() && L.discDone(QW) && q4Done() && q5Done();
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><h3>Q.1 IUPAC names</h3>${Q1.html()}${L.discHTML(QW)}
+  <h3>Q.4 Skeletal structures of the dichloropropanes</h3><p class="tip">Pick the skeletal (line-angle) drawing of each of your four D.4 isomers.</p>${DCP.map((x, i) => `<div class="fld">${K.choiceHTML('q4_' + i, ord(DCP, i).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
+  <h3>Q.5 The four constitutional isomers of C₄H₉Cl</h3><p class="tip">Pick the skeletal drawing of each one. Two drawings in each set are not C₄H₉Cl at all.</p>${C4.map((x, i) => `<div class="fld">${K.choiceHTML('q5_' + i, ord(C4X, i + 4).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
+  ${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`;
+  Q1.wire(el); L.wireDisc(el, QW, () => {}); K.wireChoice(el); K.wireFoot(el); }
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+const cfv = id => K.CK('cf_' + id).ok ? fm(K.CK('cf_' + id).v) + K.SAk('cf_' + id) : '—';
+const molRow = (id, label) => { const g = K.molOf(id).g; return `<tr><th>${label}${K.SAk('b_' + id)}</th><td>${built(id) || slotBuilt(id) ? K.drawSVG(g, 'full', {label: 'Complete structural formula of ' + label, max: 220}) : '—'}</td><td>${cfv(id)}</td></tr>`; };
+const tbl = rows => `<table class="rt"><thead><tr><th></th><th>Complete structural formula</th><th>Condensed structural formula</th></tr></thead><tbody>${rows}</tbody></table>`;
+const propRows = (ks, labs) => `<table><thead><tr><th>Isomer</th><th>Molar mass (g/mol)</th><th>Melting point (°C)</th><th>Boiling point (°C)</th><th>Density (units, state, temperature)</th></tr></thead><tbody>${ks.map((k, i) => `<tr><th>${esc(labs[i])}</th>${['mm', 'mp', 'bp'].map(p => `<td>${L.cv(p + '_' + k) || '—'}${L.SA(p + '_' + k)}</td>`).join('')}<td>${L.cv('de_' + k) || '—'} g/mL${L.SA('de_' + k)}, ${esc(L.S.calc.v['st_' + k] || '—')}${L.SA('st_' + k)}</td></tr>`).join('')}</tbody></table>`;
+function dataHTML(){ const s = S(); const w = s.wd, wsvg = `<svg viewBox="0 0 200 170" width="150" role="img" aria-label="Wedge-dash drawing of methane">${WP.map((p, i) => bondPath(p[0], p[1], w[i])).join('')}<text x="100" y="90" text-anchor="middle" font-size="22" font-weight="800">C</text>${WP.map(p => `<text x="${p[0] + (p[0] < 100 ? -14 : p[0] > 100 ? 14 : 0)}" y="${p[1] + (p[1] < 60 ? -6 : 8)}" text-anchor="middle" font-size="18">H</text>`).join('')}</svg>`;
+  return L.reportHeader('Report Sheet')
+  + sec('A. Structure of alkanes', `<p><b>A.1 Methane, wedge-dash drawing${K.SAk('wd')}:</b><br>${K.CK('wd').ok ? wsvg : '—'}</p>` + tbl(molRow('a1', 'A.1 Methane, CH₄') + molRow('a2', 'A.2 Ethane, C₂H₆') + molRow('a3', 'A.3 Propane, C₃H₈')))
+  + sec('B. Constitutional isomers', tbl(molRow('b1', 'B.1 Butane, C₄H₁₀') + molRow('b2', 'B.2 2-Methylpropane, C₄H₁₀')) + '<h3>B.3 Physical properties of the isomers of C₄H₁₀</h3>' + propRows(['bu', 'ib'], ['Butane', '2-Methylpropane'])
+    + '<h3>B.4 Isomers of C₅H₁₂</h3>' + tbl(slots('p').map(id => molRow(id, `Isomer ${id.slice(1)}: ${L.S.calc.v['nm_' + id] || '—'}${L.SA('nm_' + id)}`)).join('')) + '<h3>B.5 Physical properties of the isomers of C₅H₁₂</h3>' + propRows(slots('p'), slots('p').map(id => `Isomer ${id.slice(1)}: ${slotIso(id) || '—'}`)))
+  + sec('C. Cycloalkanes', `<table><thead><tr><th></th><th>Complete structural formula</th><th>Condensed</th><th>Geometric</th><th>Name</th></tr></thead><tbody>${['c3', 'c4', 'c5'].map(id => `<tr><th>${M[id].step}${K.SAk('b_' + id)}</th><td>${built(id) ? K.drawSVG(K.molOf(id).g, 'full', {label: 'Complete structural formula of ' + M[id].name, max: 200}) : '—'}</td><td>${K.CK('cc_' + id).ok ? polySVG(M[id].n, 'CH₂') + K.SAk('cc_' + id) : '—'}</td><td>${K.CK('geo_' + id).ok ? polySVG(M[id].n) + K.SAk('geo_' + id) : '—'}</td><td>${esc(L.S.calc.v['nm_' + id] || '—')}${L.SA('nm_' + id)}</td></tr>`).join('')}</tbody></table>`)
+  + sec('D. Haloalkanes', tbl(molRow('d1', 'D.1 Chloromethane') + molRow('d2', 'D.2 1,2-Dibromoethane') + molRow('d3', 'D.3 2-Iodopropane')) + '<h3>D.4 Isomers of dichloropropane</h3>' + tbl(slots('q').map(id => molRow(id, `Isomer ${id.slice(1)}: ${L.S.calc.v['nm_' + id] || '—'}${L.SA('nm_' + id)}`)).join('')))
+  + sec('D.5 Instructor check and check-out', `<p>${s.check ? '☑ Models and report complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart, pieces counted and returned.' : ''}</p>${CLN.table()}${SAF.table()}<p>${esc(Object.values(S().mol || {}).flatMap(m => m.notes).join(' '))}</p>`); }
+function calcHTML(){ return L.reportHeader('Questions and Problems') + sec('Q.1', Q1.table()) + L.answersHTML(QW, 'Q.2–Q.3')
+  + sec('Q.4 Dichloropropanes', DCP.map((x, i) => `<p>${esc(x.name)}${K.SAk('q4_' + i)}: ${K.CK('q4_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join(''))
+  + sec('Q.5 Isomers of C₄H₉Cl', C4.map((x, i) => `<p>${esc(x.name)}${K.SAk('q5_' + i)}: ${K.CK('q5_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join('')); }
+
+L.start({id: 'e02', code: 'Exp 2', title: 'Structures of Alkanes', key: 'chem3b.e02.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit, draw them in wedge-dash, complete and condensed formulas, and name every isomer.', fresh,
+  calc: Object.assign({}, SAF.calc, PROPS, NMC, NM, PSLOT, CLN.calc, Q1.calc),
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Safety, the kit', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'pa', title: 'A. Alkanes', short: 'CH₄, C₂H₆, C₃H₈', done: aDone, open: () => SAF.done(), render: renderA},
+    {id: 'pb', title: 'B. C₄H₁₀ isomers', short: 'B.1–B.3', done: bDone, open: () => SAF.done(), render: renderB},
+    {id: 'pb4', title: 'B. C₅H₁₂ isomers', short: 'B.4–B.5', done: b4Done, open: () => SAF.done(), render: el => renderSet(el, 'p')},
+    {id: 'pc', title: 'C. Cycloalkanes', short: 'Rings', done: cDone, open: () => SAF.done(), render: renderC},
+    {id: 'pd', title: 'D. Haloalkanes', short: 'D.1–D.3', done: dDone, open: () => SAF.done(), render: renderD},
+    {id: 'pd4', title: 'D. Dichloropropanes', short: 'D.4', done: d4Done, open: () => SAF.done(), render: el => renderSet(el, 'q')},
+    {id: 'clean', title: 'D.5 Check-out', short: 'Instructor check, kit', done: cleanDone, open: allBuilt, render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.5', done: qsDone, open: () => bDone() && b4Done() && d4Done(), render: renderQs},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'pa', 'pb', 'pb4', 'pc', 'pd', 'pd4', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Parts A–D in any order. Build each model, then answer its boxes. Your complete structural formulas are drawn from your own models.</li><li>The kit is real: 5 C, 12 H, 2 Cl, 2 Br, 1 I. Take a model apart (or use ✕ Remove) to reuse pieces.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `B.4: ${slots('p').map(slotIso).join(', ')}; D.4: ${slots('q').map(slotIso).join(', ')}`, payload: () => ({as: L.S.calc.as, b4: slots('p').map(slotIso), d4: slots('q').map(slotIso)})},
+  refs: `<div class="ref"><b>Table 1: alkanes</b><br>1 meth · 2 eth · 3 prop · 4 but · 5 pent · 6 hex · 7 hept · 8 oct · 9 non · 10 dec. Continuous chain CₙH₂ₙ₊₂; cycloalkane CₙH₂ₙ.</div>
+   <div class="ref"><b>IUPAC naming</b><br>1) Longest continuous chain = parent. 2) Number from the end nearest a substituent. 3) –CH₃ methyl, –CH₂CH₃ ethyl; halogens fluoro, chloro, bromo, iodo. 4) di-, tri-, tetra- with a number for each; alphabetical order; commas between numbers, hyphens between numbers and words. 5) A tie: the lower number goes to the substituent first in the alphabet.</div>
+   <div class="ref"><b>📋 Handbook (selected alkanes)</b><div class="tablewrap"><table><tr><th>Compound</th><th>M (g/mol)</th><th>mp (°C)</th><th>bp (°C)</th><th>Density (g/mL)</th></tr>
+     <tr><td>Butane</td><td>58.12</td><td>−138.3</td><td>−0.5</td><td>0.573 (liquid, 25 °C, under pressure)</td></tr><tr><td>2-Methylpropane</td><td>58.12</td><td>−159.4</td><td>−11.7</td><td>0.551 (liquid, 25 °C, under pressure)</td></tr>
+     <tr><td>Pentane</td><td>72.15</td><td>−129.7</td><td>36.1</td><td>0.626 (liquid, 20 °C)</td></tr><tr><td>2-Methylbutane</td><td>72.15</td><td>−159.9</td><td>27.8</td><td>0.620 (liquid, 20 °C)</td></tr><tr><td>2,2-Dimethylpropane</td><td>72.15</td><td>−16.6</td><td>9.5</td><td>0.591 (liquid, 25 °C, under pressure)</td></tr></table></div><small>Different handbooks differ slightly in the last digit.</small></div>
+   <div class="ref"><b>Atomic masses</b><br>C 12.01 · H 1.008</div>
+   <div class="ref"><b>Hazards and waste</b><br>Usual lab rules (no food or drink; goggles if chemicals are in the room). Small parts out of your mouth; pick up dropped pieces. Bend flexible bonds gently, pointed away from your face. No chemical waste: take models apart, return pieces to their compartments, count against the kit list, report missing or broken pieces. Trash: scrap paper and broken pieces (shown to your instructor first).</div>`,
+  sources: '<p>Procedure, tables and questions follow Experiment 2 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Handbook values are standard reference data. 3-D models use ideal tetrahedral angles; small rings are drawn flat.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m), pc = s => K.parseCond(s).g;
+  [['CH4', 'a1'], ['CH3CH3', 'a2'], ['CH3CH2CH3', 'a3'], ['CH3CH2CH2CH3', 'b1'], ['CH3CH(CH3)CH3', 'b2'], ['(CH3)3CH', 'b2'], ['CH3Cl', 'd1'], ['CH2BrCH2Br', 'd2'], ['BrCH2CH2Br', 'd2'], ['CH3CHICH3', 'd3'], ['CH3CH(I)CH3', 'd3']].forEach(([s, id]) => { const g = pc(s); if (!g || !K.iso(g, M[id].t)) bad('condensed ' + s); });
+  [['CH3CH2CH2CH2CH3', 0], ['CH3CH(CH3)CH2CH3', 1], ['C(CH3)4', 2], ['CH3C(CH3)2CH3', 2], ['(CH3)4C', 2]].forEach(([s, i]) => { const g = pc(s); if (!g || isoName(g, P5) !== P5[i].name) bad('pentane isomer ' + s); });
+  [['CHCl2CH2CH3', 0], ['CH2ClCHClCH3', 1], ['CH2ClCH2CH2Cl', 2], ['CH3CCl2CH3', 3]].forEach(([s, i]) => { const g = pc(s); if (!g || isoName(g, DCP) !== DCP[i].name) bad('dcp ' + s); });
+  if (pc('C3H8')) bad('C3H8 must be refused'); if (pc('CH3CH2CH2')) bad('missing H must be refused');
+  if (Math.abs(K.molarMass(M.b1.t) - 58.12) > .006 || Math.abs(K.molarMass(P5[0].t) - 72.15) > .006) bad('molar masses');
+  if (!(P5[0].bp > P5[1].bp && P5[1].bp > P5[2].bp && P4[0].bp > P4[1].bp)) bad('branching lowers bp');
+  if (K.iso(P5[0].t, P5[1].t) || K.iso(DCP[0].t, DCP[3].t)) bad('isomers must differ');
+  if (chainInfo(P5[2].t).longest !== 3 || chainInfo(P5[1].t).longest !== 4) bad('chainInfo');
+  if (!K.findCycle(M.c3.t) || K.findCycle(M.b1.t)) bad('ring detection'); if (K.hill(M.c5.t) !== 'C5H10') bad('cyclopentane formula');
+  if (!/strained/.test(K.opBond(K.T('C C C', '0-1 1-2'), 2, 0).msg)) bad('3-ring strain note');
+  Object.values(M).concat(P5, DCP).forEach(x => { const c = K.counts(x.t); for (const e in c) if (c[e] > (KITL[e] || 0)) bad('kit too small for ' + (x.name)); });
+  [...Object.keys(M), 'p1', 'q1'].forEach(id => { if (!K.CHECKS['b_' + id]) bad('no builder check ' + id); });
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  return out.length ? out : 'OK'; };
+/* finishes every station through the page's own controls (used by tools/check.js) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
+  const solve = () => { for (let i = 0; i < 60; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); }
+    for (let i = 0; i < 30; i++){ const n = q('#station .crow input.num:not([readonly])'); if (!n) break; const k = n.id.slice(2), d = Lab.cfg.calc[k]; n.value = d.dec != null ? d.want().toFixed(d.dec) : String(d.want()); q(`[data-ck="${k}"]`).click(); } };
+  const cond = id => { const t = q('#t_cf_' + id); if (t){ typeIn(t, K.condensed(K.molOf(id).g)); q(`[data-kc="cf_${id}"]`).click(); } };
+  const pickBtn = k => { const v = K.CHOICE[k].want(); const b = q(`[data-cg="${k}"][data-v="${v}"]`); if (b) b.click(); };
+  L.go('intro'); solve();
+  const card = (st, P, id) => { L.go(st); q(`[data-pick="${id}"]`).click(); K.autoBuild(id, M[id].t); q(`[data-kc="b_${id}"]`).click();
+    if (id === 'a1'){ [2, 3, 3].forEach(i => q(`[data-wd="${i}"]`).click()); q('[data-kc="wd"]').click(); }
+    if (M[id].n){ pickBtn('cc_' + id); pickBtn('geo_' + id); solve(); } else cond(id); };
+  ['a1', 'a2', 'a3'].forEach(id => card('pa', 'A', id)); ['b1', 'b2'].forEach(id => card('pb', 'B', id)); L.go('pb'); q('[data-pick="b3"]').click(); solve();
+  ['c3', 'c4', 'c5'].forEach(id => card('pc', 'C', id)); ['d1', 'd2', 'd3'].forEach(id => card('pd', 'D', id));
+  const set = (st, s, list) => { L.go(st); slots(s).forEach((id, i) => { q(`[data-pick="${id}"]`).click(); K.autoBuild(id, list[i].t); q(`[data-kc="b_${id}"]`).click(); solve(); cond(id); }); };
+  set('pb4', 'p', P5); q('[data-pick="b5"]').click(); solve(); set('pd4', 'q', DCP);
+  L.go('clean'); ['ick', 'apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
+  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The molar mass is the same because the formula is the same; boiling melting density differ, more branching gives a lower boiling point from weaker London forces and less surface.'));
+  DCP.forEach((_, i) => pickBtn('q4_' + i)); C4.forEach((_, i) => pickBtn('q5_' + i)); L.go('report'); };
+</script>
+</body></html>
