@@ -4,15 +4,16 @@
 <meta name="description" content="Virtual Experiment 13: follow the hydrolysis of starch by amylase with the iodine test, and see how enzyme concentration, temperature, pH and inhibitors change its activity.">
 <link rel="stylesheet" href="../../shared/lab.css?v=2">
 <!-- Experiment 13 Enzymes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
-     Starch left after t min: S = exp(−∫k dt), k = K0 · E · f(T) · A · g(pH) · i · a, with K0 = 3.02 /min, E = mL of amylase solution ÷ total mL,
+     Starch left after t min: S = exp(−∫k dt), k = K0 · E · f(T) · A · g(pH) · i · a, with K0 = 4.6 /min, E = mL of amylase solution ÷ total mL,
      f(T) = Arrhenius with Ea = 60 kJ/mol (1 at 37 °C), A = fraction of enzyme still folded (dA/dt = −A · e^((T − 55)/3.5) per min: lost within
-     seconds at 100 °C, barely at 37 °C), g(pH) = exp(−((pH − 7)/w)²) with w = 1.62 below 7 and 1.73 above, i = 1.2 (NaCl, Cl⁻ helps),
-     0.5 (about 10% ethanol), 0.002 (Ag⁺); a = 0.96–1.04 per student. Tube temperatures approach the bath with τ = 2 min (separate tubes)
+     seconds at 100 °C, barely at 37 °C), g(pH) = exp(−((pH − 7)/w)²) with w = 1.9 below 7 and 1.73 above, i = 1.2 (NaCl, Cl⁻ helps),
+     0.5 (about 10% ethanol), 0.05 (Ag⁺); a = 0.96–1.04 per student. Tube temperatures approach the bath with τ = 2 min (separate tubes)
      or 1.5 min (mixed, back in the same bath); a mixture left in the rack drifts to 22 °C with τ = 4 min.
      Iodine well level (Table 2): S > 0.75 blue-black (0), > 0.4 blue (1), > 0.1 red-brown (2), else yellow-brown (3).
      A spot taken from the boiling bath and given iodine while hot shows no starch color (yellow-brown) even when starch is there.
      Part A: one pipette for everything carries 1 drop of amylase into control tube 1 at each of the 0- and 5-minute tests (it turns blue by 10 min).
      Benedict’s color from (fraction hydrolyzed) × (1 − e^(−t/70 s)) of heating: < 0.05 clear blue, < 0.2 green, < 0.45 yellow, < 0.7 orange, else red-orange solid.
+     Calibrated to class data FA22–FA25 (n = 10 reports, 7 teams, all SP23): K0 3.02 → 4.6 (10 min: 0/3/6/10 drops → 0,2,3,3; class 0,3,3,3), pH-4 width 1.62 → 1.9 (pH 2/4/7/10 → 0,2,3,2; class 1,3,3,2), Ag⁺ 0.002 → 0.05 (red-brown; class median level 2); ice bath now red-brown (class: yellow-brown in 7/7 teams).
      Pure functions are tested by selfTest(). -->
 <style>
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -32,11 +33,11 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 
 /* ======================= enzyme model ======================= */
-const K0 = 3.02;
+const K0 = 4.6;   /* was 3.02: class data FA22–FA25 (SP23 reports) hydrolyzed faster in Part A */
 const arr = T => Math.exp(-60000 / 8.314 * (1 / (T + 273.15) - 1 / 310.15));
 const kd = T => Math.exp((T - 55) / 3.5);
-const gpH = p => Math.exp(-(((p - 7) / (p < 7 ? 1.62 : 1.73)) ** 2));
-const INH = {nacl: 1.2, eth: 0.5, ag: 0.002};
+const gpH = p => Math.exp(-(((p - 7) / (p < 7 ? 1.9 : 1.73)) ** 2));
+const INH = {nacl: 1.2, eth: 0.5, ag: 0.05};   /* Ag⁺ was 0.002 (blue-black); class data: AgNO₃ wells were mostly red-brown (level 2) */
 const lvl = s => s > .75 ? 0 : s > .4 ? 1 : s > .1 ? 2 : 3;
 const Erel = d => d * 0.05 / (4 + d * 0.05);                      /* drops of amylase in 4 mL of starch */
 /* separate starch and amylase tubes sit teq min in a bath at Tb, are mixed, then sit tr min in the same bath (ret 'same') or the rack */
@@ -197,7 +198,7 @@ const mixWhy = (kind, r, R) => { const l = wellLv(kind, r, R), rack = R.val.ret 
   if (kind === 'B'){ if (R.val.cool === 'hot') return 'The spot was still hot, and the blue starch–iodine color does not form in a hot solution. That yellow-brown is not real activity. Redo it and let the drops cool 30 s first.';
     return ({ice: 'At 0–5 °C the molecules move slowly and collide less often, so the reaction is slow. The enzyme is not destroyed.', body: 'Near 37 °C (body temperature) amylase works fastest: its optimum.', boil: 'At 100 °C the enzyme unfolded (denatured), so the starch stayed. This loss is permanent.'})[r.id] + rack; }
   if (kind === 'C') return (+r.id.slice(2) === 7 ? 'pH 7 is close to the optimum of amylase.' : 'Far from its optimum pH the charges on the R groups change, salt bridges and hydrogen bonds break, and the active site loses its shape.') + rack;
-  return ({nacl: 'Cl⁻ does not inhibit amylase; it helps salivary amylase work.', eth: l >= 3 ? 'At this small amount (about 10% ethanol) and this much enzyme, the starch was still used up in 15 min: no inhibition you can see.' : 'Ethanol slowed the enzyme a little by disrupting its hydrogen bonds.', ag: 'Ag⁺ bonded to –SH groups of the enzyme and inactivated it, so the starch stayed: an irreversible inhibitor.'})[r.id] + rack; };
+  return ({nacl: 'Cl⁻ does not inhibit amylase; it helps salivary amylase work.', eth: l >= 3 ? 'At this small amount (about 10% ethanol) and this much enzyme, the starch was still used up in 15 min: no inhibition you can see.' : 'Ethanol slowed the enzyme a little by disrupting its hydrogen bonds.', ag: l <= 1 ? 'Ag⁺ bonded to –SH groups of the enzyme and inactivated it, so the starch stayed: an irreversible inhibitor.' : 'Ag⁺ bonded to –SH groups of most of the enzyme and inactivated it, so starch was still left while the NaCl and ethanol mixtures went yellow-brown: an irreversible inhibitor.'})[r.id] + rack; };
 const BG = Bench.grid({key: 'B', rows: BR, cols: [{id: 'm', name: 'Starch + amylase', short: 'Mixture'}],
   steps: r => [{id: 'in', kind: 'do', label: `Put a 4-mL starch tube and a 4-mL amylase tube in the ${BATH[r.id]}${r.id === 'boil' ? ' (test tube holder)' : ''}`},
     {id: 'eq', kind: 'wait', label: 'Let both reach the bath temperature (about 10 min)', secs: 120, doneLabel: 'Pour the starch into the amylase tube'}, retStep('Mix', BATH[r.id]),
@@ -281,7 +282,7 @@ const QW = [
   {t: 'Q.3', q: 'Use your graph from B.4. At which temperature was amylase most active? Why was its activity lower at 0 °C and at 100 °C? Explain how the reasons differ.', hint: 'Cold slows; heat does something permanent.', ideas: [['37 °C', /37/], ['cold: slow motion, not destroyed', /slow|collis|motion|not destroyed|reversib/i], ['100 °C: denatured', /denatur|unfold/i]], sample: 'Amylase was most active at 37 °C. At 0 °C the molecules move slowly and collide less often, but the enzyme is not destroyed. At 100 °C the enzyme was denatured: its hydrogen bonds broke, the active site lost its shape, and that loss is permanent.'},
   {t: 'Q.4', q: 'Use your graph from C.4. What was the optimum pH of amylase in your experiment? Explain why the activity dropped at pH 2 and at pH 10.', hint: 'What happens to R-group charges?', ideas: [['about pH 7', /7/], ['charges change', /charge|H\+|proton|ioniz/i], ['active site shape / denatured', /active site|shape|denatur|salt bridge/i]], sample: 'The optimum was pH 7. At pH 2 and pH 10 the charges on acidic and basic R groups change, salt bridges and hydrogen bonds break, and the active site changes shape, so the enzyme cannot bind and cut the starch.'},
   {t: 'Q.5', q: 'The pH of the stomach is about 2. (a) What does this suggest about the optimum pH of pepsin? (b) What happens to pepsin in the small intestine (pH 6 to 7.4)? (c) What happens to salivary amylase when swallowed food reaches the stomach?', hint: 'Each enzyme works best where it works.', ideas: [['pepsin optimum is low', /low|acid|about 2|pH 2/i], ['pepsin stops in intestine', /stop|inactiv|less active|denatur/i], ['amylase stops in stomach', /amylase/i]], sample: 'Pepsin must have a low optimum pH, near 2. In the small intestine the pH is too high, so pepsin stops working. Salivary amylase stops working in the acidic stomach because it is denatured far from its optimum pH.'},
-  {t: 'Q.6', q: 'In Part D, in which mixtures was starch hydrolyzed? Which added substances acted as inhibitors? How do heavy metal ions inhibit an enzyme, and how could ethanol affect it?', hint: 'Use your D.3 table.', ideas: [['NaCl hydrolyzed', /nacl|sodium chloride/i], ['silver inhibits', /silver|ag/i], ['–SH groups', /sh\b|sulfur|thiol|cysteine|irreversib/i], ['ethanol', /ethanol|alcohol/i]], sample: 'Starch was hydrolyzed with NaCl and with ethanol, but not with silver nitrate, so only Ag+ acted as an inhibitor. Heavy metal ions bond tightly to –SH groups and permanently inactivate the enzyme. Ethanol can disrupt hydrogen bonds and denature an enzyme at higher concentrations.'},
+  {t: 'Q.6', q: 'In Part D, in which mixtures was starch hydrolyzed? Which added substances acted as inhibitors? How do heavy metal ions inhibit an enzyme, and how could ethanol affect it?', hint: 'Use your D.3 table.', ideas: [['NaCl hydrolyzed', /nacl|sodium chloride/i], ['silver inhibits', /silver|ag/i], ['–SH groups', /sh\b|sulfur|thiol|cysteine|irreversib/i], ['ethanol', /ethanol|alcohol/i]], sample: 'Starch was fully hydrolyzed with NaCl and with ethanol, but starch was still left with silver nitrate (red-brown), so only Ag+ acted as an inhibitor. Heavy metal ions bond tightly to –SH groups and permanently inactivate the enzyme. Ethanol can disrupt hydrogen bonds and denature an enzyme at higher concentrations.'},
   {t: 'Q.8', q: 'Compare how heat, strong acid or base, and heavy metal ions stop an enzyme from working. How are they similar, and how are they different? Answer in at least three complete sentences.', hint: 'Similar: all change the shape. Different: what each one breaks.', ideas: [['similar: shape / active site', /shape|active site|denatur|unfold/i], ['heat: H bonds, motion', /heat|motion|hydrogen/i], ['acid/base: charges, salt bridges', /charge|salt bridge/i], ['metals: –SH', /sh\b|sulfur|metal|bond tightly|irreversib/i]], sample: 'All three change the shape of the enzyme, so the active site no longer fits the substrate. Heat makes the molecule move so much that hydrogen bonds and hydrophobic interactions break. Strong acid or base changes the charges on R groups and breaks salt bridges, while heavy metal ions bond tightly to –SH groups in or near the active site.'}];
 function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}<h3>Q.7 Achromic-point data</h3><div class="tablewrap"><table><tr><th>Temperature (°C)</th><td>10</td><td>25</td><td>37</td><td>50</td><td>65</td></tr><tr><th>Time to achromic point (min)</th><td>24</td><td>9</td><td>4</td><td>7</td><td>no change after 30</td></tr></table></div>${Q7.html()}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`;
   L.wireDisc(el, QW, () => {}); Q7.wire(el); }
@@ -325,12 +326,13 @@ L.start({id: 'e13', code: 'Exp 13', title: 'Enzymes', key: 'chem3b.e13.v1', sour
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
   const run = (Tb, o = {}) => lvl(simMix(Object.assign({E: .5, Tb, teq: 10, ret: 'same', tr: 10, act: 1}, o)).S);
-  if (run(37) !== 3) bad('37 °C: starch gone in 10 min'); if (run(2) !== 1) bad('ice: low activity (blue)'); if (run(99) !== 0) bad('boiling: denatured');
+  /* expected levels updated to class data FA22–FA25 (SP23 reports): ice red-brown, pH 4 and 10 red-brown, Ag⁺ red-brown, Part A 10 min 0,2,3,3 */
+  if (run(37) !== 3) bad('37 °C: starch gone in 10 min'); if (run(2) !== 2) bad('ice: lower activity (red-brown)'); if (run(2, {ret: 'rack'}) !== 3) bad('ice mixture left in the rack warms and finishes'); if (run(99) !== 0) bad('boiling: denatured');
   if (simMix({E: .5, Tb: 99, teq: 10, ret: 'same', tr: 10, act: 1}).A > 1e-6) bad('boiling destroys the enzyme');
   if (simMix({E: .5, Tb: 2, teq: 10, ret: 'same', tr: 10, act: 1}).A < .99) bad('cold does not destroy the enzyme');
-  const pH = p => lvl(simMix({E: 4 / 12, Tb: 37, teq: 5, ret: 'same', tr: 15, pH: p, act: 1}).S); if (pH(7) !== 3 || pH(2) !== 0 || pH(4) !== 1 || pH(10) !== 1) bad('pH profile ' + [2, 4, 7, 10].map(pH));
-  const inh = i => lvl(simMix({E: 4 / 8.5, Tb: 37, teq: 5, ret: 'same', tr: 15, inh: INH[i], act: 1}).S); if (inh('nacl') !== 3 || inh('ag') !== 0 || inh('eth') !== 3) bad('inhibitors');
-  const A = d => [5, 10].map(t => lvl(Math.exp(-K0 * Erel(d) * t))); if (A(0).join() !== '0,0' || A(3).join() !== '1,2' || A(6).join() !== '2,2' || A(10).join() !== '2,3') bad('Part A levels ' + [0, 3, 6, 10].map(A).join(' | '));
+  const pH = p => lvl(simMix({E: 4 / 12, Tb: 37, teq: 5, ret: 'same', tr: 15, pH: p, act: 1}).S); if (pH(7) !== 3 || pH(2) !== 0 || pH(4) !== 2 || pH(10) !== 2) bad('pH profile ' + [2, 4, 7, 10].map(pH));
+  const inh = i => lvl(simMix({E: 4 / 8.5, Tb: 37, teq: 5, ret: 'same', tr: 15, inh: INH[i], act: 1}).S); if (inh('nacl') !== 3 || inh('ag') !== 2 || inh('eth') !== 3) bad('inhibitors');
+  const A = d => [5, 10].map(t => lvl(Math.exp(-K0 * Erel(d) * t))); if (A(0).join() !== '0,0' || A(3).join() !== '1,2' || A(6).join() !== '2,3' || A(10).join() !== '3,3') bad('Part A levels ' + [0, 3, 6, 10].map(A).join(' | '));
   if (benBand(0) !== 0 || benBand(.9) !== 4) bad('Benedict bands');
   [A1, A3, BG, CG, DG].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });

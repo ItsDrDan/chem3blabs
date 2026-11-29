@@ -16,6 +16,7 @@
      Unswirled iodine pools as a blue spot under the tip. Starch that was boiled (added before heating) is less sensitive (threshold x3).
      Heat: vitamin C is lost first order while boiling (k 0.020-0.032 per min, per student), slower while cooling on the bench; a hot flask
      put straight into ice cracks. Each student gets their own iodine strength, juice, powder label and actual content.
+     Calibrated to class data FA22–FA25 (n = 21 reports, 18 teams; no FA23/FA25 scans): juice/drink titrations need 0.1–1.5 mL (median 0.6); apple juice ~1/4 of orange juice, so apple/grape lowered to 0.15–0.30 mg/mL; tablet 15 mL, 10-min loss ~25 %, 30-min ~50 % already matched.
      Pure functions are tested by selfTest(). -->
 <style>
 .gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
@@ -42,7 +43,8 @@ const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
 /* ======================= constants and models ======================= */
 const I2C = '#9a4a17', BLUE = '#16206e', W0 = 0.5, TIPV = 2.0, FAST = 1.2, DROP_T = 0.35, MMV = 176.12;
-const JUICES = [{name: 'Orange juice (from concentrate)', lo: 0.38, hi: 0.52, c: '#f4b04a'}, {name: 'Apple juice (vitamin C added)', lo: 0.30, hi: 0.44, c: '#efcf72'}, {name: 'White grape juice (vitamin C added)', lo: 0.30, hi: 0.44, c: '#efe2a0'}];
+const JUICES = [{name: 'Orange juice (from concentrate)', lo: 0.38, hi: 0.52, c: '#f4b04a'}, {name: 'Apple juice (vitamin C added)', lo: 0.15, hi: 0.30, c: '#efcf72'}, {name: 'White grape juice (vitamin C added)', lo: 0.15, hi: 0.30, c: '#efe2a0'}];
+/* apple/grape were 0.30-0.44 mg/mL: class data FA22-FA25 put apple juice at about 1/4 of the orange juice (median 3.5 mg per sample, 0.4 mL of iodine) */
 const inBuret = R => 25 - R + TIPV;
 /* strength of the liquid on the walls after a prime of 3 mL (mg vitamin C per mL) */
 const primeFilm = (film, f) => (film * W0 + f * 3) / (W0 + 3);
@@ -495,6 +497,9 @@ window.selfTest = () => { const out = [], bad = m => out.push(m), e = E();
   let f = 0; f = primeFilm(f, 7); f = primeFilm(f, 7); if (!(f > 6.8)) bad('two primes nearly replace the water film');
   const b = {film: 0}; firstFill(b, 7, 0.5); if (!(b.c < 7 && b.c > 6.8)) bad('unprimed first fill diluted slightly');
   if (!(leftAfter(0.025, 30, 'mesh') < leftAfter(0.025, 10, 'mesh') && leftAfter(0.025, 10, 'bench') < leftAfter(0.025, 10, 'mesh'))) bad('heat model');
+  /* class data FA22–FA25: orange juice sample 5–25 mg (sim 7.6–10.4), apple juice median 3.5 mg (sim 3–6), 10-min loss median 25 %, 30-min 50 % */
+  JUICES.forEach(j => { const lo = j.lo * 20, hi = j.hi * 20; if (/Orange/.test(j.name) ? !(lo >= 7 && hi <= 11) : !(lo >= 2.5 && hi <= 6.5)) bad('juice range off class data: ' + j.name); });
+  if (!(1 - leftAfter(0.020, 10, 'mesh') > 0.15 && 1 - leftAfter(0.032, 10, 'mesh') < 0.32 && 1 - leftAfter(0.020, 30, 'mesh') > 0.42 && 1 - leftAfter(0.032, 30, 'mesh') < 0.65)) bad('heat loss off class data');
   VIT.forEach(v => { if (solWant(v, 'w', 1) === WCH[0] && v.fat) bad('fat vitamin dissolved in water'); });
   if (solWant(VIT[2], 'w', 0) !== WCH[2]) bad('unmixed vitamin C looks undissolved');
   SOL.pairs().forEach(([r, c]) => { const k = SOL.kid(r, c); if (!L.cfg.calc[k]) bad('missing calc ' + k); [0, 1].forEach(m => { if (!(c.id === 'w' ? WCH : DCH).includes(solWant(r, c.id, m))) bad('want not in choices ' + k); }); });
