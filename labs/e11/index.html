@@ -29,7 +29,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script src="../../shared/labkit.js?v=2"></script>
 <script>
 'use strict';
@@ -203,7 +203,7 @@ const MEAS = {};
     MEAS['d' + k] = T.distDef(`Plate ${p + 1}, ${nm}: distance (cm)`, () => spTrue(p, li, i), () => RUNS()[p].origin);
     MEAS['rf' + k] = T.rfDef(`Plate ${p + 1}, ${nm}: Rf`, 'd' + k, 'f' + p, () => spTrue(p, li, i), () => frTrue(p));
     MEAS['col' + k] = {lab: `Plate ${p + 1}, ${nm}: color`, choice: COLS, want: () => { const s = T.seen(RUNS()[p], li)[i]; return s ? AA[s.ids[0]].col : 'Purple'; },
-      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Blue-violet': 'Compare with the aspartic acid spot: this one is a redder purple.', Purple: 'Look again: this spot is bluer than the others (blue-violet).'}), hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
+      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Blue-violet': 'Compare with the aspartic acid spot on Plate 2: this one is a redder purple.', Purple: 'Look again: this spot is bluer than the others (blue-violet).'}), hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
 const measKeys = p => itemsOf(p).flatMap(it => it.id === 'f' ? ['f' + p] : ['d', 'rf', 'col'].map(x => x + p + '_' + it.id));
 const measDone = () => [0, 1].every(p => measKeys(p).every(L.cdone));
 function renderMeas(el){ const s = S(), m = s.meas, R = RUNS()[m.p], its = itemsOf(m.p), it = its.find(x => x.id === m.it) || its[0];
@@ -240,7 +240,7 @@ function rfSummary(){ return '<tr><th>Plate</th><th>Spot</th><th>R<sub>f</sub></
 function renderIdent(el){ const s = S();
   el.innerHTML = `<h2>🔎 B.11–B.12 Identify Unknown ${esc(s.unk.letter)}</h2><div class="tablewrap"><table><tbody>${rfSummary()}</tbody></table></div>
    <p class="tip">Each unknown spot should match one known on the same plate (same R<sub>f</sub> and color). A spot with no match on one plate matches a known on the other plate.</p>${ID.html()}
-   ${ID.done() ? `<h3>B.12 Your unknown in acid, at pH 7.4 and in base</h3><div class="molrow">${s.unk.ids.map(id => `<div class="mol"><img src="../../img/mol/e11_${id}.svg" alt="${esc(AA[id].name)} at pH 7.4 (zwitterion form)"><b>${esc(AA[id].name)}</b><br>at pH 7.4</div>`).join('')}</div>
+   ${ID.done() ? `<h3>B.12 Your unknown in acid, at pH 7.4 and in base</h3><div class="molrow">${s.unk.ids.map(id => `<div class="mol"><img src="../../img/mol/e11_${id}.svg" alt="${esc(AA[id].name)}, form at pH 7.4"><b>${esc(AA[id].name)}</b><br>at pH 7.4</div>`).join('')}</div>
      ${b12Keys().map(k => L.cInput(k)).join('')}` : ''}
    ${identDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
   ID.wire(el); L.wireCalc(el); }
@@ -265,7 +265,7 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1', name: 'Q.1 Valine zwi
       why: r => Object.fromEntries(CHG.filter(x => x !== ({q1: '0', q2: '1+', q6l: '2+', q6a: '1+'})[r.id]).map(x => [x, ({q1: 'The zwitterion has one –NH₃⁺ (+1) and one –COO⁻ (−1): they cancel.', q2: 'In acid only the –NH₃⁺ is charged; –COOH is neutral.', q6l: 'Lysine in acid has two –NH₃⁺ groups and no –COO⁻.', q6a: 'Aspartic acid in acid has one –NH₃⁺; both –COOH groups are neutral.'})[r.id]]))}]});
 const QW = [
   {t: 'Q.3', q: 'List the six known amino acids from highest R<sub>f</sub> to lowest (use your results). Explain the order using the polarity and charge of their R groups. Does it agree with the trend in the Introduction?', hint: 'Nonpolar R groups dissolve in the moving solvent; polar and charged R groups stay with the water-coated cellulose. The basic solvent makes acidic R groups extra negative.',
-    ideas: [['the order (Phe first)', /phe/i], ['nonpolar travels farther', /nonpolar|hydrophobic/i], ['polar or charged stays low', /polar|charg|acidic|ionic/i]], sample: 'My order was phenylalanine, alanine, serine, lysine, glutamic acid, aspartic acid. Phenylalanine and alanine have nonpolar R groups that dissolve in the solvent, so they travel farthest. Serine is polar, and lysine, glutamic acid and aspartic acid have charged R groups held by the polar water-coated cellulose, so they stay near the origin. This agrees with the Introduction.'},
+    ideas: [['the order (Phe first)', /phe/i], ['nonpolar travels farther', /nonpolar|hydrophobic/i], ['polar or charged stays low', /polar|charg|acidic|ionic/i]], sample: 'My order was phenylalanine, alanine, serine, lysine, glutamic acid, aspartic acid. Phenylalanine and alanine have nonpolar R groups that dissolve in the solvent, so they travel farthest. Serine is polar, and lysine, glutamic acid and aspartic acid have charged R groups held by the polar water-coated cellulose, so they travel the shortest distance. This agrees with the Introduction.'},
   {t: 'Q.4', q: 'Why is the solvent front marked immediately after the plate comes out? How would your R<sub>f</sub> values change if you marked the front too low after the plate dried?', hint: 'The wet edge disappears as the solvent evaporates. What happens to a fraction when its bottom number gets smaller?',
     ideas: [['the front disappears as it dries', /dr(y|ies)|evaporat|disappear|fade|see/i], ['Rf would be too high', /high|larger|bigger|increase/i]], sample: 'The wet front disappears as the solvent evaporates, so it has to be marked right away. If the front were marked too low, the solvent distance would be too small, and every Rf value would come out too high.'},
   {t: 'Q.5', q: 'Why are the knowns run on the same plate as the unknown instead of using R<sub>f</sub> values from a book? Why can an R<sub>f</sub> from Plate 1 be compared with one from Plate 2 only roughly?', hint: 'What does an Rf value depend on besides the compound?',
@@ -344,7 +344,7 @@ L.start({id: 'e11', code: 'Exp 11', title: 'Amino Acids', key: 'chem3b.e11.v1', 
     <tr><td>Serine (Ser)</td><td colspan="3">Build it in A.1 and read the R group off your model.</td></tr><tr><td>Aspartic acid (Asp)</td><td>–CH₂–COOH</td><td>Acidic</td><td>Hydrophilic</td></tr><tr><td>Glutamic acid (Glu)</td><td>–CH₂–CH₂–COOH</td><td>Acidic</td><td>Hydrophilic</td></tr><tr><td>Lysine (Lys)</td><td>–(CH₂)₄–NH₂</td><td>Basic</td><td>Hydrophilic</td></tr></table></div><b>Hydrophobic or hydrophilic?</b> Look at the R group. Only C and H: hydrophobic (it cannot hydrogen-bond with water). An O or N in it, such as –OH, –COOH or –NH₂: hydrophilic (it hydrogen-bonds with water). R = –H counts as nonpolar, so it is weakly hydrophobic.</div>
    <div class="ref"><b>An amino acid in acid, as a zwitterion, and in base</b><br>Low pH: H₃N⁺–CH(R)–COOH, net charge 1+. Near neutral pH (zwitterion): H₃N⁺–CH(R)–COO⁻, net charge 0. High pH: H₂N–CH(R)–COO⁻, net charge 1−. Adding H⁺ moves toward the low-pH form; removing H⁺ moves toward the high-pH form.<br>
      <b>Charges</b>: strong acid: every –NH₂ is –NH₃⁺ (+1) and every –COOH is neutral. pH 7.4: –NH₃⁺ (+1) and –COO⁻ (−1). Strong base: every –COO⁻ (−1), every –NH₂ neutral.</div>
-   <div class="ref"><b>R<sub>f</sub></b> = (origin to spot center) ÷ (origin to solvent front), both in cm, to 2 significant figures. Nonpolar R groups travel farthest; polar and charged ones stay near the origin.
+   <div class="ref"><b>R<sub>f</sub></b> = (origin to spot center) ÷ (origin to solvent front), both in cm, to 2 significant figures. Nonpolar R groups travel farthest; polar and charged ones travel the shortest distance.
      <figure class="rfig"><a href="../../img/ref/e11_measure.png" target="_blank" rel="noopener"><img src="../../img/ref/e11_measure.png" alt="Figure 4. A developed plate with lanes A, B, C and Unk. The solvent front moved 7.4 cm from the origin. Arrows from the origin to each spot center measure 5.2, 2.8, 1.1 and 2.8 cm, so Rf of B is 2.8 ÷ 7.4 = 0.38, and the unknown, also 0.38, matches B." loading="lazy"></a><figcaption>Figure 4: measure every distance from the origin to the center of the spot. <small>(Tap the picture to enlarge it.)</small></figcaption></figure></div>
    <div class="ref"><b>Ninhydrin</b>: purple (blue-violet) with amino acids; yellow with proline. Fingerprints turn purple too.</div>
    <div class="ref"><b>Waste</b>: solvent → non-halogenated organic. Plates and ninhydrin towels → solid waste. Capillary tubes → broken glass box.</div>`,

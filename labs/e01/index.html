@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=2"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 1 Functional Groups (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      No chemicals: the model kit is the instrument. Kit (manual Table 3 colors): black C 4 holes, white H 1, red O 2, blue N 3, green Cl 1.
-     This kit holds 6 C, 12 H, 2 O, 1 N, 1 Cl (enough for the largest structure, pentane C5H12); the builder refuses a 13th H or a 5th bond on C
+     This kit holds 6 C, 12 H, 2 O, 1 N, 1 Cl (6 C is enough for the largest carbon chain, B5 3-methyl-1-pentyne C6H10; 12 H covers pentane C5H12); the builder refuses a 13th H or a 5th bond on C
      and notes the attempt. Double/triple bonds use 2/3 flexible connectors (tap a bond again). "+H Fill holes" puts an H in every open hole.
      A model is checked by graph isomorphism against the printed structure (any build order is accepted; an isomer is told apart).
      3-D view: VSEPR with ideal angles (109.5, 120, 180); the functional group atoms glow blue once the family is named.
@@ -20,14 +20,14 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script src="../../shared/modelkit.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L;
 const S = () => L.S; const save = () => L.save();
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
-const fm = K.fm;
+const fm = K.fm, hillF = t => { const h = K.hill(t); return h === 'H3N' ? 'NH3' : h; }; /* show ammonia as NH₃, the way the manual writes it */
 const KITL = {C: 6, H: 12, O: 2, N: 1, Cl: 1};
 
 /* ======================= the twelve structures (report-sheet order) ======================= */
@@ -76,7 +76,7 @@ const shapeWhy = r => { const n = r.nb + r.lp, tx = `${r.cen} has ${K.plural(r.n
     Tetrahedral: r.lp ? `Tetrahedral is the electron-group geometry. The molecular shape names only where the atoms are: ${r.cen} has ${K.plural(r.lp, 'lone pair')}.` : 'Tetrahedral needs 4 electron groups. ' + tx,
     'Trigonal pyramidal': 'Trigonal pyramidal is 4 groups with exactly 1 lone pair. ' + tx}; };
 const angWhy = r => { const n = r.nb + r.lp; return {'180°': `180° goes with 2 electron groups; ${r.cen} has ${n}.`, '120°': `120° goes with 3 electron groups; ${r.cen} has ${n}${r.lp ? ' (lone pairs count as groups)' : ''}.`, '109.5°': `109.5° goes with 4 electron groups; ${r.cen} has ${n}${n === 3 ? ' (a double bond counts as one group)' : ''}.`}; };
-const imfWhy = r => ({'Hydrogen bonding': 'Hydrogen bonding needs an H bonded directly to O or N. Find the O and N atoms: none of them holds an H.', 'Dipole–dipole': r.hb ? 'It is polar, but it also has an O–H or N–H bond, so the strongest force is hydrogen bonding.' : 'Dipole–dipole needs a polar molecule. Only C–C and C–H bonds here: nonpolar.',
+const imfWhy = r => ({'Hydrogen bonding': 'Hydrogen bonding needs an H bonded directly to O or N. ' + (r.t && !r.t.a.some(x => x.el === 'O' || x.el === 'N') ? 'There is no O or N here, so there is no O–H or N–H bond.' : 'Find the O and N atoms: none of them holds an H.'), 'Dipole–dipole': r.hb ? 'It is polar, but it also has an O–H or N–H bond, so the strongest force is hydrogen bonding.' : 'Dipole–dipole needs a polar molecule. Only C–C and C–H bonds here: nonpolar.',
   'London dispersion': 'Every molecule has London forces, but they are the weakest. This molecule is polar' + (r.hb ? ' and has an O–H or N–H bond.' : ', so something stronger acts.'), 'Ion–dipole': 'Ion–dipole forces need ions. A pure molecular compound has none.'});
 const polWhy = r => r.pol === 'Polar (P)' ? {'Nonpolar (NP)': 'The C=O (and C–O or C–N) bonds are polar, and on one side of the molecule their dipoles do not cancel.'} : {'Polar (P)': 'Only C–C and C–H bonds: C–H is treated as nonpolar (difference 0.35), so there is no polar bond to make a dipole.'};
 const TA = Bench.choiceTable({key: 'A', rows: RA, cols: [
@@ -87,7 +87,7 @@ const TB = Bench.choiceTable({key: 'B', rows: RB, cols: [
   {id: 'fg', name: 'B.2 Functional group (1°, 2°, 3°?)', choice: FG, want: r => r.fg, why: fgWhy, right: r => r.fgr, hints: r => ['Find the C=O first. What else is on the C=O carbon: H, C, –OH, –O–C, or N?', '📋 References has the family table.']},
   {id: 'pol', name: 'B.3 Polarity', choice: POL, want: r => r.pol, why: polWhy, right: r => r.pol === 'Polar (P)' ? 'Polar C=O bond on one side: the dipoles do not cancel.' : 'Only C–C and C–H bonds: nonpolar.', hints: () => ['Find the polar bonds (C–O, C=O, O–H, N–H, C–N, C–Cl). No polar bonds means nonpolar.', 'Turn the 3-D model: do the polar bonds point in opposite directions and cancel?']},
   {id: 'imf', name: 'B.4 Strongest IMF (pure substance)', choice: IMF, want: r => r.imf, why: imfWhy, right: r => r.hb ? 'An O–H or N–H bond lets these molecules hydrogen bond to each other.' : r.pol === 'Polar (P)' ? 'Polar, but no O–H or N–H: dipole–dipole.' : 'Nonpolar: London dispersion only.', hints: () => ['1) H on O, N or F? → hydrogen bonding. 2) If not, polar? → dipole–dipole. 3) Nonpolar → London dispersion.']}]});
-const MM = {}; RA.forEach(r => { const w = +K.molarMass(r.t).toFixed(2), f = K.hill(r.t);
+const MM = {}; RA.forEach(r => { const w = +K.molarMass(r.t).toFixed(2), f = hillF(r.t);
   MM['mm_' + r.id] = {lab: `#${r.n} molar mass (g/mol)`, want: () => w, dec: 2, tolAbs: .015, sci: false,
     hints: () => [`Write the formula (${fm(f)}), then multiply each atom count by its atomic mass: H 1.008, C 12.01, N 14.01, O 16.00, Cl 35.45.`, 'Add the subtotals and round to 2 decimal places (Table 1 shows glycine).'],
     wrong: v => { const c = K.counts(r.t), noH = w - (c.H || 0) * 1.008 + (c.H || 0); if (Math.abs(v - noH) < .02 && c.H) return 'Use 1.008 for H, not 1.'; if (Math.abs(v - Object.keys(c).reduce((s, e) => s + K.EL[e].m, 0)) < .02) return 'Multiply each atomic mass by the number of those atoms.'; return v > w ? 'Too high. Recount the atoms of each element.' : 'Too low. Recount the atoms of each element, the H atoms too.'; }}; });
@@ -121,7 +121,7 @@ RA.forEach(r => { const k = 'mf_' + r.id; K.HINTS[k] = () => ['Count the balls o
   K.CHECKS[k] = () => { const c = K.CK(k), p = K.parseF(c.v); if (p.msg){ if (p.empty) c.fb = fb(p.msg, 'bad'); else K.failK(k, p.msg); return; }
     if (K.sameCounts(p.m, K.counts(r.t))) return K.passK(k, 'That formula matches the model.');
     K.failK(k, Object.keys(p.m).sort().join() === Object.keys(K.counts(r.t)).sort().join() ? 'Right elements. Count the balls of each color again (the H atoms too).' : 'Check the elements: Table 3 shows which element each color is.'); };
-  K.SHOWS[k] = () => { K.CK(k).v = K.hill(r.t); K.showK(k, fm(K.hill(r.t))); }; });
+  K.SHOWS[k] = () => { K.CK(k).v = hillF(r.t); K.showK(k, fm(hillF(r.t))); }; });
 const built = id => K.CK(bkey(id)).ok;
 const TBL = id => part(id) === 'a' ? TA : TB;
 const cd = (id, col) => L.cdone(TBL(id).kid(rowOf(id), {id: col}));
@@ -210,7 +210,7 @@ const firstTry = m => !m.t && !m.sa;
 const rightOf = k => { const d = L.cfg.calc[k]; return d && d.right ? (typeof d.right === 'function' ? d.right() : d.right) : ''; };
 const wantOf = k => { const d = L.cfg.calc[k]; return d.choice ? d.want() : d.want().toFixed(d.dec != null ? d.dec : 2); };
 function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => out.push({where, what, m, ans, why, tag});
-  ALL.forEach(r => { const A = part(r.id) === 'a', T0 = TBL(r.id), w = `Part ${A ? 'A' : 'B'} · structure ${r.n}`, ck = c => T0.kid(r, {id: c}), f = K.hill(r.t);
+  ALL.forEach(r => { const A = part(r.id) === 'a', T0 = TBL(r.id), w = `Part ${A ? 'A' : 'B'} · structure ${r.n}`, ck = c => T0.kid(r, {id: c}), f = hillF(r.t);
     add(w, 'Model', mK(bkey(r.id)), r.alt.replace(/([A-Z])(\d)/g, (m, x, d) => x + '₀₁₂₃₄₅₆₇₈₉'[d]), `Every hole filled: C makes 4 bonds, N 3, O 2, H and Cl 1.${r.t.b.some(b => b.o > 1) ? ' A double bond uses two connectors, a triple bond three.' : ''}`, 'build');
     add(w, 'Functional group', mC(ck('fg')), r.fg, r.fgr, 'fg');
     if (A){ add(w, 'Shape', mC(ck('sh')), shapeWant(r), `${r.cen}: ${K.plural(r.nb, 'bonded atom')} + ${K.plural(r.lp, 'lone pair')} = ${r.nb + r.lp} electron groups (Table 2).`, 'vsepr');

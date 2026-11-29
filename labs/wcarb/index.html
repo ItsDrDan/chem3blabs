@@ -31,7 +31,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -92,7 +92,8 @@ function fischerSVG(f, o2 = {}){ const x = 150, y0 = 30, dy = 40; let o = '';
 /* Haworth ring: ring 6 = pyranose (C1..C5 + O), ring 5 = furanose (C2..C5 + O). sub[c] = {up, down} labels; returns svg pieces + vertex positions */
 function ring(cx, cy, size, sub, o2 = {}){ const V = size === 6 ? {O: [cx + 30, cy - 22], 1: [cx + 62, cy], 2: [cx + 32, cy + 22], 3: [cx - 32, cy + 22], 4: [cx - 62, cy], 5: [cx - 30, cy - 22]}
     : {O: [cx, cy - 26], 2: [cx + 56, cy - 4], 3: [cx + 30, cy + 26], 4: [cx - 30, cy + 26], 5: [cx - 56, cy - 4]};
-  if (o2.flip) Object.keys(V).forEach(k => { V[k] = [2 * cx - V[k][0], V[k][1]]; });
+  /* flip = the ring turned over (as fructose is drawn in sucrose): x mirrors AND every group's up/down swaps, so the sugar stays D */
+  if (o2.flip) { Object.keys(V).forEach(k => { V[k] = [2 * cx - V[k][0], V[k][1]]; }); sub = flipSub(sub); }
   const order = size === 6 ? ['5', 'O', '1', '2', '3', '4'] : ['5', 'O', '2', '3', '4']; let o = '';
   order.forEach((k, i) => { const a = V[k], b = V[order[(i + 1) % order.length]], front = (size === 6 ? ['1', '2', '3'] : ['2', '3', '4']).includes(k); o += ln(a[0], a[1], b[0], b[1], {w: front ? 5 : 2}); });
   o += T(V.O[0], V.O[1] - 5, 'O', {fs: 13, c: '#b3261e'});
@@ -102,6 +103,7 @@ function ring(cx, cy, size, sub, o2 = {}){ const V = size === 6 ? {O: [cx + 30, 
     if (o2.num) o += T(x + (x > cx ? 9 : -9), y + (y > cy ? 12 : -4), c, {fs: 9, c: '#64748b'}); });
   if (o2.anomeric) { const [x, y] = V[o2.anomeric]; o += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#f59e0b" stroke-width="2.2"/>`; }
   return {svg: o, V}; }
+const flipSub = sub => Object.fromEntries(Object.entries(sub).map(([c, s]) => [c, {up: s.down, down: s.up}]));
 /* substituents of a unit: sugar 'glc'|'gal'|'fru', anomer 'a'|'b' */
 function unitSub(sugar, an){ if (sugar === 'fru') return {2: an === 'a' ? {up: 'CH2OH', down: 'OH'} : {up: 'OH', down: 'CH2OH'}, 3: {up: 'OH'}, 4: {down: 'OH'}, 5: {up: 'CH2OH'}};
   return {1: an === 'a' ? {down: 'OH'} : {up: 'OH'}, 2: {down: 'OH'}, 3: {up: 'OH'}, 4: sugar === 'gal' ? {up: 'OH'} : {down: 'OH'}, 5: {up: 'CH2OH'}}; }
@@ -230,8 +232,8 @@ function diCheck(id, b){ const t = DI[id], sg = u => u.slice(1), an = u => u[0];
 Object.keys(DI).forEach(id => reg('di_' + id, {L: DI[id].L, R: DI[id].R, from: DI[id].from, to: DI[id].to}, b => diCheck(id, b), () => [({mal: 'Two α-D-glucose units: C1 of the first to C4 of the second.', lac: 'β-D-galactose C1 to C4 of α-D-glucose.', suc: 'α-D-glucose C1 to C2 of β-D-fructose.'})[id], 'The bond is named by the anomer of the unit that supplies its anomeric carbon, then the two carbon numbers.'], `${DI[id].name} joined: ${DI[id].bond} glycosidic bond, one H₂O released.`));
 function diSVG(b, joined, label){ const uL = b.L, uR = b.R, sL = uL.slice(1), sR = uR.slice(1), subL = unitSub(sL, uL[0]), subR = unitSub(sR, uR[0]);
   const rm = (sub, c) => { const s = Object.assign({}, sub), k = +c; if (s[k]){ const v = Object.assign({}, s[k]); ['up', 'down'].forEach(d => { if (v[d] === 'OH') delete v[d]; }); s[k] = v; } return s; };
-  const A = ring(95, 95, sL === 'fru' ? 5 : 6, joined ? rm(subL, b.from) : subL, {num: 1}), B = ring(265, 95, sR === 'fru' ? 5 : 6, joined ? rm(subR, b.to) : subR, {num: 1, flip: sR === 'fru' && b.to === '2'}); let o = A.svg + B.svg;
-  if (joined){ const p = A.V[b.from], q = B.V[b.to]; if (p && q){ const dyA = (unitSub(sL, uL[0])[+b.from] || {}).up === 'OH' ? -26 : 26, dyB = (unitSub(sR, uR[0])[+b.to] || {}).up === 'OH' ? -26 : 26, mx = (p[0] + q[0]) / 2, my = (p[1] + dyA + q[1] + dyB) / 2 + 8;
+  const flipR = sR === 'fru' && b.to === '2', A = ring(95, 95, sL === 'fru' ? 5 : 6, joined ? rm(subL, b.from) : subL, {num: 1}), B = ring(265, 95, sR === 'fru' ? 5 : 6, joined ? rm(subR, b.to) : subR, {num: 1, flip: flipR}); let o = A.svg + B.svg;
+  if (joined){ const p = A.V[b.from], q = B.V[b.to]; if (p && q){ const dyA = (unitSub(sL, uL[0])[+b.from] || {}).up === 'OH' ? -26 : 26, dyB = ((flipR ? flipSub(subR) : subR)[+b.to] || {}).up === 'OH' ? -26 : 26, mx = (p[0] + q[0]) / 2, my = (p[1] + dyA + q[1] + dyB) / 2 + 8;
     o += `<path d="M${p[0]} ${p[1]} L${p[0]} ${p[1] + dyA} L${mx - 8} ${my} M${mx + 8} ${my} L${q[0]} ${q[1] + dyB} L${q[0]} ${q[1]}" fill="none" stroke="#f59e0b" stroke-width="2.6"/>` + T(mx, my + 5, 'O', {fs: 13, c: '#b3261e'}); }
     o += T(180, 196, '+ H₂O released', {fs: 11, c: '#475569'}); }
   else o += T(180, 100, '+', {fs: 20});

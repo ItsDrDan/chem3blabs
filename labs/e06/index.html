@@ -24,7 +24,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -79,7 +79,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [
     want: r => ({hood: 'In the fume hood, tube pointed away from people', lit: 'Touch a drop to the paper with a stirring rod', waste: 'Non-halogenated organic waste'})[r.id],
     why: r => ({hood: {'At my bench, carefully': 'Both cause severe burns, and glacial acetic acid has strong irritating vapor: the hood, every time.', 'Over the sink': 'A sink is not ventilated; the hood is.'},
       lit: {'Dip the paper into the tube': 'Never dip the paper: its dye leaks into your sample.', 'Smell the tube instead': 'Litmus or pH paper is the test; smelling is only for odors, by wafting.'},
-      waste: {'Down the sink: it is only vinegar and fruit smells': 'No chemical goes down the sink: the tubes hold alcohols, acids, esters and methanol.', 'Halogenated waste': 'Nothing in this lab contains a halogen compound (the HCl is only a trace in organic mixtures).'}})[r.id],
+      waste: {'Down the sink: it is only vinegar and fruit smells': 'No chemical goes down the sink: the tubes hold alcohols, acids, esters and methanol.', 'Halogenated waste': 'Nothing in this lab contains a halogen compound. HCl is an inorganic acid, not an organic halide, Br₂ or I₂, so tubes with HCl still go in the non-halogenated organic waste.'}})[r.id],
     right: r => ({hood: 'Severe-burn reagents and strong vapor stay in the hood.', lit: 'A drop on the paper tells you the pH without contaminating the tube.', waste: 'All the chemical waste from Parts A–C goes there; litmus and pH paper go in the trash.'})[r.id],
     hints: r => [({hood: 'Read Corrosive Concentrated Acids in Hazards.', lit: 'Read the Corrosive Base and Acid bullet.', waste: 'Read the Waste Instructions.'})[r.id]]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
@@ -302,14 +302,18 @@ const hydDone = () => GC2.allDone() && GC3.allDone() && GC5.allDone() && CQ.done
 const WST = Bench.waste({key: 'w', items: [
   {id: 'a', q: 'The acid and salt tubes from Part A', want: 'non', because: 'the manual sends all chemical waste from this lab there.', why: {aq: 'The manual sends all the chemical waste from this lab, Part A included, to the non-halogenated organic container: acetic and benzoic acid are organic.'}},
   {id: 'b', q: 'The ester mixtures and the hot-water beakers from B.3', want: 'non'},
-  {id: 'c', q: 'The methyl salicylate and salicylic acid tube from Part C', want: 'non', why: {hal: 'The trace of HCl does not make it halogenated: there is no organic halide or Br₂/I₂.'}},
+  {id: 'c', q: 'The methyl salicylate and salicylic acid tube from Part C', want: 'non', why: {hal: 'HCl is an inorganic acid, not a halogen compound: there is no organic halide, Br₂ or I₂. The tube goes in the non-halogenated organic waste.'}},
   {id: 'p', q: 'Used litmus paper, pH paper and gloves', want: 'trash'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Nothing goes down the sink, and no unused reagent goes back into its stock bottle.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean. Model pieces returned to the kit.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
 const Q2 = Bench.choiceTable({key: 'q2', rows: [{id: 'a', name: 'A. CH₃CH₂CH₂–COOH', w: 'butanoic acid'}, {id: 'b', name: 'B. CH₃CH₂–COO–CH₃', w: 'methyl propanoate'}, {id: 'c', name: 'C. H–COO–CH₂CH₃', w: 'ethyl methanoate (ethyl formate)'}, {id: 'd', name: 'D. CH₃CH₂CH₂–COO–CH₂CH₃', w: 'ethyl butanoate'}],
   cols: [{id: 'n', name: 'Q.2 Name', choice: ['butanoic acid', 'propanoic acid', 'methyl propanoate', 'propyl methanoate', 'ethyl methanoate (ethyl formate)', 'methyl ethanoate', 'ethyl butanoate', 'butyl ethanoate'], want: r => r.w,
-    why: {'propyl methanoate': 'The alkyl group named first is the one on the –O– (here CH₃): methyl. The acid part has 3 carbons.', 'butyl ethanoate': 'The ethyl group is on the –O–; the 4-carbon part holds the C=O: ethyl butanoate.', 'methyl ethanoate': 'Count the carbons in the acid part, including the C=O carbon.'},
+    why: r => { const Q2W = {a: 'There is no alkyl group on an –O–: the –COOH is still there, so this is an acid, not an ester. It has 4 carbons, counting the C=O carbon: butanoic acid.',
+        b: 'The group on the –O– is CH₃, so it is named first: methyl. The acid part has 3 carbons, counting the C=O carbon: propanoate.',
+        c: 'The group on the –O– is CH₂CH₃, so it is named first: ethyl. The acid part has only 1 carbon, the C=O carbon with its H: methanoate (formate).',
+        d: 'The group on the –O– is CH₂CH₃, so it is named first: ethyl. The acid part has 4 carbons, counting the C=O carbon: butanoate.'}[r.id];
+      return Object.fromEntries(['butanoic acid', 'propanoic acid', 'methyl propanoate', 'propyl methanoate', 'ethyl methanoate (ethyl formate)', 'methyl ethanoate', 'ethyl butanoate', 'butyl ethanoate'].filter(k => k !== r.w).map(k => [k, Q2W])); },
     hints: () => ['Esters: alkyl group on the –O– first, then the acid part (C=O carbon included) with -ate.']}]});
 const Q6 = Bench.choiceTable({key: 'q6', rows: [{id: 'p', name: 'Q.6 Pentyl acetate + H₂O (H⁺ catalyst) ⇌'}], cols: [{id: 'a', name: 'Products', choice: ['acetic acid + 1-pentanol', 'pentanoic acid + ethanol', 'sodium acetate + 1-pentanol', 'acetic acid + pentane'], want: () => 'acetic acid + 1-pentanol',
   why: {'pentanoic acid + ethanol': 'The acetate part (2 C with the C=O) becomes the acid; the pentyl part becomes the alcohol.', 'sodium acetate + 1-pentanol': 'That is saponification with NaOH. With water and acid, the free acid forms.', 'acetic acid + pentane': 'The pentyl group leaves with the O: 1-pentanol.'}, hints: () => ['Hydrolysis is the reverse of esterification: add water across the ester bond.']}]});

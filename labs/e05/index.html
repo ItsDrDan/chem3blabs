@@ -27,7 +27,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, pick, fb} = L;
@@ -133,7 +133,7 @@ const modelsDone = () => A13.done() && AQ.done() && DEMOS.every(m => S().ic[m.id
 
 /* ======================= B. odors and solubility ======================= */
 const VIALS = [{id: 'ace', name: 'Acetone', odor: 'Sweet, like nail polish remover', t: 'Ketone', f: 'CH₃–CO–CH₃', c: '#eef3f7'}, {id: 'bz', name: 'Benzaldehyde', odor: 'Almond (cherry)', t: 'Aldehyde', f: 'C₆H₅–CHO', c: '#f5f0d8'},
-  {id: 'anis', name: 'Anisaldehyde', odor: 'Sweet, like licorice (anise)', t: 'Aldehyde', f: 'CH₃O–C₆H₄–CHO', c: '#f4eccc'}, {id: 'cam', name: 'Camphor', odor: 'Medicinal, like vapor rub', t: 'Ketone', f: 'C₁₀H₁₆O: two fused rings with a ring C=O', c: '#ffffff', solid: 1},
+  {id: 'anis', name: 'Anisaldehyde', odor: 'Sweet, like licorice (anise)', t: 'Aldehyde', f: 'CH₃O–C₆H₄–CHO', c: '#f4eccc'}, {id: 'cam', name: 'Camphor', odor: 'Medicinal, like vapor rub', t: 'Ketone', f: 'C₁₀H₁₆O: a bridged bicyclic ring with a C=O', c: '#ffffff', solid: 1},
   {id: 'van', name: 'Vanillin', odor: 'Vanilla', t: 'Aldehyde', f: 'HO–C₆H₃(OCH₃)–CHO', c: '#fbf6e6', solid: 1}, {id: 'cin', name: 'Cinnamaldehyde', odor: 'Cinnamon', t: 'Aldehyde', f: 'C₆H₅–CH=CH–CHO', c: '#f2d98a'},
   {id: 'dk', name: '2,3-Butanedione', odor: 'Butter (movie popcorn)', t: 'Ketone', f: 'CH₃–CO–CO–CH₃', c: '#e9e36a'}, {id: 'unk', name: 'Unknown', c: '#eef3f7'}];
 const vOdor = v => v.id === 'unk' ? C('unk').odor : v.odor;
@@ -205,7 +205,7 @@ const IG = Bench.grid({key: 'io', rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodo
   why: (r, c, R) => { const id = idOf(r.id), s = ioState(id, R);
     if (CMP[id].mk && s.naoh < 10) return 'No solid because 1 drop of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.';
     if (CMP[id].mk && s.solid <= .2) return `No solid yet: you stopped watching at ${Math.round(s.watch)} min${s.warm < 5 ? ` after only ${Math.round(s.warm)} min of warming` : ''}. A methyl ketone needs a few more minutes: redo it and watch longer.`;
-    return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. The pale yellow liquid is just leftover iodine used up by the NaOH.'; }});
+    return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. The brown iodine faded to pale yellow as the NaOH used it up. A yellow solution is not iodoform; only a yellow solid is.'; }});
 function renderIodo(el){ IG.render(el, `<h2>🟡 C. Iodoform test for methyl ketones</h2><p class="tip">Use your B.3 tubes. NaOH, warm at least 5 min, then iodine. Positive = a pale yellow <b>solid</b> (CHI₃).</p>`);
   if (IG.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('tol', 'Go to Part D'); el.appendChild(d); L.wireGo(d); } }
 

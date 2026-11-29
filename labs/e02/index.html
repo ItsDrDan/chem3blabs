@@ -22,7 +22,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script src="../../shared/modelkit.js?v=1"></script>
 <script>
 'use strict';
@@ -156,7 +156,7 @@ function propDefs(key, label, getIso){ const D = {}, g = () => getIso() || P5[0]
   D[`mp_${key}`] = {lab: `${label}: melting point (°C)`, want: () => g().mp, tolAbs: .6, hints: () => ['Use the 📋 Handbook table in the References panel.', 'A negative value needs the ± button or a minus sign.'], wrong: v => Math.abs(v + g().mp) < .6 ? 'Check the sign.' : Math.abs(v - g().bp) < .6 ? 'That is the boiling point.' : ''};
   D[`bp_${key}`] = {lab: `${label}: boiling point (°C)`, want: () => g().bp, tolAbs: .6, hints: () => ['Use the 📋 Handbook table in the References panel.'], wrong: v => Math.abs(v + g().bp) < .6 ? 'Check the sign.' : Math.abs(v - g().mp) < .6 ? 'That is the melting point.' : ''};
   D[`de_${key}`] = {lab: `${label}: density (g/mL)`, want: () => g().d, tolAbs: .006, sci: false, hints: () => ['Use the 📋 Handbook table. Densities are in g/mL.']};
-  D[`st_${key}`] = {lab: `${label}: state and temperature of that density`, choice: STATES, want: () => g().st, why: () => Object.fromEntries(STATES.filter(x => x !== g().st).map(x => [x, x.startsWith('Gas') ? 'The handbook density is for the liquid. A gas at 1 atm is about 400 times less dense and is given in g/L.' : 'Read the temperature and condition printed next to the density in the handbook table.'])), right: 'Always record the state and temperature with a density.', hints: () => ['The handbook gives the conditions next to each density.']};
+  D[`st_${key}`] = {lab: `${label}: state and temperature of that density`, choice: STATES, want: () => g().st, why: () => Object.fromEntries(STATES.filter(x => x !== g().st).map(x => [x, x.startsWith('Gas') ? 'The handbook density is for the liquid. A gas at 1 atm is about 200–250 times less dense and is given in g/L.' : 'Read the temperature and condition printed next to the density in the handbook table.'])), right: 'Always record the state and temperature with a density.', hints: () => ['The handbook gives the conditions next to each density.']};
   return D; }
 const propKeys = key => ['mm', 'mp', 'bp', 'de', 'st'].map(p => `${p}_${key}`);
 const PROPS = Object.assign({}, propDefs('bu', 'Butane', () => P4[0]), propDefs('ib', '2-Methylpropane', () => P4[1]));
@@ -173,7 +173,7 @@ function renderB(el){ const g2 = K.molOf('b2').g; if (S().cur.B === 'b2' && !g2.
       after: () => bDone() ? fb('✅ B.1–B.3 done.', 'good') + L.nextBtn('pb4', 'Go to B.4: isomers of C₅H₁₂') : ''}); }
 function renderC(el){ cardStation(el, 'C', ['c3', 'c4', 'c5'], `<h2>⭕ C. Cycloalkanes</h2><p class="tip">Use the flexible bonds. Close each ring by tapping the last carbon, then the first.</p>`,
   {ids: [], after: () => cDone() ? fb('✅ Part C done: CₙH₂ₙ, two fewer H than the open chain.', 'good') + L.nextBtn('pd', 'Go to Part D') : ''}); }
-function renderD(el){ cardStation(el, 'D', ['d1', 'd2', 'd3'], `<h2>🟢 D. Haloalkanes</h2><p class="tip">Use the green (Cl), orange (Br) and purple (I) balls. Each halogen makes one bond, like H.</p>`,
+function renderD(el){ cardStation(el, 'D', ['d1', 'd2', 'd3'], `<h2>🟢 D. Haloalkanes</h2><p class="tip">Use the green (Cl), orange (Br) and purple (I) balls (these are this virtual kit’s colors; a real kit has its own color key). Each halogen makes one bond, like H.</p>`,
   {ids: [], after: () => dDone() ? fb('✅ D.1–D.3 done.', 'good') + L.nextBtn('pd4', 'Go to D.4: dichloropropanes') : ''}); }
 
 /* ======================= isomer sets: B.4 (C5H12, 3) and D.4 (C3H6Cl2, 4) ======================= */

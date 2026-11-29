@@ -30,7 +30,7 @@
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=5"></script>
+<script src="../../shared/bench.js?v=6"></script>
 <script src="../../shared/labkit.js?v=2"></script>
 <script>
 'use strict';
@@ -219,7 +219,7 @@ const LOT = Bench.choiceTable({key: 'lot', rows: LOTS, cols: [
 LOT.calc && Object.entries(LOT.calc).forEach(([k, d]) => { const id = k.split('_')[1];
   if (k.endsWith('_d')){ d.why = () => ({[DESC.smooth]: 'Look at your beaker: it is not a smooth, even cream.', [DESC.grainy]: 'There are no waxy bits in this one.', [DESC.flakes]: 'Look again: this did form a lotion or a liquid, not flakes on water.', [DESC.runny]: 'This one is not thin and runny.'});
     Object.defineProperty(d, 'right', {get: () => ({smooth: 'The triethanolamine and stearic acid made a soap that holds the oil droplets in the water: an emulsion.', grainy: 'The wax phase was not hot enough when the water went in, so bits of wax froze before they could spread out. Hotter beakers give a smooth lotion.', runny: id === 'c3' ? 'Without stearic acid there is no soap to hold the oil in the water and nothing to thicken it, so it stays thin and separates.' : 'The phases were not stirred together well enough to make a stable emulsion.', flakes: 'Without the base there is no soap (emulsifier), so the stearic acid and waxes solidify and float on the water.'})[lotKind(id)]}); }
-  else d.right = ({c1: 'Slightly basic: the base was used up making soap, with a little extra.', c2: 'Slightly acidic: stearic acid with no base.', c3: 'Basic: triethanolamine with no acid to neutralize it.', c4: 'Most lotions are made close to the pH of skin (about 5–6).'})[id]; });
+  else d.right = ({c1: 'Slightly basic. Triethanolamine (1 mL, about 7.5 mmol) is the limiting reagent: all of it reacted with stearic acid to make a soap. Stearic acid (3 g, about 10.5 mmol) is in excess, so some is left over.', c2: 'Slightly acidic: stearic acid with no base.', c3: 'Basic: triethanolamine with no acid to neutralize it.', c4: 'Most lotions are made close to the pH of skin (about 5–6).'})[id]; });
 function lotSVG(kind, T){ const K = Art.kit(), W = 380, H = 250, by = 220; let s = K.room(W, H, by);
   if (T != null) return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.alt)}">${K.defs()}${s}${Bench.bath(K, 190, by, T.T)}${K.label(110, 40, T.lab, {fs: 10.5})}</svg>`;
   const B = `M140 120 V${by - 6} Q140 ${by} 146 ${by} H234 Q240 ${by} 240 ${by - 6} V120`, cl = K.clip(B + 'Z'), c = kind === 'smooth' ? '#fbfaf5' : kind === 'runny' ? '#eef2f4' : kind === 'flakes' ? '#d6e8f7' : '#f7f4ec';
