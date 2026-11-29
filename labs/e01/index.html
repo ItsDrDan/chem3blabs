@@ -140,7 +140,7 @@ function stepsList(r){ const id = r.id, A = part(id) === 'a';
 function workHTML(r){ const id = r.id, A = part(id) === 'a', g = K.molOf(id).g, T0 = TBL(id), cell = c => L.cInput(T0.kid(r, {id: c}), T0 === TA ? {fg: 'Functional group', sh: 'Molecular shape', an: 'Ideal bond angle'}[c] : {fg: 'Functional group', pol: 'Polarity', imf: 'Strongest IMF'}[c]);
   let h = `<div class="rowcard" id="mw"><h3>${A ? 'Part A' : 'Part B'} · Structure ${r.n}</h3><div class="cards"><div>${imgTag(r)}<div class="ctl">${stepsList(r)}</div></div><div>`;
   if (!built(id)) h += K.builderHTML(ctxOf(id));
-  else { h += `<div aria-live="polite">${K.CK(bkey(id)).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of structure ${r.n}`, hi: cd(id, 'fg') ? fgAtoms(g) : null, desc: K.describe(g) + (cd(id, 'fg') ? ' The functional group atoms have a blue ring.' : '')}); }
+  else { h += `<div aria-live="polite" data-kfb="${bkey(id)}">${K.CK(bkey(id)).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of structure ${r.n}`, hi: cd(id, 'fg') ? fgAtoms(g) : null, desc: K.describe(g) + (cd(id, 'fg') && fgAtoms(g).size ? ' The functional group atoms have a blue ring.' : '')}); }
   h += '</div></div>';
   if (built(id)){ h += `<div class="calcsec"><div class="cgrid">${cell('fg')}`;
     if (cd(id, 'fg')) h += A ? cell('sh') + (cd(id, 'sh') ? cell('an') : '') : cell('pol') + (cd(id, 'pol') ? cell('imf') : '');

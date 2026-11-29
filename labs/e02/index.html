@@ -94,7 +94,7 @@ function cardHTML(id){ const m = M[id], g = K.molOf(id).g, st = cardSteps(id);
   if (id === 'b2') h += `<p class="tip">Make an isomer from your butane: take an end CH₃ off (✕ Remove its bond), take one H off a middle carbon, attach the CH₃ there, and put an H on the carbon that lost the CH₃ (+H Fill holes).</p>`;
   h += `<div class="cards"><div class="ctl">${stepsHTML(st)}</div><div>`;
   if (!built(id)) h += K.builderHTML(ctxOf(id));
-  else h += `<div aria-live="polite">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of ${m.name}`});
+  else h += `<div aria-live="polite" data-kfb="b_${id}">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of ${m.name}`});
   h += '</div></div>';
   if (built(id)){ h += `<div class="fld"><div class="lab2">Complete structural formula (drawn from your model)</div>${fullSVG(g, m.name)}</div>`;
     if (id === 'a1') h += wedgeHTML();
@@ -148,10 +148,11 @@ function ringQs(id){ const n = M[id].n, o = [{v: 'ch2', html: polySVG(n, 'CH₂'
 
 /* ---------- B.3 / B.5 handbook tables ---------- */
 const STATES = ['Liquid at 25 °C (under pressure)', 'Liquid at 20 °C', 'Gas at 25 °C and 1 atm'];
+/* mp and bp keep the ± button (no sci:false): the iPhone decimal keypad has no minus key */
 function propDefs(key, label, getIso){ const D = {}, g = () => getIso() || P5[0];
   D[`mm_${key}`] = {lab: `${label}: molar mass (g/mol)`, want: () => +K.molarMass(g().t).toFixed(2), dec: 2, tolAbs: .015, sci: false, hints: () => ['C = 12.01, H = 1.008. Count the C and H in the formula.'], wrong: v => Math.abs(v - Math.round(K.molarMass(g().t))) < .6 && Math.abs(v - K.molarMass(g().t)) > .015 ? 'Use 12.01 for C and 1.008 for H, and give 2 decimal places.' : 'Recount the C and H atoms, then multiply by their atomic masses.'};
-  D[`mp_${key}`] = {lab: `${label}: melting point (°C)`, want: () => g().mp, tolAbs: .6, sci: false, hints: () => ['Use the 📋 Handbook table in the References panel.', 'A negative value needs the ± button or a minus sign.'], wrong: v => Math.abs(v + g().mp) < .6 ? 'Check the sign.' : Math.abs(v - g().bp) < .6 ? 'That is the boiling point.' : ''};
-  D[`bp_${key}`] = {lab: `${label}: boiling point (°C)`, want: () => g().bp, tolAbs: .6, sci: false, hints: () => ['Use the 📋 Handbook table in the References panel.'], wrong: v => Math.abs(v + g().bp) < .6 ? 'Check the sign.' : Math.abs(v - g().mp) < .6 ? 'That is the melting point.' : ''};
+  D[`mp_${key}`] = {lab: `${label}: melting point (°C)`, want: () => g().mp, tolAbs: .6, hints: () => ['Use the 📋 Handbook table in the References panel.', 'A negative value needs the ± button or a minus sign.'], wrong: v => Math.abs(v + g().mp) < .6 ? 'Check the sign.' : Math.abs(v - g().bp) < .6 ? 'That is the boiling point.' : ''};
+  D[`bp_${key}`] = {lab: `${label}: boiling point (°C)`, want: () => g().bp, tolAbs: .6, hints: () => ['Use the 📋 Handbook table in the References panel.'], wrong: v => Math.abs(v + g().bp) < .6 ? 'Check the sign.' : Math.abs(v - g().mp) < .6 ? 'That is the melting point.' : ''};
   D[`de_${key}`] = {lab: `${label}: density (g/mL)`, want: () => g().d, tolAbs: .006, sci: false, hints: () => ['Use the 📋 Handbook table. Densities are in g/mL.']};
   D[`st_${key}`] = {lab: `${label}: state and temperature of that density`, choice: STATES, want: () => g().st, why: () => Object.fromEntries(STATES.filter(x => x !== g().st).map(x => [x, x.startsWith('Gas') ? 'The handbook density is for the liquid. A gas at 1 atm is about 400 times less dense and is given in g/L.' : 'Read the temperature and condition printed next to the density in the handbook table.'])), right: 'Always record the state and temperature with a density.', hints: () => ['The handbook gives the conditions next to each density.']};
   return D; }
@@ -187,16 +188,18 @@ function regSlot(id){ const s = id[0], SET = SETS[s], idx = +id.slice(1);
       const h = K.holesText(g); if (h.tot) return {msg: `Holes left: ${h.tot} (${h.txt}).`};
       if (K.findCycle(g)) return {msg: 'This model has a ring. These isomers are open chains (a ring would need two fewer H).'};
       const dup = slots(s).filter(o => o !== id && slotBuilt(o) && K.iso(K.molOf(o).g, g))[0];
-      if (dup) return {msg: `This is the same compound as your isomer ${dup.slice(1)}: it has the same longest chain and the same branches, just bent or turned. Rotating around single bonds does not make a new isomer. Build a different one.`};
-      return {ok: true, msg: `A ${SET.what}, different from your others.`}; }});
+      if (dup) return {msg: `This is the same compound as your isomer ${dup.slice(1)}: it has the same longest chain and the same ${s === 'p' ? 'branches' : 'carbons holding the Cl atoms'}, just bent or turned. Rotating around single bonds does not make a new isomer. Build a different one.`};
+      return {ok: true, msg: `An ${SET.what}, different from your others.`}; }});
   K.SHOWS['b_' + id] = () => { const used = slots(s).filter(o => o !== id && slotBuilt(o)).map(slotIso), t = SET.list.find(x => !used.includes(x.name)); K.molOf(id).g = K.cp(t.t); K.ui(id).hist = []; K.showK('b_' + id, 'Here is a model you have not built yet.'); };
   K.regCond('cf_' + id, () => K.molOf(id).g); }
 [...slots('p'), ...slots('q')].forEach(regSlot);
 const NM = {}; [...slots('p'), ...slots('q')].forEach(id => { const SET = SETS[id[0]], w = () => slotIso(id) || SET.list[0].name;
   NM['nm_' + id] = {lab: `Isomer ${id.slice(1)}: name`, choice: SET.names, want: w,
     why: () => { const g = K.molOf(id).g, ci = chainInfo(g), m = {}; SET.names.forEach(x => { if (x === w()) return;
-      m[x] = ({'1-methylbutane': 'A methyl on carbon 1 just makes the chain longer: “1-methylbutane” is really pentane. Find the longest chain.', '3-methylbutane': 'Number the chain from the end nearer the branch: 2-, not 3-.', '2-ethylpropane': 'An ethyl branch on carbon 2 makes a longer chain: find the longest one.', '1,1-dimethylpropane': 'Methyls on carbon 1 extend the chain. Find the longest chain.',
-        '3,3-dichloropropane': 'Number from the end nearer the chlorines: 1,1-, not 3,3-.', '2,3-dichloropropane': 'Number from the end nearer the first Cl: 1,2-, not 2,3-.', '1,1-dichloroethane': 'Your chain has three carbons (propane), not two.'})[x]
+      const REAL = {'1-methylbutane': 'pentane', '3-methylbutane': '2-methylbutane', '2-ethylpropane': '2-methylbutane', '1,1-dimethylpropane': '2-methylbutane', '3,3-dichloropropane': '1,1-dichloropropane', '2,3-dichloropropane': '1,2-dichloropropane'};
+      /* a misnumbered name only gets its numbering reason when it is a wrong name for the model actually built */
+      m[x] = (REAL[x] && REAL[x] !== w() ? null : ({'1-methylbutane': 'A methyl on carbon 1 just makes the chain longer: “1-methylbutane” is really pentane. Find the longest chain.', '3-methylbutane': 'Number the chain from the end nearer the branch: 2-, not 3-.', '2-ethylpropane': 'An ethyl branch on carbon 2 makes a longer chain: find the longest one.', '1,1-dimethylpropane': 'Methyls on carbon 1 extend the chain. Find the longest chain.',
+        '3,3-dichloropropane': 'Number from the end nearer the chlorines: 1,1-, not 3,3-.', '2,3-dichloropropane': 'Number from the end nearer the first Cl: 1,2-, not 2,3-.', '1,1-dichloroethane': 'Your chain has three carbons (propane), not two.'})[x])
         || (id[0] === 'p' ? `${x} is a different isomer. Your model’s longest chain has ${ci.longest} carbons with ${K.plural(ci.branches, 'carbon')} in branches.` : `${x} is a different isomer. Look again at which carbons hold your two Cl atoms.`); }); return m; },
     right: id[0] === 'p' ? 'Longest chain + branch positions, numbered from the end nearer a branch.' : 'Number from the end that gives the chlorines the lowest numbers.', hints: () => [id[0] === 'p' ? 'Find the longest continuous chain (Table 1), number it from the end nearer a branch, and name the branches.' : 'Number the three-carbon chain from the end nearer a Cl. Use di- and a number for each Cl.']}; });
 const slotDone = id => slotBuilt(id) && L.cdone('nm_' + id) && K.CK('cf_' + id).ok;
@@ -204,7 +207,7 @@ const PSLOT = {}; slots('p').forEach(id => Object.assign(PSLOT, propDefs(id, 'Is
 const b5Done = () => slots('p').every(id => propKeys(id).every(L.cdone));
 function slotHTML(id){ const s = id[0], g = K.molOf(id).g, st = [{t: `Build a new ${SETS[s].what}.`, d: slotBuilt(id)}, {t: 'Name it.', d: L.cdone('nm_' + id)}, {t: 'Write its condensed structural formula.', d: K.CK('cf_' + id).ok}];
   let h = `<div class="rowcard" id="mw"><h3>${s === 'p' ? 'B.4' : 'D.4'} Isomer ${id.slice(1)}</h3><div class="cards"><div class="ctl">${stepsHTML(st)}</div><div>`;
-  h += slotBuilt(id) ? `<div aria-live="polite">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of your isomer ${id.slice(1)}`}) : K.builderHTML(ctxOf(id));
+  h += slotBuilt(id) ? `<div aria-live="polite" data-kfb="b_${id}">${K.CK('b_' + id).fb}</div>` + K.viewerHTML('v_' + id, g, {label: `3-D model of your isomer ${id.slice(1)}`}) : K.builderHTML(ctxOf(id));
   h += '</div></div>';
   if (slotBuilt(id)) h += `<div class="fld"><div class="lab2">Complete structural formula (drawn from your model)</div>${fullSVG(g, 'isomer ' + id.slice(1))}</div><div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('nm_' + id)}</div></div>`
     + (L.cdone('nm_' + id) ? K.textHTML('cf_' + id, 'Condensed structural formula', {ph: 'e.g. CH3CH(CH3)…'}) : '');

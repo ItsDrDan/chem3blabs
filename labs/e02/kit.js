@@ -56,7 +56,9 @@ function hill(g){ const c = counts(g), ks = Object.keys(c); const ord = c.C ? ['
 const molarMass = g => g.a.reduce((s, x) => s + EL[x.el].m, 0);
 const SUBD = '₀₁₂₃₄₅₆₇₈₉';
 /* molecular formula, any order (CH3OH = CH4O) */
-function parseF(raw){ const s = String(raw ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/\s+/g, '');
+/* iPhone keyboards in all-caps mode type CL and BR: neither can mean anything else here */
+const capsFix = t => t.replace(/CL/g, 'Cl').replace(/BR/g, 'Br');
+function parseF(raw){ const s = capsFix(String(raw ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/\s+/g, ''));
   if (!s) return {msg: 'Type a formula first.', empty: true};
   if (/^[a-z]/.test(s) || /(^|[^A-Z])[a-z]/.test(s.replace(/[A-Z][a-z]/g, 'X'))) return {msg: 'Element symbols start with a capital letter (Cl, not cl).'};
   if (/[()=≡–-]/.test(s)) return {msg: 'A molecular formula is just symbols and numbers, like C₂H₆O (no bonds or parentheses).'};
@@ -97,7 +99,7 @@ const dist = (g, i, j) => { const d = new Map([[i, 0]]), q = [i]; while (q.lengt
    C, N and O are chain atoms; H and halogens written after a chain atom are bonded to it (before the first one: to the next one);
    a (group)n after a chain atom is n branches on it, before any chain atom it goes on the next one; = and ≡ set the next chain bond. */
 const CHAIN = el => el === 'C' || el === 'N' || el === 'O';
-function parseCond(raw){ const s = String(raw ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/\s+/g, '').replace(/[–—−-]/g, '').replace(/#/g, '≡');
+function parseCond(raw){ const s = capsFix(String(raw ?? '').replace(/[₀-₉]/g, d => SUBD.indexOf(d)).replace(/\s+/g, '').replace(/[–—−-]/g, '').replace(/#/g, '≡'));
   if (!s) return {msg: 'Type a condensed structural formula first.', empty: true};
   const toks = [], re = /([A-Z][a-z]?)(\d*)|(\()|(\))(\d*)|(=)|(≡)/y; let at = 0;
   while (at < s.length){ re.lastIndex = at; const m = re.exec(s);
@@ -383,12 +385,13 @@ function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg ||
 function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (marked as Show Answer in your report)', 'info'); }
 const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
 const HINTS = {}, CHECKS = {}, SHOWS = {}, CHOICE = {};
-function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite">${c.fb}</div>`;
+function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite" data-kfb="${k}">${c.fb}</div>`;
   return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
 function wireFoot(root){
   root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
     c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
-  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc; CHECKS[k](); save(); rer(); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc, was = CK(k).ok; if ($('t_' + k)) CK(k).v = capsFix($('t_' + k).value); CHECKS[k](); save(); rer();
+    if (!was && CK(k).ok){ const f = document.querySelector(`[data-kfb="${k}"]`); if (f){ const t = f.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .7) scrollBy(0, t - 80); } } });
   root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); }); }
 /* picture or text choices as buttons: opts = [{v, html}] or ['text']; d = {want(), why(v) → reason, right: 'why the right answer is right'} */
 function choiceHTML(k, opts, label, o = {}){ const c = CK(k); opts = opts.map(x => typeof x === 'string' ? {v: x, html: esc(x)} : x);
@@ -405,7 +408,8 @@ function textHTML(k, lab, o = {}){ const c = CK(k);
   if (c.ok) return `<div class="fld done"><div class="lab2">${lab}</div><div class="ans">${fm(c.v)}${SAk(k)}</div>${footHTML(k)}</div>`;
   return `<div class="fld"><label class="lab2" for="t_${k}" style="display:block">${lab}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="${esc(o.ph || '')}" value="${esc(c.v || '')}"><button type="button" class="btn primary" data-kc="${k}" aria-label="Check ${esc(lab.replace(/<[^>]+>/g, ''))}">✓ Check</button></div>${o.note ? `<p class="tip" style="margin:4px 0 0">${o.note}</p>` : ''}${footHTML(k)}</div>`; }
 function wireText(root){ root.querySelectorAll('input[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); };
-  el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); CK(k).v = el.value; CHECKS[k](); save(); rer(); const n = $('t_' + k); if (n) n.focus({preventScroll: true}); } }; }); }
+  el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); CK(k).v = capsFix(el.value); const box = el.parentElement.closest('[id]'), bid = box && box.id !== 'station' ? box.id : ''; CHECKS[k](); save(); rer();
+    const n = $('t_' + k) || (CK(k).ok && bid && $(bid) && $(bid).querySelector('input.num:not([readonly]):not([disabled])')); if (n) n.focus({preventScroll: true}); } }; }); }
 /* a typed condensed formula checked against a target graph (or a function giving one) */
 function regCond(k, target, o = {}){ const tg = () => typeof target === 'function' ? target() : target;
   HINTS[k] = () => o.hints || ['Write each carbon with the H atoms on it (CH₃, CH₂, CH), left to right along the chain.', 'A branch goes in parentheses right after the carbon it is on: CH₃CH(CH₃)CH₃. A halogen is written with its carbon: CH₃CHClCH₃.'];
@@ -420,10 +424,10 @@ function regCond(k, target, o = {}){ const tg = () => typeof target === 'functio
 const molOf = key => { const s = S(); s.mol = s.mol || {}; return s.mol[key] || (s.mol[key] = {g: G0(), notes: []}); };
 const noteOf = (key, t) => { const n = molOf(key).notes; if (t && !n.includes(t) && n.length < 10) n.push(t); };
 const UIS = {}; const ui = key => UIS[key] || (UIS[key] = {sel: null, tool: 'bond', hist: [], msg: '', cls: ''});
-const TIPS = {bond: 'Tap a ball in the kit to add it. The new atom is selected (orange ring), and each ball you tap next is bonded to it. Tap two atoms to bond them. Tap a bond again for double, then triple.',
+const TIPS = {bond: 'Tap a ball in the kit to add it. The selected atom (orange ring) gets each new ball you tap; tap a different atom to select it instead. Tap two atoms to bond them. Tap a bond again for double, then triple.',
   rm: 'Tap an atom or a bond to remove it.'};
 function holesText(g){ const L2 = g.a.map((_, i) => [i, holesLeft(g, i)]).filter(x => x[1] > 0), tot = L2.reduce((s, x) => s + x[1], 0);
-  return {tot, txt: L2.slice(0, 5).map(([i, h]) => (h > 1 ? h + ' on ' : 'on ') + nm(g, i)).join(', ') + (L2.length > 5 ? ', …' : '')}; }
+  return {tot, txt: L2.slice(0, 5).map(([i, h]) => h + ' on ' + nm(g, i)).join(', ') + (L2.length > 5 ? ', …' : '')}; }
 function builderHTML(ctx){ const g = molOf(ctx.key).g, U = ui(ctx.key), cn = counts(g);
   const tray = `<div class="lab2" id="ty_${ctx.key}">Model kit</div><div class="tray" role="group" aria-labelledby="ty_${ctx.key}">${ELS.filter(e => ctx.lim[e]).map(e => { const left = ctx.lim[e] - (cn[e] || 0), E = EL[e];
     return `<button type="button" class="btn ${left ? '' : 'out'}" data-add="${e}"><span class="ball" style="background:${ballGrad(e)};color:${E.tx}" aria-hidden="true">${e}</span><span><span class="sr">Add ${E.name.toLowerCase()}: ${E.color} ball, ${plural(E.holes, 'hole')}, </span><small>${left} left</small></span></button>`; }).join('')}</div>`;
