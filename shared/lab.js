@@ -43,6 +43,8 @@ const sciParts = raw => { const s = String(raw ?? '').trim().replace(/[−–]/g
 const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
 function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
 function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
+/* boxes without ×10ⁿ still get ± (the iPhone decimal keypad has no minus key) */
+const signTool = id => `<div class="sci"><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button></div>`;
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
     b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; delete el.dataset.sel; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
@@ -155,7 +157,7 @@ const SHORT = {}; /* the short label each box was first drawn with, so a re-draw
 function cInput(k, short){ if (short) SHORT[k] = short; else short = SHORT[k]; const c = S.calc, def = CALC[k]; const ok = c.ok[k];
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
-  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice && def.sci !== false ? sciTools('c_' + k) : ''}${field}</div>
+  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : signTool('c_' + k)) : ''}${field}</div>
   ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡</button>`}
   <div class="cfb" id="f_${k}" aria-live="polite">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
 function wireCalc(root){ wireSci(root);
