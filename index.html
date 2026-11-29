@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHEM 3B Virtual Lab Hub · Fresno City College</title>
+<meta name="description" content="Interactive simulations and practice for every CHEM 3B lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
+<link rel="stylesheet" href="shared/lab.css?v=1">
+<script src="shared/art.js?v=2"></script>
+<style>
+.hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
+.hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero .kick{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ffd7d2}
+.hero h1{margin:8px 0 10px;font-size:clamp(30px,4.6vw,48px);line-height:1.08;letter-spacing:-.02em}
+.hero p{margin:0 0 18px;color:#dbe7f1;font-size:17.5px;max-width:620px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap}
+.hero .cta a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;font-weight:700;text-decoration:none}
+.hero .cta .a1{background:#fff;color:#12324a}.hero .cta .a2{border:1px solid #ffffff66;color:#fff}
+.hero .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;max-width:560px}
+.hero .facts div{background:#ffffff14;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px}.hero .facts b{display:block;font-size:24px}.hero .facts span{font-size:13px;color:#dbe7f1}
+.art{background:#f3f6f9;border:1px solid #ffffff40;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px #0716244d,0 2px 6px #07162433}
+.art svg{display:block;width:100%;height:auto}
+.hero{position:relative;overflow:hidden}.hero:after{content:'';position:absolute;inset:auto -10% -60% 40%;height:120%;background:radial-gradient(closest-side,#ffffff14,transparent);pointer-events:none}
+.hero .in{position:relative;z-index:1}
+@media(max-width:860px){.hero .in{grid-template-columns:1fr;padding:30px 18px}.art{display:none}}
+.sect{margin:30px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sect h2{margin:0;font-size:26px;letter-spacing:-.01em}.sect p{margin:4px 0 0;color:var(--muted)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{min-height:44px;padding:0 13px;border-radius:999px;border:1px solid #c5d1db;background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:#12324a;color:#fff;border-color:#12324a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}
+.lab{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px;transition:box-shadow .15s,border-color .15s}
+.lab:hover{border-color:#c2d0dc;box-shadow:0 2px 4px #12324a14,0 10px 26px #12324a1f}
+.lab .top{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px}
+.lab .hd .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lab .ic{width:48px;height:48px;border-radius:12px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;display:grid;place-items:center}
+.lab .ic svg{width:40px;height:40px}
+.lab[data-sim="true"] .ic{background:linear-gradient(180deg,#eef7f2,#dff0e7);border-color:#cfe6d9}
+.lab .code{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.lab h3{margin:2px 0 0;font-size:18.5px;line-height:1.25}
+.lab p{margin:0;color:#3d4b57;font-size:14.5px}
+.badge{font-size:12px;font-weight:800;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.badge.sim{background:var(--okbg);color:var(--ok)}.badge.prac{background:#eaf2f9;color:var(--navy2)}
+.eds{display:flex;gap:6px;flex-wrap:wrap}.ed{font-size:12px;font-weight:700;color:#55636f;background:#f1f5f8;border-radius:6px;padding:2px 7px}
+.lab .links{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px}
+.lab .links a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14.5px;border:1px solid #c5d1db;color:var(--ink)}
+.lab .links a.main{background:#1d4a6b;border-color:#1d4a6b;color:#fff}
+.lab .links a:hover{border-color:#8fa6b8}.lab .links a.main:hover{background:#12324a}
+.lab .links small{font-weight:600;color:inherit;opacity:.75}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.skill{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);min-height:44px}
+.skill:hover{border-color:#8fa6b8}.skill .ic{flex:0 0 44px;width:44px;height:44px;border-radius:11px;background:linear-gradient(180deg,#f4f8fb,#e6edf3);border:1px solid #dbe4ec;display:grid;place-items:center}.skill .ic svg{width:36px;height:36px}.skill b{display:block}.skill span{font-size:14px;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;counter-reset:h}
+.how div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;counter-increment:h}
+.how div:before{content:counter(h);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#12324a;color:#fff;font-weight:800;margin-bottom:6px}
+.how b{display:block}.how span{font-size:14px;color:var(--muted)}
+@media(max-width:860px){.how{grid-template-columns:1fr 1fr}}@media(max-width:480px){.how{grid-template-columns:1fr}}
+.fac{margin-top:30px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--red);border-radius:16px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;box-shadow:var(--shadow)}
+.fac h2{margin:0 0 4px}.fac p{margin:0;color:#3d4b57}
+.fac a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;background:#b3261e;color:#fff;font-weight:700;text-decoration:none}
+@media(max-width:640px){.fac{grid-template-columns:1fr}}
+</style></head><body>
+<a class="sr" href="#labs">Skip to the labs</a>
+<header class="topbar"><div class="in"><a class="brand" href="./"><span class="mk" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg></span><span>CHEM 3B Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+ <nav aria-label="Hub"><a href="#labs" aria-current="page">All labs</a><a href="#skills">Lab skills</a><a href="faculty.html">For instructors</a></nav></div></header>
+
+<section class="hero"><div class="in"><div>
+ <div class="kick">CHEM 3B · Introductory Organic and Biological Chemistry</div>
+ <h1>Every CHEM 3B lab, as an interactive simulation</h1>
+ <p>Run the test-tube tests, build the models and read the results yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
+ <div class="cta"><a class="a1" href="#labs">Browse the labs</a><a class="a2" href="faculty.html">Instructor guide</a></div>
+ <div class="facts"><div><b id="nLabs">17</b><span>experiments and workshops</span></div><div><b id="nSims">17</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
+ <div class="art" aria-hidden="true" id="heroArt"></div></div></section>
+
+<main class="wrap">
+ <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
+ <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. Answers open only after 3 honest tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
+
+ <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order: 15 experiments and 2 workshops.</p></div>
+  <div class="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="org">Organic</button><button aria-pressed="false" data-f="bio">Biochemistry</button><button aria-pressed="false" data-f="ws">Workshops</button></div></div>
+ <div class="grid" id="grid"></div>
+
+ <div class="sect" id="skills"><div><h2>Lab skills and references</h2><p>Practice the skills every lab uses.</p></div></div>
+ <div class="skills" id="skillGrid"></div>
+
+ <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3B section. Assign a lab with one link, optionally collect copies in your own Google Sheet, and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
+</main>
+<footer class="site">FCC CHEM 3B Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Procedures follow the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Free for instructors and students to use.</footer>
+<script>
+'use strict';
+const G = 'https://itsdrdan.github.io/';
+/* status: 'sim' = full simulation in this hub. ed: which manual editions include the lab. */
+const LABS = [
+ {c:'Exp 1', ic:'molecule', t:'Functional Groups', ed:['org'], sim:'labs/e01/', d:'Build and draw organic molecules, find their functional groups, and classify compounds by family.', p:[['Functional group practice', G + 'functionalgroups/'], ['Spot It', G + 'organic/?mode=spot']]},
+ {c:'Exp 2', ic:'molecule', t:'Structures of Alkanes', ed:['org'], sim:'labs/e02/', d:'Build alkanes and their isomers, draw expanded, condensed and skeletal structures, and name them.', p:[['Organic naming', G + 'organic/']]},
+ {c:'Exp 3', ic:'tubes', t:'Hydrocarbons', ed:['org'], sim:'labs/e03/', d:'Compare organic and inorganic compounds, run the bromine and KMnO₄ tests, and identify an unknown hydrocarbon.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 4', ic:'tubes', t:'Alcohols and Phenols', ed:['org'], sim:'labs/e04/', d:'Classify alcohols with the Lucas and chromic-acid-free oxidation tests, and tell phenols apart with FeCl₃.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 5', ic:'tubes', t:'Aldehydes and Ketones', ed:['org'], sim:'labs/e05/', d:'Use Tollens’, Benedict’s and iodoform tests to tell aldehydes from ketones and identify an unknown.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 6', ic:'tubes', t:'Carboxylic Acids and Esters', ed:['org'], sim:'labs/e06/', d:'Test acidity and solubility of carboxylic acids, then make esters and identify them by their fruity odors.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 7', ic:'tubes', t:'Amines and Amides', ed:['org'], sim:'labs/e07/', d:'Compare the odor, solubility and basicity of amines, form amine salts, and hydrolyze an amide.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 8', ic:'tubes', t:'Tests for Carbohydrates', ed:['bio'], sim:'labs/e08/', d:'Run Molisch, Benedict’s, Seliwanoff’s and iodine tests, hydrolyze sucrose and starch, and identify an unknown sugar.', p:[['Carbohydrates', G + 'carbohydrates/']]},
+ {c:'Exp 9', ic:'tubes', t:'Lipids', ed:['bio'], sim:'labs/e09/', d:'Test the solubility and unsaturation of fats and oils, and compare saturated and unsaturated fatty acids.', p:[['Lipids lab', G + 'lipids/?topic=lab']]},
+ {c:'Exp 10', ic:'crystal', t:'Aspirin and Analgesics', ed:['org'], sim:'labs/e10/', d:'Make aspirin from salicylic acid, find the percent yield, and test the purity of your product with FeCl₃.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 11', ic:'spectrum', t:'Amino Acids', ed:['bio'], sim:'labs/e11/', d:'Separate amino acids by thin-layer chromatography, measure Rf values, and identify an unknown.', p:[['Amino acid builder', G + 'aminoacids/?mode=build']]},
+ {c:'Exp 12', ic:'tubes', t:'Peptides and Proteins', ed:['bio'], sim:'labs/e12/', d:'Use the biuret and other color tests, and denature proteins with heat, acid, alcohol and heavy metals.', p:[['Amino acids and proteins', G + 'aminoacids/']]},
+ {c:'Exp 13', ic:'timer', t:'Enzymes', ed:['bio'], sim:'labs/e13/', d:'Follow an enzyme reaction and see how temperature, pH, substrate and inhibitors change its rate.', p:[['Enzyme bench', G + 'enzymes/?topic=bench']]},
+ {c:'Exp 14', ic:'titration', t:'Vitamins', ed:['bio'], sim:'labs/e14/', d:'Titrate vitamin C with iodine in a tablet, a juice and a drink mix, then see what heating does to it.', p:[['Acid-base and titration', G + 'acidbase/']]},
+ {c:'Exp 15', ic:'beaker', t:'Nucleic Acids and DNA Extraction', ed:['bio'], sim:'labs/e15/', d:'Extract DNA from strawberries, test it, and separate nucleobases by chromatography.', p:[['Nucleic acids', G + 'nucleicacids/']]},
+ {c:'Workshop', ic:'molecule', t:'Types of Carbohydrates', ed:['ws','bio'], sim:'labs/wcarb/', d:'Build monosaccharides, ring forms, disaccharides and polysaccharides, and tell α from β links.', p:[['Carbohydrates', G + 'carbohydrates/']]},
+ {c:'Workshop', ic:'molecule', t:'Chirality Stations', ed:['ws','org'], sim:'labs/wchir/', d:'Work through 20 stations on chiral centers, enantiomers, mirror images and everyday chiral molecules.', p:[['Stereochemistry', G + 'stereochemistry/']]}];
+const SKILLS = [
+ ['molecule', 'Functional groups', 'Spot every functional group fast.', G + 'functionalgroups/'],
+ ['molecule', 'Organic reactions', 'Addition, substitution, oxidation, esters and amides.', G + 'organicreactions/'],
+ ['tile', 'Final Boss: CHEM 3B', 'Mixed review for the final.', G + 'finalexam/?course=3B'],
+ ['timer', 'Lab practical practice', 'Station rotation practice.', G + 'labpractical/']];
+const edName = {org: 'Organic', bio: 'Biochemistry', ws: 'Workshop'};
+function card(L){ const sim = !!L.sim;
+  return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
+  <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
+  <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
+function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); });
+draw('all');
+/* hero: a tidy bench drawn with the same glassware art the labs use */
+function heroSVG(){ const k = Art.kit(); let o = k.room(420, 260, 214);
+ o += `<rect x="0" y="0" width="420" height="214" fill="url(#heroGlow)" opacity=".5"/>`;
+ /* ring stand, clamp, buret over an Erlenmeyer with pink endpoint */
+ o += k.shadow(345, 214, 52, 3) + k.rod(352, 14, 208, 7) + k.base(300, 205, 98, 9) + k.bar(304, 66, 46, 6) + k.boss(347, 61, 16, 16) + k.jaw(300, 60, 12, 17);
+ o += k.liquid({xL: 295, xR: 305, y: 58, yb: 152, c: '#a9cdf3', op: .85, d: 1.6, stroke: '#1e293b', sw: 1}) + k.glass('M294 22 V152 H306 V22', {sw: 1.4}) + k.rim(293.3, 306.7, 22, {sw: 2.2}) + k.hl(296.4, 26, 148, 1.8);
+ for (let r = 0; r <= 25; r++){ const yy = 30 + r * 4.6; o += `<line x1="294" x2="${r % 5 ? 297.5 : 300}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".7"/>`; }
+ o += k.stopcock({cx: 300, y: 152, w: 15, h: 7, open: false, lo: 22, lc: 34, t: 3.6}) + k.glass('M296 159 L298.6 172 H301.4 L304 159', {sw: 1.2}) + `<ellipse cx="300" cy="177" rx="1.7" ry="2.3" fill="${k.liq('#a9cdf3')}"/>`;
+ const E = 'M291 182 V190 L268 210 Q266 214 272 214 H328 Q334 214 332 210 L309 190 V182'; o += k.shadow(300, 214, 34, 2.4) + k.liquid({xL: 262, xR: 338, y: 200, yb: 215, c: '#f472b6', op: .82, d: 0, clip: k.clip(E + 'Z')}) + k.glass(E, {sw: 1.5}) + k.rim(289.5, 310.5, 182, {sw: 2.2}) + `<path d="M287 196 L276 207" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+ /* volumetric flask filled to the mark */
+ o += k.volFlask({x: 222, y: 214, sc: .95, yl: 214 - 120 * .95 * .78, tint: '#7dd3fc', op: .8});
+ /* graduated cylinder */
+ const cy = v => 206 - v * 1.2; o += k.shadow(150, 214, 22, 2.4) + k.liquid({xL: 141, xR: 159, y: cy(62), yb: 206, c: '#bbf7d0', op: .9, d: 2, stroke: '#14532d', sw: 1}) + k.glass('M138 82 H162 L160 85 V206 H141 V85 Z', {sw: 1.4}) + k.hl(143.4, 90, 202, 1.8);
+ for (let v = 10; v <= 100; v += 10) o += `<line x1="141" x2="${v % 50 ? 147 : 150}" y1="${cy(v)}" y2="${cy(v)}" stroke="#22303c" stroke-width=".9"/>`;
+ o += `<path d="M130 206 H170 L166 214 H134 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
+ /* beaker */
+ const BK = 'M38 140 V206 Q38 214 46 214 H102 Q110 214 110 206 V140'; o += k.shadow(74, 214, 42, 3) + k.liquid({xL: 38, xR: 110, y: 168, yb: 215, c: '#fde68a', op: .85, d: 1.2, clip: k.clip(BK + 'Z')}) + k.glass('M33 134 L38 139 V206 Q38 214 46 214 H102 Q110 214 110 206 V139 L115 134', {sw: 1.6}) + k.hl(42, 144, 206, 2.6) + k.ticks(92, [158, 176, 194], 12, {sw: 1}) + `<text x="98" y="152" font-size="7.5" font-weight="700" text-anchor="end" fill="#3b4b5a">250 mL</text>`;
+ /* wash bottle */
+ o += k.washBottle(376, 152, .78);
+ return `<svg viewBox="0 0 420 260"><defs><radialGradient id="heroGlow" cx=".72" cy=".2" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${k.defs()}${o}</svg>`; }
+document.getElementById('heroArt').innerHTML = heroSVG();
+document.getElementById('nLabs').textContent = LABS.length; document.getElementById('nSims').textContent = LABS.filter(L => L.sim).length;
+document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${Art.icon(i)}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');
+</script>
+<script src="shared/frame.js?v=1"></script><!-- keeps the Canvas iframe the right height -->
+</body></html>

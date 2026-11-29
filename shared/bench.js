@@ -1,0 +1,199 @@
+/* FCC CHEM 3B Virtual Lab Hub: shared test-tube bench (needs art.js and lab.js first).
+   Most CHEM 3B experiments are test-tube tests: put a sample in a tube, add a reagent, mix, warm or wait, and decide what you see.
+   This file gives every lab the same pieces:
+     Bench.tube(K, o)      one test tube (layers, cloudiness, precipitate, bubbles, foam, solid pieces, silver mirror, drops on top)
+     Bench.scene(o)        a full bench picture: room, rack, 1–6 tubes, optional water bath, dropper bottles, chips of what is happening
+     Bench.bath(K, …)      a hot- or ice-water bath with a thermometer      Bench.bottle(K, …) a dropper bottle
+     Bench.grid(cfg)       a "samples × tests" station: pick a cell, do the bench steps in order, watch the tube, write your own
+                           observation (checked for what to look for, never for exact words), then call the result
+                           (Positive / Negative or the lab's own choices), checked with the 3-try rule (Show answer is marked SA).
+   Colors are plain hex. Geometry is in viewBox units. Pure SVG strings.
+   Written for Fresno City College CHEM 3B by Dr. Dan Kwasniewski. */
+'use strict';
+const Bench = (() => {
+const n = v => +(+v).toFixed(2);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const hr = i => { const x = Math.sin(i * 12.9898 + 7.233) * 43758.5453; return x - Math.floor(x); }; /* repeatable "random" for drawings */
+const tubeD = (x, w, top, bot) => { const q = w / 2; return `M${n(x)} ${n(top)} V${n(bot - q)} A${n(q)} ${n(q)} 0 0 0 ${n(x + w)} ${n(bot - q)} V${n(top)}`; };
+
+/* ---------------- one test tube ----------------
+   o = {x, top, bot, w (default 34), px (viewBox units per mL, default 16), label (under the tube), tag (chip text beside it),
+        layers: [{mL, c, op, cloud (0–1 milky), cc (cloud color), name}]  first = bottom layer,
+        ppt: {mL, c}  settled solid at the bottom,  bubbles: count,  foam: 0–1,  solid: {c, kind:'chunks'|'powder'|'strip'|'oil', n},
+        mirror: color of a coating on the wall (silver mirror, copper), drops: {c, n} droplets floating on the top layer,
+        stopper: true, tilt: degrees, glow: color (a faint lit band, e.g. fluorescence), smoke: true (vapor wisps above the mouth)} */
+function tube(K, o){ const w = o.w || 34, x = o.x, top = o.top, bot = o.bot, px = o.px || 16, d = tubeD(x, w, top, bot), cl = K.clip(d + 'Z');
+  let c = '', y = bot - 1; const layers = (o.layers || []).filter(l => l && l.mL > 0);
+  const tops = [];
+  layers.forEach((l, i) => { const h = l.mL * px, y1 = y - h, last = i === layers.length - 1;
+    c += K.liquid({xL: x - 2, xR: x + w + 2, y: y1, yb: y + (i ? 0.6 : 3), c: l.c, op: Math.max(.6, l.op == null ? .8 : l.op), d: last ? 2.2 : 0, surface: true, stroke: Art.dark(l.c, .5), sw: 1.3});
+    if (l.cloud > 0.02){ c += `<rect x="${n(x)}" y="${n(y1)}" width="${w}" height="${n(h)}" fill="${l.cc || '#f3f5f7'}" opacity="${n(.92 * Math.min(1, l.cloud))}"/>`;
+      for (let k = 0; k < Math.round(40 * l.cloud * Math.min(1, h / 40)); k++) c += `<circle cx="${n(x + 3 + hr(k + i * 31) * (w - 6))}" cy="${n(y1 + 2 + hr(k + 97 + i) * Math.max(2, h - 4))}" r=".9" fill="${l.cc ? Art.dark(l.cc, .35) : '#8a99a8'}" opacity=".75"/>`; }
+    tops.push(y1); y = y1; });
+  const yTop = layers.length ? y : bot;
+  if (o.ppt && o.ppt.mL > 0){ const h = Math.max(3, o.ppt.mL * px), pc = o.ppt.c || '#f8fafc';
+    c += `<path d="M${n(x)} ${n(bot - h - w / 2 + 2)} H${n(x + w)} V${n(bot)} H${n(x)} Z" fill="${pc}" stroke="${Art.dark(pc, .35)}" stroke-width=".7"/>`;
+    for (let k = 0; k < Math.round(h * 2.4); k++) c += `<circle cx="${n(x + 2 + hr(k + 7) * (w - 4))}" cy="${n(bot - 2 - hr(k + 51) * (h + w / 2 - 4))}" r=".9" fill="${Art.dark(pc, .3)}" opacity=".7"/>`; }
+  if (o.solid){ const s = o.solid, sc = s.c || '#e5e7eb', N = s.n || 5;
+    if (s.kind === 'strip') c += `<rect x="${n(x + w / 2 - 3)}" y="${n(top + 10)}" width="6" height="${n(bot - top - 14)}" rx="1.4" fill="${sc}" stroke="${Art.dark(sc, .4)}" stroke-width=".8"/>`;
+    else if (s.kind === 'oil') for (let k = 0; k < N; k++) c += `<ellipse cx="${n(x + 6 + hr(k + 3) * (w - 12))}" cy="${n(yTop + 3 + hr(k + 17) * 6)}" rx="${n(2.4 + hr(k) * 2.4)}" ry="1.6" fill="${sc}" stroke="${Art.dark(sc, .35)}" stroke-width=".5" opacity=".9"/>`;
+    else if (s.kind === 'powder') c += `<path d="M${n(x + 2)} ${n(bot - w / 2 + 2)} Q${n(x + w / 2)} ${n(bot - w / 2 - 6)} ${n(x + w - 2)} ${n(bot - w / 2 + 2)} V${n(bot)} H${n(x + 2)} Z" fill="${sc}" stroke="${Art.dark(sc, .35)}" stroke-width=".7"/>`;
+    else for (let k = 0; k < N; k++){ const cx = x + 6 + hr(k + 5) * (w - 12), cy = bot - 4 - hr(k + 11) * 9, r = 2.4 + hr(k + 2) * 2; c += `<path d="M${n(cx - r)} ${n(cy)} L${n(cx - r * .3)} ${n(cy - r)} L${n(cx + r)} ${n(cy - r * .4)} L${n(cx + r * .6)} ${n(cy + r * .8)} Z" fill="${sc}" stroke="${Art.dark(sc, .45)}" stroke-width=".6"/>`; } }
+  if (o.drops) for (let k = 0; k < (o.drops.n || 6); k++) c += `<ellipse cx="${n(x + 5 + hr(k + 41) * (w - 10))}" cy="${n(yTop + 1.5)}" rx="${n(1.8 + hr(k) * 2)}" ry="1.2" fill="${o.drops.c || '#fde68a'}" stroke="${Art.dark(o.drops.c || '#fde68a', .4)}" stroke-width=".5"/>`;
+  if (o.bubbles && layers.length){ for (let k = 0; k < o.bubbles; k++){ const bx = x + 5 + hr(k * 3 + 1) * (w - 10), by = yTop + 4 + hr(k * 7 + 2) * Math.max(4, bot - yTop - 14);
+    c += `<circle class="bb" style="animation-delay:-${n(hr(k) * 1.4)}s" cx="${n(bx)}" cy="${n(by)}" r="${n(1.2 + hr(k + 9) * 1.4)}" fill="#fff" fill-opacity=".55" stroke="#64748b" stroke-width=".6"/>`; } }
+  if (o.foam > 0.02 && layers.length){ const fh = 6 + 34 * Math.min(1, o.foam), fy = Math.max(top + 2, yTop - fh);
+    c += `<rect x="${n(x)}" y="${n(fy)}" width="${w}" height="${n(yTop - fy + 2)}" fill="#fbfdff" opacity=".93"/>`;
+    for (let k = 0; k < 16; k++) c += `<circle cx="${n(x + 3 + hr(k + 61) * (w - 6))}" cy="${n(fy + 2 + hr(k + 71) * Math.max(2, yTop - fy - 2))}" r="${n(1.6 + hr(k) * 2.2)}" fill="none" stroke="#94a3b8" stroke-width=".6"/>`; }
+  if (o.glow) c += `<rect x="${n(x)}" y="${n(yTop)}" width="${w}" height="${n(bot - yTop)}" fill="${o.glow}" opacity=".35"/>`;
+  let s = K.shadow(x + w / 2, bot + 2, w * .5, 2) + `<g clip-path="${cl}">${c}</g>`;
+  if (o.mirror) s += `<g clip-path="${cl}"><rect x="${n(x)}" y="${n(Math.min(yTop + 2, bot - 8))}" width="${w}" height="${n(bot - Math.min(yTop + 2, bot - 8))}" fill="${o.mirror}" opacity=".88"/><rect x="${n(x + 4)}" y="${n(yTop + 6)}" width="3" height="${n(Math.max(2, bot - yTop - 16))}" fill="#fff" opacity=".7"/></g>`;
+  s += K.glass(d, {sw: 1.5}) + K.rim(x - 1.5, x + w + 1.5, top, {sw: 2.6}) + K.hl(x + 3.5, top + 6, bot - w / 2 - 4, 2.4, .8);
+  if (o.stopper) s += `<path d="M${n(x + 2)} ${n(top - 9)} H${n(x + w - 2)} L${n(x + w - 4)} ${n(top + 7)} H${n(x + 4)} Z" fill="${K.rubber()}" stroke="#6e1410" stroke-width=".7"/>`;
+  if (o.smoke) for (let k = 0; k < 3; k++) s += `<path class="wisp" style="animation-delay:-${k * .8}s" d="M${n(x + w / 2 - 6 + k * 6)} ${n(top - 4)} q-6 -10 0 -18 q6 -8 0 -18" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>`;
+  if (o.label) s += K.label(x + w / 2, bot + 18, o.label, {fs: 10.5});
+  if (o.tilt) s = `<g transform="rotate(${o.tilt} ${n(x + w / 2)} ${n(bot)})">${s}</g>`;
+  return s; }
+
+/* water bath: a 250-mL beaker of water on a hot plate (T > 30) or ice (T < 10), with a thermometer reading T °C. x = centre, yb = bench */
+function bath(K, x, yb, T, o = {}){ const W = o.w || 120, H = o.h || 92, hot = T > 30, ice = T < 10, bt = yb - (hot ? 16 : 0), B = `M${x - W / 2} ${bt - H} V${bt - 6} Q${x - W / 2} ${bt} ${x - W / 2 + 6} ${bt} H${x + W / 2 - 6} Q${x + W / 2} ${bt} ${x + W / 2} ${bt - 6} V${bt - H}`;
+  let s = '';
+  if (hot) s += K.shadow(x, yb, W * .62, 3) + `<rect x="${x - W / 2 - 10}" y="${yb - 16}" width="${W + 20}" height="16" rx="3" fill="${K.enamel()}" stroke="#94a3b1"/><rect x="${x - W / 2 - 6}" y="${yb - 17}" width="${W + 12}" height="3" rx="1.5" fill="#64748b"/><circle cx="${x + W / 2 - 2}" cy="${yb - 8}" r="4" fill="#334155"/><circle cx="${x + W / 2 - 14}" cy="${yb - 8}" r="2.2" fill="#ef4444"/>`;
+  else s += K.shadow(x, yb, W * .55, 3);
+  s += K.liquid({xL: x - W / 2, xR: x + W / 2, y: bt - H * .7, yb: bt + 1, c: ice ? '#dbeafe' : '#bfdbfe', op: .7, d: 1.2, clip: K.clip(B + 'Z')});
+  if (ice) for (let k = 0; k < 7; k++) s += `<rect x="${n(x - W / 2 + 8 + hr(k + 3) * (W - 26))}" y="${n(bt - H * .7 - 4 + hr(k + 8) * 22)}" width="14" height="12" rx="2.5" transform="rotate(${n(hr(k) * 40 - 20)} ${n(x - W / 2 + 15 + hr(k + 3) * (W - 26))} ${n(bt - H * .6)})" fill="#f8fbff" stroke="#93c5fd" stroke-width=".8" opacity=".95"/>`;
+  if (hot && T > 70) for (let k = 0; k < 8; k++) s += `<circle class="bb" style="animation-delay:-${n(hr(k) * 1.4)}s" cx="${n(x - W / 2 + 8 + hr(k + 5) * (W - 16))}" cy="${n(bt - 6 - hr(k + 9) * H * .5)}" r="1.6" fill="#fff" fill-opacity=".6" stroke="#64748b" stroke-width=".5"/>`;
+  s += K.glass(`M${x - W / 2 - 4} ${bt - H - 4} L${x - W / 2} ${bt - H}` + B.slice(B.indexOf(' V')).replace(/^ /, ' ') + ` L${x + W / 2 + 4} ${bt - H - 4}`, {sw: 1.6}) + K.hl(x - W / 2 + 4, bt - H + 4, bt - 8, 2.6);
+  const tx = x + W / 2 - 16; s += `<rect x="${tx - 3}" y="${bt - H - 46}" width="6" height="${H + 36}" rx="3" fill="${K.glassFill()}" stroke="#5b7184" stroke-width=".8"/><rect x="${tx - 1}" y="${n(bt - 14 - Math.max(4, Math.min(1, (T + 10) / 110) * (H + 18)))}" width="2" height="${n(Math.max(4, Math.min(1, (T + 10) / 110) * (H + 18)))}" fill="#dc2626"/><circle cx="${tx}" cy="${bt - 12}" r="3.6" fill="#dc2626"/>`;
+  s += K.label(tx, bt - H - 52, `${Math.round(T)} °C`, {fs: 10.5, fw: 750});
+  return s; }
+
+/* dropper bottle with a label (x = left, yb = bench) */
+function bottle(K, x, yb, label, c, o = {}){ const w = o.w || 30, h = o.h || 44, y = yb - h; let s = K.shadow(x + w / 2, yb, w * .6, 2.2);
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${c ? K.liq(c, .55) : K.plastic()}" stroke="#7b8a97" stroke-width="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${K.glassFill()}"/>` + K.hl(x + 3, y + 5, yb - 5, 2.2, .9);
+  s += `<rect x="${x + w / 2 - 6}" y="${y - 9}" width="12" height="10" rx="2" fill="#1f2937"/><path d="M${x + w / 2 - 4} ${y - 9} Q${x + w / 2} ${y - 24} ${x + w / 2 + 4} ${y - 9} Z" fill="#111827"/>`;
+  if (label) s += `<rect x="${x + 2}" y="${n(y + h * .32)}" width="${w - 4}" height="${n(h * .4)}" rx="1.5" fill="#fff" stroke="#c3ced8" stroke-width=".6"/><text x="${n(x + w / 2)}" y="${n(y + h * .32 + h * .2 + 3)}" font-size="${o.fs || 7.5}" font-weight="750" text-anchor="middle" fill="#1e293b">${esc(label)}</text>`;
+  return s; }
+
+/* full bench picture. o = {W (default 380), H (default 270), tubes: [tube specs without x/top/bot; label + tag allowed],
+   bath: {T, x}, bottles: [[label, color]], chips: ['text', …] (shown top-left: what is happening now), alt: 'text',
+   extra: (K, g) => svg drawn on top; g = {xs: tube left edges, tw, top, bot, by, W, H}} . Bench.litmus(x, y, color) and Bench.lamp(x, y) are ready-made extras. */
+function scene(o){ const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H - 34, T = o.tubes || [], nT = T.length;
+  let s = K.room(W, H, by);
+  const bw = o.bath ? 140 : 0, bx = o.bath ? (o.bath.x || W - 82) : 0;
+  const area = W - bw - (o.bottles && o.bottles.length ? o.bottles.length * 38 + 12 : 0) - 24, tw = nT > 4 ? 28 : nT > 2 ? 34 : 46, gap = Math.min(30, Math.max(10, (area - nT * tw) / Math.max(1, nT))), x0 = 18 + Math.max(0, (area - nT * tw - (nT - 1) * gap) / 2);
+  const top = 46, bot = by - 26;
+  if (nT){ s += K.shadow(x0 + (nT * (tw + gap) - gap) / 2, by, (nT * (tw + gap)) / 2 + 10, 3.5);
+    s += `<rect x="${n(x0 - 12)}" y="${n(by - 10)}" width="${n(nT * (tw + gap) - gap + 24)}" height="10" rx="3" fill="${K.plastic()}" stroke="#7b8a97"/>`; }
+  T.forEach((t, i) => { const x = x0 + i * (tw + gap), inB = o.bath && t.inBath; if (inB) return;
+    s += tube(K, Object.assign({w: tw, px: t.px || 13}, t, {x, top, bot, label: t.label, tag: null}));
+    if (t.tag) s += K.label(x + tw / 2, top - 10, t.tag, {fs: 9.5, fw: 700}); });
+  if (nT) s += `<rect x="${n(x0 - 14)}" y="${n(top + 44)}" width="${n(nT * (tw + gap) - gap + 28)}" height="9" rx="3" fill="${K.plastic()}" stroke="#7b8a97" opacity=".95"/>`;
+  if (o.bath){ s += bath(K, bx, by, o.bath.T);
+    T.forEach((t, i) => { if (!t.inBath) return; const x = bx - 40 + (i % 3) * 22; s += tube(K, Object.assign({w: 20, px: (t.px || 13) * .62}, t, {x, top: by - 150, bot: by - 26, label: '', tag: null})) + K.label(x + 10, by - 158, t.label || '', {fs: 9}); }); }
+  (o.bottles || []).forEach(([lab, c], i) => { s += bottle(K, W - 40 - i * 38 - (o.bath ? bw : 0), by, lab, c); });
+  if (o.extra) s += o.extra(K, {xs: T.map((t, i) => x0 + i * (tw + gap)), tw, top, bot, by, W, H});
+  (o.chips || []).slice(0, 4).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt || 'Test tubes in a rack.')}">${K.defs()}${s}</svg>`; }
+
+/* a strip of litmus (or any test paper) held at x (centre), from y down 34 units; c = paper color */
+const litmus = (x, y, c) => `<path d="M${n(x)} ${n(y - 26)} L${n(x + 18)} ${n(y - 40)}" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/><rect x="${n(x - 5)}" y="${n(y - 30)}" width="10" height="34" rx="1.5" fill="${c}" stroke="#334155" stroke-width=".7"/>`;
+/* a bright desk lamp shining down-left from (x, y) */
+const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(x + 10)} ${n(y + 6)}" stroke="#475569" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${n(x - 18)} ${n(y + 16)} L${n(x + 6)} ${n(y - 8)} L${n(x + 22)} ${n(y + 12)} Z" fill="#334155"/><path d="M${n(x - 16)} ${n(y + 18)} L${n(x - 80)} ${n(y + 120)} L${n(x + 10)} ${n(y + 130)} L${n(x + 20)} ${n(y + 14)} Z" fill="#fef9c3" opacity=".45"/>`;
+
+/* ---------------- the samples × tests station ----------------
+   cfg = {key: 'A' (unique per grid in the lab), rows: [{id, name, short}], cols: [{id, name, short, reagent}],
+     skip(row, col) → true if that pair is not done in the manual,
+     steps(row, col) → [{id, label, kind: 'do'|'pick'|'wait', choices: [[label, value], …] (pick), secs (wait: per press), need (wait: total seconds to finish)}],
+     look(row, col, rec) → {tubes: [...], bath, bottles, chips, alt}   rec = {done: {stepId: true}, val: {stepId: value}, t: {stepId: seconds}, at: index of the next step}
+     ask(row, col) → what to look for (shown above the observation box),
+     keys(row, col) → [[RegExp, 'nudge question'], …]  every key must match the student's observation,
+     choices(row, col) → ['Positive', 'Negative'] (default), want(row, col, rec) → the right choice for what the student actually did,
+     why(row, col) → one or two sentences shown after the call is right (why the result means what it means),
+     hint(row, col) → hints for the call, minWords (default 4)}
+   Bench.grid(cfg) returns {calc: CALC defs for Lab (merge them into cfg.calc), render(el), done(r, c), allDone(), table(), payload()} */
+function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st.bench = st.bench || {}; return st.bench[cfg.key] = st.bench[cfg.key] || {cur: null, rec: {}}; };
+  const pairs = () => { const out = []; cfg.rows.forEach(r => cfg.cols.forEach(c => { if (!(cfg.skip && cfg.skip(r, c))) out.push([r, c]); })); return out; };
+  const kid = (r, c) => `${cfg.key}_${r.id}_${c.id}`;
+  const rec = (r, c) => { const g = G(), k = r.id + '|' + c.id; return g.rec[k] = g.rec[k] || {done: {}, val: {}, t: {}, at: 0, obs: ''}; };
+  const stepsOf = (r, c) => cfg.steps(r, c) || [];
+  const benchDone = (r, c) => rec(r, c).at >= stepsOf(r, c).length;
+  const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+  const obsMiss = (r, c) => { const t = rec(r, c).obs || ''; if (words(t) < (cfg.minWords || 4)) return 'Write at least ' + (cfg.minWords || 4) + ' words about what you saw.'; const k = (cfg.keys ? cfg.keys(r, c) : []).find(([re]) => !re.test(t)); return k ? k[1] : ''; };
+  const obsOK = (r, c) => benchDone(r, c) && !obsMiss(r, c);
+  const done = (r, c) => obsOK(r, c) && L.cdone(kid(r, c));
+  const calc = {}; pairs().forEach(([r, c]) => { calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: cfg.choices ? cfg.choices(r, c) : ['Positive', 'Negative'], want: () => cfg.want(r, c, rec(r, c)),
+    choiceHint: 'Not quite. Look at your tube again and compare it with what a positive test looks like (💡).', hints: () => cfg.hint ? cfg.hint(r, c) : ['Compare your tube with the description of a positive test in the References panel.']}; });
+  const allDone = () => pairs().every(([r, c]) => done(r, c));
+  function pickHTML(){ const g = G(); return `<div class="bgrid" role="group" aria-label="Choose a sample and a test"><table><thead><tr><th scope="col"><span class="sr">Sample</span></th>${cfg.cols.map(c => `<th scope="col">${esc(c.short || c.name)}</th>`).join('')}</tr></thead><tbody>
+    ${cfg.rows.map(r => `<tr><th scope="row">${esc(r.short || r.name)}</th>${cfg.cols.map(c => { if (cfg.skip && cfg.skip(r, c)) return '<td class="na">—</td>'; const k = r.id + '|' + c.id, d = done(r, c), st = rec(r, c).at > 0;
+      return `<td><button type="button" class="btn cell ${d ? 'dn' : ''} ${g.cur === k ? 'cur' : ''}" data-bcell="${esc(k)}" aria-pressed="${g.cur === k}" aria-label="${esc(r.name + ', ' + c.name)}${d ? ': done' : st ? ': started' : ''}">${d ? '✓' : st ? '…' : '+'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  function benchHTML(r, c){ const R = rec(r, c), st = stepsOf(r, c), lk = cfg.look(r, c, R), k = kid(r, c);
+    const stepLi = (s, i) => { const cls = i < R.at ? 'ok' : i === R.at ? 'now' : '';
+      let ctl = ''; if (i === R.at){ if (s.kind === 'pick') ctl = `<div class="chips">${s.choices.map(([lab, v], j) => `<button type="button" class="btn go" data-bpick="${i}" data-bv="${j}">${esc(lab)}</button>`).join('')}</div>`;
+        else if (s.kind === 'wait') ctl = `<div class="btnrow"><button type="button" class="btn go" data-bwait="${i}">⏱ ${esc(s.press || `Wait ${s.secs >= 60 ? s.secs / 60 + ' min' : s.secs + ' s'}`)}</button>${(R.t[s.id] || 0) >= (s.need || s.secs) ? `<button type="button" class="btn primary" data-bnext="${i}">${esc(s.doneLabel || 'Done: take it out')}</button>` : ''}</div><p class="tip" style="margin:4px 0 0">${R.t[s.id] ? `${fmtT(R.t[s.id])} so far` : ''}${s.need ? ` (the procedure says ${fmtT(s.need)})` : ''}</p>`;
+        else ctl = `<div class="btnrow"><button type="button" class="btn go" data-bdo="${i}">${esc(s.button || s.label)}</button></div>`; }
+      const val = s.kind === 'pick' && R.val[s.id] != null ? ` <b>(${esc((s.choices.find(([, v]) => v === R.val[s.id]) || [''])[0])})</b>` : s.kind === 'wait' && R.t[s.id] ? ` <b>(${fmtT(R.t[s.id])})</b>` : '';
+      return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; };
+    const bd = benchDone(r, c), miss = obsMiss(r, c);
+    return `<div class="bench"><div class="scene" id="bScene">${scene(lk)}</div><div class="ctl">
+      <h3 style="margin-top:0">${esc(r.name)} + ${esc(c.name)}</h3>${c.reagent ? `<p class="tip" style="margin-top:0">Reagent: ${esc(c.reagent)}</p>` : ''}
+      <ol class="steps">${st.map(stepLi).join('')}</ol>
+      ${bd ? `<div class="qbox"><label for="bobs"><b>📝 Your observation.</b> ${cfg.ask ? cfg.ask(r, c) : 'What do you see?'}</label><textarea id="bobs" rows="3">${esc(R.obs || '')}</textarea>
+        <p class="tip" id="bmiss" aria-live="polite">${miss ? '👉 ' + miss : '✅ Good observation.'}</p></div>
+        ${!miss ? `<div class="qbox"><b>Result</b>${L.cInput(k, 'What does this test show?')}${L.cdone(k) && cfg.why ? L.fb(cfg.why(r, c, R), 'good') : ''}</div>` : ''}` : ''}
+      <div class="btnrow">${bd ? `<button type="button" class="btn" data-bredo="1">↺ Redo this tube</button>` : ''}${nextOpen(r, c) ? `<button type="button" class="btn primary" data-bnextcell="1">Next tube →</button>` : ''}</div></div></div>`; }
+  const fmtT = t => t >= 60 ? `${+(t / 60).toFixed(1)} min` : `${Math.round(t)} s`;
+  const nextOpen = (r, c) => done(r, c) && pairs().some(([a, b]) => !done(a, b));
+  function render(el, intro){ const g = G(), cur = g.cur && g.cur.split('|'), r = cur && cfg.rows.find(x => x.id === cur[0]), c = cur && cfg.cols.find(x => x.id === cur[1]);
+    el.innerHTML = (intro || '') + pickHTML() + (r && c ? benchHTML(r, c) : `<p class="tip">Tap a <b>+</b> square to start that test: the row is the sample, the column is the test.</p>`);
+    wire(el, r, c); }
+  function rer(){ const y = scrollY; L.render(); scrollTo(0, y); }
+  function wire(el, r, c){ const g = G();
+    el.querySelectorAll('[data-bcell]').forEach(b => b.onclick = () => { g.cur = b.dataset.bcell; L.save(); rer(); const sc = document.getElementById('bScene'); if (sc && sc.getBoundingClientRect().top > innerHeight * .6) sc.scrollIntoView({block: 'start', behavior: L.reduceMotion() ? 'auto' : 'smooth'}); });
+    if (!r || !c) return; const R = rec(r, c), st = stepsOf(r, c);
+    const adv = () => { R.at++; L.save(); rer(); };
+    el.querySelectorAll('[data-bdo]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bdo]; R.done[s.id] = true; L.announce(s.label + ': done.'); adv(); });
+    el.querySelectorAll('[data-bpick]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bpick]; R.val[s.id] = s.choices[+b.dataset.bv][1]; R.done[s.id] = true; adv(); });
+    el.querySelectorAll('[data-bwait]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bwait]; R.t[s.id] = (R.t[s.id] || 0) + s.secs; L.save(); rer(); });
+    el.querySelectorAll('[data-bnext]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bnext]; R.done[s.id] = true; adv(); });
+    const ta = document.getElementById('bobs'); if (ta){ ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you saw in your own words.'); }; ta.ondrop = e => e.preventDefault();
+      let was = !obsMiss(r, c); ta.oninput = () => { R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (!m !== was){ was = !m; const pos = ta.selectionStart; rer(); const t2 = document.getElementById('bobs'); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(pos, pos); } catch (_) {} } } }; }
+    L.wireCalc(el);
+    const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept; your result call stays if it was right.')) return; Object.assign(R, {done: {}, val: {}, t: {}, at: 0}); L.save(); rer(); };
+    const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }
+  /* report table: one row per sample, one column per test: the student's observation and call */
+  function table(){ return `<table><thead><tr><th>Sample</th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => {
+      if (cfg.skip && cfg.skip(r, c)) return '<td>—</td>'; const R = rec(r, c), k = kid(r, c);
+      return `<td>${esc(R.obs || '').replace(/\n/g, '<br>') || '—'}${L.S.calc.v[k] ? `<br><b>${esc(L.S.calc.v[k])}</b>${L.SA(k)}` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; }
+  const payload = () => Object.fromEntries(pairs().map(([r, c]) => [r.id + '|' + c.id, {obs: rec(r, c).obs, call: L.S.calc.v[kid(r, c)] || '', val: rec(r, c).val, t: rec(r, c).t}]));
+  return {calc, render, done: (r, c) => done(r, c), allDone, table, payload, rec, pairs, kid, obsOK, benchDone}; }
+
+/* ---------------- a report-sheet table of checked choices ----------------
+   cfg = {key, rows: [{id, name}], cols: [{id, name, choice: [...] or (row) => [...], want: (row) => value, hints: (row) => [...], open: (row) => bool}]}
+   Every cell is a Lab choice box with the 3-try rule. Returns {calc, html(), wire(el), done(), table()} */
+function choiceTable(cfg){ const L = Lab, kid = (r, c) => `${cfg.key}_${r.id}_${c.id}`, calc = {};
+  cfg.rows.forEach(r => cfg.cols.forEach(c => { if (c.skip && c.skip(r)) return; calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: typeof c.choice === 'function' ? c.choice(r) : c.choice, want: () => c.want(r),
+    choiceHint: c.choiceHint || 'Not quite. Tap 💡 for a hint.', hints: () => c.hints ? c.hints(r) : ['Look at your observations and the References panel.']}; }));
+  const cells = () => cfg.rows.flatMap(r => cfg.cols.filter(c => !(c.skip && c.skip(r))).map(c => kid(r, c)));
+  const html = () => cfg.rows.map(r => `<div class="qbox"><b>${esc(r.name)}</b>${r.note ? `<p class="tip" style="margin:2px 0">${r.note}</p>` : ''}${cfg.cols.map(c => (c.skip && c.skip(r)) || (c.open && !c.open(r)) ? '' : L.cInput(kid(r, c), c.name)).join('')}</div>`).join('');
+  const table = () => `<table><thead><tr><th></th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => c.skip && c.skip(r) ? '<td>—</td>' : `<td>${esc(L.S.calc.v[kid(r, c)] || '—')}${L.SA(kid(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return {calc, html, wire: el => L.wireCalc(el), done: () => cells().every(L.cdone), table, kid}; }
+
+/* ---------------- waste sorting (the manual's four containers + trash) ----------------
+   Dr. Dan's rule: halogenated = organic halides and Br₂/I₂ solutions only; non-halogenated organic = any tube with organic compounds
+   (even with acid or metal ions mixed in); aqueous = other dissolved chemicals in water, soluble metals included; solid = solids.
+   items: [{id, q: 'A test tube from the bromine test', want: 'hal'|'non'|'aq'|'solid'|'trash'|'drain', why: {container: 'why that is wrong'}}]
+   Returns {html(), wire(el, rerender), done(), list()} ; state in S().waste[key] */
+const BINS = {hal: 'Halogenated waste', non: 'Non-halogenated organic waste', aq: 'Aqueous waste', solid: 'Solid waste', trash: 'Trash', drain: 'Sink drain'};
+const BINWHY = {hal: 'The halogenated container is only for halogen compounds: organic halides (like CH₂Cl₂) and Br₂ or I₂ solutions.', non: 'The non-halogenated organic container is for tubes that hold organic compounds but no halogen compound.',
+  aq: 'The aqueous container is for chemicals dissolved in water with no organic compound in the tube.', solid: 'The solid waste container is for solids.', trash: 'Only paper, used litmus, gloves and spent matches go in the trash.', drain: 'Nothing from this lab goes down the drain unless your instructor says so.'};
+function waste(cfg){ const L = Lab, st = () => { const s = L.S; s.waste = s.waste || {}; return s.waste[cfg.key] = s.waste[cfg.key] || {ok: {}, miss: {}}; }, bins = cfg.bins || ['hal', 'non', 'aq', 'solid', 'trash'];
+  const html = () => { const W = st(); return cfg.items.map(it => `<div class="qbox"><b>${it.q}</b><div class="chips" role="group" aria-label="${esc(it.q.replace(/<[^>]+>/g, ''))}">${bins.map(b => `<button type="button" class="btn ${W.ok[it.id] && b === it.want ? 'sel' : ''}" data-wst="${it.id}|${b}" ${W.ok[it.id] ? 'disabled' : ''}>${W.ok[it.id] && b === it.want ? '✓ ' : ''}${BINS[b]}</button>`).join('')}</div><div aria-live="polite">${W.ok[it.id] ? L.fb('✅ ' + BINS[it.want] + (it.because ? ': ' + it.because : '.'), 'good') : W.miss[it.id] ? L.fb(W.miss[it.id], 'warn') : ''}</div></div>`).join(''); };
+  const wire = (el, rer) => el.querySelectorAll('[data-wst]').forEach(b => b.onclick = () => { const [id, bin] = b.dataset.wst.split('|'), it = cfg.items.find(x => x.id === id), W = st();
+    if (bin === it.want) W.ok[id] = 1; else { W.miss[id] = ((it.why && it.why[bin]) || BINWHY[bin]) + ' Where does it go instead?'; L.S.notes.push(`Waste: first chose “${BINS[bin]}” for ${it.q.replace(/<[^>]+>/g, '').toLowerCase()}.`); }
+    L.save(); rer(); });
+  return {html, wire, done: () => cfg.items.every(it => st().ok[it.id]), list: () => cfg.items.map(it => `${it.q.replace(/<[^>]+>/g, '')} → ${BINS[it.want]}`)}; }
+
+return {tube, tubeD, bath, bottle, scene, litmus, lamp, grid, choiceTable, waste, BINS, hr};
+})();

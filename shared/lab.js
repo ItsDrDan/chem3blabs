@@ -1,0 +1,493 @@
+/* FCC CHEM 3B Virtual Lab Hub: shared lab toolkit.
+   A lab page includes lab.css + lab.js, then calls Lab.start({...}). Lab builds the page chrome (top bar, header,
+   station tabs, main card, side panels, dialog, toast, print area) and gives every lab the same tools:
+   numbers and sig figs, the answer checker (Show Answer only after 3 typed tries), the ×10ⁿ / ± helper,
+   discussion questions (samples locked until the student writes their own, paste blocked, copy flag),
+   an analytical / top-loading balance, a scale reader with parallax, a volumetric-neck meniscus view,
+   and the report station (2 PDFs + optional "send to my instructor" link set by the instructor with ?to=).
+   Written for Fresno City College CHEM 3B by Dr. Dan Kwasniewski. */
+'use strict';
+const Lab = (() => {
+const ME = (document.currentScript && document.currentScript.src) || '';   /* where lab.js was loaded from: frame.js sits beside it */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rnd(a, b + 1));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const SHOW_AFTER = 3, SAMPLE_WORDS = 25, HUB = '../../';
+const qs = new URLSearchParams(location.search);
+let CFG = null, S = null, OBS = {msg: '', cls: ''};
+
+/* ---------------- numbers ---------------- */
+function readNum(raw){
+  let s = String(raw ?? '').trim(); if (!s) return {v: NaN, msg: 'Type a number first.'};
+  if (/^-?\d+,\d{1,2}$/.test(s)) return {v: NaN, msg: 'Use a period for decimals (2.5, not 2,5).'};
+  s = s.replace(/,(?=\d{3}(\D|$))/g, '').replace(/\s+/g, '').replace(/[−–]/g, '-');
+  const sci = /[eE][+-]?\d|(×|x|X|\*)10/.test(s);
+  s = s.replace(/(?:×|x|X|\*)10\^?\(?([-+]?\d+)\)?/, 'e$1');
+  s = s.replace(/(g\/cm3|g\/cm\^3|g\/mL|g\/mol|mol\/kg|mol\/L|cm3|cm\^3|mol|mL|cm|mm|kg|L|M|m|g|%)$/i, '');
+  const v = Number(s); return isFinite(v) && s !== '' ? {v, sci, mant: s.split(/e/i)[0]} : {v: NaN, msg: 'I could not read that number.'};
+}
+function sigFigs(r){ if (!r || isNaN(r.v)) return 0; let m = r.mant.replace(/^[-+]/, ''); const dot = m.includes('.'); m = m.replace('.', '').replace(/^0+/, ''); if (!dot) m = m.replace(/0+$/, ''); return m.length; }
+const decs = r => { const m = (r.mant || '').split('.'); return m.length > 1 ? m[1].length : 0; };
+const close = (a, b, tol) => Math.abs(a - b) <= Math.abs(b) * tol;
+const sfmt = (v, n) => { if (!isFinite(v)) return '—'; let s = Number(v).toPrecision(n); if (/e/.test(s)) s = s.replace('e+', 'e'); return s; }; /* keep trailing zeros in ×10ⁿ form: they are significant */
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const stdev = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+const halfUnit = (w, n) => 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(w) || 1)) - n + 1);
+
+/* ---------------- scientific-notation helper ---------------- */
+const sciParts = raw => { const s = String(raw ?? '').trim().replace(/[−–]/g, '-').replace(/\s+/g, ''); const m = s.match(/^([-+]?\d*\.?\d*)(?:[eE]|(?:×|x|X|\*)10\^?)\(?([-+]?\d*)\)?$/); return m && m[1] !== '' ? {m: m[1], e: m[2]} : null; };
+const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
+function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
+function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
+function wireSci(root){
+  root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
+    b.onclick = () => { const id = b.dataset.sx || b.dataset.sn, el = $(id); if (!el || el.readOnly || el.disabled) return; delete el.dataset.sel; let v = el.value.trim().replace(/[−–]/g, '-'); const p = sciParts(v);
+      if (b.dataset.sx) { if (!p) v = v + '×10^'; }
+      else if (p) { const tail = v.length - p.e.length; v = v.slice(0, tail) + (p.e.startsWith('-') ? p.e.slice(1) : '-' + p.e.replace(/^\+/, '')); }
+      else v = v.startsWith('-') ? v.slice(1) : '-' + v;
+      el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el.focus(); try { el.setSelectionRange(v.length, v.length); } catch (_) {} }; });
+  root.querySelectorAll('input[data-sci]').forEach(el => el.addEventListener('input', () => { const sp = $('sp_' + el.id); if (sp) sp.innerHTML = sciPreview(el.value); }));
+}
+const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).trim()).replace(/^-/, '−'); /* printed with a true minus sign */
+  return p && p.e ? `${neg(p.m)} × 10<sup>${esc(supE(p.e))}</sup>` : neg(raw || ''); };
+
+/* ---------------- state ---------------- */
+const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: []});
+const save = () => { try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
+function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
+  S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
+  if (!S.station) S.station = CFG.stations[0].id; }
+const fresh = () => { localStorage.removeItem(CFG.key); S = Object.assign(base(), CFG.fresh()); S.station = CFG.stations[0].id; OBS = {msg: '', cls: ''}; save(); render(); };
+/* instructor collection link: ?to=<url> (Apps Script /exec). Remembered on this device; ?to=off clears it. */
+const TO_KEY = 'chem3b.to';
+(function(){ const t = qs.get('to'); if (t === 'off') localStorage.removeItem(TO_KEY); else if (t && /^https:\/\/script\.google(usercontent)?\.com\//.test(t)) localStorage.setItem(TO_KEY, t); })();
+const reportTo = () => localStorage.getItem(TO_KEY) || '';
+
+/* ---------------- chrome ---------------- */
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+const fb = (html, kind = 'info') => `<div class="fb ${kind}">${html}</div>`;
+function announce(t){ const a = $('srSay'); if (!a) return; const txt = String(t || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); if (!txt) return; a.textContent = ''; clearTimeout(announce.t); announce.t = setTimeout(() => { a.textContent = txt; }, 60); }
+function say(msg, cls){ OBS = {msg, cls: cls || ''}; const o = $('obs'); if (o){ o.className = 'obs' + (cls ? ' ' + cls : ''); o.innerHTML = msg; } if (msg) announce(msg); }
+const obsHTML = def => `<div class="obs ${OBS.cls}" id="obs">${OBS.msg || def || ''}</div>`;
+function openDlg(html){ $('dlgBody').innerHTML = html; const d = $('dlg'); d.onclose = null; DLGRET = document.activeElement;
+  const h = $('dlgBody').querySelector('h2,h3'); if (h){ h.id = 'dlgTitle'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'dlgTitle'); d.removeAttribute('aria-label'); }
+  if (!d.open) d.showModal(); if (h) h.focus(); const x = $('dlgX'); if (x) x.onclick = closeDlg;
+  if (!d.dataset.ret){ d.dataset.ret = '1'; d.addEventListener('close', () => setTimeout(() => { if (d.open) return; const a = document.activeElement; if (a && a !== document.body && document.contains(a) && !d.contains(a)) return;
+    const t = (DLGRET && DLGRET !== document.body && document.contains(DLGRET) && DLGRET) || document.querySelector('#station .go:not([disabled])') || $('station'); try { t.focus({preventScroll: true}); } catch (e) {} }, 0)); } }
+let DLGRET = null;
+function closeDlg(){ const d = $('dlg'); if (d.open) d.close(); }
+function chrome(){
+  document.title = `${CFG.code} ${CFG.title} · CHEM 3B Virtual Lab Hub`;
+  document.body.innerHTML = `<a class="sr" href="#station">Skip to the lab</a>
+  <header class="topbar"><div class="in"><a class="brand" href="${HUB}"><span class="mk" aria-hidden="true">${LOGO}</span><span>CHEM 3B Virtual Lab Hub<small>Fresno City College · Chemistry</small></span></a>
+   <nav aria-label="Hub"><a href="${HUB}#labs">All labs</a><a href="${HUB}#skills">Lab skills</a><a href="${HUB}faculty.html">For instructors</a></nav></div></header>
+  <main class="wrap">
+   <div class="labhead"><div><div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3B Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
+    <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
+     <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
+     <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
+   <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
+   <nav class="stations" id="stations" aria-label="Lab stations"></nav>
+   <div class="main"><section class="card" id="station" tabindex="-1" aria-label="Current station"></section>
+    <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}
+     ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
+     <details><summary>📚 About this simulation</summary><div class="body">${CFG.sources || ''}<p class="tip">Part of the <a href="${HUB}">FCC CHEM 3B Virtual Lab Hub</a>. Created by Dr. Dan Kwasniewski, Fresno City College.</p></div></details></aside></div>
+   <div id="report"></div></main>
+  <footer class="site">FCC CHEM 3B Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Free for instructors and students to use.</footer>
+  <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" role="status"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
+  if (CFG.videos && CFG.videos.length) $('vids').innerHTML = CFG.videos.map(v => `<p style="margin:0 0 8px"><a href="https://www.youtube.com/watch?v=${v.id}${v.t ? '&t=' + v.t + 's' : ''}" target="_blank" rel="noopener">▶ ${esc(v.title)}</a></p>`).join('');
+  window.addEventListener('beforeprint', () => { if (!$('report').innerHTML) $('report').innerHTML = '<p>Use the last station to print your report.</p>'; });
+  window.addEventListener('afterprint', () => { $('report').innerHTML = ''; });
+}
+const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg>`;
+function stationsNav(){
+  const list = CFG.stations; const nav = $('stations');
+  nav.innerHTML = list.map((m, i) => { const open = m.open(), done = m.done();
+    const why = !open && i ? `Opens after ${list.slice(0, i).reverse().find(x => !x.done())?.title || list[i - 1].title}` : '';
+    return `<button type="button" class="st ${done ? 'done' : ''}" aria-current="${m.id === S.station}" ${open ? '' : `aria-disabled="true" title="${esc(why)}"`} data-st="${m.id}"><span class="n">${done ? '✓' : open ? i + 1 : '🔒'}</span><b>${esc(m.title)}</b><small>${esc(m.short || '')}</small></button>`; }).join('');
+  nav.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true'){ toast('🔒 ' + b.title + '.'); announce(b.title + '.'); return; } go(b.dataset.st); });
+  const n = list.slice(0, -1).filter(m => m.done()).length; $('progBar').style.width = (n / (list.length - 1) * 100) + '%'; $('prog').setAttribute('aria-valuenow', n);
+}
+function go(id){ S.station = id; OBS = {msg: '', cls: ''}; save(); render(); const el = $('station'); const top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 10);
+  if (window.ddFrame && window.ddFrame.honored) window.ddFrame.top();
+  const m = CFG.stations.find(x => x.id === id); if (m) announce(`${m.title}. Station ${CFG.stations.indexOf(m) + 1} of ${CFG.stations.length}.`); }
+function tables(root){ root.querySelectorAll('.tablewrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); const c = w.querySelector('caption,th'); w.setAttribute('aria-label', c ? c.textContent.trim().slice(0, 60) : 'Table'); }); }
+/* keyboard focus survives a re-render: back to the same control (same id or data-*), or else to the highlighted next step */
+function focusKey(a){ if (!a || a === document.body || !$('station').contains(a)) return null; if (a.id) return '#' + CSS.escape(a.id);
+  const d = [...a.attributes].filter(x => /^data-/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return d ? a.tagName.toLowerCase() + d : 'GO'; }
+function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document);
+  if (fk) requestAnimationFrame(() => { const now = document.activeElement; if (now && now !== document.body && document.contains(now)) return;
+    let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled) t = el.querySelector('.go:not([disabled]), .btn.primary:not([disabled])') || el;
+    try { t.focus({preventScroll: true}); } catch (e) {} }); }
+function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
+function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); }
+
+/* ---------------- calculations ---------------- */
+let CALC = {};
+const cdone = k => !!S.calc.ok[k];
+const typedV = k => { const r = readNum(S.calc.v[k]); return isNaN(r.v) ? null : r.v; };
+/* use the student's typed value once it is marked correct (so later steps build on their own numbers) */
+const use = (k, computed) => cdone(k) && typedV(k) != null ? typedV(k) : computed;
+const sfOf = def => typeof def.sf === 'function' ? def.sf() : def.sf;
+function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? 👀 Show Answer is open now (your report will note it).</small>' : ''; }
+function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
+  if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.', 'good') : fb((def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
+  const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
+  const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
+    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }
+  const w = def.want(); let ok = false, msg = '';
+  if (def.sf1){ ok = +sfmt(r.v, 1) === +sfmt(w, 1) && sigFigs(r) === 1; if (!ok && +sfmt(r.v, 1) === +sfmt(w, 1)) msg = 'Right value: round it to <b>1 significant figure</b>.'; }
+  else if (def.dec != null){ const tol = def.tolAbs != null ? def.tolAbs : 0.5 * 10 ** -def.dec; ok = Math.abs(r.v - w) <= tol + 1e-12;
+    if ((ok || Math.abs(r.v - w) <= 0.5 * 10 ** -decs(r) + 1e-12) && decs(r) !== def.dec){ ok = false; msg = `Right value: report it to <b>${def.dec} decimal place${def.dec === 1 ? '' : 's'}</b>.`; } }
+  else if (def.tolAbs != null) ok = Math.abs(r.v - w) <= def.tolAbs;
+  else { const want = [].concat(sfOf(def) || []); const n = sigFigs(r); const valOK = Math.abs(r.v - w) <= Math.max((def.tol || 0.002) * Math.abs(w), want.length ? halfUnit(w, Math.max(n, want[0])) * 1.0001 : 0);
+    ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`;
+    else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
+  if (!ok && !msg) msg = (def.wrong && def.wrong(r.v)) || 'Not quite. Tap 💡 for the next step.';
+  c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.', 'good') : fb(msg + tryNote(k, true), 'bad'); }
+function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
+  if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
+function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k];
+  const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+    : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
+  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice && def.sci !== false ? sciTools('c_' + k) : ''}${field}</div>
+  ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡</button>`}
+  <div class="cfb" id="f_${k}" aria-live="polite">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
+function wireCalc(root){ wireSci(root);
+  root.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => calcAct(b.dataset.ck, 'check'));
+  root.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => calcAct(b.dataset.ch, 'hint'));
+  root.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => calcAct(b.dataset.cs, 'show'));
+  root.querySelectorAll('.crow input.num,.crow select.num').forEach(el => { el.oninput = el.onchange = () => { S.calc.v[el.id.slice(2)] = el.value; save(); };
+    if (el.tagName === 'INPUT') el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); calcAct(el.id.slice(2), 'check', true); } };
+    if (el.dataset.sel) selectOnFocus(el); }); }
+/* a box holding a checked wrong answer selects its text when the student comes back to it, so the next try replaces the old one
+   (typing after it gave "2.53.5", which could not be read and did not count as a try) */
+function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el.value.length); } catch (_) {} };
+  el.addEventListener('focus', () => { if (!el.dataset.sel) return; delete el.dataset.sel; all(); setTimeout(all, 0);
+    const keep = e => { e.preventDefault(); el.removeEventListener('mouseup', keep); }; el.addEventListener('mouseup', keep); setTimeout(() => el.removeEventListener('mouseup', keep), 600); });
+  el.addEventListener('input', () => { delete el.dataset.sel; }); }
+function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
+  if (what === 'check') checkKey(k);
+  else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
+  else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])} (marked as Show Answer in your report).`, 'info'); }
+  save();
+  if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); const nx = fromKey && document.querySelector('#station .crow input.num:not([readonly])'); if (nx) nx.focus({preventScroll: true}); return; }
+  const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr); if (fromKey){ const me = $('c_' + k); if (me) me.focus(); } }
+
+/* ---------------- discussion questions ---------------- */
+const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
+const discDone = (Q, min = 15) => Q.every((_, i) => (S.ans[i] || '').trim().length >= min);
+function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9.]+/g, ' ').trim().split(' ').filter(Boolean);
+  const tri = a => { const o = new Set(); for (let k = 0; k + 2 < a.length; k++) o.add(a[k] + ' ' + a[k + 1] + ' ' + a[k + 2]); return o; };
+  const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
+function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
+  return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q}</label><textarea id="ans${i}">${esc(a)}</textarea>
+  <ul class="ideas" id="ideas${i}">${ideasHTML(q, a)}</ul>
+  <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}"></div></div>`; }).join(''); }
+const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' : '⬜'} ${l}</li>`).join('') + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : '');
+const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
+const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
+const sampleNote = (i, q, hits) => sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`;
+function wireDisc(root, Q, onChange){
+  Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
+    ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
+    ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
+      $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); }; });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { $('qfb' + b.dataset.qh).innerHTML = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; });
+  function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
+    $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; }); }
+  wireSample(); }
+
+/* ---------------- balance ---------------- */
+/* Lab.balanceHTML(b) / Lab.wireBalance(b): b = {id, type:'ana'|'top', label, item:()=>grams on the pan, extra:()=>offset (e.g. a warm object reads light),
+   onPan:bool (kept in b), onRecord:(raw,value)=>void}. The display jitters (more with the doors open); the typed value must match the display. */
+const BAL = {};
+function balState(b){ return BAL[b.id] = BAL[b.id] || {on: false, tare: 0, doors: b.type === 'ana' ? 'open' : 'none', recent: []}; }
+/* what the balance display shows right now (for drawing the same number on the scene's balance); '' if that balance was never shown */
+function balanceShown(id){ const B = BAL[id]; if (!B || !B.cfg) return ''; return balText(B.cfg); }
+function balValue(b){ const B = balState(b); let v = (B.on ? b.item() + (b.extra ? b.extra() : 0) : 0) - B.tare; /* extra (a warm object reads light) only while it is on the pan */
+  if (b.type === 'ana') v += (B.doors === 'open' ? 0.0005 : 0.00004) * (Math.random() * 2 - 1); return v; }
+function balText(b){ let v = balValue(b); if (Math.abs(v) < (b.type === 'ana' ? 0.00005 : 0.005)) v = 0; const cap = b.type === 'ana' ? 210 : 1500; if (v > cap) return 'OL'; return b.type === 'ana' ? v.toFixed(4) : v.toFixed(2); }
+function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana'; B.cfg = b;
+  return `<div class="panel" id="bal_${b.id}"><h3>${ana ? '⚖️ Analytical balance (0.0001 g)' : '⚖️ Top-loading balance (0.01 g)'}</h3>
+  <div class="readout" id="br_${b.id}" aria-live="off">${balText(b)} g</div>
+  <div class="status">${ana ? `<span class="pill ${B.doors === 'closed' ? 'ok' : 'warn'}">${B.doors === 'closed' ? 'Doors closed' : 'Doors open'}</span>` : ''}<span class="pill">${B.on ? esc(b.onLabel || 'Item on the pan') : 'Pan empty'}</span></div>
+  <div class="btnrow"><button class="btn" data-bz="${b.id}">0 Tare</button>${ana ? `<button class="btn" data-bd="${b.id}">${B.doors === 'closed' ? 'Open doors' : 'Close doors'}</button>` : ''}<button class="btn ${B.on ? '' : 'go'}" data-bp="${b.id}">${B.on ? 'Take it off' : esc(b.putLabel || 'Put it on the pan')}</button></div>
+  <div class="inline" style="margin-top:8px"><div><label class="f" for="bi_${b.id}">📝 ${esc(b.label)} (g)</label><input class="num" id="bi_${b.id}" inputmode="decimal" autocomplete="off" placeholder="${ana ? 'all 4 decimals' : '2 decimals'}"></div><button class="btn primary" data-br="${b.id}">Record</button></div>
+  <div id="bf_${b.id}" aria-live="polite"></div></div>`; }
+const BALS = [];
+function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.length, ...BALS.filter(x => x.id !== b.id)); BALS.push(b);
+  const msg = (h, k) => { const el = $('bf_' + b.id); if (el) el.innerHTML = fb(h, k); };
+  const zb = document.querySelector(`[data-bz="${b.id}"]`); if (zb) zb.onclick = () => { B.tare = B.on ? b.item() + (b.extra ? b.extra() : 0) : 0; B.recent = []; B.lastEmpty = null; B.zeroAtPut = null; if (B.on && b.tareWarn !== false) { rerender(); msg('Tared <b>with the item on the pan</b>: the balance now reads 0 for it. To weigh it, tare with the pan empty, then put it on.', 'warn'); } else rerender(); };
+  const db = document.querySelector(`[data-bd="${b.id}"]`); if (db) db.onclick = () => { B.doors = B.doors === 'closed' ? 'open' : 'closed'; B.recent = []; rerender(); };
+  const pb = document.querySelector(`[data-bp="${b.id}"]`); if (pb) pb.onclick = () => { if (!B.on) B.zeroAtPut = B.lastEmpty || null; B.on = !B.on; B.recent = []; rerender(); if (B.on && b.type === 'ana' && B.doors === 'open') msg('The last digit keeps jumping: air currents. Close the doors for a steady reading.', 'info'); };
+  const rb = document.querySelector(`[data-br="${b.id}"]`); if (rb) rb.onclick = () => { const raw = $('bi_' + b.id).value.trim(), r = readNum(raw);
+    if (!B.on && !b.allowEmpty) return msg('Put it on the pan first.', 'bad');
+    if (balText(b) === 'OL') return msg('<b>OL</b> means overload: too heavy for this balance.', 'bad');
+    if (isNaN(r.v)) return msg(r.msg, 'bad');
+    const need = b.type === 'ana' ? 4 : 2; if (decs(r) !== need) return msg(`Write down every digit the balance shows: <b>${need} decimal places</b>.`, 'bad');
+    const lo = Math.min(...B.recent) - 0.00015, hi = Math.max(...B.recent) + 0.00015;
+    if (!B.recent.length || r.v < lo || r.v > hi) return msg('That is not what the balance shows. Copy the display exactly.', 'bad');
+    const z = B.zeroAtPut && +B.zeroAtPut !== 0 ? B.zeroAtPut : null; /* the empty pan read this (not 0) when the item went on: not zeroed first */
+    b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
+  const inp = $('bi_' + b.id); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rb.click(); } }; }
+setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
+const balanceState = id => BAL[id];
+
+/* ---------------- eye height (parallax) ---------------- */
+/* Eye height e runs from −2 (well above) through 0 (level) to +2 (well below), in steps of 0.25. Every view that depends on where the
+   eye is draws an eye on a rail at the right; the student drags it (or uses the arrow keys or the Raise / Lower buttons). */
+let eye = 0;
+const EYES = [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]; /* random starting heights: never level */
+const snapEye = e => { e = Math.round(clamp(+e || 0, -2, 2) * 4) / 4; return e === 0 ? 0 : e; };
+function eyeText(e, what = 'the liquid'){ if (!e) return 'level with ' + what; const a = Math.abs(e);
+  return `${a <= 0.5 ? 'a little ' : a >= 1.5 ? 'well ' : ''}${e < 0 ? 'above' : 'below'} ${what}`; }
+const eyeIcon = (x, y) => `<g transform="translate(${x} ${y.toFixed(1)})"><path d="M-15 0 Q0 -11 15 0 Q0 11 -15 0Z" fill="#fff" stroke="#1e293b" stroke-width="1.7"/><circle r="5.6" fill="#2f6690"/><circle r="2.5" fill="#0b1220"/><circle cx="-1.8" cy="-1.9" r="1.2" fill="#fff"/></g>`;
+const eyeRail = (x, H) => `<line x1="${x}" x2="${x}" y1="10" y2="${H - 10}" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><path d="M${x - 6} 18 L${x} 8 L${x + 6} 18 M${x - 6} ${H - 18} L${x} ${H - 8} L${x + 6} ${H - 18}" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const sight = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1.toFixed(1)}" x2="${x2}" y2="${y2.toFixed(1)}" stroke="#2f7fc1" stroke-width="1.5" stroke-dasharray="6 4" opacity=".9"/>`;
+/* points along the front (f = 1) or back (f = −1) half of a ring of half-width rx centred on cx, sagging by dS at the middle */
+const ringPath = (cx, rx, yy, dS, x1, x2, f = 1) => { if (!dS) return `M${x1} ${yy.toFixed(2)} H${x2}`; let p = '';
+  for (let x = x1, i = 0; ; x = Math.min(x2, x + 3), i++){ const u = (x - cx) / rx; p += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(yy + f * dS * Math.sqrt(Math.max(0, 1 - u * u))).toFixed(2)}`; if (x >= x2) break; }
+  return p; };
+function eyeBoxHTML(svg, e, what, railPct, aspect){ return `<div class="eyebox" style="width:min(100%,${(40 * aspect).toFixed(1)}vh)"><div id="eyeSvg">${svg}</div><div class="eyetrack" id="eyeTrk" role="slider" tabindex="0" aria-label="Eye height (drag, or use the arrow keys)" aria-orientation="vertical" aria-valuemin="-8" aria-valuemax="8" aria-valuenow="${-e * 4}" aria-valuetext="Your eye is ${eyeText(e, what)}" style="width:${railPct}%"></div></div>`; }
+/* g = {get, set(e), draw() -> svg, H (viewBox height), yc (eye-level y), ep (viewBox units per eye step), what, after(e)} */
+function wireEyeBox(g){ const trk = $('eyeTrk'); if (!trk) return;
+  const upd = v => { v = snapEye(v); if (v === g.get()) return; g.set(v); $('eyeSvg').innerHTML = g.draw(); trk.setAttribute('aria-valuenow', String(-v * 4)); trk.setAttribute('aria-valuetext', 'Your eye is ' + eyeText(v, g.what)); if (g.after) g.after(v); };
+  const fromY = cy => { const r = trk.getBoundingClientRect(); return ((cy - r.top) / r.height * g.H - g.yc) / g.ep; };
+  let drag = false;
+  trk.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, {passive: false});
+  trk.addEventListener('pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); drag = true; try { trk.setPointerCapture(ev.pointerId); } catch (_) {} trk.focus({preventScroll: true}); upd(fromY(ev.clientY)); });
+  trk.addEventListener('pointermove', ev => { if (drag) upd(fromY(ev.clientY)); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => trk.addEventListener(t, () => { drag = false; }));
+  trk.addEventListener('keydown', ev => { const st = {ArrowUp: -0.25, ArrowRight: -0.25, ArrowDown: 0.25, ArrowLeft: 0.25, PageUp: -1, PageDown: 1}[ev.key];
+    if (st != null){ ev.preventDefault(); upd(g.get() + st); } else if (ev.key === 'Home'){ ev.preventDefault(); upd(-2); } else if (ev.key === 'End'){ ev.preventDefault(); upd(2); } });
+  return upd; }
+const eyeBtns = () => `<button class="btn" id="eyeUp"><span aria-hidden="true">▲ </span>Raise eye</button><button class="btn" id="eyeDn"><span aria-hidden="true">▼ </span>Lower eye</button>`;
+function wireEyeBtns(upd, get){ const u = $('eyeUp'), d = $('eyeDn'); if (u) u.onclick = () => upd((Math.ceil(get() * 2 - 1e-9) - 1) / 2); if (d) d.onclick = () => upd((Math.floor(get() * 2 + 1e-9) + 1) / 2); }
+
+/* ---------------- scale reader (graduated cylinder, buret, thermometer) ---------------- */
+/* Lab.readScale({title, value, unit, minor (value of the smallest line), every (label every N units), dec (decimals to record),
+   down:true for burets (numbers increase downward), tint:'#hex' liquid color, flat:true for thermometers, barOption, eye, tol}, (raw, v, info)=>{})
+   Perspective: the lines that wrap around the glass are rings. Seen from above or below they open into ellipses and their front half
+   sags (or lifts) by 0.35 of a line spacing per eye step, so the meniscus (which sits at its true height) reads high or low against
+   the front of the scale: exactly value + eye × minor × 0.35 (× −1 unless down). Level eye: flat lines, true reading. */
+const SC = {px: 30, W: 320, rail: 272, ep: 70};
+function scaleGeom(o){ const span = o.minor * 12, lo = Math.floor((o.value - span / 2) / o.minor) * o.minor, hi = lo + span, top = 18, H = top * 2 + (hi - lo) / o.minor * SC.px;
+  const y = v => o.down ? top + (v - lo) / o.minor * SC.px : top + (hi - v) / o.minor * SC.px; return {lo, hi, H, y}; }
+function scaleSVG(o, e){ e = e == null ? eye : e; const {lo, hi, H, y} = scaleGeom(o), px = SC.px, down = !!o.down;
+  const dS = -e * 0.35 * px;                              /* sag of a ring's front half at the middle (viewBox units) */
+  const off = e * o.minor * 0.35 * (down ? 1 : -1);        /* = the apparent shift of the reading */
+  const yt = y(o.value), ylF = y(o.value + off);           /* true level; flat scales draw the column where it appears */
+  const A = Art.kit(); let b = `<rect x="90" y="0" width="100" height="${H}" fill="${o.flat ? '#fbfaf7' : '#f6fafd'}"/>`;
+  const n0 = Math.round(lo / o.minor), n1 = Math.round(hi / o.minor), lines = [];
+  for (let k = n0; k <= n1; k++){ const v = +(k * o.minor).toFixed(6), major = Math.abs(v / o.every - Math.round(v / o.every)) < 1e-6, mid = !major && o.mid && Math.abs(v / o.mid - Math.round(v / o.mid)) < 1e-6; lines.push({v, yy: y(v), major, mid}); }
+  if (o.flat){ const t = o.tint || '#dc2626'; b += `<rect x="124" y="0" width="32" height="${H}" fill="#fff" opacity=".9"/><rect x="128" y="${ylF}" width="24" height="${H - ylF}" fill="${A.liq(t)}"/><line x1="128" x2="152" y1="${ylF}" y2="${ylF}" stroke="${Art.dark(t, .45)}" stroke-width="2"/>`; }
+  else { const lt = o.tint || '#cfe8ff', pale = /^#[c-f][0-9a-f][c-f][0-9a-f][c-f][0-9a-f]$/i.test(lt); /* very pale water: deepen it a little so liquid and air read apart */
+   if (dS) lines.forEach(l => { if (l.major) b += `<path d="${ringPath(140, 50, l.yy, dS, 90, 190, -1)}" stroke="#111" stroke-width="1.3" fill="none" opacity=".32" stroke-dasharray="3 3"/>`; }); /* back halves, seen through the glass */
+   b += A.liquid({xL: 90, xR: 190, y: yt, yb: H + 1, c: pale ? Art.mix(lt, '#60a5fa', .35) : lt, d: 9, op: .8, stroke: '#1e293b', sw: 2.4});
+   if (dS) b += `<ellipse cx="140" cy="${(yt - 4).toFixed(1)}" rx="50" ry="${Math.abs(dS).toFixed(1)}" fill="#fff" opacity=".28" stroke="#1e293b" stroke-width=".8" stroke-opacity=".35"/>`; /* the liquid surface seen as a disc */
+   if (o.blackBar) b += `<rect x="90" y="${yt + 6}" width="100" height="16" fill="#111" opacity=".85"/>`; }
+  b += `<rect x="90" y="-1" width="100" height="${H + 2}" fill="${A.glassFill()}" stroke="#7c93a6" stroke-width="1.2"/>` + A.hl(95, 2, H - 2, 5, .75) + A.hl(181, 6, H - 6, 2, .5);
+  if (!o.flat) b += `<path d="M90 ${yt - 9} Q140 ${yt + 9} 190 ${yt - 9}" stroke="#1e293b" stroke-width="2.4" fill="none"/>`;
+  let s = `<svg class="zoom" viewBox="0 0 ${SC.W} ${H}" role="img" aria-label="Close-up of the scale. Your eye is ${eyeText(e, o.flat ? 'the top of the column' : 'the liquid')}.">${b}`;
+  lines.forEach(({v, yy, major, mid}) => { const f = o.flat ? 0 : dS;
+    if (major) s += `<path d="${o.flat ? `M90 ${yy} H190` : ringPath(140, 50, yy, f, 90, 190)}" stroke="#111" stroke-width="2.2" fill="none"/>`;
+    else if (o.flat) s += `<line x1="90" x2="${mid ? 140 : 118}" y1="${yy}" y2="${yy}" stroke="#111" stroke-width="1.3"/>`;
+    else s += `<path d="${ringPath(140, 50, yy, f, mid ? 112 : 122, mid ? 168 : 158)}" stroke="#111" stroke-width="1.3" fill="none"/>`;
+    if (major && v >= (o.min ?? -1e9)) s += `<text x="80" y="${yy + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#111">${+v.toFixed(4)}</text>`; });
+  const yE = clamp(yt + e * SC.ep, 14, H - 14);
+  s += eyeRail(SC.rail, H) + sight(SC.rail - 16, yE, o.flat ? 152 : 190, o.flat ? ylF : yt) + eyeIcon(SC.rail, yE);
+  return s + `<text x="198" y="16" font-size="13" font-weight="600" fill="#475569">${esc(o.unit || '')}</text>${A.defs()}</svg>`; }
+/* an eye-level scale view for any page (the reading trainer): host element, o as for readScale, onEye(e) */
+function eyeScale(host, o, onEye){ let e = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+  host.innerHTML = `<div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(e, what)}</b>.</span></div>` + eyeBoxHTML(scaleSVG(o, e), e, what, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H) + `<div class="eye">${eyeBtns()}</div>`;
+  const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw: () => scaleSVG(o, e), H: G.H, yc: G.y(o.value), ep: SC.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; if (onEye) onEye(v); }});
+  wireEyeBtns(upd, () => e); return {get eye(){ return e; }}; }
+function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+  const row = () => `${eyeBtns()}${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}`;
+  openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Read the scale')}</h3><p class="tip">${o.flat ? 'Drag the eye 👁 until it is <b>level with the top of the liquid column</b>. Read where the column ends.' : 'Drag the eye 👁 up or down until it is <b>level with the liquid</b>: the ring lines close into single flat lines. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line: record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
+   <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label><input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg" aria-live="polite"></div>
+   <div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(eye, what)}</b>.</span></div>
+   ${eyeBoxHTML(scaleSVG(o), eye, what, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H)}
+   <div class="eye" id="eyeRow">${row()}</div><div class="btnrow"><button class="btn" id="dlgX">Close</button></div>`);
+  const upd = wireEyeBox({get: () => eye, set: v => { eye = v; }, draw: () => scaleSVG(o), H: G.H, yc: G.y(o.value), ep: SC.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; }});
+  const wire = () => { wireEyeBtns(upd, () => eye); const bb = $('bbar'); if (bb) bb.onclick = () => { o.blackBar = !o.blackBar; $('eyeSvg').innerHTML = scaleSVG(o); $('eyeRow').innerHTML = row(); wire(); $('bbar').focus(); }; }; wire();
+  $('rdIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
+  $('rdRec').onclick = () => { const raw = $('rdIn').value.trim(), m = t => $('rdMsg').innerHTML = fb(t, 'bad');
+    if (!/^-?\d*\.?\d+$/.test(raw)) return m('Type the reading as a number.'); const r = readNum(raw);
+    if (decs(r) !== o.dec) return m(`Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>: one digit past the smallest line (${o.minor} ${esc(o.unit)}).`);
+    const tol = o.tol != null ? o.tol : o.minor * 0.3, app = o.value + eye * o.minor * 0.35 * (o.down ? 1 : -1);
+    if (Math.abs(r.v - o.value) > tol && Math.abs(r.v - app) > tol) return m('Look again. Find the last numbered line, count the small lines to the bottom of the curve, then estimate the next digit.');
+    const par = eye !== 0 && Math.abs(r.v - o.value) > tol * 0.45; closeDlg(); done(raw, r.v, {parallax: par, eye}); }; }
+/* where a reading appears from eye height e (for checks and self-tests) */
+const apparent = (o, e) => o.value + e * o.minor * 0.35 * (o.down ? 1 : -1);
+
+/* ---------------- press and hold ---------------- */
+/* Lab.hold(button, {start(), tick(dt seconds), stop()}): pointer, touch and keyboard (Space/Enter) press-and-hold.
+   touchstart is cancelled ({passive:false}) so iOS does not start its long-press gesture, which otherwise eats the next tap. */
+let HOLD = null;
+function stopHold(){ if (!HOLD) return; const H0 = HOLD; HOLD = null; clearInterval(H0.id); H0.btn.setAttribute('aria-pressed', 'false'); if (H0.h.stop) H0.h.stop(); }
+function hold(btn, h){ if (!btn) return;
+  const start = () => { if (HOLD || btn.disabled) return; btn.setAttribute('aria-pressed', 'true'); if (h.start) h.start();
+    const H0 = HOLD = {btn, h, last: performance.now(), id: 0}; H0.id = setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - H0.last) / 1000); H0.last = t; h.tick(dt); }, 50); };
+  btn.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+  btn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (_) {} start(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stopHold));
+  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); if (!e.repeat) start(); } });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
+  btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('pointerdown', () => { btn._pd = performance.now(); }, true);
+  btn.onclick = e => { e.preventDefault(); if (HOLD || btn.disabled || performance.now() - (btn._pd || 0) < 1500) return; start(); setTimeout(stopHold, 300); }; }
+window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
+const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------------- volumetric neck (fill to the mark) ---------------- */
+/* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. With o.eye set, the etched ring is drawn in perspective
+   for that eye height (flat at eye level), with the eye on a rail at the right; o.tool 'dropper' | 'bottle' | 'finger', o.stream. */
+const NK = {H: 220, line: 120, W: 252, rail: 222, ep: 40, sag: 10};
+function neckSVG(level, o = {}){ const H = NK.H, line = NK.line, px = o.px || 260, yl = clamp(line - level * px, 10, H - 6);
+  const k = Art.kit(), lt = o.tint || '#cfe8ff', pale = /^#[d-f][0-9a-f][d-f][0-9a-f][d-f][0-9a-f]$/i.test(lt);
+  if (o.eye == null){
+    let s = `<svg class="zoom" style="max-width:220px" viewBox="0 0 200 ${H}" role="img" aria-label="Close-up of the flask neck and its etched line"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
+    s += `<path d="M66 ${line} A34 4 0 0 1 134 ${line}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".55"/>`;
+    s += k.liquid({xL: 70, xR: 130, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#64748b', .25) : lt, d: 8, op: .8, stroke: '#1e293b', sw: 2.2});
+    s += `<rect x="70" y="-1" width="60" height="${H + 2}" fill="${k.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/>` + k.hl(74, 2, H - 2, 4, .75) + k.hl(122, 6, H - 6, 1.6, .5);
+    s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
+    s += `<path d="M66 ${line} A34 4 0 0 0 134 ${line}" fill="none" stroke="#b3261e" stroke-width="2.2"/><text x="140" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700">mark</text>`;
+    return s + `<text x="6" y="14" font-size="11" font-weight="600" fill="#475569">${esc(o.label || 'neck')}</text>${k.defs()}</svg>`; }
+  const e = o.eye, dS = -e * NK.sag, what = o.what || 'the line';
+  const desc = `Close-up of the ${o.label || 'neck'} and its etched line. Your eye is ${eyeText(e, what)}.` + (o.desc ? ' ' + o.desc : '');
+  let s = `<svg class="zoom" viewBox="0 0 ${NK.W} ${H}" role="img" aria-label="${esc(desc)}"><rect x="70" y="0" width="60" height="${H}" fill="#f6fafd"/>`;
+  if (dS) s += `<path d="${ringPath(100, 30, line, dS, 70, 130, -1)}" fill="none" stroke="#b3261e" stroke-width="1.4" opacity=".5" stroke-dasharray="3 2"/>`; /* back of the ring */
+  if (o.stream) s += `<path d="M88 0 Q92 ${(yl * .5).toFixed(1)} 72 ${(yl - 6).toFixed(1)}" stroke="#7cc3f5" stroke-width="3" fill="none" stroke-linecap="round" opacity=".95"/>`;
+  s += k.liquid({xL: 70, xR: 130, y: yl, yb: H + 1, c: pale ? Art.mix(lt, '#64748b', .25) : lt, d: 8, op: .8, stroke: '#1e293b', sw: 2.2});
+  if (dS) s += `<ellipse cx="100" cy="${(yl - 4).toFixed(1)}" rx="30" ry="${Math.abs(dS).toFixed(1)}" fill="#fff" opacity=".28" stroke="#1e293b" stroke-width=".8" stroke-opacity=".35"/>`;
+  s += `<rect x="70" y="-1" width="60" height="${H + 2}" fill="${k.glassFill()}" stroke="#7c93a6" stroke-width="1.5"/>` + k.hl(74, 2, H - 2, 4, .75) + k.hl(122, 6, H - 6, 1.6, .5);
+  s += `<path d="M70 ${yl - 8} Q100 ${yl + 8} 130 ${yl - 8}" stroke="#1e293b" stroke-width="2.2" fill="none"/>`;
+  s += `<path d="${ringPath(100, 30, line, dS, 70, 130)}" fill="none" stroke="#b3261e" stroke-width="2.4"/><text x="66" y="${line + 4}" font-size="11" fill="#b3261e" font-weight="700" text-anchor="end">mark</text>`;
+  const tl = t => `<text x="136" y="30" font-size="10" font-weight="600" fill="#475569">${t}</text>`;
+  if (o.tool === 'dropper') s += `<path d="M94 -2 L95.5 30 L100 42 L104.5 30 L106 -2 Z" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="1.4" stroke-linejoin="round"/>` + tl('dropper');
+  if (o.tool === 'bottle') s += `<path d="M80 -2 L86 16 L89 15 L84 -2 Z" fill="${k.plastic()}" stroke="#6f7f8d" stroke-width="1.2" stroke-linejoin="round"/>` + tl('wash bottle');
+  if (o.tool === 'finger') s += tl('finger on top');
+  const yE = clamp(line + e * NK.ep, 14, H - 14);
+  s += eyeRail(NK.rail, H) + sight(NK.rail - 16, yE, 130, line + dS) + eyeIcon(NK.rail, yE);
+  const lw = String(o.label || 'neck').split(' '), l2 = lw.length > 1 ? lw.pop() : '';
+  return s + `<text x="64" y="16" font-size="10.5" font-weight="600" fill="#475569" text-anchor="end">${esc(lw.join(' '))}${l2 ? `<tspan x="64" dy="13">${esc(l2)}</tspan>` : ''}</text>${k.defs()}</svg>`; }
+/* how far the meniscus LOOKS from the front of the etched ring, in mL, from eye height e (eye above → looks higher → you stop short) */
+const neckApparent = (level, e, px = 260) => level - e * NK.sag / px;
+
+/* Lab.fillMark(o): zoomed neck with the eye-height control.
+   o = {title, label, tint, px (as for neckSVG), level (mL from the line), kind:'flask'|'pipet', eye,
+        flask: tol (mL, the "on the line" band), drop:[min,max] mL per dropper drop, rate (mL/s, wash bottle), big (mL, overshoot anyone sees);
+        pipet: hi (mL above still "on"), lo (mL below still "on"), rate (mL/s, easing the finger), tiny:[min,max] mL,
+        onLevel(level) after every change, onOver(level) flask filled past the line (must remake), onUnder(level) pipet drained below the line,
+        onClose(level) closed without finishing, done(level, {eye, parallax, apparent})}.
+   The level is always the true one; the student judges by what they see from their eye height. */
+function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = 'the line';
+  let lev = o.level, e = o.eye != null ? snapEye(o.eye) : pick(EYES), over = false, stream = false, pending = 0, finished = false;
+  const tol = o.tol ?? 0.035, hi = o.hi ?? 0.006, lo = o.lo ?? 0.004, big = o.big ?? 0.12;
+  const draw = () => neckSVG(lev, {eye: e, px, tint: o.tint, label: o.label, tool: pip ? 'finger' : stream ? 'bottle' : 'dropper', stream});
+  const tools = pip
+    ? `<button class="btn hold" id="fmH" aria-pressed="false">Hold: ease your finger (it drains)</button><button class="btn" id="fmT">Let out a tiny bit</button>`
+    : `<button class="btn hold" id="fmH" aria-pressed="false">Hold: squirt from the wash bottle</button><button class="btn go" id="fmD">💧 Add 1 drop (dropper)</button>`;
+  openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Fill to the mark')}</h3><p class="tip">${pip ? 'Ease your finger to let the liquid creep down' : 'Add water'} until the <b>bottom of the meniscus</b> sits on the etched line. Judge it with your eye <b>level with the line</b>: drag the eye 👁 until the ring looks like one flat line.${pip ? '' : ' Water past the line cannot be taken back out.'}</p>
+    <div class="btnrow" id="fmTools">${tools}</div>
+    <div id="fmMsg" aria-live="polite"></div>
+    <div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(e, what)}</b>.</span></div>
+    ${eyeBoxHTML(draw(), e, what, (NK.W - NK.rail + 26) / NK.W * 100, NK.W / NK.H)}<div id="fmDrops" aria-hidden="true"></div>
+    <div class="eye">${eyeBtns()}</div>
+    <div class="btnrow" id="fmEnd"><button class="btn primary" id="fmOK">The bottom of the meniscus is on the line ✓</button><button class="btn" id="dlgX">Close</button></div>`);
+  let overCb = null; const d = $('dlg');
+  d.onclose = () => { stopHold(); d.onclose = null; if (finished) return; finished = true; if (overCb) overCb(lev); else if (o.onClose) o.onClose(lev); };
+  const msg = (t, k) => { $('fmMsg').innerHTML = t ? fb(t, k || 'info') : ''; };
+  const redraw = () => { $('eyeSvg').innerHTML = draw(); };
+  const endWith = (html, label, cb) => { over = true; overCb = cb; stopHold(); msg(html, 'bad'); $('fmTools').innerHTML = ''; $('fmEnd').innerHTML = `<button class="btn go" id="fmX">${label}</button>`;
+    $('fmX').onclick = () => closeDlg(); $('fmX').focus(); };
+  const check = () => { if (over || finished) return;
+    if (!pip && (lev > big || (Math.abs(e) <= 0.25 && lev > tol)))
+      return endWith('The bottom of the meniscus is <b>above the line</b>. Water cannot be poured back out of a volumetric flask without losing some of what is dissolved in it, so this solution has to be made again.', 'Pour it out and make it again', l => o.onOver && o.onOver(l));
+    if (pip && (lev < -lo * 3 || (Math.abs(e) <= 0.25 && lev < -lo)))
+      return endWith('The meniscus dropped <b>below the line</b>. Let the rest drain back into the beaker, then draw it up above the line again.', 'Draw it up again', l => o.onUnder && o.onUnder(l)); };
+  const change = dv => { if (over) return; lev = +(lev + dv).toFixed(4); redraw(); msg(''); if (o.onLevel) o.onLevel(lev); check(); };
+  const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw, H: NK.H, yc: NK.line, ep: NK.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; check(); }});
+  wireEyeBtns(upd, () => e);
+  if (pip){ hold($('fmH'), {tick: dt => change(-(o.rate ?? 0.025) * dt * rnd(0.7, 1.3))});
+    $('fmT').onclick = () => { const t = o.tiny || [0.002, 0.006]; change(-rnd(t[0], t[1])); }; }
+  else { hold($('fmH'), {start: () => { stream = true; change(rnd(0.03, 0.08)); }, tick: dt => change((o.rate ?? 0.45) * dt * rnd(0.8, 1.2)), stop: () => { stream = false; if (!over) redraw(); }});
+    $('fmD').onclick = () => { if (over) return; const dr = o.drop || [0.03, 0.05], vol = rnd(dr[0], dr[1]);
+      if (reduceMotion()){ change(vol); return; }
+      const box = $('eyeSvg'), svg = box && box.querySelector('svg'); if (!svg){ change(vol); return; }
+      const r = svg.getBoundingClientRect(), pr = box.parentNode.getBoundingClientRect(), sc = r.height / NK.H, yl = clamp(NK.line - lev * px, 10, NK.H - 6);
+      const dp = document.createElement('i'); dp.className = 'fdrop'; dp.style.left = (r.left - pr.left + 100 * sc) + 'px'; dp.style.setProperty('--y0', (r.top - pr.top + 42 * sc) + 'px'); dp.style.setProperty('--y1', (r.top - pr.top + (yl - 6) * sc) + 'px');
+      dp.style.background = o.tint || '#cfe8ff'; box.parentNode.appendChild(dp); pending++;
+      setTimeout(() => { dp.remove(); pending--; change(vol); }, 330); }; }
+  $('fmOK').onclick = () => { if (over) return; if (pending) return msg('Wait for the drop to land.', 'info');
+    const ap = neckApparent(lev, e, px), lead = e ? 'From where your eye is, the' : 'The';
+    if (pip){ if (ap > hi) return msg(`${lead} bottom of the meniscus still looks <b>above</b> the line.`, 'warn'); if (ap < -lo) return msg(`${lead} bottom of the meniscus looks <b>below</b> the line.`, 'warn'); }
+    else { if (ap > tol) return msg(`${lead} bottom of the meniscus looks <b>above</b> the line.`, 'warn'); if (ap < -tol) return msg(`${lead} bottom of the meniscus looks <b>below</b> the line. Add a little more.`, 'warn'); }
+    const par = e !== 0 && (pip ? (lev > hi || lev < -lo) : Math.abs(lev) > tol);
+    finished = true; closeDlg(); o.done(lev, {eye: e, parallax: par, apparent: +ap.toFixed(4)}); };
+  check();
+  return {get level(){ return lev; }, get eye(){ return e; }}; }
+
+/* ---------------- report station ---------------- */
+function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
+function helpNote(){ const n = helpCount(); return 'Help used: ' + (n ? n + ' Show Answer / sample-answer view(s), marked “(SA)”.' : 'none.'); }
+function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
+  return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3B &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3B Virtual Lab Hub simulation. ${helpNote()}</small></p></section>`; }
+const SA = k => S.calc.as[k] ? ' <i>(SA)</i>' : '';
+const cv = k => prettyNum(S.calc.v[k]);
+function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+function reportStation(el){ const R = CFG.report, to = reportTo();
+  el.innerHTML = `<h2>📄 Report</h2><p class="tip">Save both PDFs and turn them in the way your instructor asks (for example, upload them to Canvas).</p>
+  <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(S.name)}"></div>
+   <div><label class="f" for="em">Your school email</label><input class="num" id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${esc(S.email)}"></div></div>
+   <div class="btnrow"><button class="btn primary" id="pData">🖨️ PDF 1: Data</button><button class="btn primary" id="pCalc">🖨️ PDF 2: Calculations, Results & Questions</button></div>
+   <p class="tip">In the print window choose <b>Save as PDF</b>. On an iPhone: Share → Print → pinch out on the preview → Share → Save to Files.</p>
+   ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
+  ${R.extra ? R.extra() : ''}
+  <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
+  <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
+  $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
+  const pr = html => { $('report').innerHTML = html; window.print(); };
+  $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
+  if (to) $('send').onclick = async () => { const f = $('sendFb');
+    if (!S.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { f.innerHTML = fb('Type your name and school email first.', 'bad'); return; }
+    const b = $('send'); b.disabled = true; f.innerHTML = fb('Sending…', 'info');
+    const payload = {kind: 'vlab-report', lab: `CHEM 3B ${CFG.code} ${CFG.title}`, name: S.name.trim(), email: S.email, help: helpCount(), summary: R.summary ? R.summary() : '', data: R.payload ? R.payload() : {}, html: R.data() + R.calc()};
+    try { const r = await fetch(to, {method: 'POST', body: JSON.stringify(payload)}); let ok = r.ok; try { const j = await r.json(); ok = !!j.ok; } catch (e) {}
+      if (!ok) throw new Error('not ok'); S.sent = new Date().toISOString(); save(); f.innerHTML = fb('✅ Sent. Still save your PDFs.', 'good'); }
+    catch (e) { f.innerHTML = fb('It didn’t go through. Check your internet and try again. Your PDFs still work.', 'bad'); }
+    b.disabled = false; };
+  $('reset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); }; }
+
+/* ---------------- start ---------------- */
+/* keeps a Canvas iframe the right height */
+function canvasResize(){ if (window.parent === window || window.ddFrame) return;
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=1'); document.head.appendChild(sc); }
+/* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
+   No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
+function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
+  const isNew = () => S.station === first.id && !first.done() && !Object.keys(S.calc.tried).length && !S.ans.some(Boolean);
+  ddTour.init({id: 'chem3blabs-' + CFG.id, button: '#tourSlot', isNew, steps:()=>[
+    ['#howBox', `Tap <b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b> to read the rules for hints, 👀 Show Answer, and saving.`],
+    ['#stations', 'These are the stations. Do them in order. A 🔒 station opens when you finish the one before it.'],
+    ['#prog', `This bar fills as you finish stations. The last one, <b>${esc(last.title)}</b>, makes your PDFs.`],
+    ['#station', 'This box is the station you are on. Work through it from the top. When you read an instrument, the number is your own data.'],
+    ['#station .steps', 'The yellow step is what to do now. It turns green with a ✓ when you finish it.'],
+    ['#refBox', '📋 <b>References</b> has the rules and tables you need for this lab.'],
+    ['#vidBox', '🎬 <b>Video help</b> has short videos for this lab. Tap it to see the list.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})}); }
+function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; load(); chrome(); render(); canvasResize(); tour(); return S; }
+return {start, render, go, save, announce, toast, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+  $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
+  fb, say, obsHTML, toast, openDlg, closeDlg,
+  setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
+  discHTML, wireDisc, discDone, nearSample, answersHTML,
+  balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
+  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
+  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo};
+})();
