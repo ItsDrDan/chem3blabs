@@ -116,7 +116,11 @@ T.zoom = (R, o) => { const Z = 70, lo = Math.max(-.3, Math.min(R.H - 1.5, o.h - 
 T.chamber = (runs, o = {}) => { const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H - 30, U = o.U || 15, bw = o.bw || 150, bh = o.bh || 180, cx = W / 2, R0 = runs[0];
   let s = K.room(W, H, by); const xl = cx - bw / 2, xr = cx + bw / 2, top = by - bh, B = `M${xl} ${top} V${by - 6} Q${xl} ${by} ${xl + 6} ${by} H${xr - 6} Q${xr} ${by} ${xr} ${by - 6} V${top}`;
   s += K.shadow(cx, by, bw * .6, 3);
-  if (R0 && R0.p && !o.empty) s += K.liquid({xL: xl, xR: xr, y: by - R0.p * U, yb: by + 1, c: '#b9d2ea', op: .9, d: 1.2, clip: K.clip(B + 'Z')});
+  if (R0 && R0.p && !o.empty){ const ys = by - R0.p * U;
+    s += K.liquid({xL: xl, xR: xr, y: ys, yb: by + 1, c: '#9fc1e3', op: .95, d: 1.2, clip: K.clip(B + 'Z')});
+    /* a shallow clear solvent is hard to see on a phone: draw its surface and, before the plates go in, mark its depth */
+    s += `<path d="M${xl + 1.5} ${ys + 1} Q${cx} ${ys + 3} ${xr - 1.5} ${ys + 1}" stroke="#4f7fa8" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    if (!o.inside){ const mx = xr + 12; s += `<g stroke="#334155" stroke-width="1.2"><path d="M${mx - 4} ${ys} H${mx + 4} M${mx} ${ys} V${by} M${mx - 4} ${by} H${mx + 4}"/></g>` + K.label(mx + 8, (ys + by) / 2 - 1, (Math.round(R0.p * 10) / 10) + ' cm', {anchor: 'start', fs: 10.5, fw: 700}); } }
   if (o.inside) runs.slice().reverse().forEach((R, i, a) => { const back = i < a.length - 1, x = cx - R.W * U / 2 + (back ? 7 : 0); s += `<g${back ? ' opacity=".55"' : ''}>${T.plate(R, {x, y: by - 2 - R.H * U, U, wet: true, lab: false})}</g>`; });
   s += K.glass(`M${xl - 4} ${top - 4} L${xl} ${top}` + B.slice(B.indexOf(' V')) + ` L${xr + 4} ${top - 4}`, {sw: 1.6}) + K.hl(xl + 4, top + 6, by - 8, 2.6);
   if (o.cover) s += `<path d="M${xl - 6} ${top - 3} Q${cx} ${top - 10} ${xr + 6} ${top - 3}" stroke="#94a3b8" stroke-width="3" fill="none" opacity=".8"/>`;
