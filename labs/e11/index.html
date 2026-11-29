@@ -6,13 +6,17 @@
 <!-- Experiment 11 Amino Acids, cellulose TLC version (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Models: the solvent front climbs as height² ∝ time (Lucas-Washburn), from the 0.5 cm pool; each plate reaches the 9 cm stop line
      in 20–30 min (k random per plate, ×0.8 when the chamber is left uncovered). Spots sit at Rf × (front travel), Rf on cellulose with
-     2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.68, Ala 0.40, Ser 0.31, Lys 0.20, Glu 0.17, Asp 0.11 (nonpolar farthest, acidic least),
+     2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.69, Ala 0.50, Ser 0.44, Lys 0.37, Glu 0.34, Asp 0.31 (nonpolar farthest, acidic least),
      scaled by a per-plate factor (±2.5 %) shared by the knowns and the unknown on that plate. Mistakes change the plate:
      origin drawn below the solvent surface (spots dissolve into the pool), ink origin (ink runs up the lanes), overloaded spots
      (big, streaked, centres pushed up, close spots merge), under-loaded or aspartic acid not double-spotted (too faint to see),
      fingerprints (purple smudge), plate left past the stop line (front runs off the top; spots keep moving, so Rf comes out high),
      front marked after drying (line drawn low, Rf high), ninhydrin soaked on (spots spread). Colour develops as 1 − e^(−t/1.4 min)
      of warming. The student reads every distance off a magnified ruler (0 at the plate edge or the origin, their choice).
+     Calibrated to class data FA22–FA25 (n = 32 chromatograms, 35 report sheets; paper chromatography on Whatman No. 1 with the same
+     cellulose stationary phase and 2:1 IPA / 0.5 M NH4OH solvent): Rf = class medians (were Phe 0.68, Ala 0.40, Ser 0.31, Lys 0.20, Glu 0.17,
+     Asp 0.11); class 10th–90th percentiles Phe 0.55–0.86, Ala 0.38–0.72, Ser 0.27–0.65, Lys 0.22–0.58, Glu 0.24–0.60, Asp 0.20–0.54.
+     No class data exist for cellulose TLC plates; cellulose layers give about the paper values with the same solvent.
      Kit (kit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest(). -->
 <style>
 .molrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
@@ -37,12 +41,12 @@ const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 /* ======================= chemistry ======================= */
 const PURPLE = '#8e4fb5', BLUEV = '#5b5fd0';
 const AA = {
-  phe: {name: 'Phenylalanine', sym: 'Phe', rf: .68, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
-  ala: {name: 'Alanine', sym: 'Ala', rf: .40, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
-  glu: {name: 'Glutamic acid', sym: 'Glu', rf: .17, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Purple'},
-  ser: {name: 'Serine', sym: 'Ser', rf: .31, cls: 'Polar neutral', water: 'Hydrophilic', ch: ['1+', '0', '1−'], col: 'Purple'},
-  lys: {name: 'Lysine', sym: 'Lys', rf: .20, cls: 'Basic', water: 'Hydrophilic', ch: ['2+', '1+', '1−'], col: 'Purple'},
-  asp: {name: 'Aspartic acid', sym: 'Asp', rf: .11, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Blue-violet', faint: true}};
+  phe: {name: 'Phenylalanine', sym: 'Phe', rf: .69, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  ala: {name: 'Alanine', sym: 'Ala', rf: .50, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  glu: {name: 'Glutamic acid', sym: 'Glu', rf: .34, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Purple'},
+  ser: {name: 'Serine', sym: 'Ser', rf: .44, cls: 'Polar neutral', water: 'Hydrophilic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  lys: {name: 'Lysine', sym: 'Lys', rf: .37, cls: 'Basic', water: 'Hydrophilic', ch: ['2+', '1+', '1−'], col: 'Purple'},
+  asp: {name: 'Aspartic acid', sym: 'Asp', rf: .31, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Blue-violet', faint: true}};
 const IDS = Object.keys(AA), PLATE_IDS = [['phe', 'ala', 'glu'], ['ser', 'lys', 'asp']];
 const colOf = id => AA[id].col === 'Blue-violet' ? BLUEV : PURPLE;
 const COLS = ['Purple', 'Blue-violet', 'Yellow'], CHG = ['2+', '1+', '0', '1−', '2−'];
@@ -299,7 +303,7 @@ L.start({id: 'e11', code: 'Exp 11', title: 'Amino Acids', key: 'chem3b.e11.v1', 
    <div class="ref"><b>Charges</b>: strong acid: every –NH₂ is –NH₃⁺ (+1) and every –COOH is neutral. pH 7.4: –NH₃⁺ (+1) and –COO⁻ (−1). Strong base: every –COO⁻ (−1), every –NH₂ neutral.</div>
    <div class="ref"><b>Ninhydrin</b>: purple (blue-violet) with amino acids; yellow with proline. Fingerprints turn purple too.</div>
    <div class="ref"><b>Waste</b>: solvent → non-halogenated organic. Plates and ninhydrin towels → solid waste. Capillary tubes → broken glass box.</div>`,
-  sources: '<p>Procedure, tables and questions follow Experiment 11 (cellulose TLC version) in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). R<sub>f</sub> values are typical for cellulose with an isopropyl alcohol / aqueous ammonia solvent; each simulated plate varies a little, as real plates do.</p>'});
+  sources: '<p>Procedure, tables and questions follow Experiment 11 (cellulose TLC version) in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). R<sub>f</sub> values are the medians measured by CHEM 3B classes (Fall 2022 – Fall 2025) on cellulose chromatography paper with the same isopropyl alcohol / aqueous ammonia solvent; each simulated plate varies a little, as real plates do.</p>'});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
@@ -312,6 +316,10 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   const R4 = makeRun(1, ['asp']); R4.spotted = true; R4.sprayed = true; R4.warm = 4; R4.t = 25; R4.extra = false; R4.load = 'under'; if (T.seen(R4, 2).length) bad('under-loaded Asp is invisible');
   R4.extra = true; R4.load = 'ok'; if (!T.seen(R4, 2).length) bad('double-spotted Asp shows');
   const R5 = JSON.parse(JSON.stringify(R)); R5.load = 'over'; if (!(T.seen(R5, 0)[0].d > sp.d)) bad('overloading pushes centers up');
+  /* class data FA22–FA25 (paper, same solvent, n = 32): each Rf sits inside the class 10th–90th percentile range, in the class order */
+  const CLASS = {phe: [.55, .86], ala: [.38, .72], ser: [.27, .65], lys: [.22, .58], glu: [.24, .60], asp: [.20, .54]};
+  Object.entries(CLASS).forEach(([id, [lo, hi]]) => { if (!(AA[id].rf >= lo && AA[id].rf <= hi)) bad('Rf outside class range: ' + id); });
+  if (!['phe', 'ala', 'ser', 'lys', 'glu', 'asp'].every((id, i, a) => !i || AA[a[i - 1]].rf > AA[id].rf)) bad('class order Phe > Ala > Ser > Lys > Glu > Asp');
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
