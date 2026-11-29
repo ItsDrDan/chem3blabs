@@ -128,7 +128,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
   const allDone = () => pairs().every(([r, c]) => done(r, c));
   function pickHTML(){ const g = G(); return `<div class="bgrid" role="group" aria-label="Choose a sample and a test"><table><thead><tr><th scope="col"><span class="sr">Sample</span></th>${cfg.cols.map(c => `<th scope="col">${esc(c.short || c.name)}</th>`).join('')}</tr></thead><tbody>
     ${cfg.rows.map(r => `<tr><th scope="row">${esc(r.short || r.name)}</th>${cfg.cols.map(c => { if (cfg.skip && cfg.skip(r, c)) return '<td class="na">—</td>'; const k = r.id + '|' + c.id, d = done(r, c), st = rec(r, c).at > 0;
-      return `<td><button type="button" class="btn cell ${d ? 'dn' : ''} ${g.cur === k ? 'cur' : ''}" data-bcell="${esc(k)}" aria-pressed="${g.cur === k}" aria-label="${esc(r.name + ', ' + c.name)}${d ? ': done' : st ? ': started' : ''}">${d ? '✓' : st ? '…' : '+'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+      return `<td><button type="button" class="btn cell ${d ? 'dn' : ''} ${mine() && g.cur === k ? 'cur' : ''}" data-bcell="${esc(k)}" aria-pressed="${mine() && g.cur === k}" aria-label="${esc(r.name + ', ' + c.name)}${d ? ': done' : st ? ': started' : ''}">${d ? '✓' : st ? '…' : '+'}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
   function benchHTML(r, c){ const R = rec(r, c), st = stepsOf(r, c), lk = cfg.look(r, c, R), k = kid(r, c);
     const stepLi = (s, i) => { const cls = i < R.at ? 'ok' : i === R.at ? 'now' : '';
       let ctl = ''; if (i === R.at){ if (s.kind === 'pick') ctl = `<div class="chips">${s.choices.map(([lab, v], j) => `<button type="button" class="btn go" data-bpick="${i}" data-bv="${j}">${esc(lab)}</button>`).join('')}</div>`;
@@ -146,12 +146,14 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
       <div class="btnrow">${bd ? `<button type="button" class="btn" data-bredo="1">↺ Redo this tube</button>` : ''}${nextOpen(r, c) ? `<button type="button" class="btn primary" data-bnextcell="1">Next tube →</button>` : ''}</div></div></div>`; }
   const fmtT = t => t >= 60 ? `${+(t / 60).toFixed(1)} min` : `${Math.round(t)} s`;
   const nextOpen = (r, c) => done(r, c) && pairs().some(([a, b]) => !done(a, b));
-  function render(el, intro){ const g = G(), cur = g.cur && g.cur.split('|'), r = cur && cfg.rows.find(x => x.id === cur[0]), c = cur && cfg.cols.find(x => x.id === cur[1]);
+  /* only one bench is open on a page (the grid tapped last), so ids like #bScene and #bobs stay unique */
+  const mine = () => { const b = S().bench; return !b._active || b._active === cfg.key; };
+  function render(el, intro){ const g = G(), cur = mine() && g.cur && g.cur.split('|'), r = cur && cfg.rows.find(x => x.id === cur[0]), c = cur && cfg.cols.find(x => x.id === cur[1]);
     el.innerHTML = (intro || '') + pickHTML() + (r && c ? benchHTML(r, c) : `<p class="tip">Tap a <b>+</b> square to start that test: the row is the sample, the column is the test.</p>`);
     wire(el, r, c); }
   function rer(){ const y = scrollY; L.render(); scrollTo(0, y); }
   function wire(el, r, c){ const g = G();
-    el.querySelectorAll('[data-bcell]').forEach(b => b.onclick = () => { g.cur = b.dataset.bcell; L.save(); rer(); const sc = document.getElementById('bScene'); if (sc && sc.getBoundingClientRect().top > innerHeight * .6) sc.scrollIntoView({block: 'start', behavior: L.reduceMotion() ? 'auto' : 'smooth'}); });
+    el.querySelectorAll('[data-bcell]').forEach(b => b.onclick = () => { g.cur = b.dataset.bcell; S().bench._active = cfg.key; L.save(); rer(); const sc = document.getElementById('bScene'); if (sc && sc.getBoundingClientRect().top > innerHeight * .6) sc.scrollIntoView({block: 'start', behavior: L.reduceMotion() ? 'auto' : 'smooth'}); });
     if (!r || !c) return; const R = rec(r, c), st = stepsOf(r, c);
     const adv = () => { R.at++; L.save(); rer(); };
     el.querySelectorAll('[data-bdo]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bdo]; R.done[s.id] = true; L.announce(s.label + ': done.'); adv(); });
@@ -162,7 +164,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
       let was = !obsMiss(r, c); ta.oninput = () => { R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (!m !== was){ was = !m; const pos = ta.selectionStart; rer(); const t2 = document.getElementById('bobs'); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(pos, pos); } catch (_) {} } } }; }
     L.wireCalc(el);
     const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept; your result call stays if it was right.')) return; Object.assign(R, {done: {}, val: {}, t: {}, at: 0}); L.save(); rer(); };
-    const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }
+    const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ S().bench._active = cfg.key; g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }
   /* report table: one row per sample, one column per test: the student's observation and call */
   function table(){ return `<table><thead><tr><th>Sample</th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => {
       if (cfg.skip && cfg.skip(r, c)) return '<td>—</td>'; const R = rec(r, c), k = kid(r, c);
