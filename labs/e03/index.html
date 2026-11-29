@@ -185,6 +185,10 @@ const BRG = Bench.grid({key: 'br', rows: ROWS.map(r => ({id: r.id, name: r.id ==
   look: (r, c, R) => brLook(r.id, R), ask: () => 'Did the red-orange color disappear at once, fade slowly, or stay? What color was the litmus?',
   keys: () => [[/orange|red|color|colou|clear|colorless|fade/i, 'What happened to the red-orange color?'], [/litmus|blue|red|pink|bleach|white/i, 'What did the litmus paper do?']],
   choices: () => BR_CH, want: (r, c, R) => brWant(r.id, R),
+  wrong: (r, c, R) => { const {light, t} = brState(r.id, R), lit = R.val.lt;
+    return {[BR_CH[0]]: 'In your tube the red-orange color did not vanish in the first minute, so nothing added across a C=C.',
+      [BR_CH[1]]: famOf(r.id) === 'alkene' ? 'The color was already gone in the first minute, before any light: that is addition, not slow substitution.' : !light ? 'Your tube stayed in the dark, so substitution never started: the color stayed and no HBr formed.' : t < 300 ? 'You took it out of the light before 5 minutes.' : lit !== 'moist' ? (lit === 'dry' ? 'Dry litmus cannot show HBr: the gas has to dissolve in water on the paper to act as an acid.' : 'Litmus dipped in the bromine solution is bleached, so it shows nothing about HBr.') : '',
+      [BR_CH[2]]: famOf(r.id) === 'alkene' ? 'Look again: the red-orange color disappeared at once.' : 'Look again: under the lamp the color faded and the moist litmus turned red.'}; },
   hint: () => ['Use your own tube: did the color go in the first minute (addition)? Only with light did it fade and the moist litmus turn red (substitution, HBr)?', 'A tube left in the dark, or tested with dry litmus, shows no sign of substitution.'],
   why: (r, c, R) => brWant(r.id, R) === BR_CH[0] ? 'Br₂ added across the C=C double bond. The dibromide product is colorless.' : brWant(r.id, R) === BR_CH[1] ? 'Light let Br replace H (substitution). HBr gas turned the moist blue litmus red.' : 'No double bond, and nothing to start a substitution, so the bromine stayed.'});
 function brState(id, R){ const fam = famOf(id), light = R.val.li === 'light', t = R.done.li ? (R.t.w2 || 0) : 0; return {fam, light, t, left: R.done.b ? brLeft(fam, light, t) : 1}; }
@@ -215,6 +219,7 @@ const KMG = Bench.grid({key: 'km', rows: BRG.pairs().map(([r]) => r), cols: [{id
     const tag = !R.done.k ? '' : left < .3 ? 'brown' : thin ? 'purple, thin brown line' : 'purple';
     return {tubes: [{layers: ly, ppt, px: 34, label: r.name === 'Unknown' ? 'Unknown #' + S().unk.num : r.name, tag}], chips: R.done.sh ? [sh ? 'shaken' : 'not mixed: two layers'] : [], bottles: [['KMnO₄', KMN]], alt: `KMnO₄ tube: ${tag || 'empty'}.`}; },
   ask: () => 'What color is the tube after 60 seconds? Is there a brown solid?', keys: () => [[/purple|brown|violet|color|colou|mud/i, 'What color is it after 60 s?']],
+  wrong: (r, c, R) => ({[KM_CH[0]]: 'Your tube is still purple after 60 s: no brown MnO₂ formed.', [KM_CH[1]]: 'Look again: the purple turned muddy brown, the MnO₂ that forms when KMnO₄ oxidizes a C=C.'}),
   choices: () => KM_CH, want: (r, c, R) => famOf(r.id) === 'alkene' && R.val.sh === 1 && (R.t.w || 0) >= 60 ? KM_CH[0] : KM_CH[1],
   hint: () => ['Call what you see after 60 s: brown (MnO₂) is positive, still purple is negative.', 'The two layers do not mix by themselves. Unmixed, an alkene barely touches the KMnO₄ in 60 s.'],
   why: (r, c, R) => famOf(r.id) === 'alkene' && R.val.sh === 1 ? 'KMnO₄ oxidized the C=C to a diol and was reduced to brown MnO₂.' : famOf(r.id) === 'alkene' ? 'It looks purple because the layers never mixed. An alkene should be positive: redo this tube and shake it.' : 'No C=C, so no reaction in 60 s: it stays purple.'});
