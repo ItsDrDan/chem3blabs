@@ -135,7 +135,7 @@ const use = (k, computed) => cdone(k) && typedV(k) != null ? typedV(k) : compute
 const sfOf = def => typeof def.sf === 'function' ? def.sf() : def.sf;
 function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? 👀 Show Answer is open now (your report will note it).</small>' : ''; }
 function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
-  if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + (def.right ? ' ' + def.right : ''), 'good') : fb((((typeof def.why === 'function' ? def.why() : def.why) || {})[c.v[k]] || def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
+  if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + (def.right ? ' ' + (typeof def.right === 'function' ? def.right() : def.right) : ''), 'good') : fb((((typeof def.why === 'function' ? def.why() : def.why) || {})[c.v[k]] || def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
   const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
   const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
     c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }

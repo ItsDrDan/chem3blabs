@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 11 Amino Acids · CHEM 3B Virtual Lab Hub</title>
+<meta name="description" content="Virtual Experiment 11: build amino acid models and their ions, then separate amino acids on cellulose TLC plates, stain them with ninhydrin, measure Rf values with a ruler, and identify an unknown.">
+<link rel="stylesheet" href="../../shared/lab.css?v=1">
+<!-- Experiment 11 Amino Acids, cellulose TLC version (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+     Models: the solvent front climbs as height² ∝ time (Lucas-Washburn), from the 0.5 cm pool; each plate reaches the 9 cm stop line
+     in 20–30 min (k random per plate, ×0.8 when the chamber is left uncovered). Spots sit at Rf × (front travel), Rf on cellulose with
+     2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.68, Ala 0.40, Ser 0.31, Lys 0.20, Glu 0.17, Asp 0.11 (nonpolar farthest, acidic least),
+     scaled by a per-plate factor (±2.5 %) shared by the knowns and the unknown on that plate. Mistakes change the plate:
+     origin drawn below the solvent surface (spots dissolve into the pool), ink origin (ink runs up the lanes), overloaded spots
+     (big, streaked, centres pushed up, close spots merge), under-loaded or aspartic acid not double-spotted (too faint to see),
+     fingerprints (purple smudge), plate left past the stop line (front runs off the top; spots keep moving, so Rf comes out high),
+     front marked after drying (line drawn low, Rf high), ninhydrin soaked on (spots spread). Colour develops as 1 − e^(−t/1.4 min)
+     of warming. The student reads every distance off a magnified ruler (0 at the plate edge or the origin, their choice).
+     Kit (kit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest(). -->
+<style>
+.molrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.molrow .mol img{max-width:130px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.picks .btn[aria-pressed="true"]{background:#e8f6ee;border-color:var(--ok)}
+.formula{font-size:17px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=1"></script>
+<script src="../../shared/bench.js?v=1"></script>
+<script src="kit.js?v=1"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, pick, fb, gauss} = L, T = Kit.TLC;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
+
+/* ======================= chemistry ======================= */
+const PURPLE = '#8e4fb5', BLUEV = '#5b5fd0';
+const AA = {
+  phe: {name: 'Phenylalanine', sym: 'Phe', rf: .68, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  ala: {name: 'Alanine', sym: 'Ala', rf: .40, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  glu: {name: 'Glutamic acid', sym: 'Glu', rf: .17, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Purple'},
+  ser: {name: 'Serine', sym: 'Ser', rf: .31, cls: 'Polar neutral', water: 'Hydrophilic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  lys: {name: 'Lysine', sym: 'Lys', rf: .20, cls: 'Basic', water: 'Hydrophilic', ch: ['2+', '1+', '1−'], col: 'Purple'},
+  asp: {name: 'Aspartic acid', sym: 'Asp', rf: .11, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Blue-violet', faint: true}};
+const IDS = Object.keys(AA), PLATE_IDS = [['phe', 'ala', 'glu'], ['ser', 'lys', 'asp']];
+const colOf = id => AA[id].col === 'Blue-violet' ? BLUEV : PURPLE;
+const COLS = ['Purple', 'Blue-violet', 'Yellow'], CHG = ['2+', '1+', '0', '1−', '2−'];
+/* an unknown: one amino acid, or two whose Rf values differ by at least 0.12 (so they separate) */
+function makeUnk(){ if (Math.random() < .5) return [pick(IDS)]; const pairs = []; IDS.forEach((a, i) => IDS.slice(i + 1).forEach(b => { if (Math.abs(AA[a].rf - AA[b].rf) >= .12) pairs.push([a, b]); })); return pick(pairs); }
+function makeRun(pn, unk){ const tReach = rnd(20, 30), f = 1 + gauss() * .025;
+  const lanes = PLATE_IDS[pn].map((id, i) => ({x: 1.5 + i * 1.5, label: AA[id].sym, comps: [{id, rf: AA[id].rf * f, c: colOf(id), faint: AA[id].faint}]}));
+  lanes.push({x: 6.0, label: 'Unk', comps: unk.map(id => ({id, rf: AA[id].rf * f * (1 + gauss() * .008), c: colOf(id), faint: AA[id].faint}))});
+  return {W: 7.5, H: 10, origin: 1.5, p: .5, k: (9 - .5) ** 2 / tReach, t: 0, f, lanes, load: 'ok', extra: true, ink: false, finger: null, spray: 'light', sprayed: false, warm: 0, stain: 'nin', stop: null, mark: null, marked: false, spotted: false}; }
+/* where the front is, in words */
+function frontWord(R){ const h = T.hv(R); if (h > R.H + 1e-9) return 'The front reached the top edge of the plate: it ran off.'; const d = 9 - h;
+  return d > 1.5 ? 'The front is well below the stop line.' : d > .3 ? 'The front is getting close to the stop line.' : d >= -.25 ? 'The front is at the stop line.' : 'The front is past the stop line.'; }
+
+/* ======================= state ======================= */
+const LET = 'ABCDEFGH';
+const fresh = () => { const unk = makeUnk(); return {unk: {letter: LET[L.rint(0, 7)], ids: unk}, runs: [makeRun(0, unk), makeRun(1, unk)], model: 'gly', modelSeen: {}, meas: {p: 0, it: 'f', zero: 'edge'}, gotUnk: false, tries: 0}; };
+const RUNS = () => S().runs;
+
+/* ======================= intro + safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [
+  {id: 'nin', name: 'Where do you spray the ninhydrin?'}, {id: 'hand', name: 'How do you hold a TLC plate?'}, {id: 'line', name: 'Where must the origin line be when the plate stands in the solvent?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({nin: ['At my bench, lightly', 'In the fume hood, lightly and evenly', 'Next to the hair dryer, so it dries fast'], hand: ['By the edges, wearing gloves', 'Any way, as long as I wash my hands after', 'By the white coating, so it does not slip'], line: ['Above the solvent surface, drawn in pencil', 'Just under the solvent surface, so the spots get wet', 'Anywhere, drawn in pen so it shows']})[r.id],
+    want: r => ({nin: 'In the fume hood, lightly and evenly', hand: 'By the edges, wearing gloves', line: 'Above the solvent surface, drawn in pencil'})[r.id],
+    why: r => ({nin: {'At my bench, lightly': 'Ninhydrin mist irritates the eyes and lungs, and the spray solvent is flammable: hood only.', 'Next to the hair dryer, so it dries fast': 'The spray is in a flammable alcohol. Keep it away from heat; spray in the hood.'},
+      hand: {'Any way, as long as I wash my hands after': 'Your fingers leave amino acids on the plate. They turn purple with ninhydrin and look like real spots.', 'By the white coating, so it does not slip': 'Touching the coating leaves a fingerprint that turns purple, and it can scrape the cellulose.'},
+      line: {'Just under the solvent surface, so the spots get wet': 'Spots under the solvent dissolve into the pool instead of climbing the plate.', 'Anywhere, drawn in pen so it shows': 'Ink dissolves and runs up the plate with the solvent. Use pencil, above the solvent.'}})[r.id],
+    right: r => ({nin: 'Ninhydrin stains skin purple for days and its mist is an irritant.', hand: 'A fingerprint becomes a purple smudge after the ninhydrin spray.', line: 'Pencil (graphite) does not dissolve, and spots above the solvent are carried up by it.'})[r.id],
+    hints: r => [({nin: 'Read the ninhydrin hazard.', hand: 'What do your fingers leave behind? What does ninhydrin react with?', line: 'Read B.1 and B.2.'})[r.id]]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p>Every amino acid has an amino group and a carboxylic acid group on the same α carbon; only the <b>R group</b> differs. The R group decides whether the amino acid is nonpolar, polar neutral, acidic or basic, and that decides how far it travels on a TLC plate.</p>
+  <p class="tip">Part A: build models and the ions glycine forms in acid and base. Part B: run six known amino acids and <b>Unknown ${esc(S().unk.letter)}</b> on two cellulose plates, stain them with ninhydrin, measure R<sub>f</sub> values and identify the unknown.</p>
+  <h3>Safety check</h3>${SAF.html()}
+  ${SAF.done() ? fb('✅ Goggles and gloves on. Solvent and ninhydrin stay in the hood.', 'good') + L.nextBtn('models', 'Go to the models') : ''}`;
+  SAF.wire(el); }
+
+/* ======================= A. models ======================= */
+const AT = {C: ['#1f2937', 11], H: ['#f8fafc', 7.5], N: ['#2563eb', 11], O: ['#dc2626', 11]};
+function modelSVG(kind){ const K = Art.kit(); let o = K.room(320, 250, 236); const A = [], B = [];
+  const at = (el, x, y, q) => { A.push({el, x, y, q}); return A.length - 1; }, bd = (a, b, d) => B.push([a, b, d]);
+  const aa = kind.slice(0, 3), form = {'': 'neutral', z: 'z', b: 'base', a: 'acid'}[kind.slice(4)] || 'neutral';
+  const N = at('N', 70, 105, form === 'z' || form === 'acid' ? '+' : ''), Ca = at('C', 140, 105), C = at('C', 210, 105), O1 = at('O', 250, 65), O2 = at('O', 250, 145, form === 'z' || form === 'base' ? '−' : '');
+  bd(N, Ca); bd(Ca, C); bd(C, O1, 2); bd(C, O2); bd(N, at('H', 35, 80)); bd(N, at('H', 35, 130)); if (form === 'z' || form === 'acid') bd(N, at('H', 70, 150));
+  if (form === 'neutral' || form === 'acid') bd(O2, at('H', 290, 160)); bd(Ca, at('H', 140, 60));
+  if (aa === 'gly') bd(Ca, at('H', 140, 150));
+  else { const Cb = at('C', 140, 160); bd(Ca, Cb); bd(Cb, at('H', 102, 178)); if (aa === 'ala'){ bd(Cb, at('H', 178, 178)); bd(Cb, at('H', 140, 205)); } else { bd(Cb, at('H', 178, 178)); const Og = at('O', 140, 210); bd(Cb, Og); bd(Og, at('H', 178, 222)); } }
+  B.forEach(([a, b, d]) => { const p = A[a], q = A[b]; if (d === 2){ const dx = q.y - p.y, dy = p.x - q.x, l = Math.hypot(dx, dy), ox = dx / l * 4, oy = dy / l * 4; o += `<line x1="${p.x + ox}" y1="${p.y + oy}" x2="${q.x + ox}" y2="${q.y + oy}" stroke="#94a3b8" stroke-width="4"/><line x1="${p.x - ox}" y1="${p.y - oy}" x2="${q.x - ox}" y2="${q.y - oy}" stroke="#94a3b8" stroke-width="4"/>`; } else o += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>`; });
+  A.forEach(p => { const [c, r] = AT[p.el]; o += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${c}" stroke="#0b1220" stroke-width="1"/>${p.el !== 'H' ? `<text x="${p.x}" y="${p.y + 4}" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">${p.el}</text>` : ''}${p.q ? `<circle cx="${p.x + 14}" cy="${p.y - 14}" r="8" fill="#fff" stroke="#0b1220"/><text x="${p.x + 14}" y="${p.y - 10}" font-size="12" font-weight="800" text-anchor="middle" fill="#0b1220">${p.q}</text>` : ''}`; });
+  const nm = {gly: 'Glycine', ala: 'Alanine', ser: 'Serine'}[aa], fl = {neutral: '', z: ' zwitterion', base: ' in base', acid: ' in acid'}[form];
+  o += K.label(160, 22, nm + fl, {fs: 12, fw: 750});
+  return `<svg viewBox="0 0 320 250" role="img" aria-label="Ball-and-stick model of ${nm}${fl}: black carbon, blue nitrogen, red oxygen, white hydrogen${form === 'z' ? '; the nitrogen carries a plus charge and one oxygen a minus charge' : form === 'acid' ? '; the nitrogen carries a plus charge, the COOH is intact' : form === 'base' ? '; NH2 and a COO minus group' : ''}.">${K.defs()}${o}</svg>`; }
+const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'gly', name: 'Glycine'}, {id: 'ala', name: 'Alanine'}, {id: 'ser', name: 'Serine'}],
+  cols: [{id: 'r', name: 'A.1 R group', choice: ['–H', '–CH₃', '–CH₂–OH', '–CH₂–C₆H₅'], want: r => ({gly: '–H', ala: '–CH₃', ser: '–CH₂–OH'})[r.id], open: r => !!S().modelSeen[r.id],
+      why: r => ({'–CH₂–C₆H₅': 'That benzyl group is the R group of phenylalanine.'}), right: r => ({gly: 'Glycine is the only amino acid whose R group is just H.', ala: 'One methyl group.', ser: 'Serine is alanine with an OH on the methyl group.'})[r.id], hints: () => ['Look at the atom(s) on the α carbon that are not NH₂, COOH or H.']},
+    {id: 'w', name: 'Hydrophobic or hydrophilic?', choice: ['Hydrophobic', 'Hydrophilic'], want: r => r.id === 'ser' ? 'Hydrophilic' : 'Hydrophobic', open: r => !!S().modelSeen[r.id],
+      why: r => r.id === 'ser' ? {'Hydrophobic': 'The –OH of serine hydrogen-bonds with water.'} : {'Hydrophilic': 'This R group is only C and H; it cannot hydrogen-bond with water.'}, right: r => r.id === 'ser' ? 'The –OH group hydrogen-bonds with water.' : r.id === 'gly' ? 'Glycine (R = H) is grouped with the nonpolar amino acids (weakly hydrophobic, Table 1).' : 'A nonpolar C–H R group.', hints: () => ['Use Table 1 in References.']}]});
+const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'z', name: 'A.2 Glycine zwitterion'}, {id: 'b', name: 'A.3 Glycine in a basic solution (high pH)'}, {id: 'a', name: 'A.4 Glycine in an acidic solution (low pH)'}],
+  cols: [{id: 'f', name: 'Structure', choice: ['H₂N–CH₂–COOH', 'H₃N⁺–CH₂–COO⁻', 'H₂N–CH₂–COO⁻', 'H₃N⁺–CH₂–COOH'], want: r => ({z: 'H₃N⁺–CH₂–COO⁻', b: 'H₂N–CH₂–COO⁻', a: 'H₃N⁺–CH₂–COOH'})[r.id], open: r => !!S().modelSeen['f_' + r.id],
+      why: r => ({'H₂N–CH₂–COOH': 'That is the uncharged drawing. It is almost never present in water.', 'H₃N⁺–CH₂–COO⁻': r.id === 'z' ? '' : 'That is the zwitterion (near pH 7).', 'H₂N–CH₂–COO⁻': 'That is the form in base: OH⁻ removed the H⁺ from –NH₃⁺.', 'H₃N⁺–CH₂–COOH': 'That is the form in acid: H⁺ added to –COO⁻.'}),
+      right: r => ({z: 'The –COOH gave its H⁺ to the –NH₂.', b: 'OH⁻ takes the H⁺ off –NH₃⁺; only –COO⁻ is charged.', a: 'H⁺ adds to –COO⁻; only –NH₃⁺ is charged.'})[r.id], hints: r => [({z: 'Move the H from the acid group to the N.', b: 'Base removes H⁺. Which group gives one up?', a: 'Acid adds H⁺. Which group takes it?'})[r.id]]},
+    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({z: '0', b: '1−', a: '1+'})[r.id], open: r => !!S().modelSeen['f_' + r.id],
+      why: () => ({'2+': 'Glycine has only one group that can carry +.', '2−': 'Glycine has only one group that can carry −.'}), right: r => ({z: 'One + and one − cancel.', b: 'Only –COO⁻ is charged.', a: 'Only –NH₃⁺ is charged.'})[r.id], hints: () => ['Add the charges: +1 for –NH₃⁺, −1 for –COO⁻.']}]});
+const MODS = [['gly', 'Glycine'], ['ala', 'Alanine'], ['ser', 'Serine (swap an H on CH₃ for OH)']], FORMS = [['z', 'Move the H from –COOH to N (zwitterion)'], ['b', 'Add OH⁻ (basic solution)'], ['a', 'Add H⁺ (acidic solution)']];
+function renderModels(el){ const s = S();
+  el.innerHTML = `<h2>🧩 A. Amino acid models</h2><p class="tip">A.1: build glycine, alanine and serine. A.2–A.4: turn the glycine model into its zwitterion and the ions it forms in base and acid.</p>
+   <div class="bench"><div class="scene">${modelSVG(s.model)}</div><div class="ctl">
+    <div class="grp">A.1 Build</div><div class="picks">${MODS.map(([id, lab]) => `<button class="btn ${s.modelSeen[id] ? '' : 'go'}" data-mod="${id}" aria-pressed="${s.model === id}">${esc(lab)}</button>`).join('')}</div>
+    <div class="grp">A.2–A.4 Glycine</div><div class="picks">${FORMS.map(([id, lab], i) => `<button class="btn ${s.modelSeen['f_' + id] ? '' : 'go'}" data-frm="${id}" aria-pressed="${s.model === 'gly-' + id}" ${i && !s.modelSeen.f_z ? 'disabled' : ''}>${esc(lab)}</button>`).join('')}</div>
+    ${s.modelSeen.f_z ? fb('✅ Instructor check: glycine zwitterion model shown.', 'good') : ''}</div></div>
+   ${A1.html()}${A2.html()}${modelsDone() ? L.nextBtn('prep', 'Go to Part B') : ''}`;
+  A1.wire(el); A2.wire(el);
+  el.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { s.model = b.dataset.mod; s.modelSeen[b.dataset.mod] = 1; save(); rer(); });
+  el.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { s.model = 'gly-' + b.dataset.frm; s.modelSeen['f_' + b.dataset.frm] = 1; save(); rer(); }); }
+const modelsDone = () => A1.done() && A2.done();
+
+/* ======================= B.1–B.3 prepare and spot ======================= */
+const PREP = Kit.Flow({key: 'prep', steps: () => [
+  {id: 'mix', kind: 'do', label: '<b>B.1 In the fume hood:</b> mix 10 mL of 0.5 M NH₄OH with 20 mL of isopropyl alcohol and pour it into the clean, dry 600-mL beaker (about 0.5 cm deep).', button: 'Mix and pour the solvent'},
+  {id: 'cov', kind: 'pick', label: 'Cover the chamber and let the air fill with vapor.', choices: [['Cover tightly with parafilm and label it', 'cover', true], ['Leave it open so it is ready to use', 'open']]},
+  {id: 'hold', kind: 'pick', label: '<b>B.2</b> Pick up two cellulose plates.', choices: [['Gloves on; hold them only by the edges', 'edge', true], ['Pick them up by the white face (easier to grab)', 'face']]},
+  {id: 'line', kind: 'pick', label: 'Draw the origin line and the stop line (1 cm from the top).', choices: [['Pencil, pressing lightly; origin 1.5 cm from the bottom', 'pencil', true], ['Pencil; origin 0.4 cm from the bottom (more room to run)', 'low'], ['Ballpoint pen; origin 1.5 cm from the bottom (easier to see)', 'pen']]},
+  {id: 'marks', kind: 'do', label: 'Make four marks 1.5 cm apart on each origin line. Label Plate 1 Phe, Ala, Glu, Unk and Plate 2 Ser, Lys, Asp, Unk. Initials in a top corner.', button: 'Mark and label both plates'},
+  {id: 'unk', kind: 'do', label: '<b>B.3</b> Get an unknown and record its letter.', button: 'Get an unknown'},
+  {id: 'spot', kind: 'pick', label: 'Spot each solution on its mark with a capillary tube (spot the unknown on both plates).', choices: [['Touch lightly, dry, repeat 3–4 times (aspartic acid twice as many)', 'ok', true], ['Touch lightly 3–4 times each (aspartic acid the same)', 'same'], ['Hold the tube down until a big wet spot spreads', 'over'], ['One quick touch each', 'under']]}],
+  on: (id, v) => { const s = S(); RUNS().forEach((R, i) => {
+    if (id === 'cov' && v === 'open'){ R.k *= .8; R.lanes.forEach(l => l.comps.forEach(c => { c.rf *= 1 + gauss() * .03; })); note('Left the chamber uncovered: the solvent evaporated from the plate, so the front was slow and uneven.'); }
+    if (id === 'hold' && v === 'face' && i === 0){ R.finger = {x: rnd(2.2, 5.2), y: rnd(4.5, 7.5)}; note('Held the plates by the face: a fingerprint was left on Plate 1.'); }
+    if (id === 'line'){ R.marked = true; R.stop = 9; if (v === 'low') R.origin = .4; if (v === 'pen'){ R.ink = true; } }
+    if (id === 'spot'){ R.spotted = true; R.load = v === 'over' ? 'over' : v === 'under' ? 'under' : 'ok'; R.extra = v === 'ok'; } });
+    if (id === 'line' && v !== 'pencil') note(v === 'pen' ? 'Drew the origin line in ink.' : 'Drew the origin line 0.4 cm from the bottom, below the solvent surface.');
+    if (id === 'spot' && v !== 'ok') note({same: 'Spotted aspartic acid the same number of times as the others.', over: 'Overloaded the spots.', under: 'Spotted each sample only once.'}[v]);
+    if (id === 'unk') s.gotUnk = true; }});
+function prepScene(){ const R = PREP.rec(), R1 = RUNS()[0];
+  if (R.at < 2) return T.chamber(RUNS(), {cover: R.val.cov === 'cover', alt: `600-mL beaker${R.done.mix ? ' with 0.5 cm of solvent' : ', empty'}${R.val.cov === 'cover' ? ', covered with parafilm' : ''}.`, label: R.done.mix ? '2:1 isopropyl alcohol : 0.5 M NH₄OH' : '600-mL beaker', chips: R.done.mix ? ['in the fume hood'] : []});
+  return T.bench(RUNS(), {U: 17, names: ['Plate 1', 'Plate 2'], alt: `Two cellulose plates on a paper towel${R1.marked ? `, origin lines drawn ${R1.ink ? 'in ink' : 'in pencil'} ${R1.origin} cm from the bottom` : ''}${R1.spotted ? ', samples spotted' : ''}.`}); }
+function renderPrep(el){ const s = S();
+  el.innerHTML = `<h2>🧪 B.1–B.3 Prepare the chamber and spot the plates</h2><p class="tip">Two plates: Plate 1 has Phe, Ala, Glu and your unknown; Plate 2 has Ser, Lys, Asp and your unknown.</p>
+   <div class="bench"><div class="scene">${prepScene()}</div><div class="ctl">${PREP.html()}${s.gotUnk ? `<p><b>Unknown letter: ${esc(s.unk.letter)}</b></p>` : ''}</div></div>
+   ${PREP.done() ? fb('✅ Plates spotted and dry.', 'good') + L.nextBtn('dev', 'Develop the plates') : ''}`;
+  PREP.wire(el); }
+
+/* ======================= B.4–B.6 develop and stain ======================= */
+const DEV = Kit.Flow({key: 'dev', steps: () => [
+  {id: 'in', kind: 'do', label: '<b>B.4</b> With forceps, stand both plates in the chamber back-to-back, spotted end down, not touching the walls. Re-cover it.', button: 'Put the plates in'},
+  {id: 'run', kind: 'wait', unit: 'min', adds: [5, 1], need: 1, label: 'Let the solvent rise to the stop line (20–30 min). Do not move the beaker.', doneLabel: 'Take the plates out now', goal: 'Take them out when the front reaches the stop line.',
+    info: () => frontWord(RUNS()[0]), tick: R => RUNS().forEach(P => { P.t = R.t.run; })},
+  {id: 'mark', kind: 'pick', label: '<b>B.5</b> Lay the plates on a paper towel and mark the solvent front.', choices: [['Draw a pencil line along the wet front right away', 'now', true], ['Let them dry first, then mark the front', 'late']]},
+  {id: 'dry', kind: 'do', label: 'Dry the plates (hair dryer, low, in the hood). Pour the used solvent into the non-halogenated organic waste.', button: 'Dry the plates; pour out the solvent'},
+  {id: 'spray', kind: 'pick', label: '<b>B.6 In the fume hood:</b> spray the dry plates with ninhydrin.', choices: [['Spray lightly and evenly', 'light', true], ['Spray until the plates are soaked', 'soak']]},
+  {id: 'warm', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Warm the plates with the hair dryer until purple spots appear (3–5 min).', doneLabel: 'Stop warming', goal: 'The procedure says 3–5 min.', tick: R => RUNS().forEach(P => { P.warm = R.t.warm; })},
+  {id: 'outline', kind: 'do', label: 'Right away, outline each spot in pencil and put a dot at its center.', button: 'Outline the spots'}],
+  on: (id, v) => RUNS().forEach(P => {
+    if (id === 'run'){ if (T.ranOff(P)) note('Left the plates in until the solvent ran off the top.'); else if (9 - T.hv(P) > .6) note(`Took the plates out with the front ${(9 - T.hv(P)).toFixed(1)} cm below the stop line.`); }
+    if (id === 'mark'){ P.mark = +(T.frontH(P) - (v === 'late' ? rnd(.35, .6) : rnd(0, .04))).toFixed(3); if (v === 'late') note('Marked the solvent front after the plate dried: the line is too low.'); }
+    if (id === 'spray'){ P.sprayed = true; P.spray = v; if (v === 'soak') note('Soaked the plates with ninhydrin: the spots spread.'); }
+    if (id === 'warm' && P.warm < 3) note(`Warmed the plates only ${P.warm} min.`); })});
+const devStage = () => DEV.rec().at;
+function plateProblem(){ const R = RUNS()[0];
+  if (T.sub(R)) return 'The origin line was below the solvent surface. The samples dissolved into the solvent pool instead of climbing the plate: there are no usable spots.';
+  if (R.ink) return 'The ink origin line dissolved and ran up every lane as a blue-purple streak. The spots are hidden in it.';
+  for (let p = 0; p < 2; p++) for (let li = 0; li < 3; li++) if (!T.seen(RUNS()[p], li).length) return `The ${AA[PLATE_IDS[p][li]].name.toLowerCase()} spot is too faint to see${PLATE_IDS[p][li] === 'asp' ? ' (aspartic acid gives a faint spot, so it needs twice as many applications)' : ''}.`;
+  if (!T.seen(RUNS()[0], 3).length || !T.seen(RUNS()[1], 3).length) return 'The unknown spot is too faint to see.';
+  return ''; }
+function devScene(){ const at = devStage(), R = RUNS()[0];
+  if (at >= 1 && at <= 1) return T.chamber(RUNS(), {inside: true, cover: true, alt: `Both plates standing in the covered chamber. ${frontWord(R)}${T.sub(R) ? ' The origin line is under the solvent surface.' : ''}${R.ink ? ' Blue ink is running up the plate.' : ''}`, chips: [`${Kit.fmt(R.t, 'min')} in the chamber`]});
+  if (at === 0) return T.chamber(RUNS(), {cover: true, alt: 'The covered chamber with 0.5 cm of solvent, ready for the plates.'});
+  const show = at >= 5, circ = at >= 7; return T.bench(RUNS(), {U: 17, names: ['Plate 1', 'Plate 2'], wet: at < 4, show, circled: circ,
+    alt: `Both plates on a paper towel${R.mark != null ? ', solvent front marked in pencil' : ''}. ${show ? (R.warm ? 'Purple spots have appeared.' : 'Sprayed; no color yet.') : 'The amino acids are colorless.'}${R.finger && show ? ' A purple fingerprint smudge shows on Plate 1.' : ''}`}); }
+function renderDev(el){ const prob = DEV.done() ? plateProblem() : '';
+  el.innerHTML = `<h2>⏱ B.4–B.6 Develop and stain</h2><p class="tip">All in the fume hood. The amino acids are colorless until ninhydrin and heat turn them purple.</p>
+   <div class="bench"><div class="scene">${devScene()}</div><div class="ctl">${DEV.html()}
+   ${prob ? fb('⚠️ ' + prob + ' Run new plates.', 'bad') + '<div class="btnrow"><button class="btn go" id="redo">↺ Start new plates (same unknown)</button></div>' : ''}
+   ${DEV.done() && !prob && RUNS()[0].finger ? fb('A purple smudge with ridges sits on Plate 1: a fingerprint. It is not a spot; do not measure it.', 'warn') : ''}
+   ${DEV.done() && !prob && RUNS()[0].load === 'over' ? fb('The spots are big and streaked. You can measure the centers, but new plates with small spots would be cleaner.', 'warn') : ''}</div></div>
+   ${devDone() ? fb('✅ Spots outlined.', 'good') + L.nextBtn('meas', 'Measure the plates') : ''}`;
+  DEV.wire(el); const r = $('redo'); if (r) r.onclick = redoPlates; }
+function redoPlates(){ const s = S(); s.tries++; s.runs = [makeRun(0, s.unk.ids), makeRun(1, s.unk.ids)]; PREP.reset(); DEV.reset(); PREP.rec().at = 0; s.gotUnk = false;
+  Object.keys(s.calc.ok).filter(k => /^(f|d|rf|col)\d/.test(k)).forEach(k => { delete s.calc.ok[k]; delete s.calc.v[k]; delete s.calc.as[k]; delete s.calc.fb[k]; delete s.calc.tries[k]; delete s.calc.tried[k]; });
+  save(); L.go('prep'); }
+const devDone = () => DEV.done() && !plateProblem();
+
+/* ======================= B.7–B.10 measure ======================= */
+const itemsOf = p => { const R = RUNS()[p], out = [{id: 'f', label: 'Solvent front', h: R.mark, li: null}];
+  R.lanes.forEach((ln, li) => T.seen(R, li).slice(0, 2).forEach((sp, i, a) => out.push({id: `${li}_${i}`, li, i, label: li === 3 ? `Unknown spot ${i + 1}` : AA[PLATE_IDS[p][li]].name + (a.length > 1 ? ` (${i + 1})` : ''), h: R.origin + sp.d, sp}))); return out; };
+const spTrue = (p, li, i) => { const s = T.seen(RUNS()[p], li)[i]; return s ? s.d : 0; };
+const frTrue = p => RUNS()[p].mark - RUNS()[p].origin;
+const MEAS = {};
+[0, 1].forEach(p => { MEAS['f' + p] = T.distDef(`Plate ${p + 1}: solvent front distance (cm)`, () => frTrue(p), () => RUNS()[p].origin);
+  for (let li = 0; li < 4; li++) for (let i = 0; i < 2; i++){ const k = `${p}_${li}_${i}`, nm = li === 3 ? `Unknown spot ${i + 1}` : AA[PLATE_IDS[p][li]].name;
+    MEAS['d' + k] = T.distDef(`Plate ${p + 1}, ${nm}: distance (cm)`, () => spTrue(p, li, i), () => RUNS()[p].origin);
+    MEAS['rf' + k] = T.rfDef(`Plate ${p + 1}, ${nm}: Rf`, 'd' + k, 'f' + p, () => spTrue(p, li, i), () => frTrue(p));
+    MEAS['col' + k] = {lab: `Plate ${p + 1}, ${nm}: color`, choice: COLS, want: () => { const s = T.seen(RUNS()[p], li)[i]; return s ? AA[s.ids[0]].col : 'Purple'; },
+      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Blue-violet': 'Compare with the aspartic acid spot: this one is a redder purple.', Purple: 'Look again: this spot is bluer than the others (blue-violet).'}), hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
+const measKeys = p => itemsOf(p).flatMap(it => it.id === 'f' ? ['f' + p] : ['d', 'rf', 'col'].map(x => x + p + '_' + it.id));
+const measDone = () => [0, 1].every(p => measKeys(p).every(L.cdone));
+function renderMeas(el){ const s = S(), m = s.meas, R = RUNS()[m.p], its = itemsOf(m.p), it = its.find(x => x.id === m.it) || its[0];
+  const zoom = T.zoom(R, {h: it.h, lane: it.li == null ? 3.75 : R.lanes[it.li].x, zero: m.zero, spots: it.li == null ? [] : T.seen(R, it.li), title: it.label + ' on Plate ' + (m.p + 1)});
+  const kk = it.id === 'f' ? 'f' + m.p : m.p + '_' + it.id;
+  el.innerHTML = `<h2>📏 B.7–B.10 Measure and calculate R<sub>f</sub></h2><p class="tip">B.8: origin to the solvent front. B.9: origin to the <b>center</b> of each spot, to the nearest 0.1 cm. B.10: R<sub>f</sub> with the solvent distance from the same plate.</p>
+   <div class="picks" role="group" aria-label="Plate">${[0, 1].map(p => `<button class="btn" data-pl="${p}" aria-pressed="${m.p === p}">Plate ${p + 1}${measKeys(p).every(L.cdone) ? ' ✓' : ''}</button>`).join('')}</div>
+   <div class="bench"><div class="scene">${T.bench([R], {U: 22, show: true, circled: true, ruler: m.zero, names: ['Plate ' + (m.p + 1)], alt: `Plate ${m.p + 1}: ${its.length - 1} outlined spots, origin and solvent front lines, ruler beside it.`})}</div><div class="ctl">
+    <div class="grp">What to measure</div><div class="picks">${its.map(x => `<button class="btn" data-it="${x.id}" aria-pressed="${x.id === it.id}">${esc(x.label)}${(x.id === 'f' ? L.cdone('f' + m.p) : L.cdone('rf' + m.p + '_' + x.id) && L.cdone('col' + m.p + '_' + x.id)) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn" id="zero">${m.zero === 'edge' ? 'Slide the ruler: 0 on the origin line' : 'Slide the ruler: 0 at the bottom edge'}</button></div>
+    ${zoom}
+    ${it.id === 'f' ? L.cInput('f' + m.p, 'Distance from origin to solvent front (cm)') : L.cInput('d' + kk, 'Distance from origin to spot center (cm)') + (L.cdone('d' + kk) && L.cdone('f' + m.p) ? L.cInput('rf' + kk, 'R<sub>f</sub> = spot ÷ solvent') : L.cdone('d' + kk) ? '<p class="tip">Measure this plate’s solvent front first, then calculate R<sub>f</sub>.</p>' : '') + L.cInput('col' + kk, 'Color of the spot')}
+   </div></div>${measDone() ? fb('✅ Both plates measured.', 'good') + L.nextBtn('ident', 'Identify your unknown') : ''}`;
+  L.wireCalc(el);
+  el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { m.p = +b.dataset.pl; m.it = 'f'; save(); rer(); });
+  el.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { m.it = b.dataset.it; save(); rer(); });
+  $('zero').onclick = () => { m.zero = m.zero === 'edge' ? 'origin' : 'edge'; save(); rer(); }; }
+
+/* ======================= B.11–B.12 identify ======================= */
+const ID = Bench.choiceTable({key: 'id', rows: IDS.map(id => ({id, name: AA[id].name})), cols: [{id: 'y', name: 'B.11 In your unknown?', choice: ['Yes', 'No'], want: r => S().unk.ids.includes(r.id) ? 'Yes' : 'No',
+  hints: r => [`Compare the R<sub>f</sub> of each unknown spot with ${AA[r.id].name} on Plate ${PLATE_IDS[0].includes(r.id) ? 1 : 2}, and the colors.`, 'Each unknown spot matches one known on one of the plates.']}]});
+/* feedback that depends on this student's unknown (choiceTable why/right are fixed at load, so they are set as getters here) */
+ID.calc && Object.entries(ID.calc).forEach(([k, d]) => { const r = {id: k.split('_')[1]};
+  d.why = () => S().unk.ids.includes(r.id) ? {No: 'Look again: one unknown spot has the same Rf as this known on its plate.'} : {Yes: 'No unknown spot has this Rf. Compare the numbers again.'};
+  Object.defineProperty(d, 'right', {get: () => S().unk.ids.includes(r.id) ? 'An unknown spot has the same Rf as this known on the same plate.' : 'No unknown spot matches its Rf.'}); });
+const cmpRows = () => S().unk.ids.map(id => ({id, name: AA[id].name}));
+const B12 = {};
+IDS.forEach(id => ['a', 'n', 'b'].forEach((f, j) => { B12[`b12_${id}_${f}`] = {lab: `${AA[id].name}: net charge ${['in acid', 'at pH 7.4', 'in base'][j]}`, choice: CHG, want: () => AA[id].ch[j],
+  right: ['Every –COOH and –NH₂ group carries H⁺ in strong acid.', 'At pH 7.4 the –COOH groups are –COO⁻ and the –NH₂ groups are –NH₃⁺.', 'In strong base no group carries an extra H⁺: only the –COO⁻ groups are charged.'][j],
+  hints: () => [j === 0 ? 'In acid: count the –NH₃⁺ groups (each +1). All –COOH are neutral.' : j === 2 ? 'In base: count the –COO⁻ groups (each −1). All –NH₂ are neutral.' : 'At pH 7.4: +1 for each –NH₃⁺ and −1 for each –COO⁻.', id === 'lys' ? 'Lysine has two amino groups.' : (id === 'asp' || id === 'glu') ? 'This R group has a second –COOH.' : 'This R group has no acid or base group.']}; }));
+const b12Keys = () => S().unk.ids.flatMap(id => ['a', 'n', 'b'].map(f => `b12_${id}_${f}`));
+function rfSummary(){ return [0, 1].map(p => `<tr><th>Plate ${p + 1}</th>${itemsOf(p).filter(x => x.id !== 'f').map(x => `<td>${esc(x.label)}: <b>${esc(S().calc.v['rf' + p + '_' + x.id] || '—')}</b></td>`).join('')}</tr>`).join(''); }
+function renderIdent(el){ const s = S();
+  el.innerHTML = `<h2>🔎 B.11–B.12 Identify Unknown ${esc(s.unk.letter)}</h2><div class="tablewrap"><table><tbody>${rfSummary()}</tbody></table></div>
+   <p class="tip">Each unknown spot should match one known on the same plate (same R<sub>f</sub> and color). A spot with no match on one plate matches a known on the other plate.</p>${ID.html()}
+   ${ID.done() ? `<h3>B.12 Your unknown in acid, at pH 7.4 and in base</h3><div class="molrow">${s.unk.ids.map(id => `<div class="mol"><img src="../../img/mol/e11_${id}.svg" alt="${esc(AA[id].name)} at pH 7.4 (zwitterion form)"><b>${esc(AA[id].name)}</b><br>at pH 7.4</div>`).join('')}</div>
+     ${b12Keys().map(k => L.cInput(k)).join('')}` : ''}
+   ${identDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
+  ID.wire(el); L.wireCalc(el); }
+const identDone = () => ID.done() && b12Keys().every(L.cdone);
+
+/* ======================= clean-up ======================= */
+const WST = Bench.waste({key: 'w', items: [
+  {id: 'sol', q: 'The used chromatography solvent (isopropyl alcohol and aqueous ammonia)', want: 'non', because: 'isopropyl alcohol is an organic compound with no halogen.', why: {aq: 'The solvent is mostly isopropyl alcohol, an organic compound.'}},
+  {id: 'pl', q: 'Your TLC plates (after recording) and the paper towels with ninhydrin on them', want: 'solid'},
+  {id: 'gl', q: 'Gloves', want: 'trash'}]});
+const CL = Bench.choiceTable({key: 'cl', rows: [{id: 'cap', name: 'Used glass capillary tubes'}, {id: 'kit', name: 'Your models'}], cols: [{id: 'a', name: 'Where or what?', choice: r => r.id === 'cap' ? ['Broken glass box', 'Trash', 'Solid waste container'] : ['Take them apart; return every piece to the kit', 'Leave them built for the next class'],
+  want: r => r.id === 'cap' ? 'Broken glass box' : 'Take them apart; return every piece to the kit', why: r => r.id === 'cap' ? {Trash: 'Sharp glass in the trash cuts the custodial staff.', 'Solid waste container': 'Glass goes in the broken glass box so no one reaches into it.'} : {'Leave them built for the next class': 'The manual asks you to take them apart and return every piece.'}}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${CL.html()}${cleanDone() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); CL.wire(el); }
+const cleanDone = () => WST.done() && CL.done();
+
+/* ======================= questions ======================= */
+const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1', name: 'Q.1 Valine zwitterion (R = –CH(CH₃)₂)'}, {id: 'q2', name: 'Q.2 Valine in strong acid'}, {id: 'q6l', name: 'Q.6 Lysine in strong acid'}, {id: 'q6a', name: 'Q.6 Aspartic acid in strong acid'}],
+  cols: [{id: 'f', name: 'Structure', choice: r => r.id.startsWith('q6') ? ['all –NH₂ as –NH₃⁺ and all –COOH intact', 'all –NH₂ as –NH₂ and all –COOH as –COO⁻', 'one –NH₃⁺ and one –COO⁻'] : ['H₃N⁺–CH(CH(CH₃)₂)–COO⁻', 'H₃N⁺–CH(CH(CH₃)₂)–COOH', 'H₂N–CH(CH(CH₃)₂)–COO⁻', 'H₂N–CH(CH(CH₃)₂)–COOH'],
+      want: r => ({q1: 'H₃N⁺–CH(CH(CH₃)₂)–COO⁻', q2: 'H₃N⁺–CH(CH(CH₃)₂)–COOH', q6l: 'all –NH₂ as –NH₃⁺ and all –COOH intact', q6a: 'all –NH₂ as –NH₃⁺ and all –COOH intact'})[r.id],
+      why: r => r.id.startsWith('q6') ? {'all –NH₂ as –NH₂ and all –COOH as –COO⁻': 'That is the form in strong base.', 'one –NH₃⁺ and one –COO⁻': 'That is a zwitterion; strong acid puts H⁺ on every group that can take one.'} : {'H₂N–CH(CH(CH₃)₂)–COOH': 'The uncharged form is almost never present in water.', 'H₂N–CH(CH(CH₃)₂)–COO⁻': 'That is the form in base.', 'H₃N⁺–CH(CH(CH₃)₂)–COOH': r.id === 'q1' ? 'That is the form in acid.' : '', 'H₃N⁺–CH(CH(CH₃)₂)–COO⁻': r.id === 'q2' ? 'That is the zwitterion; in acid the –COO⁻ takes back an H⁺.' : ''}, hints: () => ['Zwitterion: –NH₃⁺ and –COO⁻. Acid: H⁺ on everything. Base: H⁺ off everything.']},
+    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({q1: '0', q2: '1+', q6l: '2+', q6a: '1+'})[r.id], right: r => ({q1: 'One + and one −.', q2: 'Only –NH₃⁺ is charged.', q6l: 'Two –NH₃⁺ groups.', q6a: 'One –NH₃⁺; both –COOH are neutral.'})[r.id], hints: () => ['+1 for each –NH₃⁺, −1 for each –COO⁻.']}]});
+const QW = [
+  {t: 'Q.3', q: 'List the six known amino acids from highest R<sub>f</sub> to lowest (use your results). Explain the order using the polarity and charge of their R groups. Does it agree with the trend in the Introduction?', hint: 'Nonpolar R groups dissolve in the moving solvent; polar and charged R groups stay with the water-coated cellulose. The basic solvent makes acidic R groups extra negative.',
+    ideas: [['the order (Phe first)', /phe/i], ['nonpolar travels farther', /nonpolar|hydrophobic/i], ['polar or charged stays low', /polar|charg|acidic|ionic/i]], sample: 'My order was phenylalanine, alanine, serine, lysine, glutamic acid, aspartic acid. Phenylalanine and alanine have nonpolar R groups that dissolve in the solvent, so they travel farthest. Serine is polar, and lysine, glutamic acid and aspartic acid have charged R groups held by the polar water-coated cellulose, so they stay near the origin. This agrees with the Introduction.'},
+  {t: 'Q.4', q: 'Why is the solvent front marked immediately after the plate comes out? How would your R<sub>f</sub> values change if you marked the front too low after the plate dried?', hint: 'The wet edge disappears as the solvent evaporates. What happens to a fraction when its bottom number gets smaller?',
+    ideas: [['the front disappears as it dries', /dr(y|ies)|evaporat|disappear|fade|see/i], ['Rf would be too high', /high|larger|bigger|increase/i]], sample: 'The wet front disappears as the solvent evaporates, so it has to be marked right away. If the front were marked too low, the solvent distance would be too small, and every Rf value would come out too high.'},
+  {t: 'Q.5', q: 'Why are the knowns run on the same plate as the unknown instead of using R<sub>f</sub> values from a book? Why can an R<sub>f</sub> from Plate 1 be compared with one from Plate 2 only roughly?', hint: 'What does an Rf value depend on besides the compound?',
+    ideas: [['Rf depends on conditions', /plate|solvent|temperatur|condition|humid/i], ['each plate differs', /each plate|differ|different|own|same plate/i]], sample: 'An Rf value depends on the plate, the solvent mixture and the temperature, so a book value may not match my conditions. Running the knowns beside the unknown puts them under identical conditions. Plate 1 and Plate 2 ran separately, with slightly different fronts and coatings, so their Rf values only roughly agree.'}];
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.discHTML(QW)}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; QC.wire(el); L.wireDisc(el, QW, () => {}); }
+const qsDone = () => QC.done() && L.discDone(QW);
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+function plateTable(p){ const its = itemsOf(p), v = k => esc(S().calc.v[k] || '—') + L.SA(k);
+  return `<p><b>B.8 Plate ${p + 1}</b>: origin to solvent front: ${v('f' + p)} cm</p><table><thead><tr><th>Plate ${p + 1}</th><th>B.7 Color</th><th>B.9 Distance (cm)</th><th>B.10 R<sub>f</sub></th></tr></thead><tbody>${its.filter(x => x.id !== 'f').map(x => `<tr><th>${esc(x.label)}</th><td>${v('col' + p + '_' + x.id)}</td><td>${v('d' + p + '_' + x.id)}</td><td>${v('rf' + p + '_' + x.id)}</td></tr>`).join('')}</tbody></table>`; }
+function plateSketch(){ return RUNS()[0].spotted ? `<div style="max-width:420px">${T.bench(RUNS(), {U: 14, show: true, circled: true, names: ['Plate 1', 'Plate 2'], alt: 'Sketch of both developed plates.'})}</div>` : ''; }
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Amino acid models', A1.table() + A2.table() + `<p>Instructor check (A.2): ${s.modelSeen.f_z ? 'glycine zwitterion model shown' : '—'}</p>`)
+  + sec('B. TLC of amino acids (Unknown ' + esc(s.unk.letter) + ')', `<p>Plates run: ${s.tries + 1}. Bench steps: ${esc(PREP.step() ? 'not finished' : 'done')}.</p>` + plateSketch() + plateTable(0) + plateTable(1))
+  + sec('Clean-up', `<p>${cleanDone() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
+function calcHTML(){ const s = S(); return L.reportHeader('Results and Questions') + sec('B.11 Identity of Unknown ' + esc(s.unk.letter), ID.table()) + sec('B.12 Net charges of the unknown', `<p>${b12Keys().map(k => `${esc(B12[k].lab)}: <b>${esc(s.calc.v[k] || '—')}</b>${L.SA(k)}`).join('<br>')}</p>`)
+  + sec('Q.1, Q.2, Q.6', QC.table()) + L.answersHTML(QW, 'Written answers'); }
+
+L.start({id: 'e11', code: 'Exp 11', title: 'Amino Acids', key: 'chem3b.e11.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Build amino acid models and their ions, then separate amino acids on cellulose TLC plates, stain them with ninhydrin, measure R<sub>f</sub> values with a ruler, and identify an unknown.', fresh,
+  calc: Object.assign({}, SAF.calc, A1.calc, A2.calc, MEAS, ID.calc, B12, CL.calc, QC.calc),
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'models', title: 'A. Models', short: 'Zwitterions', done: modelsDone, open: () => SAF.done(), render: renderModels},
+    {id: 'prep', title: 'B.1–B.3 Spot', short: 'Chamber and plates', done: () => PREP.done(), open: () => SAF.done(), render: renderPrep},
+    {id: 'dev', title: 'B.4–B.6 Develop', short: 'Run and stain', done: devDone, open: () => PREP.done(), render: renderDev},
+    {id: 'meas', title: 'B.7–B.10 Measure', short: 'Ruler and Rf', done: measDone, open: devDone, render: renderMeas},
+    {id: 'ident', title: 'B.11–B.12 Identify', short: 'Your unknown', done: identDone, open: () => devDone() && measDone(), render: renderIdent},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: devDone, render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => modelsDone() && identDone(), render: renderQs},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'models', 'prep', 'dev', 'meas', 'ident', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Part A (models) and Part B (TLC) in order. You can build the models while your plates run.</li><li>Every bench choice changes your plates. Read the procedure step before you pick.</li><li>You read every distance off the ruler yourself. 💡 gives hints; 👀 Show answer opens after 3 tries and is marked (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown ${S().unk.letter}: ${S().unk.ids.map(id => AA[id].sym).join(' + ')}; plates run ${S().tries + 1}`, payload: () => ({unk: S().unk, notes: S().notes, as: L.S.calc.as, rf: Object.fromEntries(Object.entries(L.S.calc.v).filter(([k]) => /^(rf|d|f)\d/.test(k)))})},
+  refs: `<div class="ref"><b>Table 1: amino acids</b><div class="tablewrap"><table><tr><th>Amino acid</th><th>R group</th><th>Class</th><th>In water</th></tr>
+    <tr><td>Glycine (Gly)</td><td>–H</td><td>Nonpolar</td><td>Hydrophobic (weakly)</td></tr><tr><td>Alanine (Ala)</td><td>–CH₃</td><td>Nonpolar</td><td>Hydrophobic</td></tr><tr><td>Phenylalanine (Phe)</td><td>–CH₂–C₆H₅</td><td>Nonpolar</td><td>Hydrophobic</td></tr>
+    <tr><td>Serine (Ser)</td><td>–CH₂–OH</td><td>Polar neutral</td><td>Hydrophilic</td></tr><tr><td>Aspartic acid (Asp)</td><td>–CH₂–COOH</td><td>Acidic</td><td>Hydrophilic</td></tr><tr><td>Glutamic acid (Glu)</td><td>–CH₂–CH₂–COOH</td><td>Acidic</td><td>Hydrophilic</td></tr><tr><td>Lysine (Lys)</td><td>–(CH₂)₄–NH₂</td><td>Basic</td><td>Hydrophilic</td></tr></table></div></div>
+   <div class="ref"><b>R<sub>f</sub></b> = (origin to spot center) ÷ (origin to solvent front), both in cm, to 2 significant figures. Nonpolar R groups travel farthest; polar and charged ones stay near the origin.</div>
+   <div class="ref"><b>Charges</b>: strong acid: every –NH₂ is –NH₃⁺ (+1) and every –COOH is neutral. pH 7.4: –NH₃⁺ (+1) and –COO⁻ (−1). Strong base: every –COO⁻ (−1), every –NH₂ neutral.</div>
+   <div class="ref"><b>Ninhydrin</b>: purple (blue-violet) with amino acids; yellow with proline. Fingerprints turn purple too.</div>
+   <div class="ref"><b>Waste</b>: solvent → non-halogenated organic. Plates and ninhydrin towels → solid waste. Capillary tubes → broken glass box.</div>`,
+  sources: '<p>Procedure, tables and questions follow Experiment 11 (cellulose TLC version) in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). R<sub>f</sub> values are typical for cellulose with an isopropyl alcohol / aqueous ammonia solvent; each simulated plate varies a little, as real plates do.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  const R = makeRun(0, ['ser']); R.spotted = true; R.sprayed = true; R.warm = 4; R.t = 72.25 / R.k;
+  if (Math.abs(T.hv(R) - 9) > .01) bad('front reaches the stop line at the set time');
+  const sp = T.seen(R, 0)[0]; if (!sp || Math.abs(sp.d / (T.hv(R) - R.origin) - AA.phe.rf * R.f) > .01) bad('Rf = spot ÷ front');
+  if (!(T.seen(R, 0)[0].d > T.seen(R, 1)[0].d && T.seen(R, 1)[0].d > T.seen(R, 2)[0].d)) bad('Phe > Ala > Glu');
+  const R2 = JSON.parse(JSON.stringify(R)); R2.origin = .4; if (T.seen(R2, 0).length) bad('spots below the solvent dissolve');
+  const R3 = JSON.parse(JSON.stringify(R)); R3.t = 200; if (!T.ranOff(R3) || T.frontH(R3) !== 10) bad('front runs off the top');
+  const R4 = makeRun(1, ['asp']); R4.spotted = true; R4.sprayed = true; R4.warm = 4; R4.t = 25; R4.extra = false; R4.load = 'under'; if (T.seen(R4, 2).length) bad('under-loaded Asp is invisible');
+  R4.extra = true; R4.load = 'ok'; if (!T.seen(R4, 2).length) bad('double-spotted Asp shows');
+  const R5 = JSON.parse(JSON.stringify(R)); R5.load = 'over'; if (!(T.seen(R5, 0)[0].d > sp.d)) bad('overloading pushes centers up');
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  return out.length ? out : 'OK'; };
+/* finishes every station through the page's own controls (used by tools/check.js) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const flow = () => { for (let i = 0; i < 60; i++){ const b = q('[data-fok]') || q('[data-fdo]'); if (b){ b.click(); continue; } const w = q('[data-fwait]'); if (!w) break;
+    const st = Lab.S.flow.dev; if (Lab.S.station === 'dev' && st && st.at === 1){ const R = Lab.S.runs[0]; if (T.hv(R) < 8.9) q('[data-fwait$="|1"]').click(); else q('[data-fnext]').click(); continue; }
+    if (Lab.S.station === 'dev' && st && st.at === 5 && (st.t.warm || 0) < 4){ w.click(); continue; } const nx = q('[data-fnext]'); (nx || w).click(); } };
+  L.go('intro'); solve(); L.go('models'); ['gly', 'ala', 'ser'].forEach(id => q(`[data-mod="${id}"]`).click()); ['z', 'b', 'a'].forEach(id => q(`[data-frm="${id}"]`).click()); solve();
+  L.go('prep'); flow(); L.go('dev'); flow();
+  L.go('meas'); for (const p of [0, 1]){ q(`[data-pl="${p}"]`).click(); for (const it of itemsOf(p)){ q(`[data-it="${it.id}"]`).click();
+    const put = k => { const el = q('#c_' + k); if (!el || el.readOnly) return; if (el.tagName === 'SELECT'){ el.value = Lab.cfg.calc[k].want(); el.dispatchEvent(new Event('change')); } else el.value = Lab.answerFor(k); q(`[data-ck="${k}"]`).click(); };
+    if (it.id === 'f') put('f' + p); else { const kk = p + '_' + it.id; put('d' + kk); put('rf' + kk); put('col' + kk); } } }
+  L.go('ident'); solve(); solve(); L.go('clean'); [['sol', 'non'], ['pl', 'solid'], ['gl', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click()); solve();
+  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Phenylalanine nonpolar travels farther; polar charged acidic stay low. The front dries and disappears so Rf would be high. Rf depends on the plate solvent temperature; each plate differs.')); L.go('report'); };
+</script>
+</body></html>

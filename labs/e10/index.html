@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 10 Aspirin and Analgesics · CHEM 3B Virtual Lab Hub</title>
+<meta name="description" content="Virtual Experiment 10: make aspirin from salicylic acid, collect it by vacuum filtration, find your percent yield, test pH and purity with FeCl3, and identify the analgesics in a pain reliever by TLC.">
+<link rel="stylesheet" href="../../shared/lab.css?v=1">
+<!-- Experiment 10 Aspirin and Analgesics (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+     Salicylic acid (138.12) + acetic anhydride → aspirin (180.16) + acetic acid, H3PO4 catalyst; 5 mL anhydride (53 mmol) is in excess.
+     Physics of the batch (pure function batch()): conversion X = 1 − e^(−t/τ) in the boiling bath, τ = 2.2 min with H3PO4, 18 min without;
+     a wet flask uses up anhydride (X × 0.75). Water added while hot or squirted in at once spatters (3–7 % lost) and hydrolyzes 2–3 % back
+     to salicylic acid. Crystals need a nucleus (35 % of batches stay supersaturated until the wall is scratched) and grow as 1 − e^(−t/3 min)
+     in the ice bath; the mother liquor keeps 0.06 g (more if it is still warm). Losses on the filter: dry paper 3 %, flask rinses
+     (ice-cold water dissolves 0.02 g, room-temperature 0.09 g, no rinse leaves 8 % in the flask and acid on the crystals), handling 1–6 %.
+     Water held by the crystals: 0.55 e^(−t/2.5 min) + 0.05 g per g under vacuum, then × e^(−t/12 min) in air. Scraping the paper adds
+     0.02–0.05 g of fibers. Unreacted, hydrolyzed and trapped salicylic acid sets the FeCl3 color (< 0.3 % none, < 3 % faint, else strong).
+     Typical careful yield 85–93 %; wet crystals can read over 100 %. Part C uses the TLC engine in kit.js (silica, 75 % ethyl acetate /
+     hexane: ibuprofen 0.78, naproxen 0.66, aspirin 0.55, acetaminophen 0.40, caffeine 0.17), viewed under 254 nm UV. Pure functions are
+     tested by selfTest(). -->
+<style>
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.picks .btn[aria-pressed="true"]{background:#e8f6ee;border-color:var(--ok)}
+.molrow{display:flex;gap:8px;flex-wrap:wrap}
+.molrow .mol img{max-width:120px}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=1"></script>
+<script src="../../shared/bench.js?v=1"></script>
+<script src="kit.js?v=1"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, pick, fb, gauss, clamp, sfmt} = L, T = Kit.TLC, PH = Kit.ph;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
+const MM_SA = 138.12, MM_ASA = 180.16;
+
+/* ======================= the batch (pure) ======================= */
+/* e = bench constants, a = what the student did. Returns the masses in grams. */
+function batch(e, a){ const mSA = Math.max(0, (a.sa || 0) - e.residue), theo = mSA / MM_SA * MM_ASA;
+  let X = 1 - Math.exp(-(a.heat || 0) / (a.cat ? 2.2 : 18)); if (a.wetFlask) X *= .75;
+  const hot = a.cool != null && a.cool < 4, hydro = (a.dump ? .03 : 0) + (hot ? .02 : 0), spat = (a.dump ? e.spat : 0) + (hot ? .02 : 0);
+  const asp = theo * X * (1 - hydro) * (1 - spat), saFree = (mSA * (1 - X) + theo * X * hydro * MM_SA / MM_ASA) * (1 - spat);
+  const C = a.onset == null ? 0 : 1 - Math.exp(-Math.max(0, (a.ice || 0) - a.onset) / 3), sol = .06 + .12 * Math.exp(-(a.ice || 0) / 3);
+  let cA = Math.max(0, asp - sol) * C, cS = Math.max(0, saFree - .09) * C + e.trap * cA;
+  const keep = e.base * (a.paper === 'dry' ? .97 : 1) * (a.rinse === 'none' ? .92 : .99), diss = a.rinse === 'ice' ? .02 : a.rinse === 'warm' ? .09 : 0;
+  cA = Math.max(0, cA * keep - diss); cS *= keep; const solid = cA + cS;
+  const w = (.55 * Math.exp(-(a.vac || 0) / 2.5) + .05) * Math.exp(-(a.air || 0) / 12);
+  const extra = (a.rinse === 'none' ? .03 : 0) + (a.xfer === 'scrape' ? e.fiber : 0);
+  return {mSA, theo, X, asp, C, solid, w, wet: solid * (1 + w) + extra, fSA: solid ? cS / solid : 0, crystals: C > .02}; }
+const fecl = f => f < .003 ? 0 : f < .03 ? 1 : 2;
+const FE_CH = ['No purple (stays yellow-orange)', 'Faint purple', 'Strong purple'];
+const crysWord = c => c < .05 ? 'none yet' : c < .5 ? 'a few' : c < .9 ? 'many' : 'a thick slurry';
+const wetWord = w => w > .3 ? 'soggy and shiny' : w > .14 ? 'damp' : w > .07 ? 'slightly damp' : 'dry and powdery';
+
+/* ======================= state ======================= */
+const OTC = [{name: 'Extra-strength headache tablets', ids: ['acet', 'asp', 'caf']}, {name: 'Ibuprofen tablets, 200 mg', ids: ['ibu']}, {name: 'Naproxen sodium tablets, 220 mg', ids: ['nap']},
+  {name: 'Acetaminophen tablets, 500 mg', ids: ['acet']}, {name: 'Back and body pain reliever', ids: ['asp', 'caf']}];
+const AN = {asp: {name: 'Aspirin', rf: .55, img: 'aspirin'}, ibu: {name: 'Ibuprofen', rf: .78, img: 'ibuprofen'}, acet: {name: 'Acetaminophen', rf: .40, img: 'acetaminophen'}, nap: {name: 'Naproxen', rf: .66, img: 'naproxen'}, caf: {name: 'Caffeine', rf: .17, img: 'caffeine'}};
+const LANE_IDS = ['asp', 'ibu', 'acet', 'nap', 'caf'];
+function makeRun(otc){ const f = 1 + gauss() * .025, tR = rnd(30, 45);
+  const lanes = LANE_IDS.map((id, i) => ({x: .75 + i * .9, label: String(i + 1), comps: [{id, rf: AN[id].rf * f, c: '#3b3355'}]}));
+  lanes.push({x: 5.25, label: '6', comps: OTC[otc].ids.map(id => ({id, rf: AN[id].rf * f * (1 + gauss() * .008), c: '#3b3355'}))});
+  return {W: 6, H: 10, origin: 1, p: .5, k: (9 - .5) ** 2 / tR, t: 0, f, lanes, load: 'ok', extra: true, ink: false, finger: null, spray: 'light', sprayed: false, warm: 0, stain: 'uv', uv: false, stop: null, mark: null, marked: false, spotted: false}; }
+const fresh = () => { const otc = L.rint(0, OTC.length - 1);
+  return {e: {wg1: rnd(28, 42), wg2: rnd(28, 42), residue: rnd(.002, .008), spat: rnd(.03, .07), trap: rnd(.002, .012), base: rnd(.94, .99), fiber: rnd(.02, .05), stubborn: Math.random() < .35, old: Math.random() < .3},
+    a: {sa: 0, cat: true, wetFlask: false, heat: 0, cool: null, dump: false, ice: 0, onset: null, paper: 'wet', rinse: 'ice', vac: 0, xfer: 'care', air: 0},
+    w: {ph: 'wg'}, m: {ph: 'wg'}, otc, run: makeRun(otc), meas: {it: 'f', zero: 'edge'}, tries: 0, lab: false}; };
+const A = () => S().a, E = () => S().e, Bt = () => batch(E(), A());
+
+/* ======================= intro + safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'hood', name: 'Where do you dispense and use acetic anhydride and 85% phosphoric acid?'}, {id: 'uv', name: 'How do you use the UV lamp in Part C?'}, {id: 'eat', name: 'Your aspirin looks clean and white. Can you take it for a headache?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({hood: ['In the fume hood, with dry glassware', 'At my bench, carefully', 'Next to the hot plate so it stays warm'], uv: ['Look at the plate, never into the lamp', 'Look into the lamp to check it is on', 'Hold the plate in my bare hand under the beam'], eat: ['No: lab aspirin is impure and is never ingested', 'Yes, if the FeCl₃ test shows no purple', 'Yes, half a tablet is safe']})[r.id],
+    want: r => ({hood: 'In the fume hood, with dry glassware', uv: 'Look at the plate, never into the lamp', eat: 'No: lab aspirin is impure and is never ingested'})[r.id],
+    why: r => ({hood: {'At my bench, carefully': 'Acetic anhydride vapor irritates eyes, nose and lungs, and both reagents are corrosive: fume hood only.', 'Next to the hot plate so it stays warm': 'Acetic anhydride is flammable. Keep it in the hood, away from hot plates.'},
+      uv: {'Look into the lamp to check it is on': '254 nm UV damages your eyes. Never look into the lamp.', 'Hold the plate in my bare hand under the beam': 'Keep your skin out of the beam, and wear gloves with TLC plates.'},
+      eat: {'Yes, if the FeCl₃ test shows no purple': 'The FeCl₃ test cannot show that a sample is safe or meets the USP limit; there are other impurities (acid, solvent).', 'Yes, half a tablet is safe': 'Never taste any chemical or tablet in the lab.'}})[r.id],
+    right: r => ({hood: 'Acetic anhydride also reacts with water, so the glassware must be dry.', uv: 'The UV light makes the plate glow; the spots show as dark areas.', eat: 'It contains leftover acid and salicylic acid, and it was made with lab-grade reagents.'})[r.id]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p>Aspirin is <b>acetylsalicylic acid</b>: the phenol –OH of salicylic acid turned into an ester with acetic anhydride. Salicylic acid is the <b>limiting reactant</b>.</p>
+  <div class="molrow"><div class="mol"><img src="../../img/mol/salicylic.svg" alt="Salicylic acid: a benzene ring with COOH and OH next to each other"><b>Salicylic acid</b><br>138.12 g/mol</div><div class="mol"><img src="../../img/mol/aspirin.svg" alt="Aspirin: a benzene ring with COOH and an acetyl ester next to each other"><b>Aspirin</b><br>180.16 g/mol</div></div>
+  <p class="tip">Part A: make, collect and weigh your aspirin, then find the percent yield. Part B: pH and FeCl₃ purity tests. Part C: TLC of pain relievers. You can start Part C while your reaction heats or your crystals dry.</p>
+  <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles on; gloves for acetic anhydride, H₃PO₄ and TLC plates.', 'good') + L.nextBtn('weigh', 'Weigh the salicylic acid') : ''}`; SAF.wire(el); }
+
+/* ======================= pictures ======================= */
+const FL = 'M138 70 V120 L96 226 Q94 234 102 234 H198 Q206 234 204 226 L162 120 V70';
+function flaskSVG(o){ const K = Art.kit(), W = 380, H = 270, by = 236; let s = K.room(W, H, by);
+  if (o.bath === 'boil' || o.bath === 'ice'){ const ice = o.bath === 'ice', B = `M60 120 V${by - 22} Q60 ${by - 16} 66 ${by - 16} H234 Q240 ${by - 16} 240 ${by - 22} V120`;
+    if (!ice) s += `<rect x="50" y="${by - 16}" width="200" height="16" rx="3" fill="${K.enamel()}" stroke="#94a3b1"/><circle cx="236" cy="${by - 8}" r="2.4" fill="#ef4444"/>`;
+    s += K.liquid({xL: 60, xR: 240, y: 150, yb: by - 15, c: ice ? '#dbeafe' : '#bfdbfe', op: .7, clip: K.clip(B + 'Z')});
+    if (ice) for (let k = 0; k < 9; k++) s += `<rect x="${66 + (k * 37) % 160}" y="${150 + (k * 13) % 50}" width="16" height="13" rx="3" fill="#f8fbff" stroke="#93c5fd" transform="rotate(${(k * 23) % 40 - 20} ${74 + (k * 37) % 160} ${156 + (k * 13) % 50})" opacity=".95"/>`;
+    else for (let k = 0; k < 10; k++) s += `<circle class="bb" style="animation-delay:-${(k * .37) % 1.4}s" cx="${70 + (k * 41) % 160}" cy="${160 + (k * 17) % 50}" r="2" fill="#fff" fill-opacity=".6" stroke="#64748b" stroke-width=".5"/>`; }
+  else s += K.shadow(150, by, 60, 3);
+  const yb = o.bath ? by - 16 : by, dy = yb - 234, P = FL.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (m, x, y) => `${x} ${+y + dy}`).replace(/V(\d+)/g, (m, y) => 'V' + (+y + dy)), cl = K.clip(P + 'Z');
+  if (o.mL){ const yl = 230 + dy - o.mL * 1.05; s += K.liquid({xL: 90, xR: 210, y: yl, yb: yb + 2, c: o.c || '#eef4f8', op: .75, clip: cl});
+    if (o.cloud) s += `<g clip-path="${cl}"><rect x="90" y="${yl}" width="120" height="${yb - yl}" fill="#f8fafc" opacity="${o.cloud}"/></g>`;
+    if (o.xtal) for (let k = 0; k < Math.round(60 * o.xtal); k++){ const x = 108 + Bench.hr(k + 3) * 84, y = yb - 4 - Bench.hr(k + 9) * Math.min(40, yb - yl - 4) * (.4 + .6 * o.xtal), a = Bench.hr(k) * 3.14;
+      s += `<line x1="${(x - 4 * Math.cos(a)).toFixed(1)}" y1="${(y - 4 * Math.sin(a)).toFixed(1)}" x2="${(x + 4 * Math.cos(a)).toFixed(1)}" y2="${(y + 4 * Math.sin(a)).toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><line x1="${(x - 4 * Math.cos(a)).toFixed(1)}" y1="${(y - 4 * Math.sin(a)).toFixed(1)}" x2="${(x + 4 * Math.cos(a)).toFixed(1)}" y2="${(y + 4 * Math.sin(a)).toFixed(1)}" stroke="#94a3b8" stroke-width=".5"/>`; } }
+  if (o.solid > .01) s += `<g clip-path="${cl}"><path d="M${118 - 20 * o.solid} ${yb} Q150 ${yb - 6 - 14 * o.solid} ${182 + 20 * o.solid} ${yb} Z" fill="#ffffff" stroke="#57534e" stroke-width="1"/>${Array.from({length: Math.round(4 + 14 * o.solid)}, (_, k) => `<circle cx="${(126 + Bench.hr(k + 4) * 48).toFixed(1)}" cy="${(yb - 2 - Bench.hr(k + 8) * 6 * o.solid).toFixed(1)}" r="1.1" fill="#a8a29e"/>`).join('')}</g>`;
+  s += K.glass(P, {sw: 1.6}) + K.rim(136, 164, 70 + dy) + K.hl(103, 180 + dy, 226 + dy, 2.4);
+  if (o.vapor) for (let k = 0; k < 3; k++) s += `<path class="wisp" style="animation-delay:-${k * .8}s" d="M${144 + k * 6} ${62 + dy} q-6 -10 0 -18 q6 -8 0 -18" stroke="#94a3b8" stroke-width="2" fill="none" opacity=".55"/>`;
+  if (o.rod) s += `<line x1="170" y1="${30 + dy}" x2="140" y2="${226 + dy}" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+  s += K.label(150, 250 + (H - 250) / 2 + 4, '125-mL flask', {fs: 10});
+  (o.chips || []).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt)}">${K.defs()}${s}</svg>`; }
+function filterSVG(o){ const K = Art.kit(), W = 380, H = 270, by = 236; let s = K.room(W, H, by);
+  s += K.base(230, by - 8, 110, 8) + K.rod(300, 20, by - 8) + K.boss(286, 134, 22, 14) + `<rect x="172" y="136" width="116" height="9" rx="3" fill="${K.metalV()}" stroke="#6b7682"/>`;
+  const F = 'M150 120 V160 L104 226 Q102 234 110 234 H210 Q218 234 216 226 L170 160 V120', cl = K.clip(F + 'Z');
+  if (o.filt) s += K.liquid({xL: 100, xR: 220, y: 232 - o.filt * 1.1, yb: 236, c: '#eef4f8', op: .8, clip: cl});
+  s += K.glass(F, {sw: 1.6}) + `<path d="M170 132 H196" stroke="#5b7184" stroke-width="5"/><path d="M170 132 H196" stroke="#e7eef4" stroke-width="2.4"/>`;
+  if (o.hose) s += K.hose('M196 132 Q240 120 260 180 T372 200');
+  s += `<rect x="146" y="106" width="28" height="16" rx="3" fill="#374151"/><path d="M118 52 H202 L196 92 H124 Z" fill="${K.porcelain()}" stroke="#8a8478"/><rect x="154" y="92" width="12" height="20" fill="${K.porcelain()}" stroke="#8a8478"/>`;
+  if (o.paper) s += `<rect x="126" y="80" width="68" height="4" fill="#fff" stroke="#cbd5e1" stroke-width=".6"/>`;
+  if (o.cake > 0) s += `<rect x="128" y="${n2(80 - 4 - 10 * o.cake)}" width="64" height="${n2(4 + 10 * o.cake)}" rx="2" fill="${o.wet > .14 ? '#e6edf3' : '#fbfbf7'}" stroke="#a8a29e" stroke-width=".7"/>`;
+  if (o.slurry) s += K.liquid({xL: 124, xR: 196, y: 64, yb: 80, c: '#eef4f8', op: .75});
+  if (o.vac) s += K.label(300, 16, 'vacuum on', {fs: 10});
+  (o.chips || []).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt)}">${K.defs()}${s}</svg>`; }
+const n2 = v => +(+v).toFixed(2);
+function balSVG(o){ const K = Art.kit(), W = 380, H = 230, by = 200; let s = K.room(W, H, by);
+  s += K.balance({x: 100, y: by - 40, w: 180, h: 40, text: (L.balanceShown('top') || '0.00') + ' g', lcd: {x: 190, y: by - 32, w: 80, h: 20, fs: 11}, pan: {cx: 190, y: by - 54, w: 120}});
+  const wgX = o.onPan ? 190 : 70, wgY = o.onPan ? by - 56 : by - 2; if (o.glass){ s += `<ellipse cx="${wgX}" cy="${wgY}" rx="38" ry="6" fill="${K.glassFill()}" stroke="#7c93a6"/>`;
+    if (o.heap > 0) s += `<path d="M${wgX - 10 - 14 * Math.min(1, o.heap / 2.5)} ${wgY - 1} Q${wgX} ${wgY - 6 - 12 * Math.min(1, o.heap / 2.5)} ${wgX + 10 + 14 * Math.min(1, o.heap / 2.5)} ${wgY - 1} Z" fill="#fbfbf7" stroke="#a8a29e" stroke-width=".7"/>`; }
+  if (o.jar) s += K.jar(300, by - 50, 40, 50, o.jar, {fs: 7});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt)}">${K.defs()}${s}</svg>`; }
+
+/* ======================= A.1 weigh salicylic acid ======================= */
+const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Watch glass on the pan', putLabel: 'Put the watch glass on the pan', tareWarn: true, item: () => 0, onRecord: null};
+const balOn = () => { const b = L.balanceState('top'); return !!(b && b.on); };
+const balOff = () => { const b = L.balanceState('top'); if (b){ b.on = false; b.tare = 0; b.recent = []; } };
+const balMsg = (m, k) => { const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); };
+const W1 = Kit.Flow({key: 'w1', steps: () => [
+  {id: 'wg', kind: 'custom', label: 'Weigh a clean, dry watch glass. Record all digits.', html: () => { BALW.label = 'Mass of watch glass'; BALW.item = () => E().wg1; return L.balanceHTML(BALW); }, wire: (el, adv) => {
+    BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('That is too light for a watch glass. Was the balance tared with it on the pan? Take it off, tare the empty pan, put it back.', 'bad'); S().w.recWG = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }},
+  {id: 'sa', kind: 'custom', label: 'Add about 2.00 g of salicylic acid and weigh again. Record all digits.', html: () => { BALW.label = 'Mass of watch glass + salicylic acid'; BALW.item = () => E().wg1 + A().sa; return `${L.balanceHTML(BALW)}<div class="btnrow"><button class="btn" id="saBig">Add a spatula-full</button><button class="btn" id="saSm">Add a little</button><button class="btn" id="saOut">Take a little off</button></div><p class="tip">On the watch glass: ${A().sa ? 'a white powder heap' : 'nothing yet'}.</p>`; },
+    wire: (el, adv) => {
+      BALW.onRecord = (raw, v) => { const m = v - +S().w.recWG; if (v < 20) return balMsg('Record the watch glass and the salicylic acid together (tare only with the pan empty).', 'bad'); if (m < 1.85) return balMsg('That is less than about 2.00 g. Add a little more.', 'warn'); if (m > 2.15) return balMsg('That is more than about 2.00 g. Take a little off.', 'warn'); S().w.recWGSA = raw; balOff(); adv(); };
+      L.wireBalance(BALW, rer); const add = d => { A().sa = Math.max(0, +(A().sa + d).toFixed(4)); const b = L.balanceState('top'); if (b) b.recent = []; save(); rer(); };
+      $('saBig').onclick = () => add(rnd(.45, .75)); $('saSm').onclick = () => add(rnd(.03, .08)); $('saOut').onclick = () => add(-Math.min(A().sa, rnd(.03, .08))); }},
+  {id: 'xfer', kind: 'pick', label: 'Transfer the salicylic acid to a clean, <b>dry</b> 125-mL Erlenmeyer flask.', choices: [['Tap it all into the dry flask', 'dry', true], ['Wash it in with a squirt of distilled water', 'wet']]}],
+  on: (id, v) => { if (id === 'xfer' && v === 'wet'){ A().wetFlask = true; note('Washed the salicylic acid into the flask with water: the water used up some of the acetic anhydride.'); } }});
+function renderWeigh(el){ const st = W1.rec().at;
+  el.innerHTML = `<h2>⚖️ A.1 Weigh the salicylic acid</h2><p class="tip">Weigh the empty watch glass first, then the watch glass with about 2.00 g of salicylic acid on it.</p>
+   <div class="bench"><div class="scene">${st < 2 ? balSVG({glass: true, onPan: balOn(), heap: A().sa, jar: 'salicylic acid', alt: `Top-loading balance${balOn() ? ' with the watch glass on the pan' : ''}. ${A().sa ? 'White salicylic acid powder on the watch glass.' : ''}`}) : flaskSVG({solid: .6, alt: 'The 125-mL flask with white salicylic acid powder in the bottom.', chips: A().wetFlask ? ['flask is wet'] : []})}</div>
+   <div class="ctl">${W1.html()}${notebook()}</div></div>${W1.done() ? fb('✅ Salicylic acid weighed and in the flask.', 'good') + L.nextBtn('rx', 'Go to the fume hood') : ''}`;
+  W1.wire(el); }
+function notebook(){ const w = S().w, m = S().m, c = v => v ? esc(v) : '<i>—</i>';
+  return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table><tbody><tr><td>A.1 Watch glass (g)</td><td>${c(w.recWG)}</td></tr><tr><td>Watch glass + salicylic acid (g)</td><td>${c(w.recWGSA)}</td></tr><tr><td>A.8 Watch glass (g)</td><td>${c(m.recWG)}</td></tr><tr><td>Watch glass + aspirin (g)</td><td>${c(m.recWGA)}</td></tr></tbody></table></div></div>`; }
+
+/* ======================= A.2–A.5 reaction ======================= */
+const RX = Kit.Flow({key: 'rx', steps: R => [
+  {id: 'anh', kind: 'do', label: '<b>A.2 In the fume hood:</b> add 5 mL of acetic anhydride to the flask.', button: 'Add 5 mL acetic anhydride'},
+  {id: 'cat', kind: 'pick', label: 'Add the catalyst.', choices: [['Slowly add 10 drops of 85% H₃PO₄', 'cat', true], ['Skip it: the anhydride reacts anyway', 'none']]},
+  {id: 'stir', kind: 'do', label: 'Stir gently with a stirring rod.', button: 'Stir gently'},
+  {id: 'bath', kind: 'do', label: '<b>A.3</b> With flask tongs, set the flask in the boiling water bath.', button: 'Into the boiling bath'},
+  {id: 'heat', kind: 'wait', unit: 'min', adds: [2], need: 2, label: 'Heat, stirring occasionally, until all the solid dissolves (about 10 min).', doneLabel: 'Take the flask out', info: () => `Solid left: <b>${solidWord()}</b>.`, tick: R => { A().heat = R.t.heat; }},
+  {id: 'cool', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Let it cool to room temperature in the hood (about 5 min).', doneLabel: 'It is cool: go on', info: () => `The flask feels <b>${A().cool == null && (R.t.cool || 0) < 4 ? 'warm' : 'cool'}</b>.`, tick: R => { A().coolT = R.t.cool; }},
+  {id: 'drops', kind: 'pick', label: '<b>A.4</b> Add 20 drops of ice-cold water to destroy the leftover acetic anhydride.', choices: [['One drop at a time, face away from the flask', 'drop', true], ['Squirt all 20 drops in at once', 'dump']]},
+  {id: 'water', kind: 'do', label: 'When the reaction stops, add 50 mL of ice-cold water and stir.', button: 'Add 50 mL ice-cold water'},
+  {id: 'ice', kind: 'wait', unit: 'min', adds: [2], need: A().onset == null ? 999 : 2, label: '<b>A.5</b> Ice bath for 10 minutes, stirring occasionally.', doneLabel: 'Take it out of the ice', goal: 'The procedure says 10 min.',
+    info: () => A().onset == null && (R.t.ice || 0) > 0 ? 'No crystals have formed yet. Read A.5: what does the manual say to do?' : `Crystals: <b>${crysWord(Bt().C)}</b>.`,
+    tick: R => { A().ice = R.t.ice; if (!E().stubborn && A().onset == null) A().onset = 0; },
+    more: R => A().onset == null && (R.t.ice || 0) > 0 ? [['Scratch the inside of the flask with the stirring rod', R2 => { A().onset = R2.t.ice; L.toast('You hear the rod squeak on the glass. Crystals start to grow from the scratches.'); }]] : []}],
+  on: (id, v) => { const a = A();
+    if (id === 'cat'){ a.cat = v === 'cat'; if (!a.cat) note('Left out the H₃PO₄ catalyst.'); }
+    if (id === 'cool'){ a.cool = a.coolT; if (a.cool < 4) note(`Added the water after only ${a.cool} min of cooling, while the flask was still hot.`); }
+    if (id === 'heat' && a.heat < 8) note(`Heated only ${a.heat} min.`);
+    if (id === 'drops' && v === 'dump'){ a.dump = true; note('Squirted all 20 drops in at once: it boiled up and spattered acetic acid vapor.'); }
+    if (id === 'ice'){ if (a.ice < 10) note(`Ice bath only ${a.ice} min.`); } }});
+function solidWord(){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)), s = 1 - X; return s > .6 ? 'most of it' : s > .25 ? 'some' : s > .04 ? 'a little' : 'none: clear solution'; }
+function rxScene(){ const R = RX.rec(), at = R.at, b = Bt(); let o = {alt: '', chips: []};
+  if (at <= 3){ o.mL = R.done.anh ? 5 : 0; o.solid = .6; o.c = '#f4f7f9'; o.rod = !!R.done.stir; o.alt = `The flask in the hood with salicylic acid${R.done.anh ? ' and 5 mL of acetic anhydride' : ''}.`; o.chips = ['fume hood']; }
+  else if (at === 4){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)); o.mL = 5.5; o.solid = .6 * (1 - X); o.bath = 'boil'; o.vapor = true; o.alt = `The flask in the boiling water bath. Solid left: ${solidWord()}.`; o.chips = ['boiling water bath', Kit.fmt(A().heat || 0, 'min')]; }
+  else if (at <= 7){ o.mL = R.done.water ? 56 : R.done.drops ? 6.5 : 5.5; o.vapor = (at === 6 || at === 7) && !!R.done.drops; o.cloud = R.done.water ? .25 : 0; o.alt = `The cooled flask${R.done.water ? ' with 50 mL of ice-cold water added' : ''}.`; o.chips = ['fume hood']; }
+  else { o.mL = 56; o.bath = at === 8 ? 'ice' : null; o.xtal = b.C; o.cloud = .1; o.rod = A().onset != null && E().stubborn; o.alt = `The flask ${at === 8 ? 'in the ice bath' : 'out of the ice'}; crystals: ${crysWord(b.C)}.`; o.chips = [at === 8 ? 'ice bath' : 'ready to filter', `crystals: ${crysWord(b.C)}`]; }
+  return flaskSVG(o); }
+function renderRx(el){ el.innerHTML = `<h2>🔥 A.2–A.5 Make the aspirin</h2><p class="tip">Acetic anhydride is in excess; salicylic acid limits the yield. Water at the end destroys the extra anhydride and makes the aspirin crystallize.</p>
+   <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${RX.html()}</div></div>${RX.done() ? fb('✅ Crystals formed.', 'good') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el); }
+
+/* ======================= A.6–A.7 vacuum filtration ======================= */
+const FI = Kit.Flow({key: 'fi', steps: () => [
+  {id: 'set', kind: 'do', label: '<b>A.6</b> Clamp the filter flask to the ring stand. Add the rubber adapter, the Büchner funnel and a flat filter paper.', button: 'Set up the filter'},
+  {id: 'paper', kind: 'pick', label: 'Attach the hose, turn on the vacuum, and seal the paper.', choices: [['Wet the paper with a little ice-cold water', 'wet', true], ['Leave the paper dry', 'dry']]},
+  {id: 'pour', kind: 'do', label: '<b>A.7</b> Swirl the flask and pour the mixture onto the paper.', button: 'Swirl and pour'},
+  {id: 'rinse', kind: 'pick', label: 'Get the rest of the crystals out of the flask.', choices: [['Rinse with small portions of ice-cold water; pour each onto the filter', 'ice', true], ['Rinse with room-temperature tap water', 'warm'], ['No rinse: scrape out what you can', 'none']]},
+  {id: 'vac', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Leave the vacuum on 5–10 min to pull air through the crystals.', doneLabel: 'Done drying', info: () => `Pressed with a spatula, the crystals feel <b>${wetWord(Bt().w)}</b>.`, tick: R => { A().vac = R.t.vac; }},
+  {id: 'off', kind: 'pick', label: 'Shut it down.', choices: [['Pull the hose off the flask, then turn off the vacuum', 'hose', true], ['Turn off the vacuum, then pull the hose off', 'vac']]}],
+  on: (id, v) => { const a = A();
+    if (id === 'paper'){ a.paper = v; if (v === 'dry') note('Did not wet the filter paper: some crystals went under it.'); }
+    if (id === 'rinse'){ a.rinse = v; if (v !== 'ice') note(v === 'warm' ? 'Rinsed with room-temperature water: some aspirin dissolved.' : 'Did not rinse the flask: crystals stayed behind and acid stayed on the crystals.'); }
+    if (id === 'vac' && a.vac < 5) note(`Vacuum-dried only ${a.vac} min.`);
+    if (id === 'off' && v === 'vac') note('Turned off the vacuum before removing the hose: water backed up into the filter flask.'); }});
+function renderFilt(el){ const R = FI.rec(), b = Bt();
+  const sc = filterSVG({paper: R.at >= 1, hose: true, vac: R.at >= 2 && R.at < 6, cake: R.done.pour ? Math.min(1, b.solid / 2.4) : 0, wet: b.w, filt: R.done.pour ? 45 : 0, slurry: R.at === 3,
+    alt: `Vacuum filtration: Büchner funnel on a clamped filter flask${R.done.pour ? `, a white layer of crystals on the paper that looks ${wetWord(b.w)}` : ''}.`, chips: R.done.pour ? [`crystals look ${wetWord(b.w)}`] : []});
+  el.innerHTML = `<h2>🌀 A.6–A.7 Collect the crystals</h2><p class="tip">Check the flask and funnel for cracks. Hose off first, then vacuum off.</p>
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${FI.html()}</div></div>${FI.done() ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el); }
+
+/* ======================= A.8 weigh the aspirin ======================= */
+const M8 = Kit.Flow({key: 'm8', steps: () => [
+  {id: 'wg', kind: 'custom', label: '<b>A.8</b> Weigh a clean, dry watch glass.', html: () => { BALW.label = 'Mass of watch glass'; BALW.item = () => E().wg2; return L.balanceHTML(BALW); }, wire: (el, adv) => {
+    BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('Too light for a watch glass. Tare the empty pan, then weigh the glass.', 'bad'); S().m.recWG = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }},
+  {id: 'xfer', kind: 'pick', label: 'Move the crystals to the watch glass.', choices: [['Lift them off with the spatula, not touching the paper', 'care', true], ['Scrape the filter paper hard to get every crystal', 'scrape']]},
+  {id: 'air', kind: 'pick', label: 'Let the crystals air-dry.', choices: [['Air-dry 20 min (work on Part C meanwhile)', 20, true], ['Air-dry 5 min', 5], ['Weigh them right away', 0]]},
+  {id: 'wga', kind: 'custom', label: 'Weigh the watch glass with the aspirin. Save the crystals for Part B.', html: () => { BALW.label = 'Mass of watch glass + aspirin'; BALW.item = () => E().wg2 + Bt().wet; return `<p class="tip">The crystals look <b>${wetWord(Bt().w)}</b>.</p>` + L.balanceHTML(BALW); }, wire: (el, adv) => {
+    BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('Record the watch glass and aspirin together.', 'bad'); S().m.recWGA = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }}],
+  on: (id, v) => { if (id === 'xfer'){ A().xfer = v; if (v === 'scrape') note('Scraped the filter paper: paper fibers and acid went onto the watch glass.'); } if (id === 'air'){ A().air = v; if (v < 10) note(`Air-dried the crystals only ${v} min.`); } }});
+function renderMass(el){ const R = M8.rec(), on = balOn(), b = Bt();
+  el.innerHTML = `<h2>⚖️ A.8 Weigh your aspirin</h2><p class="tip">Weigh a second clean watch glass, move the crystals onto it, let them dry, and weigh again.</p>
+   <div class="bench"><div class="scene">${balSVG({glass: true, onPan: on, heap: R.done.xfer ? b.solid : 0, alt: `Balance and watch glass${R.done.xfer ? ' with white aspirin crystals that look ' + wetWord(b.w) : ''}.`})}</div><div class="ctl">${M8.html()}${notebook()}</div></div>
+   ${M8.done() ? fb('✅ Aspirin weighed.', 'good') + L.nextBtn('calc', 'Calculate your yield') : ''}`; M8.wire(el); }
+
+/* ======================= A.9–A.12 calculations ======================= */
+const CALC = {
+  mSA: {lab: 'A.9 Mass of salicylic acid (g)', dec: 2, sci: false, want: () => +S().w.recWGSA - +S().w.recWG, hints: () => ['(watch glass + salicylic acid) − (watch glass).'], wrong: v => v < 0 ? 'Subtract the smaller mass from the larger one.' : ''},
+  theo: {lab: 'A.10 Theoretical yield of aspirin (g)', sf: [3], sci: false, want: () => L.use('mSA', +S().w.recWGSA - +S().w.recWG) / MM_SA * MM_ASA,
+    hints: () => ['g salicylic acid × (1 mol / 138.12 g) × (1 mol aspirin / 1 mol salicylic acid) × (180.16 g / 1 mol).', 'Your salicylic acid mass has 3 significant figures, so give 3.'],
+    wrong: v => { const m = L.use('mSA', 2); return Math.abs(v - m / MM_ASA * MM_SA) < .02 ? 'The molar masses are upside down: divide by 138.12 (salicylic acid), multiply by 180.16 (aspirin).' : Math.abs(v - m) < .02 ? 'Convert to moles and back to grams of aspirin.' : ''; }},
+  act: {lab: 'A.11 Mass of aspirin collected (g)', dec: 2, sci: false, want: () => +S().m.recWGA - +S().m.recWG, hints: () => ['(watch glass + aspirin) − (watch glass), both from A.8.']},
+  pct: {lab: 'A.12 Percent yield (%)', sf: [3], sci: false, want: () => L.use('act', 0) / L.use('theo', 1) * 100,
+    hints: () => ['percent yield = actual ÷ theoretical × 100%.', 'Use your own A.10 and A.11 values; 3 significant figures.'],
+    wrong: v => { const r = L.use('act', 0) / L.use('theo', 1); return Math.abs(v - r) < .01 ? 'Multiply by 100 to make it a percent.' : Math.abs(v - 100 / r) < 2 ? 'That is theoretical ÷ actual. Put the actual yield on top.' : ''; }},
+  tabs: {lab: 'Q.2 Number of 325-mg tablets you could make', dec: 0, tolAbs: .5, sci: false, want: () => Math.floor(L.use('act', 0) / .325),
+    hints: () => ['Convert 325 mg to 0.325 g, then divide your actual yield by it.', 'You can only make whole tablets: round down.'], wrong: v => Math.abs(v - L.use('act', 0) / .325) < .5 ? '' : Math.abs(v - L.use('act', 0) / 325) < .01 ? 'Change 325 mg to 0.325 g first.' : ''}};
+const calcDone = () => ['mSA', 'theo', 'act', 'pct'].every(L.cdone);
+function renderCalc(el){ const p = L.typedV('pct');
+  el.innerHTML = `<h2>🧮 A.9–A.12 Percent yield</h2>${notebook()}<div class="calcsec"><div class="cgrid">${['mSA', 'theo', 'act', 'pct'].map(k => L.cInput(k)).join('')}</div></div>
+   ${L.cdone('pct') ? fb(p > 100 ? `Over 100% means the product weighed more than the aspirin that could form: your crystals still held water${A().xfer === 'scrape' ? ' and paper fibers' : ''}.` : p < 70 ? `Your yield is low. Look at your notes: ${esc(S().notes.filter(t => /heat|catalyst|ice|rinse|paper|spatter|squirt|crystals/i.test(t)).join(' ') || 'some product stayed in the flask, the filter paper and the cold water.')}` : 'A typical careful yield. Some aspirin always stays dissolved in the cold water and on the glassware.', p > 100 || p < 70 ? 'warn' : 'good') : ''}
+   ${calcDone() ? L.nextBtn('test', 'Go to Part B') : ''}`; L.wireCalc(el); }
+
+/* ======================= B. testing aspirin products ======================= */
+const TUBES = [{id: 't1', name: '1. 0.15% salicylic acid (positive control)', short: '1 SA control'}, {id: 't2', name: '2. Commercial aspirin (Store-brand aspirin 325 mg)', short: '2 Aspirin'}, {id: 't3', name: '3. Buffered aspirin (Store-brand buffered aspirin)', short: '3 Buffered'},
+  {id: 't4', name: '4. Aspirin made in Part A', short: '4 Yours'}, {id: 't5', name: '5. Acetylsalicylic acid (reagent grade)', short: '5 Reagent'}];
+const pHof = (id, R) => { if (id !== 't1' && R && R.val.st === 'no') return id === 't3' ? 6.2 : 5.2; return {t1: 2.5, t2: 3.1, t3: 6.2, t4: A().rinse === 'none' ? 2.2 : 3.0, t5: 3.0}[id]; };
+const feLevel = id => ({t1: 2, t2: E().old ? 1 : 0, t3: 0, t4: fecl(Bt().fSA), t5: 0})[id];
+const FECL = '#e9b64c', PURP = '#6b2a8c';
+const PHCH = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const BG = Bench.grid({key: 'b', rows: TUBES, cols: [{id: 'ph', name: 'B.1 pH', short: 'B.1 pH', reagent: 'pH paper and color chart'}, {id: 'fe', name: 'B.2 FeCl₃ test', short: 'B.2 FeCl₃', reagent: '1% FeCl₃ (yellow-orange)'}],
+  steps: (r, c) => c.id === 'ph' ? [{id: 's', kind: 'do', label: r.id === 't1' ? 'Put 3 mL of 0.15% salicylic acid solution in tube 1' : r.id === 't4' || r.id === 't5' ? 'Add a few crystals and 3 mL of distilled water' : 'Crush the tablet; add a spatula-tip of powder and 3 mL of distilled water'},
+      ...(r.id === 't1' ? [] : [{id: 'st', kind: 'pick', label: 'Mix it', choices: [['Stir well with the stirring rod', 'stir'], ['Do not stir', 'no']]}]),
+      {id: 'pp', kind: 'pick', label: 'Test the pH', choices: [['Touch the stirring rod to a piece of pH paper', 'rod'], ['Dip the pH paper into the tube', 'dip']]}]
+    : [{id: 's', kind: 'do', label: 'Use the same tube from B.1'}, {id: 'fe', kind: 'do', label: 'Add 5 drops of 1% FeCl₃ and mix'}, {id: 'w', kind: 'wait', label: 'Watch the color', secs: 15, need: 30}],
+  look: (r, c, R) => { const pH = pHof(r.id, BG.rec(r, {id: 'ph'})), tablet = r.id === 't2' || r.id === 't3', ly = [];
+    if (c.id === 'ph'){ if (R.done.s) ly.push({mL: 3, c: '#e8f1f8', op: .55, cloud: tablet && R.val.st === 'stir' ? .45 : 0});
+      return {tubes: [{layers: ly, solid: R.done.s && r.id !== 't1' && R.val.st !== 'stir' ? {c: '#f8fafc', kind: 'powder'} : null, px: 30, label: 'Tube ' + r.id[1], tag: R.done.pp ? 'pH paper tested' : ''}],
+        chips: R.done.pp ? ['compare the paper with the chart'] : [], alt: `Tube ${r.id[1]}${R.done.pp ? `; the pH paper turned the color of pH ${PH.read(pH)} on the chart` : ''}.`,
+        extra: R.done.pp ? (K, g) => `<g transform="translate(${g.xs[0] + g.tw + 20} ${g.top + 30})">${PH.strip(K, 0, 0, pH)}</g>` : null}; }
+    const lv = R.done.fe && (R.t.w || 0) >= 15 ? feLevel(r.id) : 0, col = R.done.fe ? Art.mix(FECL, PURP, [0, .3, .85][lv]) : '#e8f1f8';
+    if (R.done.s) ly.push({mL: 3, c: col, op: R.done.fe ? .8 : .55, cloud: r.id === 't3' && R.done.fe ? .35 : r.id === 't2' ? .3 : 0, cc: r.id === 't3' && R.done.fe ? '#d59a52' : '#f3f5f7'});
+    return {tubes: [{layers: ly, px: 30, label: 'Tube ' + r.id[1], tag: R.done.fe ? ['yellow-orange', 'faint purple', 'deep purple'][lv] : ''}], bottles: [['FeCl₃', FECL]], alt: `Tube ${r.id[1]} with FeCl₃: ${R.done.fe ? ['yellow-orange', 'faint purple', 'deep purple'][lv] : 'not added yet'}.`}; },
+  ask: (r, c) => c.id === 'ph' ? 'What color is the pH paper, and which chart color does it match?' + PH.chart() : 'What color is the tube after the FeCl₃? Any purple?',
+  keys: (r, c) => c.id === 'ph' ? [[/red|orange|yellow|green|blue|purple|pink|color|colou/i, 'What color is the paper?']] : [[/yellow|orange|purple|violet|color|colou|brown/i, 'What color is the tube?']],
+  choices: (r, c) => c.id === 'ph' ? PHCH : FE_CH,
+  want: (r, c, R) => c.id === 'ph' ? String(PH.read(pHof(r.id, R))) : FE_CH[feLevel(r.id)],
+  wrong: (r, c, R) => c.id === 'ph' ? Object.fromEntries(PHCH.map(p => [p, +p < PH.read(pHof(r.id, R)) ? 'Your paper is not that red. Find the chart square closest to the paper.' : 'Your paper is redder (more acidic) than that square.'])) : {[FE_CH[0]]: 'Look again: there is purple in this tube.', [FE_CH[1]]: feLevel(r.id) === 2 ? 'This is a deep purple, like the positive control.' : 'Look again: the tube stays the yellow-orange of FeCl₃.', [FE_CH[2]]: feLevel(r.id) === 1 ? 'Compare with tube 1: this is much paler.' : 'There is no purple here; the color is the FeCl₃ itself.'},
+  hint: (r, c) => c.id === 'ph' ? ['Match the paper square to the chart (Part B References).', 'Aspirin is a weak acid; buffered aspirin contains a base.'] : ['Tube 1 shows what salicylic acid does. Compare.', 'Purple = a phenol (salicylic acid). Aspirin has no free phenol.'],
+  why: (r, c, R) => c.id === 'ph' ? ({t1: 'Salicylic acid is a carboxylic acid: an acidic solution.', t2: 'Aspirin’s –COOH makes the solution acidic.', t3: 'The buffer (a mild base) neutralizes some of the acid, so the pH is higher.', t4: A().rinse === 'none' ? 'Leftover H₃PO₄ and acetic acid on your unrinsed crystals make it more acidic.' : 'Your aspirin is a weak acid, like the commercial tablet.', t5: 'Pure aspirin is a weak acid.'})[r.id] + (R.val.pp === 'dip' ? ' (Dipping the paper leaves indicator dye in your sample; touch the rod to the paper instead.)' : '') + (R.val.st === 'no' ? ' (You did not stir, so the rod mostly touched water: redo this tube for a true reading.)' : '')
+    : ({t1: 'Positive control: the phenol of salicylic acid gives the purple iron complex.', t2: E().old ? 'A faint purple: a little salicylic acid, probably from aspirin breaking down with moisture in the bottle.' : 'No free phenol: the –OH is tied up as an ester.', t3: 'No purple. The base in the buffer turns some Fe³⁺ into orange-brown Fe(OH)₃ cloudiness.', t4: ['No detectable salicylic acid in your aspirin.', 'A little salicylic acid is still in your aspirin (unreacted or hydrolyzed).', 'A lot of salicylic acid: the reaction did not finish, or water broke the aspirin down.'][feLevel('t4')], t5: 'Pure aspirin has no free phenol.'})[r.id]});
+const testDone = () => BG.allDone();
+function renderTest(el){ BG.render(el, `<h2>🧪 B. pH and purity</h2><p class="tip">B.1: pH of each sample. B.2: FeCl₃ in the same tubes; tube 1 is the positive control. This test shows whether salicylic acid is present, not whether a sample meets the USP limit.</p>`);
+  if (testDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('tprep', 'Go to Part C (TLC)'); el.appendChild(d); L.wireGo(d); } }
+
+/* ======================= C. TLC ======================= */
+const RUN = () => S().run;
+const CP = Kit.Flow({key: 'cp', steps: () => [
+  {id: 'sol', kind: 'do', label: '<b>C.1 In the fume hood:</b> pour TLC solvent (75% ethyl acetate, 25% hexane) about ½ cm deep into your labeled 400-mL beaker.', button: 'Pour the solvent'},
+  {id: 'cov', kind: 'pick', label: 'Let the chamber fill with vapor.', choices: [['Cover with parafilm and wait a few minutes', 'cover', true], ['Leave it open', 'open']]},
+  {id: 'line', kind: 'pick', label: '<b>C.2</b> Gloves on, plate by its edges: draw the origin line.', choices: [['Pencil, lightly, 1 cm from the bottom', 'pencil', true], ['Pen, 1 cm from the bottom (easier to see)', 'pen'], ['Pencil, 0.3 cm from the bottom (more room)', 'low']]},
+  {id: 'marks', kind: 'do', label: 'Make six marks at least ½ cm from each edge; number them 1–6 below the line.', button: 'Mark and number'},
+  {id: 'wells', kind: 'do', label: '<b>C.3</b> Put a few drops of each solution in a spot-plate well: 1 aspirin, 2 ibuprofen, 3 acetaminophen, 4 naproxen, 5 caffeine, 6 OTC pain reliever.', button: 'Fill the wells'},
+  {id: 'spot', kind: 'pick', label: 'Spot each mark (2–3 mm), let it dry, then a second drop on top.', choices: [['A clean capillary for each solution; tiny drops', 'ok', true], ['One capillary for all six, wiped on a towel', 'one'], ['Hold the capillary down so a big spot spreads', 'over'], ['One tiny touch each, no second drop', 'under']]}],
+  on: (id, v) => { const R = RUN();
+    if (id === 'cov' && v === 'open'){ R.k *= .8; R.lanes.forEach(l => l.comps.forEach(c => { c.rf *= 1 + gauss() * .03; })); note('Left the TLC chamber uncovered.'); }
+    if (id === 'line'){ R.marked = true; if (v === 'low') R.origin = .3; if (v === 'pen') R.ink = true; if (v !== 'pencil') note(v === 'pen' ? 'Drew the TLC origin in pen.' : 'Drew the TLC origin 0.3 cm from the bottom, below the solvent.'); }
+    if (id === 'wells') S().lab = true;
+    if (id === 'spot'){ R.spotted = true; R.load = v === 'over' ? 'over' : v === 'under' ? 'under' : 'ok';
+      if (v === 'one'){ R.lanes.forEach((l, i) => { if (i) R.lanes[i - 1].comps.filter(c => !c.carry).forEach(c => { if (!l.comps.some(x => x.id === c.id)) l.comps.push(Object.assign({}, c, {amt: .5, carry: true})); }); }); note('Used one capillary for every solution: each spot carried some of the one before it.'); }
+      else if (v !== 'ok') note(v === 'over' ? 'Overloaded the TLC spots.' : 'Spotted each TLC sample only once.'); } }});
+const CD = Kit.Flow({key: 'cd', steps: () => [
+  {id: 'in', kind: 'do', label: '<b>C.4</b> Stand the plate in the chamber, spotted end down, not touching the sides. Cover it; do not move it.', button: 'Put the plate in'},
+  {id: 'run', kind: 'wait', unit: 'min', adds: [10, 2], need: 2, label: 'Let the solvent climb (30–60 min). Take the plate out when the front is about 1 cm from the top.', doneLabel: 'Take the plate out now', info: () => frontWord(RUN()), tick: R => { RUN().t = R.t.run; }},
+  {id: 'mark', kind: 'pick', label: 'Mark the solvent front.', choices: [['Immediately, a pencil line along the wet front', 'now', true], ['After the plate dries', 'late']]},
+  {id: 'dry', kind: 'do', label: 'Let the plate dry in the hood. Pour the used solvent into the non-halogenated organic waste.', button: 'Dry it; pour out the solvent'},
+  {id: 'uv', kind: 'do', label: '<b>C.5</b> Look at the plate under the UV lamp (at the plate, never into the lamp).', button: 'Turn on the UV lamp'},
+  {id: 'circ', kind: 'do', label: 'Lightly circle each dark spot in pencil.', button: 'Circle the spots'}],
+  on: (id, v) => { const R = RUN();
+    if (id === 'run'){ if (T.ranOff(R)) note('Left the TLC plate in until the solvent ran off the top.'); else if (9 - T.hv(R) > .7) note('Took the TLC plate out early.'); }
+    if (id === 'mark'){ R.mark = +(T.frontH(R) - (v === 'late' ? rnd(.35, .6) : rnd(0, .04))).toFixed(3); if (v === 'late') note('Marked the TLC solvent front after the plate dried.'); }
+    if (id === 'uv') R.uv = true; }});
+function frontWord(R){ const h = T.hv(R); if (h > R.H + 1e-9) return 'The front reached the top edge: it ran off.'; const d = R.H - h; return d > 2.5 ? 'The front is well below the top.' : d > 1.4 ? 'The front is getting close: about ' + d.toFixed(0) + ' cm from the top.' : d > .6 ? 'The front is about 1 cm from the top.' : 'The front is almost at the top edge.'; }
+function plateProblem(){ const R = RUN(); if (T.sub(R)) return 'The origin was below the solvent surface: the samples dissolved into the solvent pool. No usable spots.'; if (R.ink) return 'The ink line dissolved and ran up the plate; the spots are lost in the ink streaks.';
+  for (let i = 0; i < 6; i++) if (!T.seen(R, i).length) return `Lane ${i + 1} shows no spot.`; return ''; }
+function redo(){ const s = S(); s.tries++; s.run = makeRun(s.otc); CP.reset(); CD.reset(); s.lab = false; Object.keys(s.calc.ok).filter(k => /^(tf|td|trf)/.test(k)).forEach(k => ['ok', 'v', 'as', 'fb', 'tries', 'tried'].forEach(f => delete s.calc[f][k])); save(); L.go('tprep'); }
+const tlcDevDone = () => CD.done() && !plateProblem();
+function renderTprep(el){ const R = CP.rec(), s = S();
+  const sc = R.at < 2 ? T.chamber([RUN()], {cover: R.val.cov === 'cover', bw: 120, bh: 150, alt: `400-mL beaker${R.done.sol ? ' with ½ cm of TLC solvent' : ''}.`, label: R.done.sol ? '75% ethyl acetate / 25% hexane' : '400-mL beaker'}) : T.bench([RUN()], {U: 22, names: ['TLC plate'], alt: `Silica TLC plate${RUN().marked ? ', origin line drawn' : ''}${RUN().spotted ? ', six samples spotted' : ''}.`});
+  el.innerHTML = `<h2>🧫 C.1–C.3 Prepare and spot the TLC plate</h2><p class="tip">Silica gel is very polar. Less polar compounds travel farther.</p>
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${esc(OTC[s.otc].name)}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el); }
+function renderTdev(el){ const R = CD.rec(), P = RUN(), prob = CD.done() ? plateProblem() : '';
+  const sc = R.at === 0 ? T.chamber([P], {cover: true, bw: 120, bh: 150, alt: 'Covered chamber, ready.'}) : R.at === 1 ? T.chamber([P], {inside: true, cover: true, bw: 120, bh: 150, alt: `The plate in the chamber. ${frontWord(P)}`, chips: [Kit.fmt(P.t, 'min')]})
+    : T.bench([P], {U: 22, wet: R.at < 4, show: R.at >= 5, uv: R.at >= 5, circled: R.at >= 6, lamp: R.at >= 5, names: ['TLC plate'], alt: `The developed plate${R.at >= 5 ? ' glowing green under UV light with dark spots' : ''}.`});
+  el.innerHTML = `<h2>🔦 C.4–C.5 Develop and view under UV</h2><div class="bench"><div class="scene">${sc}</div><div class="ctl">${CD.html()}
+   ${prob ? fb('⚠️ ' + prob + ' Prepare a new plate.', 'bad') + '<div class="btnrow"><button class="btn go" id="redo">↺ New plate</button></div>' : ''}
+   ${CD.done() && !prob && P.load === 'over' ? fb('Big, streaked spots: measure their centers.', 'warn') : ''}</div></div>${tlcDevDone() ? L.nextBtn('tmeas', 'Measure the plate') : ''}`;
+  CD.wire(el); const b = $('redo'); if (b) b.onclick = redo; }
+const tItems = () => { const R = RUN(), out = [{id: 'f', label: 'Solvent front', h: R.mark, li: null}];
+  R.lanes.forEach((ln, li) => T.seen(R, li).slice(0, 3).forEach((sp, i, a) => out.push({id: `${li}_${i}`, li, i, label: li === 5 ? `6 OTC spot ${i + 1}` : `${li + 1} ${AN[LANE_IDS[li]].name}${a.length > 1 ? ' (' + (i + 1) + ')' : ''}`, h: R.origin + sp.d}))); return out; };
+const tsp = (li, i) => { const s = T.seen(RUN(), li)[i]; return s ? s.d : 0; }, tfr = () => RUN().mark - RUN().origin;
+const TM = {tf: T.distDef('Solvent front distance (cm)', tfr, () => RUN().origin)};
+for (let li = 0; li < 6; li++) for (let i = 0; i < 3; i++){ const k = `${li}_${i}`, nm = li === 5 ? `OTC spot ${i + 1}` : AN[LANE_IDS[li]].name; TM['td' + k] = T.distDef(nm + ': distance (cm)', () => tsp(li, i), () => RUN().origin); TM['trf' + k] = T.rfDef(nm + ': Rf', 'td' + k, 'tf', () => tsp(li, i), tfr); }
+const tKeys = () => tItems().flatMap(x => x.id === 'f' ? ['tf'] : ['td' + x.id, 'trf' + x.id]);
+const ID = Bench.choiceTable({key: 'id', rows: LANE_IDS.map(id => ({id, name: AN[id].name})), cols: [{id: 'y', name: 'C.7 In the OTC pain reliever?', choice: ['Yes', 'No'], want: r => OTC[S().otc].ids.includes(r.id) ? 'Yes' : 'No',
+  hints: r => [`Does any lane-6 spot have the same R<sub>f</sub> as lane ${LANE_IDS.indexOf(r.id) + 1} (${AN[r.id].name})?`]}]});
+/* feedback that depends on this student's unknown (choiceTable why/right are fixed at load, so they are set as getters here) */
+ID.calc && Object.entries(ID.calc).forEach(([k, d]) => { const r = {id: k.split('_')[1]};
+  d.why = () => OTC[S().otc].ids.includes(r.id) ? {No: 'Look again: one lane-6 (OTC) spot has the same Rf as this known on its plate.'} : {Yes: 'No lane-6 (OTC) spot has this Rf. Compare the numbers again.'};
+  Object.defineProperty(d, 'right', {get: () => OTC[S().otc].ids.includes(r.id) ? 'A lane-6 (OTC) spot has the same Rf as this known on the same plate.' : 'No lane-6 (OTC) spot matches its Rf.'}); });
+const tMeasDone = () => tKeys().every(L.cdone) && ID.done();
+function renderTmeas(el){ const s = S(), m = s.meas, R = RUN(), its = tItems(), it = its.find(x => x.id === m.it) || its[0];
+  const zoom = T.zoom(R, {h: it.h, lane: it.li == null ? 3 : R.lanes[it.li].x, zero: m.zero, spots: it.li == null ? [] : T.seen(R, it.li), title: it.label});
+  el.innerHTML = `<h2>📏 C.6–C.7 Measure, R<sub>f</sub> and identify</h2><p class="tip">From the origin to the solvent front, and from the origin to the center of each spot, to the nearest 0.1 cm.</p>
+   <div class="bench"><div class="scene">${T.bench([R], {U: 22, show: true, uv: true, circled: true, ruler: m.zero, names: ['TLC plate'], alt: 'The circled TLC plate with a ruler beside it.'})}</div><div class="ctl">
+    <div class="picks">${its.map(x => `<button class="btn" data-it="${x.id}" aria-pressed="${x.id === it.id}">${esc(x.label)}${(x.id === 'f' ? L.cdone('tf') : L.cdone('trf' + x.id)) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn" id="zero">${m.zero === 'edge' ? 'Slide the ruler: 0 on the origin line' : 'Slide the ruler: 0 at the bottom edge'}</button></div>${zoom}
+    ${it.id === 'f' ? L.cInput('tf', 'Distance from origin to solvent front (cm)') : L.cInput('td' + it.id, 'Distance from origin to spot center (cm)') + (L.cdone('td' + it.id) && L.cdone('tf') ? L.cInput('trf' + it.id, 'R<sub>f</sub> = spot ÷ solvent') : L.cdone('td' + it.id) ? '<p class="tip">Measure the solvent front first.</p>' : '')}</div></div>
+   ${tKeys().every(L.cdone) ? `<h3>C.7 What is in ${esc(OTC[s.otc].name)}?</h3>${ID.html()}` : ''}${tMeasDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
+  L.wireCalc(el); ID.wire(el);
+  el.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { m.it = b.dataset.it; save(); rer(); });
+  $('zero').onclick = () => { m.zero = m.zero === 'edge' ? 'origin' : 'edge'; save(); rer(); }; }
+
+/* ======================= clean-up ======================= */
+const WST = Bench.waste({key: 'w', items: [
+  {id: 'filt', q: 'The filtrate from the vacuum filtration (water, acetic acid, phosphoric acid)', want: 'non', because: 'acetic acid is an organic compound.', why: {aq: 'It looks like water, but it holds acetic acid, an organic compound.'}},
+  {id: 'tubes', q: 'The Part B test tubes (FeCl₃ with aspirin and salicylic acid)', want: 'non', because: 'they hold organic compounds; the iron is mixed in with them.', why: {aq: 'The tubes hold aspirin and salicylic acid, so they are organic waste even with iron in them.'}},
+  {id: 'tlc', q: 'The used TLC solvent and leftover analgesic solutions', want: 'non'},
+  {id: 'xt', q: 'Your aspirin crystals and the filter paper', want: 'solid'},
+  {id: 'tr', q: 'Toothpicks, the used TLC plate and gloves', want: 'trash'}]});
+const CL = Bench.choiceTable({key: 'cl', rows: [{id: 'cap', name: 'Used glass capillary tubes'}], cols: [{id: 'a', name: 'Where?', choice: ['Broken glass box', 'Trash', 'Solid waste container'], want: () => 'Broken glass box', why: {Trash: 'Sharp glass in the trash can cut someone.', 'Solid waste container': 'Glass goes in the broken glass box.'}}]});
+const cleanDone = () => WST.done() && CL.done();
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${CL.html()}${cleanDone() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); CL.wire(el); }
+
+/* ======================= questions ======================= */
+const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1', name: 'Q.1 Aspirin: the ester group is'}, {id: 'q5', name: 'Q.5 Old aspirin smells like vinegar because of'}],
+  cols: [{id: 'a', name: 'Answer', choice: r => r.id === 'q1' ? ['–O–C(=O)–CH₃ on the ring, where the phenol –OH was', 'the –COOH on the ring', 'the benzene ring itself'] : ['hydrolysis: aspirin + water → salicylic acid + acetic acid', 'esterification: salicylic acid + acetic acid → aspirin + water', 'oxidation of the benzene ring'],
+    want: r => r.id === 'q1' ? '–O–C(=O)–CH₃ on the ring, where the phenol –OH was' : 'hydrolysis: aspirin + water → salicylic acid + acetic acid',
+    why: r => r.id === 'q1' ? {'the –COOH on the ring': 'That is the carboxylic acid group (it makes aspirin acidic).', 'the benzene ring itself': 'The ring is aromatic, not an ester.'} : {'esterification: salicylic acid + acetic acid → aspirin + water': 'That makes aspirin; the vinegar smell comes from aspirin breaking apart.', 'oxidation of the benzene ring': 'Moisture, not oxygen, breaks the ester.'},
+    right: r => r.id === 'q1' ? 'The acetyl ester replaced the phenol; the –COOH is still there.' : 'Moisture splits the ester; acetic acid is vinegar, and the salicylic acid turns FeCl₃ purple.'}]});
+const QW = [
+  {t: 'Q.3', q: 'Explain the differences in the pH values in B.1. How does the buffered aspirin compare with the non-buffered aspirin, and why?', hint: 'Which samples are acids? What does the buffer contain?', ideas: [['aspirin is a weak acid', /acid/i], ['buffered is higher pH', /higher|less acidic|base|basic|neutraliz/i]], sample: 'Salicylic acid and aspirin are carboxylic acids, so their solutions were acidic, around pH 3. The buffered aspirin had a higher pH because it contains a mild base that neutralizes some of the acid.'},
+  {t: 'Q.4', q: 'Which of samples 2–5 gave the darkest purple with FeCl₃? What causes the color, and what does it tell you about that sample?', hint: 'Purple = a phenol. Which molecule has one?', ideas: [['names the sample', /sample|tube|my aspirin|commercial|buffered|reagent|part a/i], ['salicylic acid / phenol', /salicyl|phenol/i]], sample: 'My aspirin from Part A gave the darkest purple. The color comes from salicylic acid, whose phenol group forms a purple complex with Fe3+, so my aspirin still contains some unreacted or hydrolyzed salicylic acid.'},
+  {t: 'Q.6', q: 'Which known analgesic traveled farthest on your plate, and which the shortest distance? Use polarity to explain.', hint: 'Silica is very polar; the solvent is much less polar.', ideas: [['farthest one', /ibuprofen/i], ['shortest one', /caffeine/i], ['polarity', /polar/i]], sample: 'Ibuprofen traveled farthest because it is the least polar, so it stays dissolved in the solvent instead of sticking to the polar silica. Caffeine traveled the least because it is the most polar and sticks strongly to the silica.'}];
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.cInput('tabs')}${L.discHTML(QW)}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; QC.wire(el); L.wireCalc(el); L.wireDisc(el, QW, () => {}); }
+const qsDone = () => QC.done() && L.cdone('tabs') && L.discDone(QW);
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`, v = k => esc(S().calc.v[k] || '—') + L.SA(k);
+function dataHTML(){ const s = S(), w = s.w, m = s.m; return L.reportHeader('Data') + sec('A. Synthesis of aspirin', `<table><tbody><tr><th>A.1 Mass of watch glass</th><td>${esc(w.recWG || '—')} g</td></tr><tr><th>Mass of watch glass and salicylic acid</th><td>${esc(w.recWGSA || '—')} g</td></tr><tr><th>A.8 Mass of watch glass</th><td>${esc(m.recWG || '—')} g</td></tr><tr><th>Mass of watch glass and aspirin</th><td>${esc(m.recWGA || '—')} g</td></tr></tbody></table>`)
+  + sec('B. Testing aspirin products', BG.table()) + sec('C. TLC (OTC: ' + esc(OTC[s.otc].name) + ')', (RUN().spotted ? `<div style="max-width:260px">${T.bench([RUN()], {U: 18, show: true, uv: true, circled: true, names: ['TLC plate'], alt: 'Sketch of the TLC plate.'})}</div>` : '') + `<p>C.6 Distance moved by solvent: ${v('tf')} cm. Plates run: ${s.tries + 1}.</p><table><thead><tr><th>Spot</th><th>Distance (cm)</th><th>R<sub>f</sub></th></tr></thead><tbody>${tItems().filter(x => x.id !== 'f').map(x => `<tr><th>${esc(x.label)}</th><td>${v('td' + x.id)}</td><td>${v('trf' + x.id)}</td></tr>`).join('')}</tbody></table>`)
+  + sec('Notes and clean-up', `<p>${cleanDone() ? 'Clean-up done.' : 'Clean-up not finished.'} ${esc(s.notes.join(' '))}</p>`); }
+function calcHTML(){ return L.reportHeader('Calculations and Questions') + sec('A.9–A.12', `<p>A.9 Mass of salicylic acid: ${v('mSA')} g<br>A.10 Theoretical yield: ${v('mSA')} g × (1 mol / 138.12 g) × (1 mol aspirin / 1 mol SA) × (180.16 g / mol) = ${v('theo')} g<br>A.11 Actual yield: ${v('act')} g<br>A.12 Percent yield: ${v('act')} g ÷ ${v('theo')} g × 100% = ${v('pct')} %</p>`)
+  + sec('C.7 OTC pain reliever', ID.table()) + sec('Q.1 and Q.5', QC.table()) + sec('Q.2', `<p>${v('tabs')} tablets of 325 mg</p>`) + L.answersHTML(QW, 'Written answers'); }
+
+L.start({id: 'e10', code: 'Exp 10', title: 'Aspirin and Analgesics', key: 'chem3b.e10.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Make aspirin from salicylic acid, collect it by vacuum filtration, find your percent yield, test pH and purity with FeCl₃, and identify the analgesics in a pain reliever by TLC.', fresh,
+  calc: Object.assign({}, SAF.calc, CALC, BG.calc, TM, ID.calc, CL.calc, QC.calc),
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'weigh', title: 'A.1 Weigh', short: 'Salicylic acid', done: () => W1.done(), open: () => SAF.done(), render: renderWeigh},
+    {id: 'rx', title: 'A.2–A.5 React', short: 'Heat, crystallize', done: () => RX.done(), open: () => W1.done(), render: renderRx},
+    {id: 'filt', title: 'A.6–A.7 Filter', short: 'Vacuum filtration', done: () => FI.done(), open: () => RX.done(), render: renderFilt},
+    {id: 'mass', title: 'A.8 Weigh', short: 'Your aspirin', done: () => M8.done(), open: () => FI.done(), render: renderMass},
+    {id: 'calc', title: 'A.9–A.12 Yield', short: 'Percent yield', done: calcDone, open: () => M8.done(), render: renderCalc},
+    {id: 'test', title: 'B. Testing', short: 'pH and FeCl₃', done: testDone, open: () => M8.done(), render: renderTest},
+    {id: 'tprep', title: 'C.1–C.3 TLC', short: 'Spot the plate', done: () => CP.done(), open: () => SAF.done(), render: renderTprep},
+    {id: 'tdev', title: 'C.4–C.5 Develop', short: 'UV lamp', done: tlcDevDone, open: () => CP.done(), render: renderTdev},
+    {id: 'tmeas', title: 'C.6–C.7 Rf', short: 'Identify', done: tMeasDone, open: tlcDevDone, render: renderTmeas},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: () => testDone() && tlcDevDone(), render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => calcDone() && testDone() && tMeasDone(), render: renderQs},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => L.cfg.stations.slice(0, -1).every(m => m.done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Part A in order. Part C (TLC) can be done any time after the safety check, for example while your reaction heats.</li><li>Every bench choice changes your batch. You read the balance and the ruler yourself, so your numbers are your own data.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Yield ${S().calc.v.pct || '?'}%; OTC ${OTC[S().otc].name}`, payload: () => ({a: S().a, w: S().w, m: S().m, otc: S().otc, b: BG.payload(), notes: S().notes, as: L.S.calc.as})},
+  refs: `<div class="ref"><b>Molar masses</b><br>salicylic acid C₇H₆O₃ 138.12 g/mol · aspirin C₉H₈O₄ 180.16 g/mol · 1 mol salicylic acid → 1 mol aspirin</div>
+   <div class="ref"><b>Percent yield</b> = actual (g) ÷ theoretical (g) × 100%. Over 100% usually means wet crystals.</div>
+   <div class="ref"><b>pH chart</b>${PH.chart()}</div>
+   <div class="ref"><b>FeCl₃ test</b>: a phenol (salicylic acid) gives purple. Pure aspirin stays the yellow-orange of FeCl₃. Tube 1 is the positive control. The test cannot show whether a sample meets the USP limit.</div>
+   <div class="ref"><b>TLC</b>: silica (very polar) with 75% ethyl acetate / 25% hexane. Less polar compounds travel farther. R<sub>f</sub> = spot ÷ solvent, both from the origin.</div>
+   <div class="ref"><b>Waste</b>: filtrate, Part B tubes, TLC solvent → non-halogenated organic. Aspirin and filter paper → solid. Capillaries → broken glass box. Toothpicks, plates, gloves → trash.</div>`,
+  sources: '<p>Procedure, tables and questions follow Experiment 10 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Each student’s batch is simulated from their own choices (catalyst, heating and ice time, how the water is added, rinses, drying), so yields differ from student to student.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m), e = {residue: .005, spat: .05, trap: .006, base: .965, fiber: .03};
+  const good = {sa: 2.0, cat: true, heat: 10, cool: 5, ice: 10, onset: 0, paper: 'wet', rinse: 'ice', vac: 6, xfer: 'care', air: 20}, g = batch(e, good);
+  if (Math.abs(g.theo - 2.00 / 138.12 * 180.16) > .01) bad('theoretical yield');
+  const pct = g.wet / g.theo * 100; if (!(pct > 82 && pct < 97)) bad('careful yield 82–97 %: ' + pct.toFixed(1));
+  if (!(batch(e, Object.assign({}, good, {cat: false})).fSA > .03)) bad('no catalyst → strong purple');
+  if (!(batch(e, Object.assign({}, good, {vac: 1, air: 0})).wet > g.wet * 1.2)) bad('wet crystals weigh more');
+  if (!(batch(e, Object.assign({}, good, {rinse: 'warm'})).solid < g.solid)) bad('warm rinse dissolves product');
+  if (!(batch(e, Object.assign({}, good, {ice: 2})).solid < g.solid * .8)) bad('short ice bath loses product');
+  if (batch(e, Object.assign({}, good, {onset: null})).solid !== 0) bad('no crystals without a nucleus');
+  if (fecl(.001) !== 0 || fecl(.01) !== 1 || fecl(.1) !== 2) bad('FeCl3 thresholds');
+  if (PH.read(3.0) !== 3 || PH.read(6.2) !== 6) bad('pH paper');
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  return out.length ? out : 'OK'; };
+window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); }, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const put = k => { const el = q('#c_' + k); if (!el || el.readOnly) return; el.value = Lab.answerFor(k); q(`[data-ck="${k}"]`).click(); };
+  const weigh = async () => { q('[data-bp="top"]').click(); await sleep(1300); const t = q('#br_top').textContent.replace(' g', ''); q('#bi_top').value = t; q('[data-br="top"]').click(); };
+  const flow = (st, until) => { for (let i = 0; i < 80; i++){ const b = q('[data-fok]') || q('[data-fdo]'); if (b){ b.click(); continue; } const w = q('[data-fwait]'); if (!w) break;
+      const mo = q('[data-fmore]'); if (mo){ mo.click(); continue; } if (until && !until()){ (q('[data-fwait$="|2"]') || w).click(); continue; } const nx = q('[data-fnext]'); (nx || w).click(); } };
+  L.go('intro'); solve(); L.go('weigh'); await weigh(); while (Lab.S.a.sa < 1.9) q('#saSm').click(), (Lab.S.a.sa < 1.4 && q('#saBig').click());
+  while (Lab.S.a.sa > 2.1) q('#saOut').click(); await weigh(); flow();
+  L.go('rx'); flow('rx', () => { const R = Lab.S.flow.rx; return R.at === 4 ? (R.t.heat || 0) >= 10 : R.at === 5 ? (R.t.cool || 0) >= 5 : R.at === 8 ? (R.t.ice || 0) >= 10 : true; });
+  L.go('filt'); flow('fi', () => { const R = Lab.S.flow.fi; return R.at === 4 ? (R.t.vac || 0) >= 6 : true; });
+  L.go('mass'); await weigh(); flow(); await weigh();
+  L.go('calc'); ['mSA', 'theo', 'act', 'pct'].forEach(put);
+  L.go('test'); for (let g = 0; g < 20; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
+    for (let j = 0; j < 40; j++){ const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bnext]') || q('[data-bwait]'); if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, 'the paper and the tube color is orange yellow purple'); solve(); }
+  L.go('tprep'); flow(); L.go('tdev'); flow('cd', () => { const R = Lab.S.flow.cd; return R.at === 1 ? T.hv(RUN()) >= 8.9 : true; });
+  L.go('tmeas'); for (const it of tItems()){ q(`[data-it="${it.id}"]`).click(); if (it.id === 'f') put('tf'); else { put('td' + it.id); put('trf' + it.id); } } solve();
+  L.go('clean'); [['filt', 'non'], ['tubes', 'non'], ['tlc', 'non'], ['xt', 'solid'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click()); solve();
+  L.go('qs'); solve(); put('tabs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Aspirin is an acid; buffered has a base so higher pH. My aspirin part A salicylic acid phenol purple. Ibuprofen farthest, caffeine shortest, polar silica.')); L.go('report'); };
+</script>
+</body></html>
