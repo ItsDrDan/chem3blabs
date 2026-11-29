@@ -1,13 +1,12 @@
-/* FCC CHEM 3B Virtual Lab Hub: helper kit for Exp 9, 10 and 11 (the same file sits in each of those lab folders).
-   Candidate for shared/:
-     Kit.Flow(cfg)     a numbered list of bench steps (do / pick / wait / custom) for stations that are not samples × tests grids
-     Kit.ph            universal pH paper: the paper shows the chart color nearest the true pH; chart and strip pictures
-     Kit.TLC           thin-layer chromatography: solvent front (Lucas-Washburn: height² ∝ time), spots at Rf × distance, mistakes
+/* FCC CHEM 3B Virtual Lab Hub: shared lab kit (global LabKit), used by Exp 9, 10 and 11:
+     LabKit.Flow(cfg)     a numbered list of bench steps (do / pick / wait / custom) for stations that are not samples × tests grids
+     LabKit.ph            universal pH paper: the paper shows the chart color nearest the true pH; chart and strip pictures
+     LabKit.TLC           thin-layer chromatography: solvent front (Lucas-Washburn: height² ∝ time), spots at Rf × distance, mistakes
                        (origin below the solvent, overloading, under-loading, ink line, fingerprints, front run off the top, front marked late),
                        plate and developing-chamber pictures, and a magnified ruler the student reads (0 at the plate edge or at the origin).
    Needs art.js, lab.js and bench.js first. Written for Fresno City College CHEM 3B by Dr. Dan Kwasniewski. */
 'use strict';
-const Kit = (() => {
+const LabKit = (() => {
 const L = Lab, esc = L.esc, n = v => +(+v).toFixed(2), hr = Bench.hr;
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const fmt = (v, u) => u === 'min' ? `${+(+v).toFixed(1)} min` : u === 'drop' ? `${v} drop${v === 1 ? '' : 's'}` : v >= 60 ? `${+(v / 60).toFixed(1)} min` : `${Math.round(v)} s`;

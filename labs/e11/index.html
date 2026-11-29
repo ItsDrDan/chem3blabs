@@ -17,7 +17,7 @@
      cellulose stationary phase and 2:1 IPA / 0.5 M NH4OH solvent): Rf = class medians (were Phe 0.68, Ala 0.40, Ser 0.31, Lys 0.20, Glu 0.17,
      Asp 0.11); class 10th–90th percentiles Phe 0.55–0.86, Ala 0.38–0.72, Ser 0.27–0.65, Lys 0.22–0.58, Glu 0.24–0.60, Asp 0.20–0.54.
      No class data exist for cellulose TLC plates; cellulose layers give about the paper values with the same solvent.
-     Kit (kit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest(). -->
+     LabKit (shared/labkit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest(). -->
 <style>
 .molrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
 .molrow .mol img{max-width:130px}
@@ -30,10 +30,10 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=2"></script>
 <script src="../../shared/bench.js?v=2"></script>
-<script src="kit.js?v=2"></script>
+<script src="../../shared/labkit.js?v=1"></script>
 <script>
 'use strict';
-const L = Lab, {$, esc, rnd, pick, fb, gauss} = L, T = Kit.TLC;
+const L = Lab, {$, esc, rnd, pick, fb, gauss} = L, T = LabKit.TLC;
 const S = () => L.S; const save = () => L.save();
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
@@ -124,7 +124,7 @@ function renderModels(el){ const s = S();
 const modelsDone = () => A1.done() && A2.done();
 
 /* ======================= B.1–B.3 prepare and spot ======================= */
-const PREP = Kit.Flow({key: 'prep', steps: () => [
+const PREP = LabKit.Flow({key: 'prep', steps: () => [
   {id: 'mix', kind: 'do', label: '<b>B.1 In the fume hood:</b> mix 10 mL of 0.5 M NH₄OH with 20 mL of isopropyl alcohol and pour it into the clean, dry 600-mL beaker (about 0.5 cm deep).', button: 'Mix and pour the solvent'},
   {id: 'cov', kind: 'pick', label: 'Cover the chamber and let the air fill with vapor.', choices: [['Cover tightly with parafilm and label it', 'cover', true], ['Leave it open so it is ready to use', 'open']]},
   {id: 'hold', kind: 'pick', label: '<b>B.2</b> Pick up two cellulose plates.', choices: [['Gloves on; hold them only by the edges', 'edge', true], ['Pick them up by the white face (easier to grab)', 'face']]},
@@ -150,7 +150,7 @@ function renderPrep(el){ const s = S();
   PREP.wire(el); }
 
 /* ======================= B.4–B.6 develop and stain ======================= */
-const DEV = Kit.Flow({key: 'dev', steps: () => [
+const DEV = LabKit.Flow({key: 'dev', steps: () => [
   {id: 'in', kind: 'do', label: '<b>B.4</b> With forceps, stand both plates in the chamber back-to-back, spotted end down, not touching the walls. Re-cover it.', button: 'Put the plates in'},
   {id: 'run', kind: 'wait', unit: 'min', adds: [5, 1], need: 1, label: 'Let the solvent rise to the stop line (20–30 min). Do not move the beaker.', doneLabel: 'Take the plates out now', goal: 'Take them out when the front reaches the stop line.',
     info: () => frontWord(RUNS()[0]), tick: R => RUNS().forEach(P => { P.t = R.t.run; })},
@@ -172,7 +172,7 @@ function plateProblem(){ const R = RUNS()[0];
   if (!T.seen(RUNS()[0], 3).length || !T.seen(RUNS()[1], 3).length) return 'The unknown spot is too faint to see.';
   return ''; }
 function devScene(){ const at = devStage(), R = RUNS()[0];
-  if (at >= 1 && at <= 1) return T.chamber(RUNS(), {inside: true, cover: true, alt: `Both plates standing in the covered chamber. ${frontWord(R)}${T.sub(R) ? ' The origin line is under the solvent surface.' : ''}${R.ink ? ' Blue ink is running up the plate.' : ''}`, chips: [`${Kit.fmt(R.t, 'min')} in the chamber`]});
+  if (at >= 1 && at <= 1) return T.chamber(RUNS(), {inside: true, cover: true, alt: `Both plates standing in the covered chamber. ${frontWord(R)}${T.sub(R) ? ' The origin line is under the solvent surface.' : ''}${R.ink ? ' Blue ink is running up the plate.' : ''}`, chips: [`${LabKit.fmt(R.t, 'min')} in the chamber`]});
   if (at === 0) return T.chamber(RUNS(), {cover: true, alt: 'The covered chamber with 0.5 cm of solvent, ready for the plates.'});
   const show = at >= 5, circ = at >= 7; return T.bench(RUNS(), {U: 17, names: ['Plate 1', 'Plate 2'], wet: at < 4, show, circled: circ,
     alt: `Both plates on a paper towel${R.mark != null ? ', solvent front marked in pencil' : ''}. ${show ? (R.warm ? 'Purple spots have appeared.' : 'Sprayed; no color yet.') : 'The amino acids are colorless.'}${R.finger && show ? ' A purple fingerprint smudge shows on Plate 1.' : ''}`}); }

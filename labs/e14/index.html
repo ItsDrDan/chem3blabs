@@ -34,6 +34,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=2"></script>
 <script src="../../shared/bench.js?v=2"></script>
+<script src="../../shared/buret.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, clamp} = L;
@@ -42,14 +43,13 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
 /* ======================= constants and models ======================= */
-const I2C = '#9a4a17', BLUE = '#16206e', W0 = 0.5, TIPV = 2.0, FAST = 1.2, DROP_T = 0.35, MMV = 176.12;
+const I2C = '#9a4a17', BLUE = '#16206e', FAST = 1.2, DROP_T = 0.35, MMV = 176.12;
 const JUICES = [{name: 'Orange juice (from concentrate)', lo: 0.38, hi: 0.52, c: '#f4b04a'}, {name: 'Apple juice (vitamin C added)', lo: 0.15, hi: 0.30, c: '#efcf72'}, {name: 'White grape juice (vitamin C added)', lo: 0.15, hi: 0.30, c: '#efe2a0'}];
 /* apple/grape were 0.30-0.44 mg/mL: class data FA22-FA25 put apple juice at about 1/4 of the orange juice (median 3.5 mg per sample, 0.4 mL of iodine) */
-const inBuret = R => 25 - R + TIPV;
-/* strength of the liquid on the walls after a prime of 3 mL (mg vitamin C per mL) */
-const primeFilm = (film, f) => (film * W0 + f * 3) / (W0 + 3);
-function firstFill(b, f, R){ const V = inBuret(R); b.c = (b.film * W0 + f * (V - W0)) / V; b.R = R; b.filled = true; b.fills = 1; b.bubble = +rnd(0.12, 0.3).toFixed(3); }
-function refill(b, f, R){ if (R >= b.R) return; const Vold = inBuret(b.R), add = b.R - R; b.c = (b.c * Vold + f * add) / (Vold + add); b.R = R; b.fills++; }
+/* buret physics live in shared/buret.js (one 25-mL buret, 0.5-mL wall film, 3-mL prime, bubble in the tip) */
+const inBuret = Buret.vol, primeFilm = Buret.primeFilm;
+const firstFill = (b, f, R) => Buret.firstFill(b, f, R, +rnd(0.12, 0.3).toFixed(3));
+const refill = Buret.refill;
 /* the flask: drops of excess iodine past the endpoint → what you see */
 function shade(t){ const E = S().env, ex = (t.eq - t.mgC) / (E.drop * E.f), vis = t.starchBoiled ? 1.2 : 0.4;
   if (ex <= vis) return {k: 0, label: 'no lasting blue', ex};
@@ -143,31 +143,17 @@ const solDone = () => SOL.allDone() && CLS.done();
 /* ======================= buret scene ======================= */
 let dropAnim = 0, SLOW = false;
 const isOpen = () => !!$('hF') && $('hF').getAttribute('aria-pressed') === 'true' || !!$('hS') && $('hS').getAttribute('aria-pressed') === 'true';
-function sceneSVG(t){ const b = bur(), y = r => 34 + r * 10.4, open = isOpen(), K = Art.kit();
-  let o = K.room(360, 440, 420);
-  o += K.shadow(244, 420, 80, 3) + K.rod(262, 8, 412, 7) + K.base(150, 410, 150, 10) + K.bar(180, 116, 80, 7) + K.boss(257, 111, 17, 17) + K.jaw(173, 110, 14, 19);
-  if (b.filled){ o += K.liquid({xL: 167, xR: 179, y: y(clamp(b.R, -1.6, 26.4)), yb: 316, c: I2C, op: .82, d: 1.8, stroke: '#3b1d0a', sw: 1});
-    o += `<path d="M169 326 L171.5 348 H174.5 L177 326 Z" fill="${b.bubble > 0 ? '#fff' : K.liq(I2C, .82)}"/>`;
-    if (b.bubble > 0) o += `<ellipse cx="173" cy="338" rx="2.2" ry="5" fill="#fff" stroke="#64748b" stroke-width=".8"/>`; }
-  o += K.glass('M166 14 V316 H180 V14', {sw: 1.4}) + K.rim(165.3, 180.7, 14, {sw: 2.2}) + K.hl(168.6, 18, 312, 2, .85);
-  for (let r = 0; r <= 25; r++){ const yy = y(r); o += `<line x1="166" x2="${r % 5 ? 170 : 174}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width="${r % 5 ? .75 : 1}"/>`; if (r % 5 === 0) o += `<text x="161" y="${yy + 3.5}" font-size="10" font-weight="600" text-anchor="end" fill="#22303c">${r}</text>`; }
-  if (b.funnel) o += `<path d="M154 0 H192 L176 13 V22 H170 V13 Z" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1.2"/>`;
-  o += K.stopcock({cx: 173, y: 316, w: 20, h: 10, open, lo: 30, lc: 46, t: 5}) + K.glass('M168 326 L171 349 H175 L178 326', {sw: 1.3});
-  if (performance.now() - dropAnim < 450 || (open && SLOW)) o += `<ellipse cx="173" cy="358" rx="2" ry="3" fill="${K.liq(I2C)}" stroke="#64748b" stroke-width=".6"/>`;
-  if (open && !SLOW) o += `<rect x="172" y="349" width="2" height="30" fill="${I2C}" opacity=".8"/>`;
-  if (t && t.ph !== 'prep'){ const fx = 173, fy = 414, P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, cl = K.clip(P), sh = shade(t), base = SAMP[t.key].color();
-    o += `<rect x="104" y="414" width="138" height="5" fill="#fff" stroke="#cbd5e1"/>` + K.shadow(fx, fy + 1, 42, 2.5);
+function sceneSVG(t){ const b = bur(), open = isOpen();
+  const flask = t && t.ph !== 'prep' ? (K, g) => { const fx = g.x, fy = g.y, P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, cl = K.clip(P), sh = shade(t), base = SAMP[t.key].color();
+    let o = `<rect x="104" y="414" width="138" height="5" fill="#fff" stroke="#cbd5e1"/>` + K.shadow(fx, fy + 1, 42, 2.5);
     const lv = fy - 2 - 30, col = Art.mix(base, BLUE, sh.k);
     o += `<g clip-path="${cl}"><rect x="${fx - 46}" y="${lv}" width="92" height="${fy - lv + 2}" fill="${col}" opacity=".93"/>`;
     if (SAMP[t.key].cloud) for (let i = 0; i < 26; i++) o += `<circle cx="${fx - 34 + Bench.hr(i) * 68}" cy="${lv + 3 + Bench.hr(i + 40) * 26}" r=".9" fill="#94a3b8" opacity=".6"/>`;
     const f = flashLeft(t); if (f > 0 && sh.k === 0){ const n = clamp(t.flashD / 8, 0.25, 1); o += `<ellipse cx="${fx}" cy="${lv + 9}" rx="${(6 + 22 * n) * (0.6 + 0.4 * (1 - f))}" ry="${(3 + 6 * n) * (0.6 + 0.4 * (1 - f))}" fill="${BLUE}" opacity="${(0.8 * f * (0.45 + 0.55 * n)).toFixed(2)}"/>`; }
     if (t.unmix > 0.04 && sh.k < 0.6) o += `<ellipse cx="${fx}" cy="${lv + 7}" rx="10" ry="4" fill="${BLUE}" opacity=".75"/>`;
-    o += `<path d="M${fx - 46} ${lv} H${fx + 46}" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>` + K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7) + K.label(fx + 52, 372, SAMP[t.key].short, {fs: 9.5}); }
-  else o += K.shadow(173, 416, 32, 2.5) + K.glass('M142 369 L145 372 V414 Q145 416 147 416 H199 Q201 416 201 414 V372 L204 369', {sw: 1.5}) + K.hl(148.5, 376, 412, 2.2, .75) + K.label(173, 404, 'waste');
-  o += K.shadow(44, 416, 26, 2.5) + `<path d="M30 340 h28 v-10 h-6 v-8 h-16 v8 h-6 z" fill="#3b2a1a" stroke="#1f160e"/><rect x="22" y="340" width="44" height="76" rx="6" fill="${K.liq('#5a2a0c', .95)}" stroke="#2b1708" stroke-width="1.4"/>` + K.hl(26, 346, 410, 2.4, .6) + `<rect x="26" y="362" width="36" height="24" rx="2" fill="#fff" stroke="#94a3b8"/><text x="44" y="373" font-size="8" font-weight="700" text-anchor="middle" fill="#111">Iodine</text><text x="44" y="382" font-size="7" text-anchor="middle" fill="#111">solution</text>`;
-  if (b.lowered && !b.funnelSet) o += K.label(250, 60, 'buret lowered: top below eye level', {fs: 9.5});
-  const desc = `25-mL buret on a stand${b.filled ? ', filled with dark iodine solution' : ', empty'}${b.funnel ? ', a funnel still in the top' : ''}. Stopcock ${open ? 'open' : 'closed'}.${b.bubble > 0 && b.filled ? ' An air bubble is in the tip.' : ''}${t && t.ph !== 'prep' ? ` Flask of ${SAMP[t.key].name.toLowerCase()} on white paper; it looks ${shown(t)}.` : ' Waste beaker under the tip.'}`;
-  return `<svg viewBox="0 0 360 440" role="img" aria-label="${esc(desc)}">${K.defs()}${o}</svg>`; }
+    return o + `<path d="M${fx - 46} ${lv} H${fx + 46}" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>` + K.glass(P, {sw: 1.6}) + K.rim(fx - 11, fx + 11, fy - 58, {sw: 3}) + K.hl(fx - 6.5, fy - 54, fy - 44, 1.6, .7) + K.label(fx + 52, 372, SAMP[t.key].short, {fs: 9.5}); } : null;
+  const alt = `25-mL buret on a stand${b.filled ? ', filled with dark iodine solution' : ', empty'}${b.funnel ? ', a funnel still in the top' : ''}. Stopcock ${open ? 'open' : 'closed'}.${b.bubble > 0 && b.filled ? ' An air bubble is in the tip.' : ''}${t && t.ph !== 'prep' ? ` Flask of ${SAMP[t.key].name.toLowerCase()} on white paper; it looks ${shown(t)}.` : ' Waste beaker under the tip.'}`;
+  return Buret.scene(b, {color: I2C, open, slow: SLOW, drop: performance.now() - dropAnim < 450, label: ['Iodine', 'solution'], flask, note: b.lowered && !b.funnelSet ? 'buret lowered: top below eye level' : '', alt}); }
 const redraw = t => { const sc = $('scn'); if (sc) sc.innerHTML = sceneSVG(t); };
 
 /* ======================= buret setup ======================= */
@@ -244,8 +230,9 @@ const flashLeft = t => { if (!t || !t.flashD || t.unmix > 0.04) return 0; const 
 function noteFlash(t){ if (shade(t).k > 0) return; t.flashD = flashSecs(t.eq / Math.max(1e-9, t.mgC)); flashAt = performance.now(); }
 function shown(t){ const sh = shade(t); if (t.unmix > 0.04 && sh.k < 0.6) return 'blue-black spot under the tip (not swirled)'; if (sh.k === 0 && flashLeft(t) > 0) return 'blue flash, fading'; return sh.k ? sh.label : 'no lasting blue'; }
 function flow(t, dv, fast){ const b = bur();
-  if (fast && b.bubble > 0){ b.R += b.bubble; b.bubble = 0; t.notes.push('The air bubble in the buret tip came out during this titration.'); L.say('A bubble of air shot out of the tip as the iodine rushed out.', 'warn'); }
-  b.R = +(b.R + dv).toFixed(4); t.added += dv; t.eq += dv * b.c;
+  const r = Buret.flow(b, dv, fast);
+  if (r.bubbleOut){ t.notes.push('The air bubble in the buret tip came out during this titration.'); L.say('A bubble of air shot out of the tip as the iodine rushed out.', 'warn'); }
+  t.added += dv; t.eq += r.amount;
   if (t.swirl) t.swirlT += dv; else t.unmix += dv; noteFlash(t);
   if (b.R > 25.0){ t.ranOut = true; L.stopHold(); } }
 function advance(t){ const P = prepOf(t), s = P[t.step]; t.step++; if (t.step >= P.length){ setMg(t); t.ph = 'check'; } save(); rer(); ctlInView(); }

@@ -16,7 +16,7 @@
      75 °C or more (stearic acid melts at 70), Beaker 2 at 70 °C or more, a slow pour while stirring and 3+ min of stirring; cold beakers
      give grainy wax bits, a dump or short stirring gives a thin lotion that separates. pH: C.1 about 8 (triethanolammonium stearate soap
      with extra stearic acid), C.2 about 6 (no base, no soap: waxy flakes), C.3 about 10 (triethanolamine left unneutralized),
-     commercial lotion about 6. Kit (kit.js, same file as Exp 10 and 11) holds the step runner and pH paper. Pure functions: selfTest(). -->
+     commercial lotion about 6. LabKit (shared/labkit.js, same file as Exp 10 and 11) holds the step runner and pH paper. Pure functions: selfTest(). -->
 <style>
 .vials{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
 .vial{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;text-align:center}
@@ -31,10 +31,10 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=2"></script>
 <script src="../../shared/bench.js?v=2"></script>
-<script src="kit.js?v=2"></script>
+<script src="../../shared/labkit.js?v=1"></script>
 <script>
 'use strict';
-const L = Lab, {$, esc, rnd, fb} = L, PH = Kit.ph;
+const L = Lab, {$, esc, rnd, fb} = L, PH = LabKit.ph;
 const S = () => L.S; const save = () => L.save();
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
@@ -195,7 +195,7 @@ const solidStep = id => ({id, kind: 'custom', label: `Weigh about ${SOL[id].g} g
       lo['rec_' + id] = raw; adv(); };
     L.wireBalance(BALW, rer); const add = d => { lo[id] = Math.max(0, +(lo[id] + d).toFixed(3)); const b = L.balanceState('top'); if (b) b.recent = []; save(); rer(); };
     $('sBig').onclick = () => add(rnd(...SOL[id].big)); $('sSm').onclick = () => add(rnd(.02, .06)); $('sOut').onclick = () => add(-Math.min(lo[id], rnd(.02, .06))); }});
-const LO = Kit.Flow({key: 'lo', steps: () => [solidStep('ste'), solidStep('cet'), solidStep('lan'),
+const LO = LabKit.Flow({key: 'lo', steps: () => [solidStep('ste'), solidStep('cet'), solidStep('lan'),
   {id: 'tea', kind: 'do', label: 'Gloves on: add 1 mL of triethanolamine to Beaker 1 (10-mL graduated cylinder).', button: 'Add 1 mL triethanolamine'},
   {id: 'b2', kind: 'do', label: 'Beaker 2: 2 mL of glycerol and 50 mL of distilled water.', button: 'Fill Beaker 2'},
   {id: 'h1', kind: 'wait', unit: 'min', adds: [1], need: 1, label: '<b>Step 2</b> With crucible tongs, hold Beaker 1 in the water bath and stir until it reaches about 80 °C and is completely melted.', doneLabel: 'Out onto the wire mesh', info: () => `Beaker 1: <b>${Math.round(S().lo.T1)} °C</b>, ${S().lo.T1 >= 70 ? 'all melted' : S().lo.T1 >= 50 ? 'partly melted, waxy lumps' : 'still solid'}.`, tick: R => { S().lo.T1 = T1(R.t.h1); }},

@@ -9,6 +9,7 @@ identify their unknowns, sort their waste, answer the manual's questions, and pr
 - Shared toolkit (from the CHEM 3A hub): `shared/lab.css`, `shared/lab.js`, `shared/art.js`, `shared/frame.js`
 - CHEM 3B test-tube bench: `shared/bench.js` (test tubes, water baths, dropper bottles, the samples × tests station,
   report-sheet choice tables, and waste sorting with the manual's four containers)
+- Shared lab parts: `shared/modelkit.js` (virtual model kit, `Kit`: Exp 1, Exp 2, Chirality), `shared/labkit.js` (`LabKit`: step runner, pH paper, TLC engine with ruler: Exp 9–11), `shared/buret.js` (`Buret`: 25-mL buret physics and picture: Exp 14)
 - Labs: `labs/<id>/index.html` (e01–e15, wcarb, wchir). Each has `selfTest()` and `autoPlay()` in the console; `?reset=1` starts over.
 - Structures: `img/mol/` (from the lab manual's figures)
 - Checks: `~/.local/node/bin/node chem3blabs/tools/check.js [ids]` from the github folder (selfTest, axe, phone width, autoPlay)

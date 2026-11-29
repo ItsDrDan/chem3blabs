@@ -1,5 +1,5 @@
 /* CHEM 3B virtual model kit, shared by labs/e01 (Functional Groups), labs/e02 (Structures of Alkanes) and labs/wchir (Chirality Stations).
-   The same file sits in each of those folders (candidate for shared/). Needs art.js and lab.js first.
+   Load it from shared/modelkit.js after art.js and lab.js. Global: Kit.
    Adapted from the CHEM 3A Exp 6a model kit: graph model {a:[{el}], b:[{i,j,o}]}, isomorphism check (any atom order is accepted,
    isomers are told apart), tap-to-build kit with real per-kit ball limits, 2-D layout (grid for chains, polygon for one ring),
    VSEPR 3-D ball-and-stick viewer (ideal 109.5/120/180 degree angles; rings are drawn flat with exo bonds above and below),

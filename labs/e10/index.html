@@ -28,10 +28,10 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=2"></script>
 <script src="../../shared/bench.js?v=2"></script>
-<script src="kit.js?v=2"></script>
+<script src="../../shared/labkit.js?v=1"></script>
 <script>
 'use strict';
-const L = Lab, {$, esc, rnd, pick, fb, gauss, clamp, sfmt} = L, T = Kit.TLC, PH = Kit.ph;
+const L = Lab, {$, esc, rnd, pick, fb, gauss, clamp, sfmt} = L, T = LabKit.TLC, PH = LabKit.ph;
 const S = () => L.S; const save = () => L.save();
 const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
@@ -131,7 +131,7 @@ const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Watch glass on th
 const balOn = () => { const b = L.balanceState('top'); return !!(b && b.on); };
 const balOff = () => { const b = L.balanceState('top'); if (b){ b.on = false; b.tare = 0; b.recent = []; } };
 const balMsg = (m, k) => { const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); };
-const W1 = Kit.Flow({key: 'w1', steps: () => [
+const W1 = LabKit.Flow({key: 'w1', steps: () => [
   {id: 'wg', kind: 'custom', label: 'Weigh a clean, dry watch glass. Record all digits.', html: () => { BALW.label = 'Mass of watch glass'; BALW.item = () => E().wg1; return L.balanceHTML(BALW); }, wire: (el, adv) => {
     BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('That is too light for a watch glass. Was the balance tared with it on the pan? Take it off, tare the empty pan, put it back.', 'bad'); S().w.recWG = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }},
   {id: 'sa', kind: 'custom', label: 'Add about 2.00 g of salicylic acid and weigh again. Record all digits.', html: () => { BALW.label = 'Mass of watch glass + salicylic acid'; BALW.item = () => E().wg1 + A().sa; return `${L.balanceHTML(BALW)}<div class="btnrow"><button class="btn" id="saBig">Add a spatula-full</button><button class="btn" id="saSm">Add a little</button><button class="btn" id="saOut">Take a little off</button></div><p class="tip">On the watch glass: ${A().sa ? 'a white powder heap' : 'nothing yet'}.</p>`; },
@@ -150,7 +150,7 @@ function notebook(){ const w = S().w, m = S().m, c = v => v ? esc(v) : '<i>—</
   return `<div class="panel"><h3>📓 Notebook</h3><div class="tablewrap"><table><tbody><tr><td>A.1 Watch glass (g)</td><td>${c(w.recWG)}</td></tr><tr><td>Watch glass + salicylic acid (g)</td><td>${c(w.recWGSA)}</td></tr><tr><td>A.8 Watch glass (g)</td><td>${c(m.recWG)}</td></tr><tr><td>Watch glass + aspirin (g)</td><td>${c(m.recWGA)}</td></tr></tbody></table></div></div>`; }
 
 /* ======================= A.2–A.5 reaction ======================= */
-const RX = Kit.Flow({key: 'rx', steps: R => [
+const RX = LabKit.Flow({key: 'rx', steps: R => [
   {id: 'anh', kind: 'do', label: '<b>A.2 In the fume hood:</b> add 5 mL of acetic anhydride to the flask.', button: 'Add 5 mL acetic anhydride'},
   {id: 'cat', kind: 'pick', label: 'Add the catalyst.', choices: [['Slowly add 10 drops of 85% H₃PO₄', 'cat', true], ['Skip it: the anhydride reacts anyway', 'none']]},
   {id: 'stir', kind: 'do', label: 'Stir gently with a stirring rod.', button: 'Stir gently'},
@@ -172,7 +172,7 @@ const RX = Kit.Flow({key: 'rx', steps: R => [
 function solidWord(){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)), s = 1 - X; return s > .6 ? 'most of it' : s > .25 ? 'some' : s > .04 ? 'a little' : 'none: clear solution'; }
 function rxScene(){ const R = RX.rec(), at = R.at, b = Bt(); let o = {alt: '', chips: []};
   if (at <= 3){ o.mL = R.done.anh ? 5 : 0; o.solid = .6; o.c = '#f4f7f9'; o.rod = !!R.done.stir; o.alt = `The flask in the hood with salicylic acid${R.done.anh ? ' and 5 mL of acetic anhydride' : ''}.`; o.chips = ['fume hood']; }
-  else if (at === 4){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)); o.mL = 5.5; o.solid = .6 * (1 - X); o.bath = 'boil'; o.vapor = true; o.alt = `The flask in the boiling water bath. Solid left: ${solidWord()}.`; o.chips = ['boiling water bath', Kit.fmt(A().heat || 0, 'min')]; }
+  else if (at === 4){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)); o.mL = 5.5; o.solid = .6 * (1 - X); o.bath = 'boil'; o.vapor = true; o.alt = `The flask in the boiling water bath. Solid left: ${solidWord()}.`; o.chips = ['boiling water bath', LabKit.fmt(A().heat || 0, 'min')]; }
   else if (at <= 7){ o.mL = R.done.water ? 56 : R.done.drops ? 6.5 : 5.5; o.vapor = (at === 6 || at === 7) && !!R.done.drops; o.cloud = R.done.water ? .25 : 0; o.alt = `The cooled flask${R.done.water ? ' with 50 mL of ice-cold water added' : ''}.`; o.chips = ['fume hood']; }
   else { o.mL = 56; o.bath = at === 8 ? 'ice' : null; o.xtal = b.C; o.cloud = .1; o.rod = A().onset != null && E().stubborn; o.alt = `The flask ${at === 8 ? 'in the ice bath' : 'out of the ice'}; crystals: ${crysWord(b.C)}.`; o.chips = [at === 8 ? 'ice bath' : 'ready to filter', `crystals: ${crysWord(b.C)}`]; }
   return flaskSVG(o); }
@@ -180,7 +180,7 @@ function renderRx(el){ el.innerHTML = `<h2>🔥 A.2–A.5 Make the aspirin</h2><
    <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${RX.html()}</div></div>${RX.done() ? fb('✅ Crystals formed.', 'good') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el); }
 
 /* ======================= A.6–A.7 vacuum filtration ======================= */
-const FI = Kit.Flow({key: 'fi', steps: () => [
+const FI = LabKit.Flow({key: 'fi', steps: () => [
   {id: 'set', kind: 'do', label: '<b>A.6</b> Clamp the filter flask to the ring stand. Add the rubber adapter, the Büchner funnel and a flat filter paper.', button: 'Set up the filter'},
   {id: 'paper', kind: 'pick', label: 'Attach the hose, turn on the vacuum, and seal the paper.', choices: [['Wet the paper with a little ice-cold water', 'wet', true], ['Leave the paper dry', 'dry']]},
   {id: 'pour', kind: 'do', label: '<b>A.7</b> Swirl the flask and pour the mixture onto the paper.', button: 'Swirl and pour'},
@@ -199,7 +199,7 @@ function renderFilt(el){ const R = FI.rec(), b = Bt();
    <div class="bench"><div class="scene">${sc}</div><div class="ctl">${FI.html()}</div></div>${FI.done() ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el); }
 
 /* ======================= A.8 weigh the aspirin ======================= */
-const M8 = Kit.Flow({key: 'm8', steps: () => [
+const M8 = LabKit.Flow({key: 'm8', steps: () => [
   {id: 'wg', kind: 'custom', label: '<b>A.8</b> Weigh a clean, dry watch glass.', html: () => { BALW.label = 'Mass of watch glass'; BALW.item = () => E().wg2; return L.balanceHTML(BALW); }, wire: (el, adv) => {
     BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('Too light for a watch glass. Tare the empty pan, then weigh the glass.', 'bad'); S().m.recWG = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }},
   {id: 'xfer', kind: 'pick', label: 'Move the crystals to the watch glass.', choices: [['Lift them off with the spatula, not touching the paper', 'care', true], ['Scrape the filter paper hard to get every crystal', 'scrape']]},
@@ -264,7 +264,7 @@ function renderTest(el){ BG.render(el, `<h2>🧪 B. pH and purity</h2><p class="
 
 /* ======================= C. TLC ======================= */
 const RUN = () => S().run;
-const CP = Kit.Flow({key: 'cp', steps: () => [
+const CP = LabKit.Flow({key: 'cp', steps: () => [
   {id: 'sol', kind: 'do', label: '<b>C.1 In the fume hood:</b> pour TLC solvent (75% ethyl acetate, 25% hexane) about ½ cm deep into your labeled 400-mL beaker.', button: 'Pour the solvent'},
   {id: 'cov', kind: 'pick', label: 'Let the chamber fill with vapor.', choices: [['Cover with parafilm and wait a few minutes', 'cover', true], ['Leave it open', 'open']]},
   {id: 'line', kind: 'pick', label: '<b>C.2</b> Gloves on, plate by its edges: draw the origin line.', choices: [['Pencil, lightly, 1 cm from the bottom', 'pencil', true], ['Pen, 1 cm from the bottom (easier to see)', 'pen'], ['Pencil, 0.3 cm from the bottom (more room)', 'low']]},
@@ -278,7 +278,7 @@ const CP = Kit.Flow({key: 'cp', steps: () => [
     if (id === 'spot'){ R.spotted = true; R.load = v === 'over' ? 'over' : v === 'under' ? 'under' : 'ok';
       if (v === 'one'){ R.lanes.forEach((l, i) => { if (i) R.lanes[i - 1].comps.filter(c => !c.carry).forEach(c => { if (!l.comps.some(x => x.id === c.id)) l.comps.push(Object.assign({}, c, {amt: .5, carry: true})); }); }); note('Used one capillary for every solution: each spot carried some of the one before it.'); }
       else if (v !== 'ok') note(v === 'over' ? 'Overloaded the TLC spots.' : 'Spotted each TLC sample only once.'); } }});
-const CD = Kit.Flow({key: 'cd', steps: () => [
+const CD = LabKit.Flow({key: 'cd', steps: () => [
   {id: 'in', kind: 'do', label: '<b>C.4</b> Stand the plate in the chamber, spotted end down, not touching the sides. Cover it; do not move it.', button: 'Put the plate in'},
   {id: 'run', kind: 'wait', unit: 'min', adds: [10, 2], need: 2, label: 'Let the solvent climb (30–60 min). Take the plate out when the front is about 1 cm from the top.', doneLabel: 'Take the plate out now', info: () => frontWord(RUN()), tick: R => { RUN().t = R.t.run; }},
   {id: 'mark', kind: 'pick', label: 'Mark the solvent front.', choices: [['Immediately, a pencil line along the wet front', 'now', true], ['After the plate dries', 'late']]},
@@ -299,7 +299,7 @@ function renderTprep(el){ const R = CP.rec(), s = S();
   el.innerHTML = `<h2>🧫 C.1–C.3 Prepare and spot the TLC plate</h2><p class="tip">Silica gel is very polar. Less polar compounds travel farther.</p>
    <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${esc(OTC[s.otc].name)}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el); }
 function renderTdev(el){ const R = CD.rec(), P = RUN(), prob = CD.done() ? plateProblem() : '';
-  const sc = R.at === 0 ? T.chamber([P], {cover: true, bw: 120, bh: 150, alt: 'Covered chamber, ready.'}) : R.at === 1 ? T.chamber([P], {inside: true, cover: true, bw: 120, bh: 150, alt: `The plate in the chamber. ${frontWord(P)}`, chips: [Kit.fmt(P.t, 'min')]})
+  const sc = R.at === 0 ? T.chamber([P], {cover: true, bw: 120, bh: 150, alt: 'Covered chamber, ready.'}) : R.at === 1 ? T.chamber([P], {inside: true, cover: true, bw: 120, bh: 150, alt: `The plate in the chamber. ${frontWord(P)}`, chips: [LabKit.fmt(P.t, 'min')]})
     : T.bench([P], {U: 22, wet: R.at < 4, show: R.at >= 5, uv: R.at >= 5, circled: R.at >= 6, lamp: R.at >= 5, names: ['TLC plate'], alt: `The developed plate${R.at >= 5 ? ' glowing green under UV light with dark spots' : ''}.`});
   el.innerHTML = `<h2>🔦 C.4–C.5 Develop and view under UV</h2><div class="bench"><div class="scene">${sc}</div><div class="ctl">${CD.html()}
    ${prob ? fb('⚠️ ' + prob + ' Prepare a new plate.', 'bad') + '<div class="btnrow"><button class="btn go" id="redo">↺ New plate</button></div>' : ''}
