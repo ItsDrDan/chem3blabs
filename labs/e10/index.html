@@ -9,10 +9,12 @@
      a wet flask uses up anhydride (X × 0.75). Water added while hot or squirted in at once spatters (3–7 % lost) and hydrolyzes 2–3 % back
      to salicylic acid. Crystals need a nucleus (35 % of batches stay supersaturated until the wall is scratched) and grow as 1 − e^(−t/3 min)
      in the ice bath; the mother liquor keeps 0.06 g (more if it is still warm). Losses on the filter: dry paper 3 %, flask rinses
-     (ice-cold water dissolves 0.02 g, room-temperature 0.09 g, no rinse leaves 8 % in the flask and acid on the crystals), handling 1–6 %.
+     (ice-cold water dissolves 0.02 g, room-temperature 0.09 g, no rinse leaves 8 % in the flask and acid on the crystals), handling (crystals left on glassware, rod and paper) 10–34 %.
      Water held by the crystals: 0.55 e^(−t/2.5 min) + 0.05 g per g under vacuum, then × e^(−t/12 min) in air. Scraping the paper adds
      0.02–0.05 g of fibers. Unreacted, hydrolyzed and trapped salicylic acid sets the FeCl3 color (< 0.3 % none, < 3 % faint, else strong).
-     Typical careful yield 85–93 %; wet crystals can read over 100 %. Part C uses the TLC engine in kit.js (silica, 75 % ethyl acetate /
+     Typical careful yield 66–84 %; wet crystals can read over 100 %.
+     Calibrated to class data FA22–FA25 (n = 28 batches): yield median 69 % (10th–90th 55–90 %), damp crude 100–113 %, product pH 3, FeCl₃ on product mostly faint, commercial and reagent aspirin usually faint.
+     Part C uses the TLC engine in kit.js (silica, 75 % ethyl acetate /
      hexane: ibuprofen 0.78, naproxen 0.66, aspirin 0.55, acetaminophen 0.40, caffeine 0.17), viewed under 254 nm UV. Pure functions are
      tested by selfTest(). -->
 <style>
@@ -63,7 +65,7 @@ function makeRun(otc){ const f = 1 + gauss() * .025, tR = rnd(30, 45);
   lanes.push({x: 5.25, label: '6', comps: OTC[otc].ids.map(id => ({id, rf: AN[id].rf * f * (1 + gauss() * .008), c: '#3b3355'}))});
   return {W: 6, H: 10, origin: 1, p: .5, k: (9 - .5) ** 2 / tR, t: 0, f, lanes, load: 'ok', extra: true, ink: false, finger: null, spray: 'light', sprayed: false, warm: 0, stain: 'uv', uv: false, stop: null, mark: null, marked: false, spotted: false}; }
 const fresh = () => { const otc = L.rint(0, OTC.length - 1);
-  return {e: {wg1: rnd(28, 42), wg2: rnd(28, 42), residue: rnd(.002, .008), spat: rnd(.03, .07), trap: rnd(.002, .012), base: rnd(.94, .99), fiber: rnd(.02, .05), stubborn: Math.random() < .35, old: Math.random() < .3},
+  return {e: {wg1: rnd(28, 42), wg2: rnd(28, 42), residue: rnd(.002, .008), spat: rnd(.03, .07), trap: rnd(.002, .035), base: rnd(.66, .90), fiber: rnd(.02, .05), stubborn: Math.random() < .35, old: Math.random() < .85, oldR: Math.random() < .8},
     a: {sa: 0, cat: true, wetFlask: false, heat: 0, cool: null, dump: false, ice: 0, onset: null, paper: 'wet', rinse: 'ice', vac: 0, xfer: 'care', air: 0},
     w: {ph: 'wg'}, m: {ph: 'wg'}, otc, run: makeRun(otc), meas: {it: 'f', zero: 'edge'}, tries: 0, lab: false}; };
 const A = () => S().a, E = () => S().e, Bt = () => batch(E(), A());
@@ -225,14 +227,14 @@ const CALC = {
 const calcDone = () => ['mSA', 'theo', 'act', 'pct'].every(L.cdone);
 function renderCalc(el){ const p = L.typedV('pct');
   el.innerHTML = `<h2>🧮 A.9–A.12 Percent yield</h2>${notebook()}<div class="calcsec"><div class="cgrid">${['mSA', 'theo', 'act', 'pct'].map(k => L.cInput(k)).join('')}</div></div>
-   ${L.cdone('pct') ? fb(p > 100 ? `Over 100% means the product weighed more than the aspirin that could form: your crystals still held water${A().xfer === 'scrape' ? ' and paper fibers' : ''}.` : p < 70 ? `Your yield is low. Look at your notes: ${esc(S().notes.filter(t => /heat|catalyst|ice|rinse|paper|spatter|squirt|crystals/i.test(t)).join(' ') || 'some product stayed in the flask, the filter paper and the cold water.')}` : 'A typical careful yield. Some aspirin always stays dissolved in the cold water and on the glassware.', p > 100 || p < 70 ? 'warn' : 'good') : ''}
+   ${L.cdone('pct') ? fb(p > 100 ? `Over 100% means the product weighed more than the aspirin that could form: your crystals still held water${A().xfer === 'scrape' ? ' and paper fibers' : ''}.` : p < 55 ? `Your yield is low. Look at your notes: ${esc(S().notes.filter(t => /heat|catalyst|ice|rinse|paper|spatter|squirt|crystals/i.test(t)).join(' ') || 'some product stayed in the flask, the filter paper and the cold water.')}` : 'A typical careful yield (most real lab groups get 55–90 %). Some aspirin always stays dissolved in the cold water and on the glassware.', p > 100 || p < 55 ? 'warn' : 'good') : ''}
    ${calcDone() ? L.nextBtn('test', 'Go to Part B') : ''}`; L.wireCalc(el); }
 
 /* ======================= B. testing aspirin products ======================= */
 const TUBES = [{id: 't1', name: '1. 0.15% salicylic acid (positive control)', short: '1 SA control'}, {id: 't2', name: '2. Commercial aspirin (Store-brand aspirin 325 mg)', short: '2 Aspirin'}, {id: 't3', name: '3. Buffered aspirin (Store-brand buffered aspirin)', short: '3 Buffered'},
   {id: 't4', name: '4. Aspirin made in Part A', short: '4 Yours'}, {id: 't5', name: '5. Acetylsalicylic acid (reagent grade)', short: '5 Reagent'}];
 const pHof = (id, R) => { if (id !== 't1' && R && R.val.st === 'no') return id === 't3' ? 6.2 : 5.2; return {t1: 2.5, t2: 3.1, t3: 6.2, t4: A().rinse === 'none' ? 2.2 : 3.0, t5: 3.0}[id]; };
-const feLevel = id => ({t1: 2, t2: E().old ? 1 : 0, t3: 0, t4: fecl(Bt().fSA), t5: 0})[id];
+const feLevel = id => ({t1: 2, t2: E().old ? 1 : 0, t3: 0, t4: fecl(Bt().fSA), t5: E().oldR ? 1 : 0})[id];
 const FECL = '#e9b64c', PURP = '#6b2a8c';
 const PHCH = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const BG = Bench.grid({key: 'b', rows: TUBES, cols: [{id: 'ph', name: 'B.1 pH', short: 'B.1 pH', reagent: 'pH paper and color chart'}, {id: 'fe', name: 'B.2 FeCl₃ test', short: 'B.2 FeCl₃', reagent: '1% FeCl₃ (yellow-orange)'}],
@@ -255,7 +257,7 @@ const BG = Bench.grid({key: 'b', rows: TUBES, cols: [{id: 'ph', name: 'B.1 pH', 
   wrong: (r, c, R) => c.id === 'ph' ? Object.fromEntries(PHCH.map(p => [p, +p < PH.read(pHof(r.id, R)) ? 'Your paper is not that red. Find the chart square closest to the paper.' : 'Your paper is redder (more acidic) than that square.'])) : {[FE_CH[0]]: 'Look again: there is purple in this tube.', [FE_CH[1]]: feLevel(r.id) === 2 ? 'This is a deep purple, like the positive control.' : 'Look again: the tube stays the yellow-orange of FeCl₃.', [FE_CH[2]]: feLevel(r.id) === 1 ? 'Compare with tube 1: this is much paler.' : 'There is no purple here; the color is the FeCl₃ itself.'},
   hint: (r, c) => c.id === 'ph' ? ['Match the paper square to the chart (Part B References).', 'Aspirin is a weak acid; buffered aspirin contains a base.'] : ['Tube 1 shows what salicylic acid does. Compare.', 'Purple = a phenol (salicylic acid). Aspirin has no free phenol.'],
   why: (r, c, R) => c.id === 'ph' ? ({t1: 'Salicylic acid is a carboxylic acid: an acidic solution.', t2: 'Aspirin’s –COOH makes the solution acidic.', t3: 'The buffer (a mild base) neutralizes some of the acid, so the pH is higher.', t4: A().rinse === 'none' ? 'Leftover H₃PO₄ and acetic acid on your unrinsed crystals make it more acidic.' : 'Your aspirin is a weak acid, like the commercial tablet.', t5: 'Pure aspirin is a weak acid.'})[r.id] + (R.val.pp === 'dip' ? ' (Dipping the paper leaves indicator dye in your sample; touch the rod to the paper instead.)' : '') + (R.val.st === 'no' ? ' (You did not stir, so the rod mostly touched water: redo this tube for a true reading.)' : '')
-    : ({t1: 'Positive control: the phenol of salicylic acid gives the purple iron complex.', t2: E().old ? 'A faint purple: a little salicylic acid, probably from aspirin breaking down with moisture in the bottle.' : 'No free phenol: the –OH is tied up as an ester.', t3: 'No purple. The base in the buffer turns some Fe³⁺ into orange-brown Fe(OH)₃ cloudiness.', t4: ['No detectable salicylic acid in your aspirin.', 'A little salicylic acid is still in your aspirin (unreacted or hydrolyzed).', 'A lot of salicylic acid: the reaction did not finish, or water broke the aspirin down.'][feLevel('t4')], t5: 'Pure aspirin has no free phenol.'})[r.id]});
+    : ({t1: 'Positive control: the phenol of salicylic acid gives the purple iron complex.', t2: E().old ? 'A faint purple: a little salicylic acid, probably from aspirin breaking down with moisture in the bottle.' : 'No free phenol: the –OH is tied up as an ester.', t3: 'No purple. The base in the buffer turns some Fe³⁺ into orange-brown Fe(OH)₃ cloudiness.', t4: ['No detectable salicylic acid in your aspirin.', 'A little salicylic acid is still in your aspirin (unreacted or hydrolyzed).', 'A lot of salicylic acid: the reaction did not finish, or water broke the aspirin down.'][feLevel('t4')], t5: E().oldR ? 'A faint purple: the reagent bottle has taken up moisture, so a little aspirin has hydrolyzed to salicylic acid. Pure aspirin has no free phenol.' : 'Pure aspirin has no free phenol.'})[r.id]});
 const testDone = () => BG.allDone();
 function renderTest(el){ BG.render(el, `<h2>🧪 B. pH and purity</h2><p class="tip">B.1: pH of each sample. B.2: FeCl₃ in the same tubes; tube 1 is the positive control. This test shows whether salicylic acid is present, not whether a sample meets the USP limit.</p>`);
   if (testDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('tprep', 'Go to Part C (TLC)'); el.appendChild(d); L.wireGo(d); } }
@@ -388,10 +390,10 @@ L.start({id: 'e10', code: 'Exp 10', title: 'Aspirin and Analgesics', key: 'chem3
   sources: '<p>Procedure, tables and questions follow Experiment 10 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Each student’s batch is simulated from their own choices (catalyst, heating and ice time, how the water is added, rinses, drying), so yields differ from student to student.</p>'});
 
 /* ======================= self test ======================= */
-window.selfTest = () => { const out = [], bad = m => out.push(m), e = {residue: .005, spat: .05, trap: .006, base: .965, fiber: .03};
+window.selfTest = () => { const out = [], bad = m => out.push(m), e = {residue: .005, spat: .05, trap: .006, base: .78, fiber: .03};
   const good = {sa: 2.0, cat: true, heat: 10, cool: 5, ice: 10, onset: 0, paper: 'wet', rinse: 'ice', vac: 6, xfer: 'care', air: 20}, g = batch(e, good);
   if (Math.abs(g.theo - 2.00 / 138.12 * 180.16) > .01) bad('theoretical yield');
-  const pct = g.wet / g.theo * 100; if (!(pct > 82 && pct < 97)) bad('careful yield 82–97 %: ' + pct.toFixed(1));
+  const pct = g.wet / g.theo * 100; if (!(pct > 65 && pct < 85)) bad('careful yield 65–85 %: ' + pct.toFixed(1)); // class data FA22–FA25: dried yields median 69 %, 10th–90th 55–90 %
   if (!(batch(e, Object.assign({}, good, {cat: false})).fSA > .03)) bad('no catalyst → strong purple');
   if (!(batch(e, Object.assign({}, good, {vac: 1, air: 0})).wet > g.wet * 1.2)) bad('wet crystals weigh more');
   if (!(batch(e, Object.assign({}, good, {rinse: 'warm'})).solid < g.solid)) bad('warm rinse dissolves product');
