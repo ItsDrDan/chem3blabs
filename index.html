@@ -4,6 +4,7 @@
 <meta name="description" content="Interactive simulations and practice for every CHEM 3B lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
 <link rel="stylesheet" href="shared/lab.css?v=1">
 <script src="shared/art.js?v=2"></script>
+<script src="shared/bench.js?v=1"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
 .hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -120,24 +121,12 @@ document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { do
 draw('all');
 /* hero: a tidy bench drawn with the same glassware art the labs use */
 function heroSVG(){ const k = Art.kit(); let o = k.room(420, 260, 214);
- o += `<rect x="0" y="0" width="420" height="214" fill="url(#heroGlow)" opacity=".5"/>`;
- /* ring stand, clamp, buret over an Erlenmeyer with pink endpoint */
- o += k.shadow(345, 214, 52, 3) + k.rod(352, 14, 208, 7) + k.base(300, 205, 98, 9) + k.bar(304, 66, 46, 6) + k.boss(347, 61, 16, 16) + k.jaw(300, 60, 12, 17);
- o += k.liquid({xL: 295, xR: 305, y: 58, yb: 152, c: '#a9cdf3', op: .85, d: 1.6, stroke: '#1e293b', sw: 1}) + k.glass('M294 22 V152 H306 V22', {sw: 1.4}) + k.rim(293.3, 306.7, 22, {sw: 2.2}) + k.hl(296.4, 26, 148, 1.8);
- for (let r = 0; r <= 25; r++){ const yy = 30 + r * 4.6; o += `<line x1="294" x2="${r % 5 ? 297.5 : 300}" y1="${yy}" y2="${yy}" stroke="#22303c" stroke-width=".7"/>`; }
- o += k.stopcock({cx: 300, y: 152, w: 15, h: 7, open: false, lo: 22, lc: 34, t: 3.6}) + k.glass('M296 159 L298.6 172 H301.4 L304 159', {sw: 1.2}) + `<ellipse cx="300" cy="177" rx="1.7" ry="2.3" fill="${k.liq('#a9cdf3')}"/>`;
- const E = 'M291 182 V190 L268 210 Q266 214 272 214 H328 Q334 214 332 210 L309 190 V182'; o += k.shadow(300, 214, 34, 2.4) + k.liquid({xL: 262, xR: 338, y: 200, yb: 215, c: '#f472b6', op: .82, d: 0, clip: k.clip(E + 'Z')}) + k.glass(E, {sw: 1.5}) + k.rim(289.5, 310.5, 182, {sw: 2.2}) + `<path d="M287 196 L276 207" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
- /* volumetric flask filled to the mark */
- o += k.volFlask({x: 222, y: 214, sc: .95, yl: 214 - 120 * .95 * .78, tint: '#7dd3fc', op: .8});
- /* graduated cylinder */
- const cy = v => 206 - v * 1.2; o += k.shadow(150, 214, 22, 2.4) + k.liquid({xL: 141, xR: 159, y: cy(62), yb: 206, c: '#bbf7d0', op: .9, d: 2, stroke: '#14532d', sw: 1}) + k.glass('M138 82 H162 L160 85 V206 H141 V85 Z', {sw: 1.4}) + k.hl(143.4, 90, 202, 1.8);
- for (let v = 10; v <= 100; v += 10) o += `<line x1="141" x2="${v % 50 ? 147 : 150}" y1="${cy(v)}" y2="${cy(v)}" stroke="#22303c" stroke-width=".9"/>`;
- o += `<path d="M130 206 H170 L166 214 H134 Z" fill="${k.plastic()}" stroke="#5b7184" stroke-width="1.2" stroke-linejoin="round"/>`;
- /* beaker */
- const BK = 'M38 140 V206 Q38 214 46 214 H102 Q110 214 110 206 V140'; o += k.shadow(74, 214, 42, 3) + k.liquid({xL: 38, xR: 110, y: 168, yb: 215, c: '#fde68a', op: .85, d: 1.2, clip: k.clip(BK + 'Z')}) + k.glass('M33 134 L38 139 V206 Q38 214 46 214 H102 Q110 214 110 206 V139 L115 134', {sw: 1.6}) + k.hl(42, 144, 206, 2.6) + k.ticks(92, [158, 176, 194], 12, {sw: 1}) + `<text x="98" y="152" font-size="7.5" font-weight="700" text-anchor="end" fill="#3b4b5a">250 mL</text>`;
- /* wash bottle */
- o += k.washBottle(376, 152, .78);
- return `<svg viewBox="0 0 420 260"><defs><radialGradient id="heroGlow" cx=".72" cy=".2" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${k.defs()}${o}</svg>`; }
+ const T = [['#d9541e', .9, 'Br₂'], ['#e2ecf3', .6, 'decolorized'], ['#7e22ce', .85, 'KMnO₄'], ['#7c4a1e', .8, 'MnO₂'], ['#8b5cf6', .7, 'biuret'], ['#b8bcc2', .5, 'silver mirror']];
+ o += k.shadow(170, 214, 150, 4) + `<rect x="22" y="198" width="296" height="12" rx="3" fill="${k.plastic()}" stroke="#7b8a97"/>`;
+ T.forEach(([c, op, l], i) => { const x = 36 + i * 46; o += Bench.tube(k, {x, top: 70, bot: 200, w: 30, px: 22, layers: [{mL: 2.2 + (i % 3) * .4, c, op}], mirror: l === 'silver mirror' ? '#a8adb4' : null, ppt: l === 'MnO₂' ? {mL: .5, c: '#5b3415'} : null}); });
+ o += `<rect x="18" y="124" width="304" height="10" rx="3" fill="${k.plastic()}" stroke="#7b8a97"/>`;
+ o += Bench.bottle(k, 336, 214, 'Br₂', '#d9541e') + Bench.bottle(k, 374, 214, 'KMnO₄', '#7e22ce');
+ return `<svg viewBox="0 0 420 260">${k.defs()}${o}</svg>`; }
 document.getElementById('heroArt').innerHTML = heroSVG();
 document.getElementById('nLabs').textContent = LABS.length; document.getElementById('nSims').textContent = LABS.filter(L => L.sim).length;
 document.getElementById('skillGrid').innerHTML = SKILLS.map(([i, t, d, u]) => `<a class="skill" href="${u}"><span class="ic" aria-hidden="true">${Art.icon(i)}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('');

@@ -109,7 +109,8 @@ const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(
      ask(row, col) → what to look for (shown above the observation box),
      keys(row, col) → [[RegExp, 'nudge question'], …]  every key must match the student's observation,
      choices(row, col) → ['Positive', 'Negative'] (default), want(row, col, rec) → the right choice for what the student actually did,
-     why(row, col) → one or two sentences shown after the call is right (why the result means what it means),
+     why(row, col, rec) → one or two sentences shown after the call is right (why the result means what it means),
+     wrong(row, col, rec) → {'wrong choice': 'why that call does not fit this tube'} (optional, shown instead of the generic message),
      hint(row, col) → hints for the call, minWords (default 4)}
    Bench.grid(cfg) returns {calc: CALC defs for Lab (merge them into cfg.calc), render(el), done(r, c), allDone(), table(), payload()} */
 function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st.bench = st.bench || {}; return st.bench[cfg.key] = st.bench[cfg.key] || {cur: null, rec: {}}; };
@@ -123,7 +124,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
   const obsOK = (r, c) => benchDone(r, c) && !obsMiss(r, c);
   const done = (r, c) => obsOK(r, c) && L.cdone(kid(r, c));
   const calc = {}; pairs().forEach(([r, c]) => { calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: cfg.choices ? cfg.choices(r, c) : ['Positive', 'Negative'], want: () => cfg.want(r, c, rec(r, c)),
-    choiceHint: 'Not quite. Look at your tube again and compare it with what a positive test looks like (💡).', hints: () => cfg.hint ? cfg.hint(r, c) : ['Compare your tube with the description of a positive test in the References panel.']}; });
+    choiceHint: 'Not quite. Look at your tube again and compare it with what a positive test looks like (💡).', why: () => cfg.wrong ? cfg.wrong(r, c, rec(r, c)) : null, hints: () => cfg.hint ? cfg.hint(r, c) : ['Compare your tube with the description of a positive test in the References panel.']}; });
   const allDone = () => pairs().every(([r, c]) => done(r, c));
   function pickHTML(){ const g = G(); return `<div class="bgrid" role="group" aria-label="Choose a sample and a test"><table><thead><tr><th scope="col"><span class="sr">Sample</span></th>${cfg.cols.map(c => `<th scope="col">${esc(c.short || c.name)}</th>`).join('')}</tr></thead><tbody>
     ${cfg.rows.map(r => `<tr><th scope="row">${esc(r.short || r.name)}</th>${cfg.cols.map(c => { if (cfg.skip && cfg.skip(r, c)) return '<td class="na">—</td>'; const k = r.id + '|' + c.id, d = done(r, c), st = rec(r, c).at > 0;
@@ -170,11 +171,12 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
   return {calc, render, done: (r, c) => done(r, c), allDone, table, payload, rec, pairs, kid, obsOK, benchDone}; }
 
 /* ---------------- a report-sheet table of checked choices ----------------
-   cfg = {key, rows: [{id, name}], cols: [{id, name, choice: [...] or (row) => [...], want: (row) => value, hints: (row) => [...], open: (row) => bool}]}
+   cfg = {key, rows: [{id, name}], cols: [{id, name, choice: [...] or (row) => [...], want: (row) => value, hints: (row) => [...], open: (row) => bool,
+     why: {'wrong choice': 'why it is wrong'} or (row) => {...}, right: (row) => 'why the right answer is right'}]}
    Every cell is a Lab choice box with the 3-try rule. Returns {calc, html(), wire(el), done(), table()} */
 function choiceTable(cfg){ const L = Lab, kid = (r, c) => `${cfg.key}_${r.id}_${c.id}`, calc = {};
   cfg.rows.forEach(r => cfg.cols.forEach(c => { if (c.skip && c.skip(r)) return; calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: typeof c.choice === 'function' ? c.choice(r) : c.choice, want: () => c.want(r),
-    choiceHint: c.choiceHint || 'Not quite. Tap 💡 for a hint.', hints: () => c.hints ? c.hints(r) : ['Look at your observations and the References panel.']}; }));
+    choiceHint: c.choiceHint || 'Not quite. Tap 💡 for a hint.', why: c.why ? (typeof c.why === 'function' ? c.why(r) : c.why) : null, right: c.right ? c.right(r) : '', hints: () => c.hints ? c.hints(r) : ['Look at your observations and the References panel.']}; }));
   const cells = () => cfg.rows.flatMap(r => cfg.cols.filter(c => !(c.skip && c.skip(r))).map(c => kid(r, c)));
   const html = () => cfg.rows.map(r => `<div class="qbox"><b>${esc(r.name)}</b>${r.note ? `<p class="tip" style="margin:2px 0">${r.note}</p>` : ''}${cfg.cols.map(c => (c.skip && c.skip(r)) || (c.open && !c.open(r)) ? '' : L.cInput(kid(r, c), c.name)).join('')}</div>`).join('');
   const table = () => `<table><thead><tr><th></th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => c.skip && c.skip(r) ? '<td>—</td>' : `<td>${esc(L.S.calc.v[kid(r, c)] || '—')}${L.SA(kid(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;

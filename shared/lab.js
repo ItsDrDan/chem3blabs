@@ -135,7 +135,7 @@ const use = (k, computed) => cdone(k) && typedV(k) != null ? typedV(k) : compute
 const sfOf = def => typeof def.sf === 'function' ? def.sf() : def.sf;
 function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? 👀 Show Answer is open now (your report will note it).</small>' : ''; }
 function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
-  if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.', 'good') : fb((def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
+  if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + (def.right ? ' ' + def.right : ''), 'good') : fb((((typeof def.why === 'function' ? def.why() : def.why) || {})[c.v[k]] || def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
   const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
   const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
     c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }
@@ -151,7 +151,8 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.', 'good') : fb(msg + tryNote(k, true), 'bad'); }
 function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
   if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
-function cInput(k, short){ const c = S.calc, def = CALC[k]; const ok = c.ok[k];
+const SHORT = {}; /* the short label each box was first drawn with, so a re-drawn row keeps it */
+function cInput(k, short){ if (short) SHORT[k] = short; else short = SHORT[k]; const c = S.calc, def = CALC[k]; const ok = c.ok[k];
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
   return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice && def.sci !== false ? sciTools('c_' + k) : ''}${field}</div>
