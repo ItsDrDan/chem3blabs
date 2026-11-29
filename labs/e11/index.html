@@ -6,7 +6,7 @@
 <!-- Experiment 11 Amino Acids, cellulose TLC version (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Models: the solvent front climbs as height² ∝ time (Lucas-Washburn), from the 0.5 cm pool; each plate reaches the 9 cm stop line
      in 20–30 min (k random per plate, ×0.8 when the chamber is left uncovered). Spots sit at Rf × (front travel), Rf on cellulose with
-     2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.69, Ala 0.50, Ser 0.44, Lys 0.37, Glu 0.34, Asp 0.31 (nonpolar farthest, acidic least),
+     2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.69, Ala 0.50, Ser 0.41, Lys 0.37, Glu 0.34, Asp 0.31 (nonpolar farthest, acidic least),
      scaled by a per-plate factor (±2.5 %) shared by the knowns and the unknown on that plate. Mistakes change the plate:
      origin drawn below the solvent surface (spots dissolve into the pool), ink origin (ink runs up the lanes), overloaded spots
      (big, streaked, centres pushed up, close spots merge), under-loaded or aspartic acid not double-spotted (too faint to see),
@@ -17,7 +17,8 @@
      cellulose stationary phase and 2:1 IPA / 0.5 M NH4OH solvent): Rf = class medians (were Phe 0.68, Ala 0.40, Ser 0.31, Lys 0.20, Glu 0.17,
      Asp 0.11); class 10th–90th percentiles Phe 0.55–0.86, Ala 0.38–0.72, Ser 0.27–0.65, Lys 0.22–0.58, Glu 0.24–0.60, Asp 0.20–0.54.
      No class data exist for cellulose TLC plates; cellulose layers give about the paper values with the same solvent.
-     LabKit (shared/labkit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest(). -->
+     LabKit (shared/labkit.js, same file as Exp 9 and 10) holds the step runner and the TLC engine. Pure functions are tested by selfTest().
+     A-student calibration 2026-11-29: unknown is always one amino acid (19 of 19 A-student plates, stockroom key); Ser Rf 0.44 → 0.41 (Lys kept 0.37 so it never ties Glu 0.34 across plates); Asp drawn paler (pale blue-violet, 0.75 of the color; 13 of 19 pale), Phe a slightly paler, pinker purple. -->
 <style>
 .molrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
 .molrow .mol img{max-width:130px}
@@ -39,22 +40,22 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
 
 /* ======================= chemistry ======================= */
-const PURPLE = '#8e4fb5', BLUEV = '#5b5fd0';
+const PURPLE = '#8e4fb5', PINKP = '#ad62b8', BLUEV = '#8c8fe0';   /* Phe a paler, pinker purple; Asp a pale blue-violet (A-student class data FA22–FA25) */
 const AA = {
-  phe: {name: 'Phenylalanine', sym: 'Phe', rf: .69, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  phe: {name: 'Phenylalanine', sym: 'Phe', rf: .69, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple', amt: .9, hue: PINKP},
   ala: {name: 'Alanine', sym: 'Ala', rf: .50, cls: 'Nonpolar', water: 'Hydrophobic', ch: ['1+', '0', '1−'], col: 'Purple'},
   glu: {name: 'Glutamic acid', sym: 'Glu', rf: .34, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Purple'},
-  ser: {name: 'Serine', sym: 'Ser', rf: .44, cls: 'Polar neutral', water: 'Hydrophilic', ch: ['1+', '0', '1−'], col: 'Purple'},
+  ser: {name: 'Serine', sym: 'Ser', rf: .41, cls: 'Polar neutral', water: 'Hydrophilic', ch: ['1+', '0', '1−'], col: 'Purple'},
   lys: {name: 'Lysine', sym: 'Lys', rf: .37, cls: 'Basic', water: 'Hydrophilic', ch: ['2+', '1+', '1−'], col: 'Purple'},
-  asp: {name: 'Aspartic acid', sym: 'Asp', rf: .31, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Blue-violet', faint: true}};
+  asp: {name: 'Aspartic acid', sym: 'Asp', rf: .31, cls: 'Acidic', water: 'Hydrophilic', ch: ['1+', '1−', '2−'], col: 'Pale blue-violet', faint: true, amt: .75}};
 const IDS = Object.keys(AA), PLATE_IDS = [['phe', 'ala', 'glu'], ['ser', 'lys', 'asp']];
-const colOf = id => AA[id].col === 'Blue-violet' ? BLUEV : PURPLE;
-const COLS = ['Purple', 'Blue-violet', 'Yellow'], CHG = ['2+', '1+', '0', '1−', '2−'];
-/* an unknown: one amino acid, or two whose Rf values differ by at least 0.12 (so they separate) */
-function makeUnk(){ if (Math.random() < .5) return [pick(IDS)]; const pairs = []; IDS.forEach((a, i) => IDS.slice(i + 1).forEach(b => { if (Math.abs(AA[a].rf - AA[b].rf) >= .12) pairs.push([a, b]); })); return pick(pairs); }
+const colOf = id => AA[id].hue || (AA[id].col === 'Pale blue-violet' ? BLUEV : PURPLE);
+const COLS = ['Purple', 'Pale blue-violet', 'Yellow'], CHG = ['2+', '1+', '0', '1−', '2−'];
+/* an unknown: one amino acid (every A-student plate FA22–FA25 showed one unknown spot; the stockroom key lists single amino acids) */
+function makeUnk(){ return [pick(IDS)]; }
 function makeRun(pn, unk){ const tReach = rnd(20, 30), f = 1 + gauss() * .025;
-  const lanes = PLATE_IDS[pn].map((id, i) => ({x: 1.5 + i * 1.5, label: AA[id].sym, comps: [{id, rf: AA[id].rf * f, c: colOf(id), faint: AA[id].faint}]}));
-  lanes.push({x: 6.0, label: 'Unk', comps: unk.map(id => ({id, rf: AA[id].rf * f * (1 + gauss() * .008), c: colOf(id), faint: AA[id].faint}))});
+  const lanes = PLATE_IDS[pn].map((id, i) => ({x: 1.5 + i * 1.5, label: AA[id].sym, comps: [{id, rf: AA[id].rf * f, c: colOf(id), faint: AA[id].faint, amt: AA[id].amt}]}));
+  lanes.push({x: 6.0, label: 'Unk', comps: unk.map(id => ({id, rf: AA[id].rf * f * (1 + gauss() * .008), c: colOf(id), faint: AA[id].faint, amt: AA[id].amt}))});
   return {W: 7.5, H: 10, origin: 1.5, p: .5, k: (9 - .5) ** 2 / tReach, t: 0, f, lanes, load: 'ok', extra: true, ink: false, finger: null, spray: 'light', sprayed: false, warm: 0, stain: 'nin', stop: null, mark: null, marked: false, spotted: false}; }
 /* where the front is, in words */
 function frontWord(R){ const h = T.hv(R); if (h > R.H + 1e-9) return 'The front reached the top edge of the plate: it ran off.'; const d = 9 - h;
@@ -194,7 +195,7 @@ const devDone = () => DEV.done() && !plateProblem();
 
 /* ======================= B.7–B.10 measure ======================= */
 const itemsOf = p => { const R = RUNS()[p], out = [{id: 'f', label: 'Solvent front', h: R.mark, li: null}];
-  R.lanes.forEach((ln, li) => T.seen(R, li).slice(0, 2).forEach((sp, i, a) => out.push({id: `${li}_${i}`, li, i, label: li === 3 ? `Unknown spot ${i + 1}` : AA[PLATE_IDS[p][li]].name + (a.length > 1 ? ` (${i + 1})` : ''), h: R.origin + sp.d, sp}))); return out; };
+  R.lanes.forEach((ln, li) => T.seen(R, li).slice(0, 2).forEach((sp, i, a) => out.push({id: `${li}_${i}`, li, i, label: li === 3 ? (a.length > 1 ? `Unknown spot ${i + 1}` : 'Unknown spot') : AA[PLATE_IDS[p][li]].name + (a.length > 1 ? ` (${i + 1})` : ''), h: R.origin + sp.d, sp}))); return out; };
 const spTrue = (p, li, i) => { const s = T.seen(RUNS()[p], li)[i]; return s ? s.d : 0; };
 const frTrue = p => RUNS()[p].mark - RUNS()[p].origin;
 const MEAS = {};
@@ -203,7 +204,9 @@ const MEAS = {};
     MEAS['d' + k] = T.distDef(`Plate ${p + 1}, ${nm}: distance (cm)`, () => spTrue(p, li, i), () => RUNS()[p].origin);
     MEAS['rf' + k] = T.rfDef(`Plate ${p + 1}, ${nm}: Rf`, 'd' + k, 'f' + p, () => spTrue(p, li, i), () => frTrue(p));
     MEAS['col' + k] = {lab: `Plate ${p + 1}, ${nm}: color`, choice: COLS, want: () => { const s = T.seen(RUNS()[p], li)[i]; return s ? AA[s.ids[0]].col : 'Purple'; },
-      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Blue-violet': 'Compare with the aspartic acid spot on Plate 2: this one is a redder purple.', Purple: 'Look again: this spot is bluer than the others (blue-violet).'}), hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
+      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Pale blue-violet': 'Compare with the aspartic acid spot on Plate 2: this one is a stronger, redder purple.', Purple: 'Look again: this spot is paler and bluer than the others (pale blue-violet).'}),
+      right: () => { const s = T.seen(RUNS()[p], li)[i], id = s && s.ids[0]; return id === 'asp' ? 'Aspartic acid gives a pale, faint spot, a little bluer than the rest.' : id === 'phe' ? 'Phenylalanine’s purple is often a little paler and pinker than the others.' : ''; },
+      hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
 const measKeys = p => itemsOf(p).flatMap(it => it.id === 'f' ? ['f' + p] : ['d', 'rf', 'col'].map(x => x + p + '_' + it.id));
 const measDone = () => [0, 1].every(p => measKeys(p).every(L.cdone));
 function renderMeas(el){ const s = S(), m = s.meas, R = RUNS()[m.p], its = itemsOf(m.p), it = its.find(x => x.id === m.it) || its[0];
@@ -224,7 +227,7 @@ function renderMeas(el){ const s = S(), m = s.meas, R = RUNS()[m.p], its = items
 
 /* ======================= B.11–B.12 identify ======================= */
 const ID = Bench.choiceTable({key: 'id', rows: IDS.map(id => ({id, name: AA[id].name})), cols: [{id: 'y', name: 'B.11 In your unknown?', choice: ['Yes', 'No'], want: r => S().unk.ids.includes(r.id) ? 'Yes' : 'No',
-  hints: r => [`Compare the R<sub>f</sub> of each unknown spot with ${AA[r.id].name} on Plate ${PLATE_IDS[0].includes(r.id) ? 1 : 2}, and the colors.`, 'Each unknown spot matches one known on one of the plates.']}]});
+  hints: r => [`Compare the R<sub>f</sub> of each unknown spot with ${AA[r.id].name} on Plate ${PLATE_IDS[0].includes(r.id) ? 1 : 2}, and the colors.`, 'Your unknown is one amino acid: its spot matches one known on one of the plates (same R<sub>f</sub> and color).']}]});
 /* feedback that depends on this student's unknown (choiceTable why/right are fixed at load, so they are set as getters here) */
 ID.calc && Object.entries(ID.calc).forEach(([k, d]) => { const r = {id: k.split('_')[1]};
   d.why = () => S().unk.ids.includes(r.id) ? {No: 'Look again: one unknown spot has the same Rf as this known on its plate.'} : {Yes: 'No unknown spot has this Rf. Compare the numbers again.'};
@@ -239,7 +242,7 @@ const b12Keys = () => S().unk.ids.flatMap(id => ['a', 'n', 'b'].map(f => `b12_${
 function rfSummary(){ return '<tr><th>Plate</th><th>Spot</th><th>R<sub>f</sub></th></tr>' + [0, 1].map(p => itemsOf(p).filter(x => x.id !== 'f').map(x => `<tr><td>${p + 1}</td><td>${esc(x.label)}</td><td><b>${esc(S().calc.v['rf' + p + '_' + x.id] || '—')}</b></td></tr>`).join('')).join(''); }
 function renderIdent(el){ const s = S();
   el.innerHTML = `<h2>🔎 B.11–B.12 Identify Unknown ${esc(s.unk.letter)}</h2><div class="tablewrap"><table><tbody>${rfSummary()}</tbody></table></div>
-   <p class="tip">Each unknown spot should match one known on the same plate (same R<sub>f</sub> and color). A spot with no match on one plate matches a known on the other plate.</p>${ID.html()}
+   <p class="tip">The unknown spot should match one known on the same plate (same R<sub>f</sub> and color). On the other plate the unknown spot has no partner.</p>${ID.html()}
    ${ID.done() ? `<h3>B.12 Your unknown in acid, at pH 7.4 and in base</h3><div class="molrow">${s.unk.ids.map(id => `<div class="mol"><img src="../../img/mol/e11_${id}.svg" alt="${esc(AA[id].name)}, form at pH 7.4"><b>${esc(AA[id].name)}</b><br>at pH 7.4</div>`).join('')}</div>
      ${b12Keys().map(k => L.cInput(k)).join('')}` : ''}
    ${identDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
@@ -292,7 +295,7 @@ function detPlate(p){ const R = RUNS()[p], trueF = T.frontH(R) - R.origin, markF
 function detUnk(){ const u = S().unk;
   return `<p>Unknown ${esc(u.letter)} really held <b>${u.ids.map(id => AA[id].name).join(' and ')}</b>.</p><ul>${u.ids.map(id => { const p = PLATE_IDS[0].includes(id) ? 0 : 1, li = PLATE_IDS[p].indexOf(id), un = itemsOf(p).filter(x => x.li === 3), kn = itemsOf(p).find(x => x.li === li && x.i === 0);
     const m = un.find(x => { const sp = T.seen(RUNS()[p], 3)[x.i]; return sp && sp.ids.includes(id); });
-    return `<li>${esc(AA[id].name)}: on Plate ${p + 1}, the known spot R<sub>f</sub> ${kn ? L.cv('rf' + p + '_' + kn.id) : '—'} and ${m ? esc(m.label.toLowerCase()) + ' R<sub>f</sub> ' + L.cv('rf' + p + '_' + m.id) : 'an unknown spot'} match${AA[id].col === 'Blue-violet' ? ', and both are blue-violet' : ', same purple color'}.</li>`; }).join('')}</ul>
+    return `<li>${esc(AA[id].name)}: on Plate ${p + 1}, the known spot R<sub>f</sub> ${kn ? L.cv('rf' + p + '_' + kn.id) : '—'} and ${m ? esc(m.label.toLowerCase()) + ' R<sub>f</sub> ' + L.cv('rf' + p + '_' + m.id) : 'an unknown spot'} match${id === 'asp' ? ', and both are pale blue-violet' : id === 'phe' ? ', both the same slightly pinker purple' : ', same purple color'}.</li>`; }).join('')}</ul>
    <p class="tip">${u.ids.length > 1 ? 'Two amino acids: each unknown spot matches a known on one plate, and the other plate shows a spot with no partner.' : 'One amino acid: one unknown spot on each plate, matching a known on one of them.'}</p>`; }
 function detHTML(){ return `${detPlate(0)}${detPlate(1)}<h3>Your unknown</h3>${detUnk()}${S().tries ? `<p class="tip">You ran ${S().tries + 1} sets of plates; these numbers are for the last set.</p>` : ''}`; }
 function techList(){ const R = RUNS()[0], out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {}), c = S().calc;
@@ -366,6 +369,10 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   R4.extra = true; R4.load = 'ok'; if (!T.seen(R4, 2).length) bad('double-spotted Asp shows');
   const R5 = JSON.parse(JSON.stringify(R)); R5.load = 'over'; if (!(T.seen(R5, 0)[0].d > sp.d)) bad('overloading pushes centers up');
   /* class data FA22–FA25 (paper, same solvent, n = 32): each Rf sits inside the class 10th–90th percentile range, in the class order */
+  /* A-student class data FA22–FA25 (19 plates): one amino acid per unknown; Ser–Lys gap on Plate 2 and Lys–Glu gap across plates both ≥ 0.03 (≥ 0.2 cm on a 7.5 cm run, twice the 0.1 cm ruler tolerance) */
+  for (let i = 0; i < 40; i++) if (makeUnk().length !== 1) { bad('unknown is a single amino acid'); break; }
+  if (!([[AA.ser, AA.lys], [AA.lys, AA.asp], [AA.lys, AA.glu], [AA.glu, AA.asp]].every(([a, b]) => a.rf - b.rf > .029))) bad('knowns stay distinguishable (Rf gaps ≥ 0.03)');
+  if (!(T.seen(R4, 2)[0].amt < T.seen(R, 1)[0].amt)) bad('aspartic acid spot drawn paler than alanine');
   const CLASS = {phe: [.55, .86], ala: [.38, .72], ser: [.27, .65], lys: [.22, .58], glu: [.24, .60], asp: [.20, .54]};
   Object.entries(CLASS).forEach(([id, [lo, hi]]) => { if (!(AA[id].rf >= lo && AA[id].rf <= hi)) bad('Rf outside class range: ' + id); });
   if (!['phe', 'ala', 'ser', 'lys', 'glu', 'asp'].every((id, i, a) => !i || AA[a[i - 1]].rf > AA[id].rf)) bad('class order Phe > Ala > Ser > Lys > Glu > Asp');
