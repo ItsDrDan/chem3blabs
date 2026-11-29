@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exp 15 Nucleic Acids and DNA Extraction · CHEM 3B Virtual Lab Hub</title>
+<meta name="description" content="Virtual Experiment 15: build nucleotide and base-pair models, extract DNA from a strawberry and compare the class variations, and separate the nitrogen bases by TLC with Rf values.">
+<link rel="stylesheet" href="../../shared/lab.css?v=1">
+<!-- Experiment 15 Nucleic Acids and DNA Extraction (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+     Part A: sugar, nucleotide (two condensations), base-pair faces (donor N-H / acceptor O or N: A-T 2, G-C 3, A-C clash: 0, no fit), antiparallel strands.
+     Part B: DNA yield (0-1) = filtrate quality x alcohol x layering x mixing x watch time.
+       Your filtrate: mashing time (full at 2 min, 0.35 + 0.65 t/120 before), hard squeezing foams (x0.88 per hard press, floor 0.6).
+       No detergent (class tube 1): x0.12, membranes stay closed. No salt (tube 2): x0.3, charged phosphates repel.
+       Room-temperature alcohol: x0.5. Squirted in: x0.6 and a cloudy middle zone. Stoppered and inverted: DNA comes out as fine flecks
+       through the liquid, only 0.3 can be wound up; stirred: sheared, 0.35. Watching time: 1 - exp(-t/60 s).
+       Amount: >= 0.5 a lot, >= 0.12 a little, else none. The call follows the tube the student made.
+     Part C: silica F254, isopropyl alcohol : 0.5 M NH4OH 2 : 1. Modeled Rf (set from the manual's own rule: fewer N-H/C=O groups and a CH3
+       travel farther): adenine 0.60, thymine 0.54, uracil 0.47, cytosine 0.39, x a per-plate factor 0.94-1.05 (+0.05 uncovered chamber),
+       +-0.008 per spot. These are model values, not measurements: check them against a class plate.
+       Front (cm from the bottom) = 0.5 + 8.5 sqrt(t / 45 min); past 10 cm it runs off the plate. A plate leaning on the beaker wall
+       gives a tilted front (+-0.35 cm across). Origin at 0.5 cm sits in the solvent: the spots wash into the pool. Ink runs.
+       Spots need 2+ applications to show under UV (4-5 clear). Touching a wet spot widens it. A front marked after drying is guessed
+       0.3-0.6 cm low. Pure functions are tested by selfTest(). -->
+<style>
+.mrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.mrow>div{flex:1 1 260px;min-width:0}
+.fig{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.plate svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto}
+.plate.big svg{max-width:520px}
+.mrow>div.wide{flex:1 1 380px}
+.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}
+.lanes .btn{padding:6px 4px;font-size:14px}
+.qbox textarea.short{min-height:60px}
+</style>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=1"></script>
+<script src="../../shared/bench.js?v=1"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, rnd, pick, fb, clamp} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+
+/* ======================= models ======================= */
+const RF = {A: 0.60, T: 0.54, U: 0.47, C: 0.39};
+const BASES = [{id: 'A', name: 'Adenine', nh: 3, co: 0}, {id: 'C', name: 'Cytosine', nh: 3, co: 1}, {id: 'T', name: 'Thymine', nh: 2, co: 2}, {id: 'U', name: 'Uracil', nh: 2, co: 2}];
+const frontAt = tmin => 0.5 + 8.5 * Math.sqrt(Math.max(0, tmin) / 45);
+const mashF = (t, hard) => Math.min(1, 0.35 + 0.65 * t / 120) * Math.max(0.6, Math.pow(0.88, hard));
+function dnaYield(base, o){ let y = base * (o.al === 'warm' ? 0.5 : 1) * (o.how === 'squirt' ? 0.6 : 1); y *= o.mx === 'invert' ? 0.3 : o.mx === 'stir' ? 0.35 : 1; return y * (1 - Math.exp(-(o.t || 0) / 60)); }
+const amount = y => y >= 0.5 ? 'A lot' : y >= 0.12 ? 'A little' : 'None';
+/* base-pair faces, top to bottom: D = N–H donor, A = lone pair acceptor (O or N), 0 = nothing */
+const FACE = {A: ['D', 'A', '0'], T: ['A', 'D', 'A'], G: ['A', 'D', 'D'], C: ['D', 'A', 'A']};
+function pairHB(x, y){ let n = 0, clash = 0; FACE[x].forEach((f, i) => { const g = FACE[y][i]; if ((f === 'D' && g === 'A') || (f === 'A' && g === 'D')) n++; else if (f !== '0' && g !== '0') clash++; }); return {n: clash ? 0 : n, fit: !clash}; }
+const compDNA = s => s.split('').map(c => ({A: 'T', T: 'A', G: 'C', C: 'G'})[c]).join('');
+const compRNA = s => s.split('').map(c => ({A: 'U', T: 'A', G: 'C', C: 'G'})[c]).join('');
+function hbCount(seq){ return seq.split('').reduce((a, c) => a + (c === 'G' || c === 'C' ? 3 : 2), 0); }
+
+/* ======================= state ======================= */
+function fresh(){ const pairs = [['A', 'C'], ['A', 'T'], ['A', 'U'], ['C', 'T'], ['C', 'U'], ['T', 'U']], u = pick(pairs).sort((a, b) => RF[a] - RF[b]), g = +rnd(0.94, 1.05).toFixed(3);
+  const nz = {}; ['A', 'C', 'T', 'U', 'X1', 'X2'].forEach(k => { nz[k] = +rnd(-0.008, 0.008).toFixed(3); });
+  return {introSeen: false, alc: pick(['91% isopropyl alcohol', '95% ethanol']),
+    berry: {mass: +rnd(11, 22).toFixed(2), frozen: Math.random() < 0.4, boat: +rnd(1.8, 2.4).toFixed(3), onPan: false, wRec: '', buf: false, sealed: false, mashT: 0, hard: 0, mashed: false, poured: false, filtT: 0, squeezed: false, filtered: false, obs3: '', obs4: ''},
+    sug: {rib: false, seenR: false, seenD: true}, pairs: {}, anti: false, seenAnti: false, ic2: false, ic4: false,
+    tlc: newPlate(u, g, nz), unkLetter: pick(['K', 'M', 'P', 'R', 'W', 'Z']), plates: 0}; }
+function newPlate(u, g, nz){ return {unk: u, g, nz, chamber: false, cover: null, origin: null, tool: null, apps: {A: 0, C: 0, T: 0, U: 0, X: 0}, dia: {A: 0, C: 0, T: 0, U: 0, X: 0}, wet: {}, placed: null, t: 0, out: false, mark: null, front: 0, frontMark: 0, uv: false, circled: false, ruined: ''}; }
+const P = () => S().tlc;
+
+/* ======================= intro + safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [
+  {id: 'alc', name: 'How is the alcohol for Part B kept cold?'},
+  {id: 'nh3', name: 'Where do you mix and pour the TLC solvent (isopropyl alcohol and 0.5 M ammonia)?'},
+  {id: 'uv', name: 'How do you look at the plate under the UV lamp?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({alc: ['In an ice bath, away from hot plates', 'In the freezer in the break room', 'It does not need to be cold'], nh3: ['At my bench', 'In the fume hood, with the chamber covered', 'Next to the sink'], uv: ['Look straight into the lamp to check it is on', 'Look at the plate, never into the lamp; hands out of the beam', 'Hold the plate in the beam with my bare hand']})[r.id],
+    want: r => ({alc: 'In an ice bath, away from hot plates', nh3: 'In the fume hood, with the chamber covered', uv: 'Look at the plate, never into the lamp; hands out of the beam'})[r.id],
+    why: r => ({alc: {'In the freezer in the break room': 'Alcohol vapor in an ordinary freezer can ignite: only a freezer rated for flammable liquids may be used.', 'It does not need to be cold': 'Cold alcohol makes DNA less soluble and slows the enzymes that cut DNA.'},
+      nh3: {'At my bench': 'Ammonia has a choking odor that irritates the eyes, nose and lungs.', 'Next to the sink': 'Ammonia vapor needs the fume hood.'},
+      uv: {'Look straight into the lamp to check it is on': 'UV light can burn your eyes.', 'Hold the plate in the beam with my bare hand': 'UV burns skin; keep your hands out of the beam (and wear gloves for the plate).'}})[r.id],
+    right: r => ({alc: 'Flammable alcohol stays in an ice bath; cold also helps the DNA come out.', nh3: 'The ammonia vapor stays in the hood.', uv: 'UV light burns eyes and skin.'})[r.id],
+    hints: r => [({alc: 'Read the Hazards: flammable alcohol.', nh3: 'Read the Hazards: ammonia.', uv: 'Read the Hazards: UV light.'})[r.id]]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p><b>DNA</b> and <b>RNA</b> are chains of nucleotides: a phosphate, a sugar and a nitrogen base. In <b>Part A</b> you build the pieces, in <b>Part B</b> you pull DNA out of a strawberry, and in <b>Part C</b> you separate the bases by TLC.</p>
+  <p class="tip">In a real lab, start the TLC plate (Part C) first: it takes 30–60 minutes to develop, and you do Parts B and A while you wait. Here the stations open in any order after the safety check.</p>
+  <h3>Safety check</h3>${SAF.html()}
+  ${SAF.done() ? fb('✅ Goggles and gloves on. No flames today; never eat the strawberries.', 'good') + L.nextBtn('mod', 'Go to Part A') : ''}`;
+  SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
+
+/* ======================= A. models ======================= */
+function sugarSVG(rib){ const K = Art.kit(); let o = '';
+  const at = (x, y, t, c = '#111') => `<text x="${x}" y="${y}" font-size="15" font-weight="700" text-anchor="middle" fill="${c}">${t}</text>`, bd = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>`, nm = (x, y, t) => `<text x="${x}" y="${y}" font-size="11" fill="#64748b">${t}</text>`;
+  o += bd(110, 70, 160, 95) + bd(160, 95, 145, 150) + bd(145, 150, 85, 150) + bd(85, 150, 70, 95) + bd(70, 95, 104, 72);
+  o += `<rect x="102" y="56" width="18" height="20" fill="#fff"/>` + at(111, 72, 'O', '#b3261e');
+  o += bd(70, 95, 40, 70) + at(28, 66, 'HOCH₂') + nm(52, 92, '4′') + nm(44, 52, '5′') + nm(166, 92, '1′') + nm(152, 168, '2′') + nm(66, 168, '3′');
+  o += bd(160, 95, 196, 95) + at(214, 100, 'OH', '#b3261e') + bd(85, 150, 85, 182) + at(85, 198, 'OH', '#b3261e') + bd(145, 150, 145, 182);
+  o += at(145, 198, rib ? 'OH' : 'H', rib ? '#b3261e' : '#111') + `<circle cx="145" cy="193" r="17" fill="none" stroke="#dc2626" stroke-width="2"/>`;
+  o += K.label(124, 226, rib ? 'Ribose (RNA): –OH on C2′' : 'Deoxyribose (DNA): only –H on C2′', {fs: 11, fw: 750});
+  return `<svg viewBox="0 0 250 240" role="img" aria-label="${rib ? 'Ribose: five-membered ring with OH groups on C1′, C2′ and C3′' : 'Deoxyribose: five-membered ring with OH on C1′ and C3′ and only H on C2′'}; C5′ is CH2OH outside the ring.">${K.defs()}<rect width="250" height="240" fill="#fff"/>${o}</svg>`; }
+function nucSVG(a, b){ const K = Art.kit(); let o = `<rect width="360" height="200" fill="#fff"/>`, t = (x, y, s, c = '#111', fs = 14) => `<text x="${x}" y="${y}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${c}">${s}</text>`, ln = (x1, y1, x2, y2, c = '#1e293b', w = 2.2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+  o += t(40, 74, 'O') + ln(40, 80, 40, 92) + ln(44, 80, 44, 92) + t(42, 108, 'P', '#9a3412') + t(10, 108, '⁻O') + ln(20, 104, 32, 104) + t(42, 140, 'O⁻') + ln(42, 112, 42, 126);
+  if (a) o += ln(52, 104, 70, 104, '#16a34a', 3) + t(80, 108, 'O', '#b3261e') + ln(90, 104, 108, 104, '#1e293b') + `<ellipse cx="61" cy="104" rx="14" ry="9" fill="none" stroke="#16a34a" stroke-width="1.6"/>`;
+  else o += t(66, 108, 'OH', '#b3261e', 12) + t(100, 108, 'HO', '#b3261e', 12) + ln(110, 104, 114, 104);
+  o += t(124, 108, 'CH₂', '#111', 13) + ln(136, 112, 152, 128) + ln(152, 128, 200, 128) + ln(200, 128, 214, 96) + ln(152, 128, 160, 92) + ln(160, 92, 186, 78) + ln(186, 78, 214, 96) + `<rect x="178" y="68" width="14" height="16" fill="#fff"/>` + t(185, 82, 'O', '#b3261e');
+  o += ln(160, 128, 160, 150) + t(160, 166, 'HO', '#b3261e', 12) + ln(200, 128, 200, 150) + t(200, 166, 'H', '#111', 12);
+  if (b) o += ln(214, 96, 250, 96, '#16a34a', 3) + `<ellipse cx="232" cy="96" rx="14" ry="9" fill="none" stroke="#16a34a" stroke-width="1.6"/>` + `<rect x="250" y="78" width="98" height="38" rx="8" fill="#f1f5f9" stroke="#334155"/>` + t(299, 102, 'base (N)', '#1d4ed8', 13);
+  else o += t(232, 100, 'OH', '#b3261e', 12) + `<rect x="270" y="78" width="80" height="38" rx="8" fill="#f1f5f9" stroke="#334155"/>` + t(310, 102, 'H–N base', '#1d4ed8', 12);
+  const w = (a ? 1 : 0) + (b ? 1 : 0); for (let i = 0; i < w; i++) o += K.label(60 + i * 70, 190, 'H₂O', {fs: 11, fw: 750});
+  o += t(42, 30, 'phosphate', '#475569', 11) + t(180, 30, 'sugar (deoxyribose)', '#475569', 11) + t(300, 30, 'base', '#475569', 11);
+  return `<svg viewBox="0 0 360 200" role="img" aria-label="Nucleotide model: ${a ? 'phosphate joined to the O on C5′' : 'phosphoric acid not joined yet'}; ${b ? 'base joined to C1′' : 'base not joined yet'}; ${w} water molecule${w === 1 ? '' : 's'} removed.">${K.defs()}${o}</svg>`; }
+function pairSVG(x, y, slid){ const K = Art.kit(), r = pairHB(x, y), lab = {D: 'N–H', A: ':O / :N', '0': '–'}, gap = slid ? 70 : 150, xl = 40, xr = xl + 90 + gap;
+  let o = `<rect width="360" height="190" fill="#fff"/>`;
+  o += `<rect x="${xl}" y="30" width="90" height="130" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/><text x="${xl + 45}" y="22" font-size="13" font-weight="800" text-anchor="middle">${({A: 'Adenine', T: 'Thymine', G: 'Guanine', C: 'Cytosine'})[x]}</text>`;
+  o += `<rect x="${xr}" y="30" width="90" height="130" rx="10" fill="#fde68a" stroke="#a16207" stroke-width="1.6"/><text x="${xr + 45}" y="22" font-size="13" font-weight="800" text-anchor="middle">${({A: 'Adenine', T: 'Thymine', G: 'Guanine', C: 'Cytosine'})[y]}</text>`;
+  FACE[x].forEach((f, i) => { const yy = 62 + i * 36, g = FACE[y][i]; o += `<text x="${xl + 84}" y="${yy + 5}" font-size="12" font-weight="700" text-anchor="end" fill="${f === 'D' ? '#1d4ed8' : '#b3261e'}">${lab[f]}</text><text x="${xr + 6}" y="${yy + 5}" font-size="12" font-weight="700" fill="${g === 'D' ? '#1d4ed8' : '#b3261e'}">${lab[g]}</text>`;
+    if (slid){ const good = (f === 'D' && g === 'A') || (f === 'A' && g === 'D'); if (good && r.fit) o += `<line x1="${xl + 92}" y1="${yy}" x2="${xr - 2}" y2="${yy}" stroke="#16a34a" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+      else if (f !== '0' && g !== '0' && !good) o += `<text x="${(xl + 90 + xr) / 2}" y="${yy + 6}" font-size="18" font-weight="900" text-anchor="middle" fill="#dc2626">✕</text>`; } });
+  if (slid) o += K.label(180, 182, r.fit ? `${r.n} hydrogen bonds` : 'N–H meets N–H, lone pair meets lone pair: no fit', {fs: 11, fw: 750, fill: r.fit ? '#14532d' : '#991b1b'});
+  return `<svg viewBox="0 0 360 190" role="img" aria-label="${x}–${y} pairing faces${slid ? (r.fit ? `: ${r.n} hydrogen bonds line up` : ': they clash, no hydrogen bonds line up') : ': not pushed together yet'}.">${K.defs()}${o}</svg>`; }
+let SID = 0;
+function strandSVG(anti){ const K = Art.kit(), mk = 'ar' + (++SID); let o = `<rect width="320" height="220" fill="#fff"/>`; const box = (x, y, t, c) => `<rect x="${x}" y="${y}" width="40" height="26" rx="5" fill="${c}" stroke="#334155"/><text x="${x + 20}" y="${y + 17}" font-size="12" font-weight="700" text-anchor="middle">${t}</text>`;
+  const L1 = [['P', 30], ['S', 70], ['P', 110], ['S', 150]], b1 = ['A', 'G'], b2 = anti ? ['T', 'C'] : ['C', 'T'];
+  L1.forEach(([k, y], i) => { o += box(40, y, k === 'P' ? 'P' : 'sugar', k === 'P' ? '#fde68a' : '#dbeafe'); });
+  o += box(90, 70, b1[0], '#dcfce7') + box(90, 150, b1[1], '#dcfce7');
+  const R2 = anti ? [['S', 70], ['P', 110], ['S', 150], ['P', 190]] : [['P', 30], ['S', 70], ['P', 110], ['S', 150]];
+  R2.forEach(([k, y]) => { o += box(240, y, k === 'P' ? 'P' : 'sugar', k === 'P' ? '#fde68a' : '#dbeafe'); });
+  o += box(190, 70, b2[0], '#fee2e2') + box(190, 150, b2[1], '#fee2e2');
+  const good = anti; if (good) [83, 163].forEach(y => { o += `<line x1="132" y1="${y}" x2="188" y2="${y}" stroke="#16a34a" stroke-width="2" stroke-dasharray="4 3"/>`; });
+  o += `<text x="18" y="22" font-size="12" font-weight="800">5′</text><text x="18" y="196" font-size="12" font-weight="800">3′</text><path d="M24 40 V170" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
+  o += anti ? `<text x="296" y="210" font-size="12" font-weight="800">5′</text><text x="296" y="66" font-size="12" font-weight="800">3′</text><path d="M300 190 V80" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>` : `<text x="296" y="22" font-size="12" font-weight="800">5′</text><text x="296" y="196" font-size="12" font-weight="800">3′</text><path d="M300 40 V170" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
+  o += K.label(160, 214, anti ? 'antiparallel: A–T and G–C line up' : 'both 5′→3′ down: the partners do not match', {fs: 10.5, fw: 750});
+  return `<svg viewBox="0 0 320 220" role="img" aria-label="Two short DNA strands drawn as boxes. ${anti ? 'The partner strand runs 5′ to 3′ upward: antiparallel, and A pairs with T, G with C.' : 'Both strands run 5′ to 3′ downward: the bases do not pair.'}"><defs><marker id="${mk}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker></defs>${o}</svg>`; }
+const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'dna', name: 'A.1 The sugar in DNA'}, {id: 'rna', name: 'The sugar in RNA'}, {id: 'c2', name: 'The two sugars differ at'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'c2' ? ['C1′', 'C2′', 'C3′', 'C5′'] : ['Ribose', 'Deoxyribose', 'Glucose'], want: r => ({dna: 'Deoxyribose', rna: 'Ribose', c2: 'C2′'})[r.id],
+    why: r => r.id === 'c2' ? {'C1′': 'Both sugars have –OH on C1′ (where the base bonds).', 'C3′': 'Both have –OH on C3′ (it joins the next nucleotide).', 'C5′': 'Both have CH₂OH at C5′.'} : {Glucose: 'Glucose is a six-carbon sugar; nucleic acid sugars have five carbons.', [r.id === 'dna' ? 'Ribose' : 'Deoxyribose']: r.id === 'dna' ? 'Ribose is the RNA sugar. DNA = deoxyribonucleic acid.' : 'Deoxyribose is the DNA sugar.'},
+    right: r => r.id === 'c2' ? 'Deoxy = missing an oxygen: only –H on C2′.' : '', hints: () => ['Swap the C2′ group on the model and read the label.'], open: () => S().sug.seenR}]});
+const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'p', name: 'A.2(a) The phosphate bonds to the O on'}, {id: 'b', name: 'A.2(b) The base’s N bonds to'}, {id: 'w', name: 'Each bond forms by removing'}, {id: 'r', name: 'This kind of reaction is'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({p: ['C1′', 'C2′', 'C3′', 'C5′'], b: ['C1′', 'C2′', 'C4′', 'C5′'], w: ['an –H and an –OH (one water)', 'two –H atoms (H₂)', 'nothing: the atoms just add'], r: ['Condensation', 'Hydrolysis', 'Addition']})[r.id],
+    want: r => ({p: 'C5′', b: 'C1′', w: 'an –H and an –OH (one water)', r: 'Condensation'})[r.id],
+    why: r => ({p: {'C3′': 'C3′ keeps its –OH to bond to the next nucleotide’s phosphate.', 'C1′': 'C1′ is where the base goes.', 'C2′': 'In deoxyribose C2′ has only H.'}, b: {'C2′': 'C2′ is the deoxy carbon.', 'C4′': 'C4′ is in the ring next to C5′.', 'C5′': 'C5′ carries the phosphate.'}, w: {'two –H atoms (H₂)': 'H from one piece and OH from the other leave as water.', 'nothing: the atoms just add': 'Two molecules join and a water molecule is removed.'}, r: {Hydrolysis: 'Hydrolysis adds water to split a bond; here water is removed.', Addition: 'Nothing adds across a double bond; water is removed.'}})[r.id],
+    right: r => r.id === 'r' ? 'Like esters, amides and peptide bonds: joining with loss of water.' : '', hints: () => ['Use Figure 1a and the model.']}]});
+const A3 = Bench.choiceTable({key: 'a3', rows: [{id: 'AT', name: 'A–T'}, {id: 'GC', name: 'G–C'}, {id: 'AC', name: 'A–C'}],
+  cols: [{id: 'n', name: 'Number of hydrogen bonds', choice: ['0', '1', '2', '3'], want: r => String(pairHB(r.id[0], r.id[1]).n), open: r => !!S().pairs[r.id], hints: () => ['Count the green dashed lines after you push the two bases together.'],
+    why: r => r.id === 'AC' ? {'1': 'The faces clash: N–H meets N–H and a lone pair meets a lone pair, so the bases cannot get close enough.', '2': 'A pairs with T through 2; with C the groups clash.', '3': 'Only G–C has 3.'} : {}},
+   {id: 'f', name: 'Do the N–H groups and the O or N atoms line up?', choice: ['Yes', 'No'], want: r => pairHB(r.id[0], r.id[1]).fit ? 'Yes' : 'No', open: r => !!S().pairs[r.id], right: r => r.id === 'AC' ? 'That is why A pairs only with T (or U in RNA).' : 'Every N–H points at an O or N.'}]});
+const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'e5', name: 'A.4 The 5′ end of a strand has a free'}, {id: 'e3', name: 'The 3′ end has a free'}, {id: 'bd', name: 'The bond between two nucleotides joins'}, {id: 'an', name: 'The two strands of DNA run'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({e5: ['phosphate on C5′', '–OH on C3′', 'base on C1′'], e3: ['–OH on C3′', 'phosphate on C5′', '–H on C2′'], bd: ['the phosphate on C5′ to the O on C3′ of the next sugar', 'base to base (hydrogen bond)', 'C1′ to C1′'], an: ['in opposite directions (antiparallel)', 'in the same direction (parallel)']})[r.id],
+    want: r => ({e5: 'phosphate on C5′', e3: '–OH on C3′', bd: 'the phosphate on C5′ to the O on C3′ of the next sugar', an: 'in opposite directions (antiparallel)'})[r.id],
+    why: r => ({e5: {'–OH on C3′': 'That is the 3′ end.'}, e3: {'phosphate on C5′': 'That is the 5′ end.'}, bd: {'base to base (hydrogen bond)': 'Hydrogen bonds hold the two strands together; within a strand, a phosphodiester bond joins the nucleotides.'}, an: {'in the same direction (parallel)': 'Turn the partner strand: in the parallel picture the bases do not pair.'}})[r.id],
+    hints: () => ['Use the strand picture and Figure 4.'], open: () => S().seenAnti}]});
+const SEQ = 'GATTCAGC';
+const A5 = Bench.choiceTable({key: 'a5', rows: [{id: 'd', name: 'A.5(a) Complementary DNA strand of 5′-GATTCAGC-3′'}, {id: 'r', name: 'A.5(b) RNA strand that pairs with it'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'd' ? ['3′-CTAAGTCG-5′', '5′-CTAAGTCG-3′', '3′-CUAAGUCG-5′', '3′-GATTCAGC-5′'] : ['3′-CUAAGUCG-5′', '3′-CTAAGTCG-5′', '5′-CUAAGUCG-3′', '3′-GAUUCAGC-5′'],
+    want: r => r.id === 'd' ? `3′-${compDNA(SEQ)}-5′` : `3′-${compRNA(SEQ)}-5′`,
+    why: r => r.id === 'd' ? {'5′-CTAAGTCG-3′': 'Right bases, wrong ends: the partner runs the other way (antiparallel).', '3′-CUAAGUCG-5′': 'U is in RNA; DNA uses T.', '3′-GATTCAGC-5′': 'That is the same sequence. Pair each base: A–T, G–C.'} : {'3′-CTAAGTCG-5′': 'RNA has U in place of T.', '5′-CUAAGUCG-3′': 'Right bases, wrong ends: antiparallel.', '3′-GAUUCAGC-5′': 'Pair each base: A–U, T–A, G–C.'},
+    right: r => r.id === 'd' ? 'Read from its own 5′ end it is 5′-GCTGAATC-3′.' : 'In RNA, A on the DNA pairs with U.', hints: () => ['A pairs with T (U in RNA), G with C, and the partner strand runs 3′→5′ under the 5′→3′ strand.']}]});
+const aDone = () => A1.done() && A2.done() && S().ic2 && A3.done() && A4.done() && S().ic4 && A5.done();
+function renderMod(el){ const s = S(), sg = s.sug, a2 = L.cdone('a2_p_a'), b2 = L.cdone('a2_b_a');
+  el.innerHTML = `<h2>🧬 A. Nucleotide and base-pair models</h2>
+   <h3>A.1 Sugars</h3><div class="mrow"><div class="plate">${sugarSVG(sg.rib)}</div><div><p class="tip">Your model is ${sg.rib ? 'ribose' : 'deoxyribose'}. Swap the group on C2′ to convert it.</p><div class="btnrow"><button class="btn go" id="sw">${sg.rib ? 'Replace the –OH on C2′ with –H' : 'Replace the –H on C2′ with –OH'}</button></div>${A1.html()}</div></div>
+   <h3>A.2 Nucleotide</h3><div class="mrow"><div class="plate">${nucSVG(a2, b2)}</div><div><p class="tip">Join phosphoric acid and a base to deoxyribose. The model updates as you answer.</p>${A2.html()}
+     ${A2.done() ? (s.ic2 ? fb('✅ Instructor check: nucleotide and the two water molecules shown.', 'good') : '<div class="btnrow"><button class="btn go" id="ic2">Show your instructor the nucleotide and the two waters</button></div>') : ''}</div></div>
+   <h3>A.3 Base pairs</h3><p class="tip">Push each pair together and see whether each N–H points at an O or N.</p>
+   ${['AT', 'GC', 'AC'].map(p => `<div class="mrow"><div class="plate">${pairSVG(p[0], p[1], !!s.pairs[p])}</div><div>${s.pairs[p] ? '' : `<div class="btnrow"><button class="btn go" data-pr="${p}">Push ${p[0]} and ${p[1]} together</button></div>`}</div></div>`).join('')}${A3.html()}
+   <h3>A.4 Antiparallel strands</h3><div class="mrow"><div class="plate">${strandSVG(s.anti)}</div><div><div class="btnrow"><button class="btn ${s.seenAnti ? '' : 'go'}" id="flip">Turn the partner strand around</button></div>${A4.html()}
+     ${A4.done() ? (s.ic4 ? fb('✅ Instructor check: 5′ and 3′ ends shown; the strands run in opposite directions.', 'good') : `<div class="btnrow"><button class="btn go" id="ic4" ${s.anti ? '' : 'disabled'}>Show your instructor the antiparallel strands</button></div>${s.anti ? '' : '<p class="tip">Turn the partner strand so the bases pair first.</p>'}`) : ''}</div></div>
+   <h3>A.5 Complementary strands</h3>${A5.html()}
+   ${aDone() ? fb('✅ Part A done. Take the models apart and return every piece to the kit.', 'good') + L.nextBtn('dna', 'Go to Part B') : ''}`;
+  [A1, A2, A3, A4, A5].forEach(t => t.wire(el));
+  on('sw', () => { sg.rib = !sg.rib; if (sg.rib) sg.seenR = true; save(); rer(); });
+  on('ic2', () => { s.ic2 = true; save(); rer(); }); on('ic4', () => { s.ic4 = true; save(); rer(); });
+  on('flip', () => { s.anti = !s.anti; if (s.anti) s.seenAnti = true; save(); rer(); });
+  el.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { s.pairs[b.dataset.pr] = 1; save(); rer(); }); }
+
+/* ======================= B. strawberry ======================= */
+const BR = () => S().berry;
+const FILT = '#d43a56', ALC = '#a7c0dd';
+function berrySVG(){ const b = BR(), K = Art.kit(); let o = K.room(380, 260, 232);
+  if (!b.buf){ o += K.shadow(110, 232, 50, 3) + `<path d="M70 230 h80 l-8 -12 h-64 z" fill="${K.plastic()}" stroke="#7b8a97"/>`;
+    o += `<path d="M110 222 C80 200 76 170 92 158 C100 150 120 150 128 158 C144 170 140 200 110 222 Z" fill="#d61f3c" stroke="#8b1024"/>` + Array.from({length: 14}, (_, i) => `<ellipse cx="${92 + Bench.hr(i) * 36}" cy="${165 + Bench.hr(i + 9) * 40}" rx="1.4" ry="2" fill="#f6d365"/>`).join('');
+    if (b.frozen) o += K.label(110, 140, 'frozen, thawed', {fs: 9.5}); }
+  else if (!b.poured){ const mash = clamp(b.mashT / 120, 0, 1), foam = clamp(b.hard * .22, 0, .8);
+    o += K.shadow(140, 232, 90, 4) + `<path d="M60 228 Q56 140 74 120 H206 Q224 140 220 228 Z" fill="#f8fbff" fill-opacity=".55" stroke="#94a3b8" stroke-width="1.5"/><rect x="72" y="112" width="136" height="8" rx="2" fill="#60a5fa"/>`;
+    o += `<path d="M66 226 Q64 ${200 - mash * 12} 80 ${190 - mash * 10} H200 Q216 ${200 - mash * 12} 214 226 Z" fill="${Art.mix('#f9c7d0', '#c8213f', .4 + .5 * mash)}" opacity=".9"/>`;
+    for (let i = 0; i < Math.round(5 * (1 - mash)) + 1; i++) o += `<path d="M${90 + i * 22} 212 c-10 -8 -6 -22 6 -22 c12 0 14 14 4 22 z" fill="#d61f3c" stroke="#8b1024"/>`;
+    if (foam > 0){ const ys = 190 - mash * 10; o += `<path d="M76 ${ys + 2} Q80 ${ys - foam * 24} 100 ${ys - foam * 22} Q140 ${ys - foam * 30} 180 ${ys - foam * 22} Q200 ${ys - foam * 24} 204 ${ys + 2} Z" fill="#fdf2f4" stroke="#f3c4cf" opacity=".95"/>` + Array.from({length: 10}, (_, i) => `<circle cx="${86 + i * 12}" cy="${ys - 3 - Bench.hr(i) * foam * 16}" r="${2 + Bench.hr(i + 4) * 2.5}" fill="none" stroke="#e9a8b6" stroke-width=".8"/>`).join(''); }
+    o += K.label(140, 98, b.sealed ? 'sealed bag + 10 mL buffer' : 'bag + 10 mL buffer', {fs: 9.5}); }
+  else { const fv = filtV(); o += K.shadow(190, 232, 50, 3) + K.glass('M156 170 L160 174 V228 Q160 231 163 231 H217 Q220 231 220 228 V174 L224 170', {sw: 1.5});
+    o += K.liquid({xL: 160, xR: 220, y: 230 - fv * 4.2, yb: 231, c: FILT, op: .8, d: 1.2, clip: K.clip('M160 174 V228 Q160 231 163 231 H217 Q220 231 220 228 V174 Z')}) + K.label(190, 246, `filtrate ≈ ${fv.toFixed(0)} mL`, {fs: 9.5});
+    o += `<path d="M150 70 L230 70 L198 120 V160 H182 V120 Z" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1.4"/><path d="M152 72 L228 72 L196 116 H184 Z" fill="#f5f0e1" stroke="#b9ae92" opacity=".95"/><path d="M164 78 L216 78 L196 106 H184 Z" fill="#b51e3a" opacity="${b.filtered ? .7 : .9}"/>`;
+    if (!b.filtered) o += `<rect x="189" y="160" width="2" height="${230 - fv * 4.2 - 160}" fill="${FILT}"/>`; }
+  return `<svg viewBox="0 0 380 260" role="img" aria-label="${!b.buf ? 'A strawberry in a weighing boat.' : !b.poured ? `Strawberry in a zip-top bag with buffer, mashed ${b.mashT} s${b.hard ? ', with foam' : ''}.` : `Cheesecloth in a funnel over a 50-mL beaker; about ${filtV().toFixed(0)} mL of red filtrate.`}">${K.defs()}${o}</svg>`; }
+const filtV = () => { const b = BR(); return Math.min(13, 5 + 6 * Math.min(1, b.filtT / 150) + (b.squeezed ? 1.5 : 0)) * (0.7 + 0.3 * Math.min(1, b.mashT / 120)); };
+let BT = 0;
+const BAL = {id: 'bal', type: 'top', label: 'Mass of the strawberry', tareWarn: false, onLabel: 'Boat on the pan', putLabel: 'Put the weighing boat on the pan',
+  item: () => BR().boat + (BR().onPan ? BR().mass : 0),
+  onRecord: (raw, v) => { const b = BR(); if (Math.abs(v - b.mass) > 0.015){ const el = $('bf_bal'); if (el) el.innerHTML = fb(Math.abs(v - b.mass - b.boat) < 0.03 ? 'That includes the weighing boat. Tare with the empty boat on the pan first.' : 'Put the strawberry in the boat first.', 'bad'); return; } b.wRec = raw; save(); rer(); }};
+const B1 = Bench.choiceTable({key: 'b1', rows: [{id: 'ff', name: 'B.1 Fresh or frozen?'}], cols: [{id: 'a', name: 'Your answer', choice: ['Fresh', 'Frozen and thawed'], want: () => BR().frozen ? 'Frozen and thawed' : 'Fresh', hints: () => ['Look at the label next to the strawberry.']}]});
+const B6 = Bench.choiceTable({key: 'b6', rows: [{id: 'al', name: 'B.6 Alcohol used'}, {id: 'v', name: 'Volume of alcohol per tube'}], cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'al' ? ['91% isopropyl alcohol', '95% ethanol'] : ['about 1 mL', 'about 3 mL (an equal volume)', 'about 10 mL'], want: r => r.id === 'al' ? S().alc : 'about 3 mL (an equal volume)', hints: r => [r.id === 'al' ? 'Read the bottle in the ice bath.' : 'B.6: an equal volume to the 3 mL of filtrate.']}]});
+const OBSK = {obs3: [[/piece|lump|chunk|smooth|mush|slurr|liquid|pulp|seed/i, 'Are there large pieces left, or is it smooth?'], [/red|pink|color|colou|foam|bubbl/i, 'What color is it? Any foam?']], obs4: [[/red|pink|color|colou/i, 'What color is the filtrate?'], [/clear|cloud|thick|thin|foam|pulp|bit|transluc|opaque|syrup/i, 'Is it clear or cloudy, thick or thin?']]};
+const obsMiss = k => { const t = BR()[k] || ''; if ((t.match(/\S+/g) || []).length < 4) return 'Write at least 4 words about what you see.'; const m = OBSK[k].find(([re]) => !re.test(t)); return m ? m[1] : ''; };
+const obsBox = (k, lab) => `<div class="qbox"><label for="${k}"><b>📝 ${lab}</b></label><textarea id="${k}" class="short">${esc(BR()[k])}</textarea><p class="tip" id="${k}m" aria-live="polite">${obsMiss(k) ? '👉 ' + obsMiss(k) : '✅ Good observation.'}</p></div>`;
+function wireObs(k){ const ta = $(k); if (!ta) return; ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you saw in your own words.'); };
+  let was = !obsMiss(k); ta.oninput = () => { BR()[k] = ta.value; save(); const m = obsMiss(k); $(k + 'm').innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (!m !== was){ was = !m; const p = ta.selectionStart; rer(); const t2 = $(k); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(p, p); } catch (_) {} } } }; }
+const prepDone = () => { const b = BR(); return !!b.wRec && B1.done() && b.filtered && !obsMiss('obs3') && !obsMiss('obs4'); };
+/* B.5–B.7 tubes */
+const TUBES = [{id: 'std', name: 'Standard method (ice-cold alcohol, layered)', short: 'Standard', mine: 1},
+  {id: 'v1', name: '(1) Buffer without detergent', short: '(1) no detergent', base: 0.12}, {id: 'v2', name: '(2) Buffer without salt', short: '(2) no salt', base: 0.3},
+  {id: 'v3', name: '(3) Room-temperature alcohol', short: '(3) warm alcohol', mine: 1, fix: {al: 'warm'}}, {id: 'v4', name: '(4) Ice-cold alcohol mixed in', short: '(4) mixed in', mine: 1, fix: {mx: 'invert'}}];
+const baseOf = r => r.mine ? mashF(BR().mashT, BR().hard) : r.base;
+const condOf = (r, R) => ({al: r.fix && r.fix.al || R.val.al || 'cold', how: R.val.how || 'layer', mx: r.fix && r.fix.mx || R.val.mx || 'still', t: R.t.w || 0});
+const yOf = (r, R) => dnaYield(baseOf(r), condOf(r, R));
+const DNA = Bench.grid({key: 'dna', rows: TUBES, cols: [{id: 'sp', name: 'Layer, watch and spool', short: 'B.5–B.7', reagent: 'ice-cold ' + 'alcohol (in the ice bath) and a wooden stick'}],
+  steps: (r) => [{id: 's', kind: 'do', label: r.mine ? 'B.5 Pour about 3 mL of your filtrate into a clean tube' : `Pour about 3 mL of the class filtrate for variation ${r.id[1]} into a clean tube`},
+    r.fix && r.fix.al ? {id: 'al', kind: 'do', label: 'Use room-temperature alcohol from the shelf (variation 3)'} : {id: 'al', kind: 'pick', label: 'Which alcohol?', choices: [['Ice-cold alcohol from the ice bath', 'cold'], ['Room-temperature alcohol from the shelf', 'warm']]},
+    {id: 'how', kind: 'pick', label: 'B.6 Add about 3 mL of alcohol', choices: [['Tilt the tube; let it run slowly down the inside wall from a dropper', 'layer'], ['Squirt it straight in', 'squirt']]},
+    r.fix && r.fix.mx ? {id: 'mx', kind: 'do', label: 'Stopper the tube and turn it over twice (variation 4)'} : {id: 'mx', kind: 'pick', label: 'Then', choices: [['Stand it in the rack; do not mix or shake', 'still'], ['Stopper it and turn it over twice', 'invert'], ['Stir it with the stick', 'stir']]},
+    {id: 'w', kind: 'wait', label: 'Watch the interface in front of a dark background (the procedure says 2–3 min)', secs: 30, press: 'Watch 30 s', doneLabel: 'Done watching'},
+    {id: 'sp', kind: 'do', label: 'B.7 Gently turn a wooden stick at the interface, then lift it out'}],
+  look: (r, c, R) => tubeLook(r, R),
+  ask: () => 'What did you see at the interface, and when? What is on the stick (color, texture)?',
+  keys: () => [[/white|cloud|string|strand|thread|fleck|fiber|clump|glob|nothing|none|no |bubble|slim|goo|snot|fluff|wisp/i, 'What did you see at the interface (white strands, cloudiness, nothing)?'], [/stick|spool|wound|wrap|collect|lift|on it|nothing|none/i, 'What came up on the stick?']],
+  choices: () => ['A lot', 'A little', 'None'], want: (r, c, R) => amount(yOf(r, R)),
+  wrong: (r, c, R) => { const a = amount(yOf(r, R)); return {'A lot': a === 'None' ? 'There is nothing (or almost nothing) on the stick.' : 'Compare with the standard tube: this stick holds much less.', 'A little': a === 'A lot' ? 'The stick holds a big, slimy white clump: that is a lot.' : 'Look again: nothing white came up on the stick.', 'None': 'There is some white material on the stick.'}; },
+  hint: () => ['Call the amount on your stick: none, a little, or a lot.', 'Compare it with your standard tube.'],
+  why: (r, c, R) => { const o = condOf(r, R), m = [];
+    if (r.id === 'v1') m.push('Without detergent the lipid membranes stay closed, so little DNA is released.'); if (r.id === 'v2') m.push('Without salt the negative phosphates repel each other, so the strands do not clump well.');
+    if (o.al === 'warm') m.push('Warm alcohol: DNA is more soluble and the fruit enzymes keep cutting it.'); if (o.how === 'squirt') m.push('Squirting mixed the layers, so there is no clean interface.');
+    if (o.mx === 'invert') m.push('Mixing makes the DNA come out everywhere as fine flecks that are hard to wind up.'); if (o.mx === 'stir') m.push('Stirring breaks the long DNA strands into short pieces.');
+    if (o.t < 90) m.push('Only ' + Math.round(o.t) + ' s of watching: the DNA needs 2–3 minutes to collect.'); if (r.mine && BR().mashT < 120) m.push('Your strawberry was mashed less than 2 minutes.');
+    return m.length ? m.join(' ') : 'Detergent opened the membranes, salt neutralized the phosphates, and the cold alcohol layer made the DNA come out at the interface as long white strands.'; }});
+function tubeLook(r, R){ const tubes = [], o = condOf(r, R), y = yOf(r, R), lab = r.short, fc = r.mine ? FILT : r.id === 'v1' ? '#d24a63' : '#cf3b58'; let ly = [], tag = '';
+  if (R.done.s) ly.push({mL: 3, c: fc, op: .8});
+  if (R.done.how){ if (o.mx === 'still' && o.how === 'layer') ly.push({mL: 3, c: ALC, op: .85});
+    else if (o.mx === 'still'){ ly = [{mL: 2, c: fc, op: .8}, {mL: 2, c: Art.mix(fc, '#ffffff', .55), op: .65, cloud: .35, cc: '#fff'}, {mL: 2, c: ALC, op: .55}]; }
+    else ly = [{mL: 6, c: Art.mix(fc, '#ffffff', .5), op: .7, cloud: R.done.mx ? Math.min(.6, .2 + y * 1.5) : 0, cc: '#ffffff'}]; }
+  const t = R.t.w || 0, seen = Math.min(1, y / 0.86) * (1 - Math.exp(-t / 60)) / (1 - Math.exp(-180 / 60) || 1), layered = o.mx === 'still';
+  if (R.done.how) tag = layered ? (y > 0.05 && t ? (y >= .5 ? 'white strands at the interface' : 'a few white wisps') : 'two layers') : 'mixed, cloudy';
+  if (R.done.sp) tag = amount(y) === 'None' ? 'nothing on the stick' : amount(y) === 'A lot' ? 'white, slimy clump on the stick' : 'a little white on the stick';
+  const extra = (K, g) => { const x = g.xs[0], w = g.tw, yi = g.bot - 1 - 3 * 20 - (o.how === 'squirt' && layered ? 0 : 0); let s = '';
+    if (R.done.how && layered && t > 0 && !R.done.sp){ const n = Math.round(Math.min(1, seen) * 16); for (let k = 0; k < n; k++){ const cx = x + 4 + Bench.hr(k + 3) * (w - 8), h = 6 + Bench.hr(k + 7) * 26 * Math.min(1, y * 1.4);
+      s += `<path d="M${cx} ${yi} q${Bench.hr(k) * 6 - 3} ${-h / 2} ${Bench.hr(k + 1) * 4 - 2} ${-h}" stroke="#fff" stroke-width="${1.2 + y * 1.6}" fill="none" stroke-linecap="round" opacity=".95"/>`; } }
+    if (R.done.sp){ const sx = x + w + 30; s += `<rect x="${sx}" y="${g.top - 30}" width="4" height="150" rx="2" fill="#c8a165" stroke="#8a6a3a" stroke-width=".6"/>`;
+      if (y > 0.05) s += `<ellipse cx="${sx + 2}" cy="${g.top + 112}" rx="${3 + 9 * Math.min(1, y)}" ry="${4 + 14 * Math.min(1, y)}" fill="#fbfdff" stroke="#cbd5e1" opacity=".95"/>`; }
+    return s; };
+  tubes.push({layers: ly, px: 20, label: lab, tag, w: 40});
+  return {tubes, chips: R.done.al ? [o.al === 'warm' ? '🌡 room-temperature alcohol' : '🧊 ice-cold alcohol'] : [], bottles: [[S().alc.split(' ')[1] || 'alcohol', ALC]], extra, alt: `Tube ${lab}: ${tag || (R.done.s ? 'red filtrate' : 'empty')}.`}; }
+function renderDna(el){ const b = BR(), wt = !!b.wRec; let ctl = '';
+  if (!wt) ctl = `<p>B.1 Remove the leaves and weigh the strawberry in a weighing boat.</p>${L.balanceHTML(BAL)}<div class="btnrow"><button class="btn ${L.balanceState('bal') && L.balanceState('bal').tare > 0 && !b.onPan ? 'go' : ''}" id="inBoat" ${b.onPan ? 'disabled' : ''}>Put the strawberry in the boat</button></div>`;
+  else if (!b.buf) ctl = `<div class="btnrow"><button class="btn go" id="buf">B.2 Put it in a zip-top bag and add 10 mL of extraction buffer</button></div>`;
+  else if (!b.sealed) ctl = `<div class="btnrow"><button class="btn go" id="seal">Press out most of the air and seal the bag</button></div>`;
+  else if (!b.mashed) ctl = `<p>B.3 Mash through the bag for 2 minutes until no large pieces are left (mashed: <b>${b.mashT} s</b>).</p><div class="btnrow"><button class="btn go" id="mG">Mash gently 30 s</button><button class="btn" id="mH">Squeeze hard and fast 30 s</button>${b.mashT >= 30 ? '<button class="btn primary" id="mD">Done mashing</button>' : ''}</div>`;
+  else if (!b.poured) ctl = `<div class="btnrow"><button class="btn go" id="pour">B.4 Pour the mixture into the funnel lined with two layers of cheesecloth</button></div>`;
+  else if (!b.filtered) ctl = `<p>Let it drain for 2–3 minutes (so far ${b.filtT} s).</p><div class="btnrow"><button class="btn go" id="fW">Let it drain 30 s</button>${b.squeezed ? '' : '<button class="btn" id="fS">Gently squeeze the cheesecloth</button>'}${b.filtT >= 30 ? '<button class="btn primary" id="fD">Done filtering</button>' : ''}</div>`;
+  el.innerHTML = `<h2>🍓 B. Extracting DNA from a strawberry</h2><p class="tip">Detergent opens the membranes, salt neutralizes the DNA’s phosphates, and ice-cold alcohol makes the DNA come out where it meets the filtrate.</p>
+   <div class="bench"><div class="scene">${berrySVG()}</div><div class="ctl">${ctl}${wt ? fb(`B.1 Mass recorded: ${esc(b.wRec)} g.`, 'good') : ''}${wt ? B1.html() : ''}
+    ${b.mashed ? obsBox('obs3', 'B.3 What does the mashed mixture look like?') : ''}${b.filtered ? obsBox('obs4', 'B.4 Color and appearance of the filtrate') : ''}${L.obsHTML('')}</div></div>`;
+  if (prepDone()){ const d = document.createElement('div'); el.appendChild(d);
+    DNA.render(d, `<h3>B.5–B.7 Layer the alcohol and spool the DNA</h3><p class="tip">Your filtrate goes into the standard tube and variations 3 and 4. Other groups made filtrates without detergent (1) and without salt (2) and share 3 mL of each with you, so you can fill in the whole class table.</p>`);
+    if (DNA.allDone()){ const e = document.createElement('div'); e.innerHTML = `<h3>B.6 Alcohol</h3>${B6.html()}${bDone() ? fb('✅ Part B done.', 'good') + L.nextBtn('tlc', 'Go to Part C') : ''}`; d.appendChild(e); B6.wire(e); L.wireGo(e); } }
+  B1.wire(el); wireObs('obs3'); wireObs('obs4');
+  if (!wt){ L.wireBalance(BAL, rer); on('inBoat', () => { b.onPan = true; save(); rer(); }); }
+  on('buf', () => { b.buf = true; L.say('Strawberry and 10 mL of buffer in the bag.', ''); save(); rer(); }); on('seal', () => { b.sealed = true; save(); rer(); });
+  on('mG', () => { b.mashT += 30; L.say(b.mashT >= 120 ? 'Smooth red slurry, no large pieces left.' : 'Still some lumps of strawberry.', b.mashT >= 120 ? 'ok' : ''); save(); rer(); });
+  on('mH', () => { b.mashT += 30; b.hard++; S().notes.push('Part B: squeezed the bag hard and fast (foam).'); L.say('Pink foam builds up on top of the buffer: the detergent is foaming.', 'warn'); save(); rer(); });
+  on('mD', () => { b.mashed = true; if (b.mashT < 120) S().notes.push(`Part B: mashed only ${b.mashT} s (the procedure says 2 min).`); save(); rer(); });
+  on('pour', () => { b.poured = true; save(); rer(); }); on('fW', () => { b.filtT += 30; save(); rer(); });
+  on('fS', () => { b.squeezed = true; L.say('A little more red liquid runs through. Squeeze gently, or pulp comes through too.', ''); save(); rer(); });
+  on('fD', () => { b.filtered = true; save(); rer(); }); }
+const bDone = () => prepDone() && DNA.allDone() && B6.done();
+
+/* ======================= C. TLC ======================= */
+const LANES = ['A', 'C', 'T', 'U', 'X'], LX = {A: 1, C: 2, T: 3, U: 4, X: 5};
+const plateRf = (p, k) => { const b = k === 'X1' ? p.unk[0] : k === 'X2' ? p.unk[1] : k; return RF[b] * (p.g + (p.cover === 'open' ? 0.05 : 0)) + p.nz[k] * (p.cover === 'open' ? 2 : 1); };
+const tilt = p => p.placed === 'side' ? 0.35 : 0;
+const localFront = (p, x) => p.front + tilt(p) * (x - 3) / 3;
+/* spot centers (cm from the bottom) */
+function spots(p){ if (!p.out || p.origin !== 1.5 || p.tool === 'pen') return []; const out = [];
+  LANES.forEach(l => { if (p.apps[l] < 2) return; const run = localFront(p, LX[l]) - p.origin;
+    (l === 'X' ? ['X1', 'X2'] : [l]).forEach(k => out.push({k, lane: l, x: LX[l], y: p.origin + plateRf(p, k) * run, dia: p.dia[l], faint: p.apps[l] < 4})); });
+  return out; }
+function plateSVG(p, o = {}){ const W = 6, H = 10, sc = o.sc || 28, mx = o.ruler ? 52 : 14, my = 12, X = cm => mx + cm * sc, Y = cm => my + (H - cm) * sc, uv = o.uv;
+  let s = `<rect x="${X(0)}" y="${Y(H)}" width="${W * sc}" height="${H * sc}" fill="${uv ? '#9ff08f' : '#fbfbf8'}" stroke="#64748b" stroke-width="1.2"/>`;
+  if (p.t > 0 && !p.out) s += `<rect x="${X(0)}" y="${Y(Math.min(H, p.front))}" width="${W * sc}" height="${Math.min(H, p.front) * sc}" fill="#cbd5e1" opacity=".35"/>`;
+  if (p.origin){ s += `<line x1="${X(0.2)}" x2="${X(5.8)}" y1="${Y(p.origin)}" y2="${Y(p.origin)}" stroke="${p.tool === 'pen' ? '#1d4ed8' : '#6b7280'}" stroke-width="1.2"/>`;
+    LANES.forEach(l => { s += `<text x="${X(LX[l])}" y="${Y(p.origin) + 14}" font-size="11" text-anchor="middle" fill="${p.tool === 'pen' ? '#1d4ed8' : '#4b5563'}">${l}</text>`; }); }
+  if (p.out && p.tool === 'pen') LANES.forEach(l => { s += `<path d="M${X(LX[l])} ${Y(p.origin)} V${Y(localFront(p, LX[l]) - .3)}" stroke="#6d28d9" stroke-width="${0.35 * sc}" opacity=".45" stroke-linecap="round"/>`; });
+  if (p.out && p.frontMark) s += `<line x1="${X(0.1)}" x2="${X(5.9)}" y1="${Y(p.frontMark + tilt(p))}" y2="${Y(p.frontMark - tilt(p))}" stroke="#4b5563" stroke-width="1.2"/>`;
+  if (uv){ if (!p.out) LANES.forEach(l => { if (p.apps[l]) s += `<circle cx="${X(LX[l])}" cy="${Y(p.origin || 1.5)}" r="${(0.1 + p.dia[l] / 20) * sc}" fill="#312e81" opacity="${Math.min(.85, .18 * p.apps[l])}"/>`; });
+    else spots(p).forEach(q => { s += `<ellipse cx="${X(q.x)}" cy="${Y(q.y)}" rx="${(0.12 + q.dia / 20) * sc}" ry="${(0.1 + q.dia / 24) * sc}" fill="#312e81" opacity="${q.faint ? .35 : .8}"/>`; }); }
+  if (p.circled) spots(p).forEach(q => { s += `<ellipse cx="${X(q.x)}" cy="${Y(q.y)}" rx="${(0.2 + q.dia / 20) * sc}" ry="${(0.17 + q.dia / 24) * sc}" fill="none" stroke="#4b5563" stroke-width="1.2"/><circle cx="${X(q.x)}" cy="${Y(q.y)}" r="1.2" fill="#4b5563"/>`; });
+  if (o.ruler){ const rx = mx - 8; s += `<rect x="${rx - 30}" y="${Y(H) - 4}" width="32" height="${H * sc + 8}" fill="#fef3c7" stroke="#a16207"/>`;
+    for (let mm = 0; mm <= H * 10; mm++){ const yy = Y(mm / 10), L5 = mm % 10 === 0 ? 14 : mm % 5 === 0 ? 9 : 5; s += `<line x1="${rx + 2 - L5}" x2="${rx + 2}" y1="${yy}" y2="${yy}" stroke="#111" stroke-width="${mm % 10 ? .6 : 1}"/>`; if (mm % 10 === 0) s += `<text x="${rx - 15}" y="${yy + 4}" font-size="10" text-anchor="end" font-weight="700">${mm / 10}</text>`; }
+    s += `<text x="${rx - 14}" y="${Y(H) - 8}" font-size="10" text-anchor="middle">cm</text>`; }
+  const ww = mx + W * sc + 14, hh = my * 2 + H * sc;
+  const desc = `TLC plate${uv ? ' under the UV lamp: it glows green' : ''}. ${p.origin ? 'Pencil origin line at ' + p.origin + ' cm with marks A, C, T, U, X.' : ''}${p.out && p.frontMark ? ' Solvent front marked.' : ''}${uv && p.out ? ' ' + spots(p).length + ' dark spots.' : ''}${o.ruler ? ' A centimeter ruler beside it, with millimeter lines.' : ''}`;
+  return `<svg viewBox="0 0 ${ww} ${hh}" role="img" aria-label="${esc(desc)}">${s}</svg>`; }
+function chamberSVG(p){ const K = Art.kit(); let o = K.room(320, 300, 280); const sc = 20, x0 = 130, Y = cm => 270 - cm * sc;
+  o += K.shadow(160, 280, 80, 4);
+  const B = 'M80 70 V268 Q80 276 88 276 H232 Q240 276 240 268 V70';
+  if (p.chamber) o += K.liquid({xL: 80, xR: 240, y: Y(0.5) + 3, yb: 277, c: '#e6eef6', op: .75, d: 1, clip: K.clip(B + 'Z')});
+  if (p.placed){ const lean = p.placed === 'side'; o += `<g transform="${lean ? 'rotate(-12 130 270)' : ''}"><rect x="${x0}" y="${Y(10)}" width="${6 * sc * .55}" height="${10 * sc}" fill="#fbfbf8" stroke="#64748b"/>${p.t ? `<rect x="${x0}" y="${Y(Math.min(10, p.front))}" width="${6 * sc * .55}" height="${Math.min(10, p.front) * sc}" fill="#94a3b8" opacity=".35"/>` : ''}${p.origin ? `<line x1="${x0}" x2="${x0 + 6 * sc * .55}" y1="${Y(p.origin)}" y2="${Y(p.origin)}" stroke="#6b7280"/>` : ''}</g>`; }
+  o += K.glass(`M76 66 L80 70 ${B.slice(B.indexOf('V'))} L244 66`, {sw: 1.6}) + K.hl(86, 76, 266, 2.4, .7);
+  if (p.cover === 'cover') o += `<path d="M74 66 Q160 58 246 66" stroke="#94a3b8" stroke-width="3" fill="none" opacity=".8"/>`;
+  o += K.label(160, 40, p.placed ? (p.out ? 'plate removed' : `developing: ${p.t} min`) : p.chamber ? 'solvent 0.5 cm deep' : '600-mL beaker', {fs: 10});
+  return `<svg viewBox="0 0 320 300" role="img" aria-label="Developing chamber: 600-mL beaker${p.chamber ? ' with 0.5 cm of solvent' : ''}${p.cover === 'cover' ? ', covered' : ''}${p.placed ? (p.placed === 'side' ? ', plate leaning on the wall' : ', plate standing in the middle') : ''}${p.t ? `, solvent climbed to about ${Math.min(10, p.front).toFixed(1)} cm` : ''}.">${K.defs()}${o}</svg>`; }
+function newPlateKeep(why){ const p = P(); S().notes.push('TLC: started a new plate (' + why + ').'); S().plates++; const g = p.g, nz = p.nz, u = p.unk; S().tlc = newPlate(u, g, nz); P().chamber = true; P().cover = p.cover === 'open' ? null : p.cover; }
+const tlcReady = () => P().out && P().uv && P().circled && !P().ruined;
+function renderTlc(el){ const s = S(), p = P(); let ctl = '', step = '';
+  if (!p.chamber) ctl = `<p>C.1 In the fume hood, mix 20 mL of isopropyl alcohol and 10 mL of 0.5 M NH₄OH and pour it into a clean, dry 600-mL beaker (about 0.5 cm deep).</p><div class="btnrow"><button class="btn go" id="ch">Mix and pour the solvent</button></div>`;
+  else if (!p.cover) ctl = `<div class="chips"><button class="btn go" data-cv="cover">Cover with parafilm and let the vapor fill it</button><button class="btn go" data-cv="open">Leave it open</button></div>`;
+  else if (!p.tool) ctl = `<p>C.2 Wearing gloves, handle the plate by its edges. Draw the origin line with</p><div class="chips"><button class="btn go" data-tl="pencil">a pencil</button><button class="btn go" data-tl="pen">a ballpoint pen</button></div>`;
+  else if (!p.origin) ctl = `<p>Draw the origin line</p><div class="chips"><button class="btn go" data-og="1.5">1.5 cm from the bottom</button><button class="btn go" data-og="0.5">0.5 cm from the bottom</button></div>`;
+  else if (!p.placed){ ctl = `<p>C.3 Unknown <b>${esc(s.unkLetter)}</b>. Touch each capillary to its mark; let the spot dry between touches. Aim for 4–5 touches, spots 2–3 mm across.</p>
+     <div class="lanes">${LANES.map(l => `<button class="btn ${p.apps[l] < 4 ? 'go' : ''}" data-ap="${l}">${l}: ${p.apps[l]}${p.wet[l] ? ' 💧' : ''}</button>`).join('')}</div>
+     <div class="btnrow"><button class="btn" id="dry">Let the spots dry</button><button class="btn" id="uvc">Check under UV</button></div>
+     <div class="btnrow"><button class="btn ${LANES.every(l => p.apps[l] >= 4) ? 'go' : ''}" data-pl="mid">C.4 Stand the plate in the chamber, in the middle</button><button class="btn" data-pl="side">Lean it against the beaker wall</button></div>`; }
+  else if (!p.out){ const fr = p.front; ctl = `<p>Solvent front: about <b>${Math.min(10, fr).toFixed(1)} cm</b> from the bottom of the 10-cm plate (${p.t} min). Take it out when the front is about 1 cm from the top.</p>
+     <div class="btnrow"><button class="btn go" id="wt">⏱ Wait 5 min</button></div><div class="chips"><button class="btn ${fr >= 8.5 ? 'go' : ''}" data-ot="now">Take it out and mark the front with pencil right away</button><button class="btn" data-ot="dry">Take it out; mark the front after it dries</button></div>`; }
+  else if (p.ruined) ctl = fb(p.ruined, 'bad') + `<div class="btnrow"><button class="btn go" id="np">Start a new plate</button></div>`;
+  else if (!p.uv) ctl = `<div class="btnrow"><button class="btn go" id="uv">C.5 Look at the dry plate under the UV lamp (254 nm)</button></div>`;
+  else if (!p.circled) ctl = `<div class="btnrow"><button class="btn go" id="cir">Lightly circle each dark spot with pencil</button><button class="btn" id="np">Start a new plate</button></div>`;
+  else ctl = fb('✅ Spots circled. Go to “C. Read the plate” to measure them.', 'good') + `<div class="btnrow"><button class="btn" id="np">Start a new plate</button></div>`;
+  el.innerHTML = `<h2>🧫 C. TLC of the nitrogen bases: run the plate</h2><p class="tip">Silica gel F254 plate, 6 cm × 10 cm. Five marks 1 cm apart on the origin line: A, C, T, U and your unknown X. All solvent work in the fume hood.</p>
+   <div class="bench"><div class="scene">${p.placed && !p.out ? chamberSVG(p) : !p.origin ? chamberSVG(p) : `<div class="plate" style="background:#fff;padding:8px">${plateSVG(p, {uv: p.uv || p.uvPeek})}</div>`}</div><div class="ctl">${ctl}${L.obsHTML('')}</div></div>
+   <figure style="margin:10px 0"><img class="fig" src="fig16_6.png" alt="Figure 6 of the manual: marking, spotting and measuring the TLC plate for the nitrogen bases." width="2460" height="1200"><figcaption class="tip">Figure 6 (manual).</figcaption></figure>
+   ${tlcReady() ? L.nextBtn('read', 'Read the plate') : ''}`;
+  on('ch', () => { p.chamber = true; L.say('Solvent in the beaker, about 0.5 cm deep. Ammonia smell: keep it in the hood.', ''); save(); rer(); });
+  el.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { p.cover = b.dataset.cv; if (p.cover === 'open'){ s.notes.push('TLC: chamber left uncovered.'); L.say('Open, the air inside never fills with solvent vapor, and solvent evaporates from the plate as it climbs. Ammonia vapor also escapes.', 'warn'); } save(); rer(); });
+  el.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { p.tool = b.dataset.tl; if (p.tool === 'pen'){ s.notes.push('TLC: marked the plate with a pen.'); L.say('Ink lines drawn. (Ink dissolves in the solvent.)', 'warn'); } save(); rer(); });
+  el.querySelectorAll('[data-og]').forEach(b => b.onclick = () => { p.origin = +b.dataset.og; if (p.origin < 1) s.notes.push('TLC: origin line drawn 0.5 cm from the bottom.'); save(); rer(); });
+  el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { const l = b.dataset.ap; p.apps[l]++; p.dia[l] = +(p.dia[l] + (p.wet[l] ? 1.0 : p.apps[l] === 1 ? 2 : 0.25)).toFixed(2); if (p.wet[l]) L.say(`You touched lane ${l} while it was still wet: the spot spread wider.`, 'warn'); p.wet[l] = true; save(); rer(); });
+  on('dry', () => { p.wet = {}; L.say('The spots are dry.', ''); save(); rer(); });
+  on('uvc', () => { p.uvPeek = true; const f = LANES.filter(l => p.apps[l] < 4); L.say(f.length ? `Under UV, lane${f.length > 1 ? 's' : ''} ${f.join(', ')} look${f.length > 1 ? '' : 's'} faint or empty. Add more applications.` : 'Every spot shows as a dark area on the green glow.', f.length ? 'warn' : 'ok'); save(); rer(); setTimeout(() => { p.uvPeek = false; }, 0); });
+  el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { if (Object.values(p.wet).some(Boolean)) p.wet = {}; p.placed = b.dataset.pl; if (p.placed === 'side') s.notes.push('TLC: plate leaned against the beaker wall.');
+    LANES.forEach(l => { if (p.apps[l] < 4) s.notes.push(`TLC: lane ${l} had only ${p.apps[l]} application${p.apps[l] === 1 ? '' : 's'}.`); });
+    L.say(p.origin < 1 ? 'The origin line is at the solvent surface: the spots sit in the solvent.' : p.placed === 'side' ? 'The plate touches the wall: solvent creeps up faster along that edge.' : 'The plate stands in the middle, spots above the solvent.', p.origin < 1 || p.placed === 'side' ? 'warn' : 'ok'); save(); rer(); });
+  on('wt', () => { p.t += 5; p.front = frontAt(p.t); if (p.front >= 10){ p.out = true; p.ruined = 'The solvent ran off the top of the plate. Without the solvent front, no R<sub>f</sub> can be measured, and the spots kept moving. Start a new plate and take it out when the front is about 1 cm from the top.'; s.notes.push('TLC: solvent ran off the top of a plate.'); } save(); rer(); });
+  el.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { p.out = true; p.mark = b.dataset.ot; p.frontMark = +(p.mark === 'now' ? p.front : p.front - rnd(0.3, 0.6)).toFixed(2);
+    if (p.mark === 'dry'){ s.notes.push('TLC: marked the solvent front after the plate dried (guessed).'); L.say('As it dried, the wet line vanished. You drew the front where you think it was.', 'warn'); }
+    if (p.front < 6) L.say('The front only reached ' + p.front.toFixed(1) + ' cm: the spots barely separated.', 'warn');
+    if (p.origin < 1) p.ruined = 'Under any light the lanes are empty: the origin was at the solvent surface, so the bases dissolved into the solvent pool instead of climbing the plate. Draw the origin 1.5 cm up, above the 0.5-cm solvent layer.';
+    else if (p.tool === 'pen') p.ruined = 'The ink dissolved and ran up every lane as purple streaks, right over where the bases would be. Use a pencil: graphite does not dissolve.';
+    save(); rer(); });
+  on('uv', () => { p.uv = true; const miss = LANES.filter(l => p.apps[l] < 2); L.say(miss.length ? `Lane${miss.length > 1 ? 's' : ''} ${miss.join(', ')} show${miss.length > 1 ? '' : 's'} no spot: too little sample. You will need a new plate for those.` : 'Dark spots on the green glow. Do not look into the lamp.', miss.length ? 'warn' : 'ok'); if (miss.length) p.ruined = `No spot in lane${miss.length > 1 ? 's' : ''} ${miss.join(', ')}: too little sample was applied. Spot 4–5 times next time.`; save(); rer(); });
+  on('cir', () => { p.circled = true; save(); rer(); });
+  on('np', () => { if (p.circled && !confirm('Start a new plate? This plate’s measurements will be replaced.')) return; newPlateKeep(p.ruined ? 'the plate could not be used' : 'chose to redo'); rer(); }); }
+/* C.6 measurements */
+const MS = ['front', 'A', 'C', 'T', 'U', 'X1', 'X2'];
+const spotOf = k => spots(P()).find(q => q.k === k);
+const dist = k => k === 'front' ? P().frontMark - P().origin : spotOf(k).y - P().origin;
+const RC = {};
+MS.forEach(k => { RC['d_' + k] = {lab: k === 'front' ? 'Distance moved by the solvent (cm)' : k[0] === 'X' ? `Unknown, spot ${k[1]} (${k === 'X1' ? 'lower' : 'upper'}) (cm)` : `${BASES.find(b => b.id === k).name} spot (cm)`, sci: false, dec: 1, tolAbs: 0.15, want: () => dist(k),
+  hints: () => [k === 'front' ? 'From the origin line to the solvent front line (not from the bottom of the plate).' : 'From the origin line to the center of the circled spot.', 'Read the ruler: each small line is 1 mm = 0.1 cm.'], wrong: v => Math.abs(v - dist(k) - P().origin) < 0.2 ? 'Measure from the origin line, not from the bottom of the plate.' : ''}; });
+MS.slice(1).forEach(k => { RC['rf_' + k] = {lab: `Rf ${k[0] === 'X' ? 'unknown spot ' + k[1] : k}`, sci: false, dec: 2, tolAbs: 0.011, want: () => L.use('d_' + k, dist(k)) / L.use('d_front', dist('front')), hints: () => ['Rf = distance moved by the spot ÷ distance moved by the solvent.', 'Two decimal places; Rf has no units and is between 0 and 1.'], wrong: v => v > 1 ? 'Rf cannot be above 1: put the solvent distance on the bottom.' : ''}; });
+BASES.forEach(b => { RC['nh_' + b.id] = {lab: `${b.name}: N–H bonds`, sci: false, tolAbs: 0, want: () => b.nh, hints: () => ['Use Figure 2. Count every H on a nitrogen: NH₂ has two, and include the gray H.'], wrong: v => b.id === 'A' || b.id === 'C' ? (v === b.nh - 1 ? 'Count both H atoms of the NH₂ group as N–H bonds.' : '') : ''};
+  RC['co_' + b.id] = {lab: `${b.name}: C=O groups`, sci: false, tolAbs: 0, want: () => b.co, hints: () => ['Count the C=O double bonds in Figure 2.']}; });
+const IDB = {A: 'Adenine', C: 'Cytosine', T: 'Thymine', U: 'Uracil'};
+const C7 = Bench.choiceTable({key: 'c7', rows: [{id: 'X1', name: 'C.7 Unknown spot 1 (lower) is'}, {id: 'X2', name: 'Unknown spot 2 (upper) is'}], cols: [{id: 'b', name: 'Base', choice: Object.values(IDB), want: r => IDB[P().unk[r.id === 'X1' ? 0 : 1]],
+  hints: () => ['Match each unknown Rf to the closest known Rf on the same plate.']}]});
+const C6K = () => [...MS.map(k => 'd_' + k), ...MS.slice(1).map(k => 'rf_' + k), ...BASES.flatMap(b => ['nh_' + b.id, 'co_' + b.id])];
+const readDone = () => tlcReady() && L.calcAll(C6K()) && C7.done();
+function renderRead(el){ const p = P();
+  if (!tlcReady()){ el.innerHTML = '<h2>📏 C. Read the plate</h2>' + fb('Develop, view and circle a plate first.', 'info'); return; }
+  el.innerHTML = `<h2>📏 C.5–C.7 Read the plate</h2><p class="tip">Your circled plate is shown under the UV lamp next to a centimeter ruler. Measure to the nearest 0.1 cm, from the origin line (at ${p.origin.toFixed(1)} cm on the ruler) to the solvent front and to the <b>center</b> of each spot.</p>
+   <div class="mrow"><div class="plate big wide" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px">${plateSVG(p, {uv: true, ruler: true, sc: 44})}</div>
+   <div><div class="calcsec"><h3>C.6 Distances</h3>${MS.map(k => L.cInput('d_' + k)).join('')}</div></div></div>
+   <div class="calcsec"><h3>C.6 R<sub>f</sub> values</h3>${MS.slice(1).map(k => L.cInput('rf_' + k, `R<sub>f</sub> ${k[0] === 'X' ? 'unknown spot ' + k[1] : IDB[k]}`)).join('')}</div>
+   <div class="mrow"><div><img class="fig" src="fig16_2.png" alt="Figure 2 of the manual: structures of adenine, guanine, cytosine, thymine and uracil as free bases. The gray H is replaced by the sugar in a nucleotide." width="3450" height="1080"></div></div>
+   <div class="calcsec"><h3>C.6 Groups from Figure 2</h3>${BASES.map(b => L.cInput('nh_' + b.id) + L.cInput('co_' + b.id)).join('')}</div>
+   <h3>C.7 Unknown ${esc(S().unkLetter)}</h3>${C7.html()}
+   ${readDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
+  L.wireCalc(el); C7.wire(el); }
+
+/* ======================= clean-up ======================= */
+Bench.BINS.glass = 'Broken glass box';
+const GL = 'The broken glass box is only for capillary tubes and broken glassware.';
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'glass'], items: [
+  {id: 'tu', q: 'The DNA tubes: alcohol and filtrate mixtures (B.8)', want: 'non', because: 'alcohol and detergent are organic.', why: {aq: 'The tubes hold alcohol, an organic compound.', hal: 'No halogen compound in them.', glass: GL}},
+  {id: 'fi', q: 'Leftover filtrate and extraction buffer', want: 'non', because: 'they contain detergent.', why: {aq: 'The manual puts these in the organic container: they contain detergent.', glass: GL}},
+  {id: 'so', q: 'The used TLC solvent (pour it out in the fume hood)', want: 'non', because: 'isopropyl alcohol with aqueous ammonia.', why: {aq: 'It is mostly isopropyl alcohol, an organic solvent.', hal: 'No halogen compound in it.', glass: GL}},
+  {id: 'bs', q: 'Base solutions left in your small beakers', want: 'non', because: 'the manual puts them in the organic container.', why: {aq: 'The manual sends these to the non-halogenated organic container (the bases are organic compounds).', glass: GL}},
+  {id: 'pu', q: 'Strawberry pulp, cheesecloth, the zip-top bag and the stick with DNA', want: 'solid', why: {trash: 'Lab solids go in the solid waste container.', glass: GL}},
+  {id: 'pl', q: 'The used TLC plate (after your results are recorded)', want: 'solid', why: {trash: 'The plate goes in the solid waste container.', glass: 'The plate is not broken glass; it goes in solid waste.'}},
+  {id: 'ca', q: 'Used glass capillary tubes', want: 'glass', because: 'they break easily and the ends are sharp.', why: {solid: 'Sharp glass goes in the broken glass box.', trash: 'Sharp glass never goes in the trash.'}}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Model kits: take your models apart and return every piece to the kit.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+
+/* ======================= questions ======================= */
+const Q2 = {lab: 'Q.2(a) Complementary strand of 5′-ATGCCGTA-3′', choice: ['3′-TACGGCAT-5′', '5′-TACGGCAT-3′', '3′-UACGGCAU-5′', '3′-ATGCCGTA-5′'], want: () => '3′-' + compDNA('ATGCCGTA') + '-5′',
+  why: {'5′-TACGGCAT-3′': 'Right bases, wrong ends: antiparallel.', '3′-UACGGCAU-5′': 'DNA has T, not U.', '3′-ATGCCGTA-5′': 'Pair each base: A–T, G–C.'}, hints: () => ['A–T, G–C; the partner runs 3′→5′.']};
+const Q2B = {lab: 'Q.2(b) Hydrogen bonds holding this section together', sci: false, tolAbs: 0, want: () => hbCount('ATGCCGTA'), hints: () => ['A–T pairs have 2, G–C pairs have 3. Count each kind of pair.'], wrong: v => v === 8 * 2.5 ? '' : v === 16 ? 'G–C pairs have 3 hydrogen bonds, not 2.' : v === 24 ? 'A–T pairs have only 2.' : ''};
+const QW = [
+  {t: 'Q.1', q: 'Describe a DNA nucleotide that contains cytosine: name the phosphate, sugar and base and where they attach (carbons 1′–5′). How would it change in RNA?', hint: 'Phosphate on the O of C5′, base on C1′; RNA has –OH on C2′.', ideas: [['phosphate on C5′ and base on C1′', /5|1/], ['RNA: ribose with –OH on C2′', /ribose|2′|2'|oh/i]], sample: 'The phosphate is bonded to the oxygen on C5′ of deoxyribose, and cytosine is bonded through a ring nitrogen to C1′. C3′ keeps an OH and C2′ has only H. In RNA the sugar is ribose, with an OH on C2′.'},
+  {t: 'Q.2(b)', q: 'Show how you counted the hydrogen bonds in 5′-ATGCCGTA-3′.', hint: 'Number of A–T pairs × 2 + number of G–C pairs × 3.', ideas: [['A–T × 2', /2/], ['G–C × 3', /3/]], sample: 'There are 4 A–T pairs with 2 hydrogen bonds each (8) and 4 G–C pairs with 3 each (12), so 20 hydrogen bonds in all.'},
+  {t: 'Q.3', q: 'DNA with many G–C pairs needs a higher temperature to separate its strands than DNA with mostly A–T pairs. Explain why, using Figure 3.', hint: 'Count hydrogen bonds per pair.', ideas: [['G–C has 3 H bonds, A–T has 2', /3|three/i], ['more energy to break', /energy|heat|break|strong|hold/i]], sample: 'Each G–C pair is held by three hydrogen bonds and each A–T pair by only two, so DNA rich in G–C has more hydrogen bonds to break and needs more energy, a higher temperature, to separate.'},
+  {t: 'Q.4', q: 'Use your class results from B.7 to explain the role of the detergent, the salt and the cold alcohol. Describe any result you did not expect.', hint: 'Compare each variation tube with the standard tube.', ideas: [['detergent breaks membranes', /detergent|membrane|lipid/i], ['salt neutralizes phosphates', /salt|na|charge|phosphate/i], ['cold alcohol', /cold|ice|temperature|alcohol/i]], sample: 'Without detergent almost no DNA came out because the lipid membranes were not broken open. Without salt only a little DNA formed, because the negative phosphates repelled each other and the strands could not clump. Room temperature alcohol gave less DNA than ice-cold alcohol, because DNA is more soluble in warm alcohol and enzymes keep cutting it.'},
+  {t: 'Q.5', q: 'The material you collected is “crude” DNA. Name two other kinds of molecules probably mixed with it and explain why they end up in the same place.', hint: 'Read the end of Introduction B.', ideas: [['RNA', /rna/i], ['pectin or proteins', /pectin|polysacch|protein|carbohydrate/i], ['also insoluble in alcohol', /alcohol|insolub|precipit/i]], sample: 'RNA and pectin are mixed in. RNA is a nucleic acid like DNA and pectin is a large polysaccharide, and both are also insoluble in alcohol, so they come out of solution at the interface with the DNA.'},
+  {t: 'Q.6', q: 'Rank the four bases from highest to lowest Rf on your plate. Use polarity and the number of N–H and C=O groups to explain the order, and compare thymine with uracil.', hint: 'More groups that hydrogen bond with the silica = sticks more = lower Rf.', ideas: [['the order', /aden|thym|urac|cyto/i], ['hydrogen bonding with silica', /hydrogen|polar|silica|stick/i], ['CH₃ makes thymine travel farther', /ch3|methyl|nonpolar/i]], sample: 'Adenine had the highest Rf, then thymine, uracil and cytosine. Adenine has no C=O, so it hydrogen bonds least with the polar silica and stays in the solvent. Thymine and uracil have the same N–H and C=O groups, but the nonpolar CH3 on thymine makes it less polar, so it travels farther than uracil.'},
+  {t: 'Q.7', q: 'A plate showed no spots under UV, and its bottom edge had been dipped into solvent 2 cm deep. What went wrong, and how do you fix it? Give one other reason a spot might be too faint.', hint: 'Where must the solvent be compared with the origin line?', ideas: [['spots dissolved into the solvent', /dissolv|wash|pool|below|above|submerg/i], ['solvent below the origin line', /below|0\.5|origin|1\.5/i], ['another reason (too few applications)', /applic|touch|dilute|faint|little sample|more times/i]], sample: 'The solvent was deeper than the 1.5 cm origin line, so the spots dissolved into the solvent pool instead of climbing the plate. Use about 0.5 cm of solvent, below the origin. A spot can also be too faint if it was touched only once or twice, because the bases are dilute.'}];
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.cInput('q2a', 'Q.2(a) Complementary strand of 5′-ATGCCGTA-3′')}${L.cInput('q2b')}${L.discHTML(QW)}${qsDone() ? L.nextBtn('report', 'Make my report') : ''}`; L.wireDisc(el, QW, () => {}); L.wireCalc(el); }
+const qsDone = () => L.discDone(QW) && L.calcAll(['q2a', 'q2b']);
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
+function dataHTML(){ const b = BR(), p = P();
+  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + A1.table() + A2.table() + `<p>A.2 instructor check: ${S().ic2 ? 'done' : '—'}. A.4 instructor check: ${S().ic4 ? 'done' : '—'}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
+  + sec('B. Strawberry DNA', `<table><tr><th>B.1 Mass of strawberry; fresh or frozen</th><td>${esc(b.wRec || '—')} g; ${cv('b1_ff_a')}</td></tr><tr><th>B.3 Mashed mixture (mashed ${b.mashT} s)</th><td>${esc(b.obs3)}</td></tr><tr><th>B.4 Filtrate</th><td>${esc(b.obs4)}</td></tr><tr><th>Alcohol used; volume</th><td>${cv('b6_al_a')}; ${cv('b6_v_a')}</td></tr></table><h3>B.6–B.7 Class results (observation; amount)</h3>` + DNA.table())
+  + sec(`C. TLC (unknown ${esc(S().unkLetter)})`, `<div style="width:260px">${tlcReady() ? plateSVG(p, {uv: false, sc: 24}) : ''}</div><p>Sketch: pencil origin at ${p.origin || '—'} cm; spots circled. Plates used: ${S().plates + 1}.</p>`)
+  + sec('Technique notes', `<ul>${S().notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
+function calcHTML(){ return L.reportHeader('Calculations, Results and Questions')
+  + sec('C.6 Measurements', `<p>Distance moved by solvent: ${cv('d_front')} cm</p><table><tr><th>Spot</th><th>Base</th><th>N–H bonds</th><th>C=O groups</th><th>Distance (cm)</th><th>R<sub>f</sub></th></tr>${BASES.map(b => `<tr><td>${b.id}</td><td>${b.name}</td><td>${cv('nh_' + b.id)}</td><td>${cv('co_' + b.id)}</td><td>${cv('d_' + b.id)}</td><td>${cv('rf_' + b.id)}</td></tr>`).join('')}
+    <tr><td>X</td><td>Unknown, spot 1</td><td></td><td></td><td>${cv('d_X1')}</td><td>${cv('rf_X1')}</td></tr><tr><td>X</td><td>Unknown, spot 2</td><td></td><td></td><td>${cv('d_X2')}</td><td>${cv('rf_X2')}</td></tr></table>`)
+  + sec('C.7 Unknown ' + esc(S().unkLetter), C7.table()) + sec('Q.2', `<p>(a) ${cv('q2a')} (b) ${cv('q2b')} hydrogen bonds</p>`) + L.answersHTML(QW, 'Written answers'); }
+
+const ALLC = Object.assign({}, SAF.calc, A1.calc, A2.calc, A3.calc, A4.calc, A5.calc, B1.calc, B6.calc, DNA.calc, RC, C7.calc, {q2a: Q2, q2b: Q2B});
+L.start({id: 'e15', code: 'Exp 15', title: 'Nucleic Acids and DNA Extraction', key: 'chem3b.e15.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Build nucleotide and base-pair models, extract DNA from a strawberry and compare the class variations, and separate the nitrogen bases by TLC.', fresh, calc: ALLC,
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'mod', title: 'A. Models', short: 'Nucleotides, pairs', done: aDone, open: () => SAF.done(), render: renderMod},
+    {id: 'dna', title: 'B. DNA', short: 'Strawberry', done: bDone, open: () => SAF.done(), render: renderDna},
+    {id: 'tlc', title: 'C. Run TLC', short: 'Spot and develop', done: tlcReady, open: () => SAF.done(), render: renderTlc},
+    {id: 'read', title: 'C. Read plate', short: 'Rf values', done: readDone, open: tlcReady, render: renderRead},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => bDone() && readDone(), render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => aDone() && bDone() && readDone(), render: renderQs},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'mod', 'dna', 'tlc', 'read', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Parts A, B and C in any order (in the real lab, start the TLC plate first).</li><li>Your tubes and your plate respond to how you do each step. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `unknown ${S().unkLetter} = ${P().unk.join('+')}; ids ${L.S.calc.v.c7_X1_b || '?'}, ${L.S.calc.v.c7_X2_b || '?'}`, payload: () => ({berry: BR(), dna: DNA.payload(), tlc: P(), notes: S().notes, as: L.S.calc.as})},
+  refs: `<div class="ref"><b>Table 1: the bases</b><br>A, G purines (2 rings); C, T, U pyrimidines (1 ring). DNA: A, G, C, T. RNA: A, G, C, U. A–T (A–U) 2 H bonds; G–C 3.</div>
+   <div class="ref"><b>Table 2: extraction</b><br>Mashing breaks up tissue · detergent breaks lipid membranes · salt (Na⁺) neutralizes the phosphates · filtering removes pulp · ice-cold alcohol makes DNA come out at the interface.</div>
+   <div class="ref"><b>R<sub>f</sub></b> = distance moved by the spot ÷ distance moved by the solvent (both from the origin line). No units; between 0 and 1. More N–H and C=O (hydrogen bonds with silica) → lower R<sub>f</sub>.</div>
+   <div class="ref"><b>Figure 1</b><br><img class="fig" src="fig16_1.png" alt="Figure 1: a DNA nucleotide (phosphate on C5′ O, base on C1′), and ribose versus deoxyribose, which differ at C2′." width="3900" height="1230"></div>
+   <div class="ref"><b>Waste</b><br>Non-halogenated organic: DNA tubes, leftover filtrate and buffer, TLC solvent, base solutions. Solid: pulp, cheesecloth, bag, sticks, TLC plates. Broken glass box: capillary tubes.</div>`,
+  sources: '<p>Procedure, tables and questions follow Experiment 15 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0); Figures 1, 2 and 6 are from the manual. The DNA yields and the R<sub>f</sub> values are a model built from the manual’s explanations (detergent, salt, cold alcohol; hydrogen bonding with silica), not measured data.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  if (amount(dnaYield(1, {al: 'cold', how: 'layer', mx: 'still', t: 150})) !== 'A lot') bad('standard tube gives a lot');
+  if (amount(dnaYield(0.12, {al: 'cold', how: 'layer', mx: 'still', t: 150})) !== 'None') bad('no detergent gives none');
+  if (amount(dnaYield(0.3, {al: 'cold', how: 'layer', mx: 'still', t: 150})) !== 'A little') bad('no salt gives a little');
+  if (amount(dnaYield(1, {al: 'warm', how: 'layer', mx: 'still', t: 150})) !== 'A little') bad('warm alcohol gives a little');
+  if (!(dnaYield(1, {al: 'cold', how: 'layer', mx: 'still', t: 30}) < dnaYield(1, {al: 'cold', how: 'layer', mx: 'still', t: 150}))) bad('watching longer gives more');
+  if (pairHB('A', 'T').n !== 2 || pairHB('G', 'C').n !== 3 || pairHB('A', 'C').fit) bad('base pairing');
+  if (compDNA('GATTCAGC') !== 'CTAAGTCG' || compRNA('GATTCAGC') !== 'CUAAGUCG' || hbCount('ATGCCGTA') !== 20) bad('strands');
+  if (!(RF.A > RF.T && RF.T > RF.U && RF.U > RF.C)) bad('Rf order');
+  if (Math.abs(frontAt(45) - 9) > 0.01 || frontAt(60) < 10) bad('front speed');
+  const p = newPlate(['A', 'C'], 1, {A: 0, C: 0, T: 0, U: 0, X1: 0, X2: 0}); Object.assign(p, {origin: 1.5, tool: 'pencil', out: true, front: 9, cover: 'cover', apps: {A: 4, C: 4, T: 4, U: 1, X: 4}, dia: {A: 2, C: 2, T: 2, U: 2, X: 2}});
+  const sp = spots(p); if (sp.length !== 5 || sp.some(q => q.lane === 'U')) bad('a lane with 1 application shows no spot');
+  if (Math.abs(sp.find(q => q.k === 'A').y - (1.5 + 0.6 * 7.5)) > 1e-9) bad('spot position');
+  p.origin = 0.5; if (spots(p).length) bad('origin in the solvent: no spots');
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !DNA.calc[k] && !C7.calc[k] && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  ['A', 'C', 'T', 'U'].forEach(a => ['A', 'C', 'T', 'U'].forEach(b => { if (a !== b && !C7.calc.c7_X1_b.choice.includes(IDB[a])) bad('C7 choices'); }));
+  const R0 = {done: {s: 1, al: 1, how: 1, mx: 1, w: 1, sp: 1}, val: {al: 'cold', how: 'layer', mx: 'still'}, t: {w: 30}}; TUBES.forEach(r => { if (!['A lot', 'A little', 'None'].includes(amount(yOf(r, R0)))) bad('dna want'); });
+  return out.length ? out : 'OK'; };
+
+/* finishes every station through the page's own controls (used by tools/check.js) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms)), click = s => { const b = q(s); if (b && !b.disabled){ b.click(); return true; } return false; };
+  const typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station .crow select.num:not([disabled]), #station .crow input.num:not([readonly])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.answerFor(k); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
+    for (let j = 0; j < 40; j++){ const w = q('[data-bwait]'), R = DNA.rec(...cur()); if (w && (R.t.w || 0) < 150){ w.click(); continue; } const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bnext]'); if (!b) break; b.click(); }
+    const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
+  const cur = () => { const k = Lab.S.bench.dna.cur.split('|'); return [TUBES.find(t => t.id === k[0]), {id: 'sp'}]; };
+  L.go('intro'); solve();
+  L.go('mod'); click('#sw'); solve(); click('#ic2'); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve(); click('#ic4'); solve();
+  L.go('dna'); q('[data-bp="bal"]').click(); await sleep(50); q('[data-bz="bal"]').click(); click('#inBoat'); await sleep(1400); q('#bi_bal').value = q('#br_bal').textContent.replace(/[^\d.]/g, ''); q('[data-br="bal"]').click(); solve();
+  click('#buf'); click('#seal'); for (let i = 0; i < 4; i++) click('#mG'); click('#mD'); typeIn(q('#obs3'), 'smooth red slurry with no large pieces'); click('#pour'); for (let i = 0; i < 5; i++) click('#fW'); click('#fD'); typeIn(q('#obs4'), 'bright red clear thin liquid');
+  grid('dna', 'white strands at the interface after a minute; a white clump wound on the stick'); L.go('dna'); solve();
+  L.go('tlc'); click('#ch'); click('[data-cv="cover"]'); click('[data-tl="pencil"]'); click('[data-og="1.5"]'); for (let i = 0; i < 5; i++){ LANES.forEach(l => click(`[data-ap="${l}"]`)); click('#dry'); } click('[data-pl="mid"]');
+  for (let i = 0; i < 9; i++) click('#wt'); click('[data-ot="now"]'); click('#uv'); click('#cir');
+  L.go('read'); solve();
+  L.go('clean'); [['tu', 'non'], ['fi', 'non'], ['so', 'non'], ['bs', 'non'], ['pu', 'solid'], ['pl', 'solid'], ['ca', 'glass']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Phosphate on C5 and base on C1, RNA ribose OH on 2′; 2 and 3 three H bonds energy; detergent membrane salt charge cold alcohol; RNA pectin protein insoluble in alcohol; adenine thymine hydrogen silica methyl CH3; dissolved below origin 1.5 applications faint.')); solve(); L.go('report'); };
+</script>
+</body></html>
