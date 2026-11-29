@@ -284,7 +284,7 @@ const GC5 = Bench.grid({key: 'c5', rows: ROWC, cols: [{id: 'hc', name: 'C.5 Add 
   ask: () => 'Did a solid form? What did the litmus do?', keys: () => [[/solid|precip|white|clear|cloud/i, 'Did a solid form?'], [/litmus|red|blue/i, 'What did the litmus do?']],
   choices: () => C5_CH, want: () => cState().solid && litBlue(cState().pH) === 'red' ? C5_CH[0] : C5_CH[1],
   wrong: () => cState().solid ? {[C5_CH[1]]: 'Your tube has a white solid and the litmus turned red.'} : {[C5_CH[0]]: 'No solid yet, and the blue litmus is still blue.'},
-  hint: () => ['Keep adding until blue litmus turns red (about 20 drops in all).'],
+  hint: () => ['Keep adding until blue litmus turns red. After 1 mL of NaOH that takes only about 5 drops: most of the NaOH was used up by the ester.'],
   why: () => cState().solid ? 'H⁺ turned the salicylate ion back into salicylic acid, which is not very soluble in cold water, so it comes out as a white solid.' : `At ${addN('hc_ms')} drops the HCl is still using up the leftover NaOH. Redo it and add more, until blue litmus turns red.`});
 const CQ = Bench.choiceTable({key: 'cq', rows: [{id: 'f', name: 'C.1 Methyl salicylate'}, {id: 'eq', name: 'C.4 Methyl salicylate + NaOH →'}, {id: 's', name: 'C.5 The solid is'}], cols: [{id: 'a', name: 'Your answer',
   choice: r => ({f: ['HO–C₆H₄–COOCH₃ (ortho)', 'CH₃COO–C₆H₄–COOH (ortho)', 'HO–C₆H₄–COOH (ortho)'], eq: ['HO–C₆H₄–COO⁻ Na⁺ + CH₃OH', 'HO–C₆H₄–COOH + CH₃O⁻ Na⁺', 'HO–C₆H₄–CH₂OH + HCOO⁻ Na⁺'], s: ['Salicylic acid, C₇H₆O₃', 'Sodium salicylate, C₇H₅O₃Na', 'Methyl salicylate, C₈H₈O₃']})[r.id],
