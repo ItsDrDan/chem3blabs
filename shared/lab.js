@@ -140,7 +140,15 @@ function render(){ const fk = focusKey(document.activeElement); stationsNav(); c
     let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled || t.hidden) t = el.querySelector('button.go:not([disabled]):not([hidden]), button.btn.primary:not([disabled]):not([hidden]), textarea, input:not([readonly])') || el;
     try { t.focus({preventScroll: true}); } catch (e) {} }); }
 function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
-function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); }
+function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); wireGames(root); }
+
+/* ---------------- game practice cards: in place of the manual's "instructor check", build the models or run the reactions in a CHEM 3B game ---------------- */
+const GAMES = {organic: 'Functional Group Flashcards', functionalgroups: 'Organic Origins', organicreactions: 'Bond Voyage! Organic Reactions', stereochemistry: 'Mirror Match', carbohydrates: 'Sweet Structures', aminoacids: 'Peptide Party', nucleicacids: 'Helix Hustle', lewisstructures: 'Lewis Structure Studio', lipids: 'Lipids'};
+const gameDone = k => !!(S.games || {})[k];
+function gameCard(k, g, q, what){ const name = GAMES[g] || g, url = `https://itsdrdan.github.io/${g}/${q || ''}`, did = gameDone(k);
+  return `<div class="gamecard"><h3>🎮 More practice in ${esc(name)}</h3><p>${what}</p><div class="btnrow"><a class="btn ${did ? '' : 'go'}" href="${esc(url)}" target="_blank" rel="noopener" data-game="${esc(k)}">${did ? 'Open' : 'Open'} ${esc(name)} ↗</a></div>${did ? fb(`✅ You opened ${esc(name)}. Keep going there as long as you like; this lab saved your place.`, 'good') : ''}</div>`; }
+const gameLine = (k, g) => `${gameDone(k) ? '✓ Practiced in' : '— Not opened:'} ${esc(GAMES[g] || g)}`;
+function wireGames(root){ root.querySelectorAll('a[data-game]').forEach(a => a.addEventListener('click', () => { const k = a.dataset.game; if (gameDone(k)) return; S.games = S.games || {}; S.games[k] = Date.now(); save(); setTimeout(render, 60); })); }
 
 /* ---------------- calculations ---------------- */
 let CALC = {};
@@ -638,7 +646,7 @@ function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CF
   box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
 function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=1') : '../../shared/track.js?v=1'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
-return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
+return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, gameCard, gameDone, gameLine, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
   fb, say, obsHTML, toast, openDlg, closeDlg,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),

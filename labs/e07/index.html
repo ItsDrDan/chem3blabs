@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 7: you build and classify amines, test their odor, solubility and pH, turn them into salts with HCl, and hydrolyze two amides.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 7 Amines and Amides · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 7 Amines and Amides (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube (5 drops of amine, 2 mL water):
@@ -32,7 +32,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -135,9 +135,11 @@ function meSVG(prot){ const at = [[90, 90, 'C'], [60, 90, 'H'], [90, 58, 'H'], [
   if (prot){ at.push([194, 90, 'H', 'new']); bd.push([4, 7, 1, 'new']); }
   const ex = (prot ? txt(214, 78, '+', {fs: 22, c: '#b3261e'}) + txt(150, 165, 'CH₃–NH₃⁺  methylammonium ion', {fs: 12}) : lp(186, 90) + txt(232, 94, '+ H⁺ ?', {fs: 14, c: '#b3261e'}) + txt(150, 165, 'CH₃–NH₂  methylamine (N has a lone pair)', {fs: 12}));
   return balls(300, 180, at, bd, ex, prot ? 'Model of methylammonium ion: the H+ is bonded to the former lone pair on N, giving four N bonds and a +1 charge.' : 'Model of methylamine: N has three bonds and one lone pair.'); }
-const IC = k => !!(S().ic || {})[k];
-const icBox = (k, label, ok) => IC(k) ? fb('✅ Instructor check: ' + ok, 'good') : `<div class="btnrow"><button class="btn go" id="ic_${k}">🙋 Show my instructor (${label})</button></div>`;
-function icWire(el){ ['a3', 'a4', 'd1', 'd3'].forEach(k => { const b = el.querySelector('#ic_' + k); if (b) b.onclick = () => { const s = S(); s.ic = s.ic || {}; s.ic[k] = true; save(); rer(); }; }); }
+const IC = () => true;   /* no instructor checks in the virtual lab */
+/* the manual's instructor checks are model steps here; a3/a4/d1/d3 just confirm, and two of them add a game to build more */
+const icBox = (k, label, ok) => fb('✅ ' + ok.charAt(0).toUpperCase() + ok.slice(1), 'good')
+  + (k === 'a4' ? L.gameCard('amineclass', 'functionalgroups', '?mode=classify', 'Classify more amines and alcohols as 1°, 2° or 3° in the game.') : k === 'd3' ? L.gameCard('amiderx', 'organicreactions', '?mode=product&rx=amidation,amideHydrolysis,amideBase,neutralAmine', 'Draw the products of more amide reactions (making amides, acid and base hydrolysis) and amines reacting with acid in the game.') : '');
+function icWire(el){}
 function renderA(el){ const s = S(); const isoA = ISO.slice(0, 2), isoB = ISO.slice(2), shown = isoA.every(T => ckOK('iso_' + T.id));
   const card = T => { const k = 'iso_' + T.id, sl = slotsOf(T.id), ok = ckOK(k);
     return `<div class="kitbox ${ok ? 'ckdone' : ''}"><h3 style="margin:0 0 4px">${esc(T.name)}${ckSA(k)}</h3>${nSVG(sl, `Model of ${T.name}: N bonded to ${sl.map(g => GRP[g].t).join(', ')}.`)}
@@ -439,9 +441,9 @@ function renderDet(el){ S().detSeen = true; save();
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function isoTable(){ return `<table><thead><tr><th>A.3 Isomer</th><th>Condensed formula</th><th>Model</th></tr></thead><tbody>${ISO.map(T => `<tr><th>${T.name}</th><td>${T.f}</td><td>${ckOK('iso_' + T.id) ? 'built ✓' + ckSA('iso_' + T.id) : '—'}</td></tr>`).join('')}</tbody></table>`; }
 function safetyNotes(){ const n = []; [[B2, 'B.2'], [D45, 'D.4']].forEach(([G, t]) => G.pairs().forEach(([r, c]) => { if (G.rec(r, c).val.sm === 'sniff') n.push(`${t} ${r.name}: sniffed directly (unsafe).`); })); return n; }
-function dataHTML(){ return L.reportHeader('Data') + sec('A. Classification and structure', A1.table() + isoTable() + ISOC.table() + `<p>Instructor checks: A.3 ${IC('a3') ? '✓' : '—'}, A.4 ${IC('a4') ? '✓' : '—'}</p>` + A4.table())
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Classification and structure', A1.table() + isoTable() + ISOC.table() + `<p>${L.gameLine('amineclass', 'functionalgroups')}.</p>` + A4.table())
   + sec('B. Odor, solubility, and basicity', B1.table() + B2.table() + B3.table() + B4.table()) + sec('C. Amine salts', C1.table() + `<p>HCl drops used: ${AM.map(a => `${a.name} ${hclDrops(C1.rec({id: a.id}, {id: 'hcl'}))}`).join('; ')}</p>` + C2.table())
-  + sec('D. Amides', DM.table() + `<p>Instructor checks: D.1 ${IC('d1') ? '✓' : '—'}, D.3 ${IC('d3') ? '✓' : '—'}</p>` + D2.table() + D45.table() + `<p>Heating times (min): ${D45.pairs().map(([r, c]) => `${r.name} ${c.id === 'acid' ? 'HCl' : 'NaOH'} ${+((D45.rec(r, c).t.h || 0) / 60).toFixed(1)}`).join('; ')}</p>`)
+  + sec('D. Amides', DM.table() + `<p>${L.gameLine('amiderx', 'organicreactions')}.</p>` + D2.table() + D45.table() + `<p>Heating times (min): ${D45.pairs().map(([r, c]) => `${r.name} ${c.id === 'acid' ? 'HCl' : 'NaOH'} ${+((D45.rec(r, c).t.h || 0) / 60).toFixed(1)}`).join('; ')}</p>`)
   + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc([...safetyNotes(), ...S().notes].join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1, Q.2, Q.5, Q.6', QC.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 

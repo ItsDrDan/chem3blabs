@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual chirality workshop: you work through 20 stations, comparing 3-D models, starring chiral carbons, drawing wedge-dash and Fischer structures, and naming the groups on sugar rings.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Workshop: Chirality Stations · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Workshop: Chirality Stations (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      The manual's Answer Sheet carries only station numbers; the tasks follow its suggested setup (instructor note):
      1, 2, 4 pairs of one-chiral-carbon models (same or enantiomers); 3 a carbon with three different groups (achiral); 5, 6 build two printed
@@ -34,7 +34,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/modelkit.js?v=2"></script>
 <script>
@@ -140,7 +140,7 @@ function fresh(){ const st = {}, v = () => ({yaw: L.rnd(1.6, 4.2), pitch: L.rnd(
   const p8 = L.pick(PICK8); st[8] = {A: p8[0], B: p8[1], v: v()};
   st[13] = {s: L.pick(S13), en: null}; st[14] = {s: L.pick(S14), en: null}; st[17] = {p: L.pick(PAIR17)}; st[18] = {p: L.pick(PAIR18)};
   [15, 16].forEach(n => { st[n] = {a: shuffle([0, 1, 2, 3]), d1: [-1, -1, -1, -1], d2: [-1, -1, -1, -1]}; });
-  return {st, cur: {}, stack: {}, star: {}, stamp: 0, kit: 0}; }
+  return {st, cur: {}, stack: {}, star: {}, kit: 0}; }
 const ST = n => S().st[n];
 /* ---------- answer boxes (Lab choice boxes, 3-try rule) ---------- */
 const CAL = {}, CH = (k, lab, choice, want, why, right, hints) => { CAL[k] = {lab, choice, want, why, right, hints: hints || (() => ['Look at the models again, and use 📋 References.'])}; };
@@ -300,9 +300,8 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'parts', name: 'Your kit 
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2><p>Many molecules in the body are <b>chiral</b>: like your hands, they have mirror images that cannot be stacked on top of each other. In this workshop you move through <b>20 stations</b>, each with models or printed structures and a short task, and record each answer on your Answer Sheet.</p>
   <ul><li>A <b>chiral carbon</b> holds <b>four different groups</b> (star it *).</li><li>Mirror images that cannot be stacked are <b>enantiomers</b>. Stereoisomers that are not mirror images are <b>diastereomers</b>.</li><li>In these models <b>one ball stands for a whole group</b> (OH, CH₃, COOH …) so you can see the four groups on a carbon.</li></ul>
   <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Go to any group of stations; pairs start at different stations.', 'good') + L.nextBtn('g1', 'Go to stations 1–4') : ''}`; SAF.wire(el); }
-function renderClean(el){ const s = S(); el.innerHTML = `<h2>✅ Clean-up: kit and Instructor check</h2>${!allDone() ? '<p class="tip">Finish all 20 stations first.</p>' : `<ol class="steps"><li class="${s.kit ? 'ok' : 'now'}">Return your model kit with all its pieces.${s.kit ? '' : '<div class="btnrow"><button class="btn go" id="kit">📦 Return the kit</button></div>'}</li>
-   <li class="${s.stamp ? 'ok' : s.kit ? 'now' : ''}">Instructor check: have your instructor sign the Answer Sheet.${s.kit && !s.stamp ? '<div class="btnrow"><button class="btn go" id="stamp">🙋 Show my Answer Sheet</button></div>' : ''}</li></ol>${s.stamp ? fb('✅ Instructor check: workshop complete (all 20 stations), kit returned with all pieces.', 'good') + L.nextBtn('det', 'See your review') : ''}`}`;
-  const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; }; on('kit', () => { s.kit = 1; }); on('stamp', () => { s.stamp = 1; }); }
+function renderClean(el){ const s = S(); el.innerHTML = `<h2>✅ Clean-up and more practice</h2>${!allDone() ? '<p class="tip">Finish all 20 stations first.</p>' : `<ol class="steps"><li class="${s.kit ? 'ok' : 'now'}">Return your model kit with all its pieces.${s.kit ? '' : '<div class="btnrow"><button class="btn go" id="kit">📦 Return the kit</button></div>'}</li></ol>${s.kit ? fb('✅ Workshop complete (all 20 stations), kit returned with all pieces.', 'good') + L.gameCard('chiral', 'stereochemistry', '?topic=find,relate,mirror', 'Spot chiral carbons, compare enantiomers and diastereomers, and pick mirror images on more molecules in the game.') + L.nextBtn('det', 'See your review') : ''}`}`;
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; }; on('kit', () => { s.kit = 1; }); }
 
 /* ======================= lab detective: items missed on the first try, with the reason ======================= */
 /* reads only what the student already did (calc tries / Show Answer, kit checks); changes nothing */
@@ -346,7 +345,7 @@ function boxHTML(n){ const W = WS[n], st = ST(n); let h = `<div class="box"><b>S
   if ([17, 18].includes(n)) h += `A: ${ans('dlA_' + n)} · B: ${ans('dlB_' + n)} · ${ans('rel_' + n)} <small>(${esc(st.p.join(' / '))})</small>`;
   if ([19, 20].includes(n)) h += `Chiral carbons starred: ${starOf('st_' + n).length}${K.SAk('st_' + n)}`;
   return h + '</div>'; }
-const dataHTML = () => L.reportHeader('Answer Sheet') + `<section><h2>Stations 1–20</h2>${Array.from({length: 20}, (_, i) => boxHTML(i + 1)).join('')}<p>${S().stamp ? '☑ Workshop complete (all 20 stations) · ☑ Model kit returned with all pieces · Instructor check shown.' : '☐ Not finished.'}</p>${SAF.table()}</section>`;
+const dataHTML = () => L.reportHeader('Answer Sheet') + `<section><h2>Stations 1–20</h2>${Array.from({length: 20}, (_, i) => boxHTML(i + 1)).join('')}<p>${S().kit ? '☑ Workshop complete (all 20 stations) · ☑ Model kit returned with all pieces · ' + L.gameLine('chiral', 'stereochemistry') + '.' : '☐ Not finished.'}</p>${SAF.table()}</section>`;
 const calcHTML = () => L.reportHeader('Station drawings') + `<section><h2>Printed structures and sugar rings</h2>${[9, 10, 11, 12].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(HAW[n].name)}<br>${haworth(HAW[n].rings, HAW[n].W, HAW[n].aria, HAW[n].extra || '').svg}</div>`).join('')}${[19, 20].map(n => `<div class="box"><b>Station ${n}</b>: ${esc(WS[n].what())}<br>${skeletal(SK['s' + n]).svg}</div>`).join('')}</section><section><h2>Summary</h2>${techHTML()}</section><section><h2>Lab detective</h2>${detHTML()}</section>`;
 
 L.start({id: 'wchir', code: 'Workshop', title: 'Chirality Stations', key: 'chem3b.wchir.v1', source: 'CHEM 3B Laboratory Manual',
@@ -354,9 +353,9 @@ L.start({id: 'wchir', code: 'Workshop', title: 'Chirality Stations', key: 'chem3
   calc: Object.assign({}, SAF.calc, CAL),
   stations: [{id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     ...GRP.map(G => ({id: G.id, title: G.title, short: G.short, done: () => gDone(G), open: () => SAF.done(), render: el => renderGroup(el, G)})),
-    {id: 'clean', title: 'Clean-up', short: 'Kit, Instructor check', done: () => !!(S().stamp && S().kit), open: allDone, render: renderClean},
-    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => allDone() && !!S().stamp && !!S().detSeen, open: () => allDone() && !!S().stamp, render: renderDet},
-    {id: 'report', title: 'Answer Sheet', short: 'PDFs', done: () => !!S().sent, open: () => allDone() && !!S().stamp, render: el => L.reportStation(el)}],
+    {id: 'clean', title: 'Clean-up', short: 'Kit, game', done: () => !!S().kit, open: allDone, render: renderClean},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => allDone() && !!S().kit && !!S().detSeen, open: () => allDone() && !!S().kit, render: renderDet},
+    {id: 'report', title: 'Answer Sheet', short: 'PDFs', done: () => !!S().sent, open: () => allDone() && !!S().kit, render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then the stations in any order (pairs start at different stations). Each group of stations has its own tab.</li><li>Turn every model: drag it, or use the turn buttons or arrow keys. One ball stands for a whole group.</li><li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your Answer Sheet marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `${Array.from({length: 20}, (_, i) => i + 1).filter(n => WS[n].done()).length}/20 stations`, payload: () => ({as: L.S.calc.as, st: S().st, technique: techList()})},
   refs: `<div class="ref"><b>Chiral carbons and stereoisomers</b><br>Chiral carbon: four different groups (star it *). Never chiral: CH₂, CH₃, C=C, C=O and benzene-ring carbons. A molecule with one chiral carbon is chiral; its mirror image is a different molecule, its enantiomer. To compare two models, try to stack one on the other: if every group matches, they are the same molecule. Enantiomers: mirror images, every chiral carbon reversed. Diastereomers: stereoisomers that are not mirror images (some, not all, reversed). A molecule with chiral carbons can still be achiral if it has an internal mirror plane.</div>
@@ -399,6 +398,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s);
     if ([15, 16].includes(n)){ taps('st_' + n, SK['s' + n].chiral); slotsSet('1_' + n, ST(n).a); q(`[data-kc="wd1_${n}"]`).click(); slotsSet('2_' + n, swap(ST(n).a, 0, 1)); q(`[data-kc="wd2_${n}"]`).click(); }
     if ([17, 18].includes(n)) for (let j = 0; j < 3; j++) solve();
     if ([19, 20].includes(n)) taps('st_' + n, SK['s' + n].chiral); } }
-  L.go('clean'); q('#kit').click(); q('#stamp').click(); L.go('det'); L.go('report'); };
+  L.go('clean'); q('#kit').click(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

@@ -4,11 +4,11 @@
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
 <meta name="description" content="Virtual Experiment 12: you build and break a class peptide, denature egg albumin, isolate casein from milk, and run the biuret and ninhydrin tests.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 12 Peptides and Proteins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A (class peptide): the class chain starts with Gly; 5–7 simulated groups each add one amino acid; the student's group is called
      at a random place in line. Condensation and hydrolysis are done piece by piece (which –OH / –H leaves, which bond breaks, where the
-     water pieces go back); wrong pieces are refused with a reason and noted. Instructor checks are shown confirmations.
+     water pieces go back); wrong pieces are refused with a reason and noted. The manual's instructor checks are confirmations here, and the Peptide Party game is offered to build more peptides.
      Part B (denaturation of egg albumin): heat coagulates as 1 − exp(−t/90 s): cloudy after 1 min, a solid clump from 3 min (the manual: 5 min);
      10% HNO3, 95% ethanol and 1% AgNO3 give a white precipitate when tapped to mix, but only a white band where the liquids meet if the tube
      is not mixed; 10% NaOH denatures without a visible precipitate (the unfolded chains stay dissolved), so the tube stays clear.
@@ -35,7 +35,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -176,7 +176,7 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
         else if (A.c === 2) h += `<div class="btnrow"><button class="btn go" id="water">💧 Join the –OH and –H into H–O–H; label it ${m.ab}; set it beside the chain</button></div>`;
         else h += `<div class="btnrow"><button class="btn go" id="bond">🔗 Bond the chain’s carbonyl carbon to your nitrogen</button></div>`;
         h += A.msg ? fb(A.msg, 'bad') : ''; }
-      else { h += junctionHTML(A) + fb(`✅ Instructor check: peptide bond and the water molecule shown. Condensation box A.2 stamped. ${m.ab} is the C-terminus${A.added > A.si + 1 ? ' (until the next group)' : ''}.`, 'good');
+      else { h += junctionHTML(A) + fb(`✅ Peptide bond formed and the water molecule removed. ${m.ab} is the C-terminus${A.added > A.si + 1 ? ' (until the next group)' : ''}.`, 'good');
         h += `<p class="tip">Back at your bench, draw the two amino acids joined by your bond and circle the peptide bond.</p>${L.cInput('a2s')}${L.cInput('a2b')}`;
         if (L.cdone('a2s') && L.cdone('a2b')){
           if (A.added < A.n) h += `<div class="btnrow"><button class="btn go" id="nextG">▶ Watch the next group (${aa(A.ord[A.added]).ab}) condense</button></div>`;
@@ -186,7 +186,7 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
               else if (A.h < 2){ h += `<p class="tip">Your ${m.ab} is the C-terminus now. Your instructor calls you up.</p>${junctionHTML(A)}`;
                 h += A.h === 0 ? `<p><b>Break:</b></p><div class="chips">${sOrd('hb', HB).map(([t, v]) => `<button class="btn" data-hb="${v}">${t}</button>`).join('')}</div>` : `<p><b>Take your water molecule apart and add the pieces back:</b></p><div class="chips">${sOrd('hw', HW).map(([t, v]) => `<button class="btn" data-hw="${v}">${t}</button>`).join('')}</div>`;
                 h += A.msg ? fb(A.msg, 'bad') : ''; }
-              else { h += junctionHTML(A) + fb('✅ Instructor check: the chain ends in –COOH again and your amino acid has its free –NH₂ back. Hydrolysis box A.4 stamped.', 'good');
+              else { h += junctionHTML(A) + fb('✅ The chain ends in –COOH again and your amino acid has its free –NH₂ back.', 'good') + L.gameCard('pep', 'aminoacids', '?mode=build', 'Condense and hydrolyze more peptides, one amino acid at a time, in the game.');
                 h += A.apart ? fb('✅ Model taken apart; every piece back in the kit. Tape in the trash.', 'good') + L.nextBtn('den', 'Go to Part B') : `<div class="btnrow"><button class="btn go" id="apart">🧰 Take your model apart and return the pieces</button></div>`; } } } } } } }
   el.innerHTML = h; L.wireCalc(el);
   el.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => { const id = b.dataset.aa;
@@ -460,8 +460,8 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => (L.S.calc.v[k] ? esc(L.S.calc.v[k]) : '—') + L.SA(k);
 function dataHTML(){ const s = S(), A = s.A, C = s.C, m = A.mine ? aa(A.mine) : null;
-  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}): ${cv('a1s')}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ instructor check (stamped)' : '—'}</td></tr>
-    <tr><th>A.3 Equation (board)</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.4 Hydrolysis</th><td>${A.h >= 2 ? '✓ instructor check (stamped)' : '—'}</td></tr></table>`;
+  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}): ${cv('a1s')}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ done with models' : '—'}</td></tr>
+    <tr><th>A.3 Equation (board)</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.4 Hydrolysis</th><td>${A.h >= 2 ? '✓ done with models' : '—'}</td></tr><tr><th>Game</th><td>${L.gameLine('pep', 'aminoacids')}</td></tr></table>`;
   const tc = `<table><tr><th>C.1 Mass of beaker</th><td>${C.recs.beaker || '—'} g</td></tr><tr><th>Mass of beaker and milk</th><td>${C.recs.bm || '—'} g</td></tr><tr><th>Mass of milk</th><td>${cv('c1m')} g</td></tr><tr><th>C.2 pH of milk</th><td>${cv('c2ph')}</td></tr><tr><th>C.3 pH when casein precipitates</th><td>${cv('c3ph')} (${C.drops} drops of 10% acetic acid; milk at ${Math.round(C.Tmax)} °C)</td></tr>
     <tr><th>C.4 Mass of watch glass</th><td>${C.recs.wg || '—'} g</td></tr><tr><th>Mass of watch glass and casein</th><td>${C.recs.wgc || '—'} g (${C.press === 'press' ? 'pressed' : 'not pressed'}, dried ${C.dryMin} min)</td></tr><tr><th>Mass of casein</th><td>${cv('c4m')} g</td></tr></table>`;
   return L.reportHeader('Data') + sec('A. Class peptide', ta) + sec('B. Protein denaturation', BG.table() + EXP.table()) + sec('C. Isolation of casein', tc) + sec('D. Color tests', RC.table() + DG.table())

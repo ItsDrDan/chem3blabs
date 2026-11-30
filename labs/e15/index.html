@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 15: you build nucleotide and base-pair models, pull DNA out of a strawberry, and separate the nitrogen bases by TLC.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 15 Nucleic Acids and DNA Extraction · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 15 Nucleic Acids and DNA Extraction (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A: sugar, nucleotide (two condensations), base-pair faces (donor N-H / acceptor O or N: A-T 2, G-C 3, A-C clash: 0, no fit), antiparallel strands.
      Part B: DNA yield (0-1) = filtrate quality x alcohol x layering x mixing x watch time.
@@ -34,7 +34,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -69,7 +69,7 @@ function fresh(){ const pairs = [['A', 'C'], ['A', 'T'], ['A', 'U'], ['C', 'T'],
   const nz = {}; ['A', 'C', 'T', 'U', 'X1', 'X2'].forEach(k => { nz[k] = +rnd(-0.008, 0.008).toFixed(3); });
   return {introSeen: false, alc: pick(['91% isopropyl alcohol', '95% ethanol']),
     berry: {mass: +rnd(11, 22).toFixed(2), frozen: Math.random() < 0.4, boat: +rnd(1.8, 2.4).toFixed(3), onPan: false, wRec: '', buf: false, sealed: false, mashT: 0, hard: 0, mashed: false, poured: false, filtT: 0, squeezed: false, filtered: false, obs3: '', obs4: ''},
-    sug: {rib: false, seenR: false, seenD: true}, pairs: {}, anti: false, seenAnti: false, ic2: false, ic4: false,
+    sug: {rib: false, seenR: false, seenD: true}, pairs: {}, anti: false, seenAnti: false,
     tlc: newPlate(u, g, nz), unkLetter: pick(['K', 'M', 'P', 'R', 'W', 'Z']), plates: 0}; }
 function newPlate(u, g, nz){ return {unk: u, g, nz, chamber: false, cover: null, origin: null, tool: null, apps: {A: 0, C: 0, T: 0, U: 0, X: 0}, dia: {A: 0, C: 0, T: 0, U: 0, X: 0}, wet: {}, placed: null, t: 0, out: false, mark: null, front: 0, frontMark: 0, uv: false, circled: false, ruined: ''}; }
 const P = () => S().tlc;
@@ -160,21 +160,20 @@ const A5 = Bench.choiceTable({key: 'a5', rows: [{id: 'd', name: 'A.5(a) Compleme
     want: r => r.id === 'd' ? `3′-${compDNA(SEQ)}-5′` : `3′-${compRNA(SEQ)}-5′`,
     why: r => r.id === 'd' ? {'5′-CTAAGTCG-3′': 'Right bases, wrong ends: the partner runs the other way (antiparallel).', '3′-CUAAGUCG-5′': 'U is in RNA; DNA uses T.', '3′-GATTCAGC-5′': 'That is the same sequence. Pair each base: A–T, G–C.'} : {'3′-CTAAGTCG-5′': 'RNA has U in place of T.', '5′-CUAAGUCG-3′': 'Right bases, wrong ends: antiparallel.', '3′-GAUUCAGC-5′': 'Pair each base: A–U, T–A, G–C.'},
     right: r => r.id === 'd' ? 'Read from its own 5′ end it is 5′-GCTGAATC-3′.' : 'In RNA, A on the DNA pairs with U.', hints: () => ['A pairs with T (U in RNA), G with C, and the partner strand runs 3′→5′ under the 5′→3′ strand.']}]});
-const aDone = () => A1.done() && A2.done() && S().ic2 && A3.done() && A4.done() && S().ic4 && A5.done();
+const aDone = () => A1.done() && A2.done() && A3.done() && A4.done() && S().anti && A5.done();
 function renderMod(el){ const s = S(), sg = s.sug, a2 = L.cdone('a2_p_a'), b2 = L.cdone('a2_b_a');
   el.innerHTML = `<h2>🧬 A. Nucleotide and base-pair models</h2>
    <h3>A.1 Sugars</h3><div class="mrow"><div class="plate">${sugarSVG(sg.rib)}</div><div><p class="tip">Your model is ${sg.rib ? 'ribose' : 'deoxyribose'}. Swap the group on C2′ to convert it.</p><div class="btnrow"><button class="btn go" id="sw">${sg.rib ? 'Replace the –OH on C2′ with –H' : 'Replace the –H on C2′ with –OH'}</button></div>${A1.html()}</div></div>
    <h3>A.2 Nucleotide</h3><div class="mrow"><div class="plate">${nucSVG(a2, b2)}</div><div><p class="tip">Join phosphoric acid and a base to deoxyribose. The model updates as you answer.</p>${A2.html()}
-     ${A2.done() ? (s.ic2 ? fb('✅ Instructor check: nucleotide and the two water molecules shown.', 'good') : '<div class="btnrow"><button class="btn go" id="ic2">Show your instructor the nucleotide and the two waters</button></div>') : ''}</div></div>
+     ${A2.done() ? fb('✅ Nucleotide built; two water molecules came out.', 'good') + L.gameCard('nuc', 'nucleicacids', '?topic=nucleo', 'Sort more nucleosides and nucleotides in the game.') : ''}</div></div>
    <h3>A.3 Base pairs</h3><p class="tip">Push each pair together and see whether each N–H points at an O or N.</p>
    ${['AT', 'GC', 'AC'].map(p => `<div class="mrow"><div class="plate">${pairSVG(p[0], p[1], !!s.pairs[p])}</div><div>${s.pairs[p] ? '' : `<div class="btnrow"><button class="btn go" data-pr="${p}">Push ${p[0]} and ${p[1]} together</button></div>`}</div></div>`).join('')}${A3.html()}
    <h3>A.4 Antiparallel strands</h3><div class="mrow"><div class="plate">${strandSVG(s.anti)}</div><div><div class="btnrow"><button class="btn ${s.seenAnti ? '' : 'go'}" id="flip">Turn the partner strand around</button></div>${A4.html()}
-     ${A4.done() ? (s.ic4 ? fb('✅ Instructor check: 5′ and 3′ ends shown; the strands run in opposite directions.', 'good') : `<div class="btnrow"><button class="btn go" id="ic4" ${s.anti ? '' : 'disabled'}>Show your instructor the antiparallel strands</button></div>${s.anti ? '' : '<p class="tip">Turn the partner strand so the bases pair first.</p>'}`) : ''}</div></div>
+     ${A4.done() ? (s.anti ? fb('✅ 5′ and 3′ ends labeled; the strands run in opposite directions.', 'good') + L.gameCard('backbone', 'nucleicacids', '?topic=backbone', 'Practice the backbone and 5′→3′ direction on more strands in the game.') : '<p class="tip">Turn the partner strand so the bases pair.</p>') : ''}</div></div>
    <h3>A.5 Complementary strands</h3>${A5.html()}
    ${aDone() ? fb('✅ Part A done. Take the models apart and return every piece to the kit.', 'good') + L.nextBtn('dna', 'Go to Part B') : ''}`;
   [A1, A2, A3, A4, A5].forEach(t => t.wire(el));
   on('sw', () => { sg.rib = !sg.rib; if (sg.rib) sg.seenR = true; save(); rer(); });
-  on('ic2', () => { s.ic2 = true; save(); rer(); }); on('ic4', () => { s.ic4 = true; save(); rer(); });
   on('flip', () => { s.anti = !s.anti; if (s.anti) s.seenAnti = true; save(); rer(); });
   el.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { s.pairs[b.dataset.pr] = 1; save(); rer(); }); }
 
@@ -478,7 +477,7 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
 function dataHTML(){ const b = BR(), p = P();
-  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + A1.table() + A2.table() + `<p>A.2 instructor check: ${S().ic2 ? 'done' : '—'}. A.4 instructor check: ${S().ic4 ? 'done' : '—'}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
+  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + A1.table() + A2.table() + `<p>A.4 Strands turned antiparallel: ${S().anti ? 'done' : '—'}. ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
   + sec('B. Strawberry DNA', `<table><tr><th>B.1 Mass of strawberry; fresh or frozen</th><td>${esc(b.wRec || '—')} g; ${cv('b1_ff_a')}</td></tr><tr><th>B.3 Mashed mixture (mashed ${b.mashT} s)</th><td>${esc(b.obs3)}</td></tr><tr><th>B.4 Filtrate</th><td>${esc(b.obs4)}</td></tr><tr><th>Alcohol used; volume</th><td>${cv('b6_al_a')}; ${cv('b6_v_a')}</td></tr></table><h3>B.6–B.7 Class results (observation; amount)</h3>` + DNA.table())
   + sec(`C. TLC (unknown ${esc(S().unkLetter)})`, `<div style="width:260px">${tlcReady() ? plateSVG(p, {uv: false, sc: 24}) : ''}</div><p>Sketch: pencil origin at ${p.origin || '—'} cm; spots circled. Plates used: ${S().plates + 1}.</p>`)
   + sec('Technique notes', `<ul>${S().notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
@@ -546,7 +545,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
   const cur = () => { const k = Lab.S.bench.dna.cur.split('|'); return [TUBES.find(t => t.id === k[0]), {id: 'sp'}]; };
   L.go('intro'); solve();
-  L.go('mod'); click('#sw'); solve(); click('#ic2'); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve(); click('#ic4'); solve();
+  L.go('mod'); click('#sw'); solve(); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve();
   L.go('dna'); q('[data-bp="bal"]').click(); await sleep(50); q('[data-bz="bal"]').click(); click('#inBoat'); await sleep(1400); q('#bi_bal').value = q('#br_bal').textContent.replace(/[^\d.]/g, ''); q('[data-br="bal"]').click(); solve();
   click('#buf'); click('#seal'); for (let i = 0; i < 4; i++) click('#mG'); click('#mD'); typeIn(q('#obs3'), 'smooth red slurry with no large pieces'); click('#pour'); for (let i = 0; i < 5; i++) click('#fW'); click('#fD'); typeIn(q('#obs4'), 'bright red clear thin liquid');
   grid('dna', 'white strands at the interface after a minute; a white clump wound on the stick'); L.go('dna'); solve();

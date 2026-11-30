@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 2: you build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit, draw and name them, and look up how branching changes the boiling point.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 2 Structures of Alkanes · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 2 Structures of Alkanes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      No chemicals: the model kit is the instrument. The kit holds what the manual's instructor note asks for: 5 black C, 12 white H, 2 green Cl,
      2 orange Br, 1 purple I, plus flexible bonds (small rings). The builder refuses a 13th H or a 5th bond on C, and closing a 3- or 4-ring
@@ -23,7 +23,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/modelkit.js?v=2"></script>
 <script>
@@ -224,11 +224,11 @@ function renderSet(el, s){ const P = s === 'p' ? 'B4' : 'D4', ids = slots(s), xs
   const allSlots = ids.every(slotDone), b5 = cur === 'b5';
   el.innerHTML = head + pickerHTML([...ids, ...xs], cur, id => id === 'b5' ? 'B.5' : 'Isomer ' + id.slice(1), id => id === 'b5' ? b5Done() : slotDone(id))
     + (b5 ? (allSlots ? `<div class="rowcard" id="mw"><h3>B.5 Physical properties of the isomers of C₅H₁₂</h3><p class="tip">Use the Handbook table in 📋 References. Your isomers, in the order you built them:</p>${ids.map(id => propsHTML(id, `Isomer ${id.slice(1)}: ${slotIso(id)}`)).join('')}${b5Done() ? fb('✅ Same molar mass; the more branched, the lower the boiling point.', 'good') : ''}</div>` : '<p class="tip">Build and name all three isomers first.</p>') : slotHTML(cur))
-    + ((s === 'p' ? allSlots && b5Done() : allSlots) ? fb(s === 'p' ? '✅ B.4–B.5 done.' : '✅ D.4 done: all four dichloropropanes.', 'good') + L.nextBtn(s === 'p' ? 'pc' : 'clean', s === 'p' ? 'Go to Part C' : 'D.5 Instructor check and clean-up') : '');
+    + ((s === 'p' ? allSlots && b5Done() : allSlots) ? fb(s === 'p' ? '✅ B.4–B.5 done.' : '✅ D.4 done: all four dichloropropanes.', 'good') + L.nextBtn(s === 'p' ? 'pc' : 'clean', s === 'p' ? 'Go to Part C' : 'D.5 Build more and clean up') : '');
   wireWork(el, P, b5 ? null : cur); }
 const b4Done = () => slots('p').every(slotDone) && b5Done(), d4Done = () => slots('q').every(slotDone);
 
-/* ======================= D.5 instructor check and clean-up ======================= */
+/* ======================= D.5 game practice and clean-up ======================= */
 const CLN = Bench.choiceTable({key: 'cln', rows: [{id: 'lost', name: 'Your count is one piece short. It rolled under the bench.'}, {id: 'brk', name: 'One flexible bond snapped while you closed the cyclopropane ring.'}],
   cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'lost' ? ['Leave it: one piece does not matter', 'Pick it up and put it back in its compartment', 'Throw it in the trash'] : ['Put it back in the kit', 'Keep it', 'Show it to your instructor, then put it in the trash'],
     want: r => r.id === 'lost' ? 'Pick it up and put it back in its compartment' : 'Show it to your instructor, then put it in the trash',
@@ -236,15 +236,15 @@ const CLN = Bench.choiceTable({key: 'cln', rows: [{id: 'lost', name: 'Your count
     right: r => r.id === 'lost' ? 'Every piece goes back; dropped pieces are a slipping hazard.' : 'Broken pieces go in the trash after your instructor sees them.'}]});
 const allBuilt = () => aDone() && bDone() && b4Done() && cDone() && dDone() && d4Done();
 function renderClean(el){ const s = S(), ok = allBuilt();
-  el.innerHTML = `<h2>✅ D.5 Instructor check and clean-up</h2>
-   ${!ok ? '<p class="tip">Finish Parts A–D first.</p>' : s.check ? fb('✅ Instructor check: models and Report Sheet complete (initialed).', 'good') : `<p>All of your models and drawings are done. Show them to your instructor.</p><div class="btnrow"><button class="btn go" id="ick">🙋 Show my models and Report Sheet</button></div>`}
-   ${s.check ? `<h3>Clean-up</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
+  el.innerHTML = `<h2>✅ D.5 Build more and clean up</h2>
+   ${!ok ? '<p class="tip">Finish Parts A–D first.</p>' : L.gameCard('expanded', 'lewisstructures', '?course=3B&mode=expanded', 'Your models and drawings are done. Build more alkanes and haloalkanes as complete structural formulas in the game, then try condensed and skeletal formulas.')}
+   ${ok ? `<h3>Clean-up</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
      <li class="${s.counted ? 'ok' : s.apart ? 'now' : ''}">Put each piece in its compartment and count against the kit list.${s.apart && !s.counted ? '<div class="btnrow"><button class="btn go" id="cnt">🔢 Count the pieces</button></div>' : ''}${s.counted ? ` One ${esc(s.lost)} is missing, and one flexible bond is broken.` : ''}</li>
      <li class="${s.returned ? 'ok' : s.counted && CLN.done() ? 'now' : ''}">Return the kit; scrap paper goes in the trash.${s.counted && CLN.done() && !s.returned ? '<div class="btnrow"><button class="btn go" id="ret">📦 Return the kit</button></div>' : ''}</li></ol>
      ${s.counted ? CLN.html() : ''}${s.returned ? fb('✅ Kit returned. No chemical waste today.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}` : ''}`;
   CLN.wire(el); const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
-  on('ick', () => { s.check = 1; }); on('apart', () => { s.apart = 1; }); on('cnt', () => { s.counted = 1; }); on('ret', () => { s.returned = 1; }); }
-const cleanDone = () => !!(S().check && S().returned && CLN.done());
+  on('apart', () => { s.apart = 1; }); on('cnt', () => { s.counted = 1; }); on('ret', () => { s.returned = 1; }); }
+const cleanDone = () => !!(S().returned && CLN.done());
 
 /* ======================= questions ======================= */
 const Q1N = {a: 'propane', b: '2,3-dimethylpentane', c: '2,3-dimethylbutane', d: '2-bromo-3-methylbutane'};
@@ -329,7 +329,7 @@ function dataHTML(){ const s = S(); const w = s.wd, wsvg = `<svg viewBox="0 0 20
     + '<h3>B.4 Isomers of C₅H₁₂</h3>' + tbl(slots('p').map(id => molRow(id, `Isomer ${id.slice(1)}: ${L.S.calc.v['nm_' + id] || '—'}${L.SA('nm_' + id)}`)).join('')) + '<h3>B.5 Physical properties of the isomers of C₅H₁₂</h3>' + propRows(slots('p'), slots('p').map(id => `Isomer ${id.slice(1)}: ${slotIso(id) || '—'}`)))
   + sec('C. Cycloalkanes', `<table><thead><tr><th></th><th>Complete structural formula</th><th>Condensed</th><th>Geometric</th><th>Name</th></tr></thead><tbody>${['c3', 'c4', 'c5'].map(id => `<tr><th>${M[id].step}${K.SAk('b_' + id)}</th><td>${built(id) ? K.drawSVG(K.molOf(id).g, 'full', {label: 'Complete structural formula of ' + M[id].name, max: 200}) : '—'}</td><td>${K.CK('cc_' + id).ok ? polySVG(M[id].n, 'CH₂') + K.SAk('cc_' + id) : '—'}</td><td>${K.CK('geo_' + id).ok ? polySVG(M[id].n) + K.SAk('geo_' + id) : '—'}</td><td>${esc(L.S.calc.v['nm_' + id] || '—')}${L.SA('nm_' + id)}</td></tr>`).join('')}</tbody></table>`)
   + sec('D. Haloalkanes', tbl(molRow('d1', 'D.1 Chloromethane') + molRow('d2', 'D.2 1,2-Dibromoethane') + molRow('d3', 'D.3 2-Iodopropane')) + '<h3>D.4 Isomers of dichloropropane</h3>' + tbl(slots('q').map(id => molRow(id, `Isomer ${id.slice(1)}: ${L.S.calc.v['nm_' + id] || '—'}${L.SA('nm_' + id)}`)).join('')))
-  + sec('D.5 Instructor check and clean-up', `<p>${s.check ? '☑ Models and report complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart, pieces counted and returned.' : ''}</p>${CLN.table()}${SAF.table()}<p>${esc(Object.values(S().mol || {}).flatMap(m => m.notes).join(' '))}</p>`); }
+  + sec('D.5 Build more and clean up', `<p>${L.gameLine('expanded', 'lewisstructures')}. ${s.returned ? 'Models taken apart, pieces counted and returned.' : ''}</p>${CLN.table()}${SAF.table()}<p>${esc(Object.values(S().mol || {}).flatMap(m => m.notes).join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions and Problems') + sec('Q.1', Q1.table()) + L.answersHTML(QW, 'Q.2–Q.3')
   + sec('Q.4 Dichloropropanes', DCP.map((x, i) => `<p>${esc(x.name)}${K.SAk('q4_' + i)}: ${K.CK('q4_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join(''))
   + sec('Q.5 Isomers of C₄H₉Cl', C4.map((x, i) => `<p>${esc(x.name)}${K.SAk('q5_' + i)}: ${K.CK('q5_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join('')) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -345,7 +345,7 @@ L.start({id: 'e02', code: 'Exp 2', title: 'Structures of Alkanes', key: 'chem3b.
     {id: 'pc', title: 'C. Cycloalkanes', short: 'Rings', done: cDone, open: () => SAF.done(), render: renderC},
     {id: 'pd', title: 'D. Haloalkanes', short: 'D.1–D.3', done: dDone, open: () => SAF.done(), render: renderD},
     {id: 'pd4', title: 'D. Dichloropropanes', short: 'D.4', done: d4Done, open: () => SAF.done(), render: el => renderSet(el, 'q')},
-    {id: 'clean', title: 'D.5 Clean-up', short: 'Instructor check, kit', done: cleanDone, open: allBuilt, render: renderClean},
+    {id: 'clean', title: 'D.5 Clean-up', short: 'Game, kit', done: cleanDone, open: allBuilt, render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.5', done: qsDone, open: () => bDone() && b4Done() && d4Done(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'pa', 'pb', 'pb4', 'pc', 'pd', 'pd4', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
@@ -403,7 +403,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   ['c3', 'c4', 'c5'].forEach(id => card('pc', 'C', id)); ['d1', 'd2', 'd3'].forEach(id => card('pd', 'D', id));
   const set = (st, s, list) => { L.go(st); slots(s).forEach((id, i) => { q(`[data-pick="${id}"]`).click(); K.autoBuild(id, list[i].t); q(`[data-kc="b_${id}"]`).click(); solve(); cond(id); }); };
   set('pb4', 'p', P5); q('[data-pick="b5"]').click(); solve(); set('pd4', 'q', DCP);
-  L.go('clean'); ['ick', 'apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
+  L.go('clean'); ['apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The molar mass is the same because the formula is the same; boiling melting density differ, more branching gives a lower boiling point from weaker London forces and less surface.'));
   DCP.forEach((_, i) => pickBtn('q4_' + i)); C4.forEach((_, i) => pickBtn('q5_' + i)); L.go('det'); L.go('report'); };
 </script>

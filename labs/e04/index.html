@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 4: you build and classify alcohols, test odor, solubility and pH, run the Lucas and iron(III) chloride tests, and identify an unknown alcohol.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 4 Alcohols and Phenols · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 4 Alcohols and Phenols (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube:
@@ -28,7 +28,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -79,7 +79,7 @@ const feWant = col => /violet/.test(col) ? FE_CH[0] : FE_CH[1];
 
 /* ======================= state ======================= */
 const LETTERS = 'ABCDEFGH';
-const fresh = () => ({unk: {letter: pick(LETTERS.split('')), id: pick(UNKS)}, introSeen: false, kit: 0, ic3: false, ic4: false, bathT: 22, bathOK: false});
+const fresh = () => ({unk: {letter: pick(LETTERS.split('')), id: pick(UNKS)}, introSeen: false, kit: 0, bathT: 22, bathOK: false});
 const ROWS6 = [...['eth', 'ipa', 'tba', 'chx', 'sal'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 const ROWS7 = [...['eth', 'ipa', 'but2', 'tba', 'chx', 'sal'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 const rowName = r => r.id === 'unk' ? 'Unknown ' + S().unk.letter : r.name;
@@ -143,20 +143,19 @@ const KIT = ['➖ Remove the –OH from the carbon', '💧 Join –OH to the H o
 function renderModels(el){ const s = S();
   el.innerHTML = `<h2>🧩 A. Structures of alcohols and phenols</h2><p class="tip">A.1–A.2: build each model, pick its structure, classify it.</p>${A1.html()}
    <h3>A.3 Isomers of C₄H₁₀O</h3><p class="tip">Build the four one at a time. Each has 4 C, 10 H and 1 O.</p>${A3.html()}
-   ${A3.done() ? (s.ic3 ? fb('✅ Instructor check: four drawings, the C–OH carbon in each named and classified.', 'good') : '<div class="btnrow"><button class="btn go" id="ic3">🙋 Show my instructor (A.3)</button></div>') : ''}
+   ${A3.done() ? L.gameCard('classify', 'functionalgroups', '?mode=classify', 'Classify more alcohols as 1°, 2° or 3° in the game.') : ''}
    <h3>A.4 The Lucas reaction with models</h3><div class="bench"><div class="scene kit">${kitSVG(s.kit)}</div><div class="ctl">
    <p>Swap –OH for –Cl, one move at a time.</p><div class="btnrow">${s.kit < 3 ? `<button class="btn go" id="kit">${KIT[s.kit]}</button>` : '<button class="btn" id="kit0">↺ Start the swap again</button>'}</div>
-   ${s.kit >= 3 ? (s.ic4 ? fb('✅ Instructor check: models shown before and after; the alkyl chloride and the water pointed out.', 'good') : '<div class="btnrow"><button class="btn go" id="ic4">🙋 Show my instructor (A.4)</button></div>') : ''}</div></div>
+   ${s.kit >= 3 ? fb('✅ Before and after: the –OH left with an H as water, and Cl took its place (an alkyl chloride).', 'good') + L.gameCard('alcrx', 'organicreactions', '?mode=product&rx=hydration,dehydration,ox1Ald,ox1Acid,ox2', 'Draw the products of more alcohol reactions (making, dehydrating and oxidizing alcohols) in the game.') : ''}</div></div>
    ${A45.html()}${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
   A1.wire(el); A3.wire(el); A45.wire(el);
-  const b = id => $(id); if (b('ic3')) b('ic3').onclick = () => { s.ic3 = true; save(); rer(); };
-  if (b('ic4')) b('ic4').onclick = () => { s.ic4 = true; save(); rer(); };
-  if (b('kit')) b('kit').onclick = () => { s.kit++; save(); rer(); }; if (b('kit0')) b('kit0').onclick = () => { s.kit = 0; s.ic4 = false; save(); rer(); };
+  const b = id => $(id);
+  if (b('kit')) b('kit').onclick = () => { s.kit++; save(); rer(); }; if (b('kit0')) b('kit0').onclick = () => { s.kit = 0; save(); rer(); };
   const KH = [{box: [142, 88, 52, 44], label: '–OH', drag: [{to: [215, 130, 100, 70], btn: '#kit', label: 'an open spot'}]},
     {box: [224, 136, 64, 56], label: '–OH', drag: [{to: [272, 44, 58, 54], btn: '#kit', label: 'the H of HCl'}]},
     {box: [306, 46, 48, 48], label: 'Cl', drag: [{to: [94, 84, 54, 54], btn: '#kit', label: 'the central carbon'}]}][s.kit];
   if (KH) L.scene(el.querySelector('.scene.kit'), [KH]); }
-const modelsDone = () => A1.done() && A3.done() && A45.done() && S().ic3 && S().ic4;
+const modelsDone = () => A1.done() && A3.done() && A45.done();
 
 /* ======================= B. properties ======================= */
 const sampleLayer = id => idOf(id) === 'sal' ? null : {mL: .25, c: ALC, op: .5};
@@ -421,7 +420,7 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures', A1.table() + A3.table() + `<p>Instructor checks: A.3 ${s.ic3 ? '✓' : '—'}, A.4 ${s.ic4 ? '✓' : '—'}</p>` + A45.table())
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures', A1.table() + A3.table() + `<p>${L.gameLine('classify', 'functionalgroups')}; ${L.gameLine('alcrx', 'organicreactions')}</p>` + A45.table())
   + sec('B. Properties (Unknown ' + s.unk.letter + ')', B1.table() + B2.table() + B3.table()) + sec(`C. Lucas test (bath ${Math.round(s.bathT)} °C)`, LG.table() + `<p>C.1 first change (min): ${ROWS7.filter(r => onsetOf(r) != null).map(r => `${esc(rowLab(r))} ${L.cv('on_' + r.id) || '—'}${L.SA('on_' + r.id)}`).join('; ') || 'no tube changed in 10 min'}${s.benchSlip ? '. Part C was first set up at the bench (HCl fumes).' : ''}</p>` + C34.table()) + sec('D. Iron(III) chloride test', DG.table())
   + sec('E. Unknown ' + s.unk.letter, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1–Q.3', Q1.table() + Q2.table() + Q3.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -492,7 +491,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const w = q('[data-bwait]'); if (!w) break; const lab = w.closest('li').textContent, id = /bath/.test(lab) ? 'bw' : /stand/.test(lab) ? 'st' : 'w';
       if ((R.t[id] || 0) < WAITS[id]) w.click(); else q('[data-bnext]').click(); }
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); solve(); q('#ic3').click(); for (let i = 0; i < 3; i++) q('#kit').click(); q('#ic4').click(); solve();
+  L.go('intro'); solve(); L.go('models'); solve(); for (let i = 0; i < 3; i++) q('#kit').click(); solve();
   L.go('props'); grid('props', B1, 'od', 'sharp odor, like rubbing alcohol or nothing'); grid('props', B2, 'w', 'one clear layer or cloudy oily drops solid'); grid('props', B3, 'ph', 'paper turned green, pH 7 or orange 3');
   L.go('lucas'); q('[data-where="hood"]').click(); for (let i = 0; i < 4; i++) q('#hup').click(); q('#hok').click();
   grid('lucas', LG, 'lu', 'stayed clear or turned cloudy, two layers; time 5 min, warmed'); L.go('lucas'); solve();

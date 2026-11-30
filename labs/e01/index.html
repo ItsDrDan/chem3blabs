@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 1: you build twelve organic molecules with a virtual model kit, name each functional group, and predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 1 Functional Groups · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 1 Functional Groups (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      No chemicals: the model kit is the instrument. Kit (manual Table 3 colors): black C 4 holes, white H 1, red O 2, blue N 3, green Cl 1.
      This kit holds 6 C, 12 H, 2 O, 1 N, 1 Cl (6 C is enough for the largest carbon chain, B5 3-methyl-1-pentyne C6H10; 12 H covers pentane C5H12); the builder refuses a 13th H or a 5th bond on C
@@ -21,7 +21,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/lab.js?v=6"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/modelkit.js?v=2"></script>
 <script>
@@ -156,26 +156,26 @@ function renderPart(el, P){ const list = P === 'A' ? RA : RB; let cur = S().cur[
   const head = P === 'A' ? `<h2>🧩 A. Structures, functional groups, shape and molar mass</h2><p class="tip">For each structure: build it, name its family, predict the shape and ideal angle around the central atom, then write the formula and molar mass. For a line-angle structure, put a carbon at every corner and line end first.</p>`
     : `<h2>🧲 B. Polarity and intermolecular forces</h2><p class="tip">Your Part A models are taken apart. Build each new structure, name its family, then decide polar or nonpolar and the strongest force between two of its molecules.</p>`;
   const all = P === 'A' ? aDone() : bDone();
-  el.innerHTML = head + pickerHTML(list, cur) + workHTML(r) + (all ? fb(`✅ Part ${P} table complete.`, 'good') + L.nextBtn(P === 'A' ? 'pb' : 'clean', P === 'A' ? 'Go to Part B' : 'Instructor check and clean-up') : '');
+  el.innerHTML = head + pickerHTML(list, cur) + workHTML(r) + (all ? fb(`✅ Part ${P} table complete.`, 'good') + L.nextBtn(P === 'A' ? 'pb' : 'clean', P === 'A' ? 'Go to Part B' : 'Build more and clean up') : '');
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S().cur[P] = b.dataset.pick; save(); rer(); const w = $('mw'); if (w){ const t = w.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollBy(0, t - 10); } });
   if ($('bld_' + cur)) K.wireBuilder(ctxOf(cur)); K.wireViewers(el); K.wireFoot(el); K.wireText(el); L.wireCalc(el); }
 
-/* ======================= B.5 instructor check and clean-up ======================= */
+/* ======================= B.5 game practice and clean-up ======================= */
 const CLN = Bench.choiceTable({key: 'cln', rows: [{id: 'lost', name: 'Your count is one piece short. It rolled under the bench.'}, {id: 'brk', name: 'One flexible bond is cracked.'}],
   cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'lost' ? ['Leave it: one piece does not matter', 'Pick it up and put it back in the kit', 'Throw it away'] : ['Hide it in the kit', 'Keep it', 'Tell your instructor so the kit can be completed'],
     want: r => r.id === 'lost' ? 'Pick it up and put it back in the kit' : 'Tell your instructor so the kit can be completed',
     why: r => r.id === 'lost' ? {'Leave it: one piece does not matter': 'A piece on the floor is a slipping hazard, and the next class needs it.', 'Throw it away': 'It is not broken: it goes back in the kit.'} : {'Hide it in the kit': 'The next student would find a broken bond. Report it.', 'Keep it': 'Kit pieces stay with the kit. Report the broken piece.'},
     right: r => r.id === 'lost' ? 'Pieces on the floor are a slipping hazard; every piece goes back.' : 'Missing or broken pieces are reported so the kit is complete for the next class.'}]});
 function renderClean(el){ const s = S(), ok = aDone() && bDone();
-  el.innerHTML = `<h2>✅ B.5 Instructor check and clean-up</h2>
-   ${!ok ? '<p class="tip">Finish both tables first.</p>' : s.check ? fb('✅ Instructor check: your Part A and Part B tables are complete (initialed).', 'good') : `<p>Both tables are complete. Show your Report Sheet to your instructor.</p><div class="btnrow"><button class="btn go" id="ick">🙋 Show my tables to the instructor</button></div>`}
-   ${s.check ? `<h3>Clean-up</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
+  el.innerHTML = `<h2>✅ B.5 Build more and clean up</h2>
+   ${!ok ? '<p class="tip">Finish both tables first.</p>' : L.gameCard('lewis', 'lewisstructures', '?course=3B&mode=lewis', 'Your tables are complete. Build more molecules bond by bond, with lone pairs, then check their shapes and polarity in the game.')}
+   ${ok ? `<h3>Clean-up</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
      <li class="${s.counted ? 'ok' : s.apart ? 'now' : ''}">Count the pieces against the kit list.${s.apart && !s.counted ? '<div class="btnrow"><button class="btn go" id="cnt">🔢 Count the pieces</button></div>' : ''}${s.counted ? ` One ${esc(s.lost)} is missing.` : ''}</li>
      <li class="${s.returned ? 'ok' : s.counted && CLN.done() ? 'now' : ''}">Return the kit.${s.counted && CLN.done() && !s.returned ? '<div class="btnrow"><button class="btn go" id="ret">📦 Return the kit</button></div>' : ''}</li></ol>
      ${s.counted ? CLN.html() : ''}${s.returned ? fb('✅ Kit returned complete. No chemical waste today.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}` : ''}`;
   CLN.wire(el); const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
-  on('ick', () => { s.check = 1; }); on('apart', () => { s.apart = 1; }); on('cnt', () => { s.counted = 1; }); on('ret', () => { s.returned = 1; }); }
-const cleanDone = () => !!(S().check && S().returned && CLN.done());
+  on('apart', () => { s.apart = 1; }); on('cnt', () => { s.counted = 1; }); on('ret', () => { s.returned = 1; }); }
+const cleanDone = () => !!(S().returned && CLN.done());
 
 /* ======================= questions ======================= */
 K.regCond('q1c', RA[5].t, {hints: ['Go along the five-carbon chain: CH₃, CH₂, then the middle carbon with its H and Cl, then CH₂, CH₃.', 'A halogen is written right after its carbon: …CHCl…']});
@@ -249,7 +249,7 @@ function partTable(P){ const list = P === 'A' ? RA : RB, T0 = P === 'A' ? TA : T
   return `<table class="rt"><thead><tr><th>#</th><th>Structure</th><th>Your model</th>${P === 'A' ? '<th>A.2 Functional group</th><th>A.3 Shape and bond angle</th><th>A.4 Formula and molar mass</th>' : '<th>B.2 Functional group</th><th>B.3 Polarity</th><th>B.4 Strongest IMF</th>'}</tr></thead><tbody>${list.map(r => `<tr><td>${r.n}</td><td>${imgTag(r, 110)}</td><td>${built(r.id) ? K.snapSVG(K.molOf(r.id).g, `Model sketch of structure ${r.n}`, 140, 105) + K.SAk(bkey(r.id)) : '—'}${K.molOf(r.id).notes.length ? `<br><small>${esc(K.molOf(r.id).notes.join(' '))}</small>` : ''}</td>
     <td>${cv(T0, r, 'fg')}</td>${P === 'A' ? `<td>${cv(T0, r, 'sh')}, ${cv(T0, r, 'an')}</td><td>${K.CK('mf_' + r.id).ok ? fm(K.CK('mf_' + r.id).v) + K.SAk('mf_' + r.id) : '—'}; ${L.cv('mm_' + r.id) || '—'} g/mol${L.SA('mm_' + r.id)}</td>` : `<td>${cv(T0, r, 'pol')}</td><td>${cv(T0, r, 'imf')}</td>`}</tr>`).join('')}</tbody></table>`; }
 function dataHTML(){ const s = S(); return L.reportHeader('Report Sheet') + sec('A. Structures, functional groups, shape and molar mass', partTable('A')) + sec('B. Polarity and intermolecular forces', partTable('B'))
-  + sec('B.5 Instructor check and clean-up', `<p>${s.check ? '☑ Part A and Part B tables complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart; kit counted (one ' + esc(s.lost) + ' recovered from the floor) and returned.' : ''}</p>${CLN.table()}${SAF.table()}`); }
+  + sec('B.5 Build more and clean up', `<p>${L.gameLine('lewis', 'lewisstructures')}. ${s.returned ? 'Models taken apart; kit counted (one ' + esc(s.lost) + ' recovered from the floor) and returned.' : ''}</p>${CLN.table()}${SAF.table()}`); }
 function calcHTML(){ const g6 = K.molOf('a6').g; return L.reportHeader('Questions and Problems') + sec('Q.1 Compound 6', `${K.drawSVG(g6.a.length ? g6 : RA[5].t, 'full', {label: 'Complete structural formula of compound 6', max: 300})}<p>Condensed: ${K.CK('q1c').ok ? fm(K.CK('q1c').v) + K.SAk('q1c') : '—'}</p>`)
   + L.answersHTML(QW, 'Written answers') + sec('Q.5', Q5.table()) + sec('Q.6 Lactic acid', Q6.table() + `<p>(b) Molar mass: ${L.cv('mm_q6') || '—'} g/mol${L.SA('mm_q6')}</p>`) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
@@ -260,7 +260,7 @@ L.start({id: 'e01', code: 'Exp 1', title: 'Functional Groups', key: 'chem3b.e01.
     {id: 'intro', title: 'Intro and safety', short: 'Safety, the kit', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'pa', title: 'A. Structures', short: 'Build, shape, mass', done: aDone, open: () => SAF.done(), render: el => renderPart(el, 'A')},
     {id: 'pb', title: 'B. Polarity, IMFs', short: 'Build, P/NP, IMF', done: bDone, open: () => SAF.done(), render: el => renderPart(el, 'B')},
-    {id: 'clean', title: 'B.5 Clean-up', short: 'Instructor check, kit', done: cleanDone, open: () => aDone() && bDone(), render: renderClean},
+    {id: 'clean', title: 'B.5 Clean-up', short: 'Game, kit', done: cleanDone, open: () => aDone() && bDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => aDone(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'pa', 'pb', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
@@ -315,7 +315,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('intro'); solve();
   for (const P of ['A', 'B']){ L.go(P === 'A' ? 'pa' : 'pb'); for (const r of P === 'A' ? RA : RB){ q(`[data-pick="${r.id}"]`).click(); K.autoBuild(r.id, r.t); q(`[data-kc="b_${r.id}"]`).click();
     for (let j = 0; j < 4; j++){ solve(); const t = q('#t_mf_' + r.id); if (t){ typeIn(t, K.hill(r.t)); q(`[data-kc="mf_${r.id}"]`).click(); } } } }
-  L.go('clean'); ['ick', 'apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
+  L.go('clean'); ['apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
   L.go('qs'); typeIn(q('#t_q1c'), 'CH3CH2CHClCH2CH3'); q('[data-kc="q1c"]').click();
   QW.forEach((_, i) => typeIn(q('#ans' + i), 'It is secondary 2° because two carbons; the lone pair on N makes it pyramidal 107 and it is not an amine, no carbon; the acid compound 1 has hydrogen bonding; only C–H bonds, polar like dissolves like.')); solve(); L.go('det'); L.go('report'); };
 </script>

@@ -234,3 +234,7 @@ details.qbox>summary{min-height:44px;display:flex;align-items:center;cursor:poin
 .rxn img{height:70px;width:auto}.rxn .op{font-weight:800;font-size:18px}.rxn .ar{font-size:13px;text-align:center;line-height:1.1}
 ul.media{list-style:none;margin:0;padding:0}ul.media li{margin:0 0 8px}ul.media a{font-weight:700;display:inline-block;min-height:28px}ul.media small{display:block;color:var(--muted)}
 @media print{.rfig,.rgrid figure{break-inside:avoid}}
+
+/* game practice cards (lab.js gameCard) */
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.gamecard{border:1px solid #c9dcef;background:#f4f9ff;border-radius:16px;padding:12px 16px;margin:12px 0}.gamecard h3{margin:2px 0 6px}.gamecard p{margin:0 0 8px}
