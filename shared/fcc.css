@@ -40,6 +40,7 @@ a{color:var(--fred)}
 .st[aria-current="true"] b{color:#fff}.st[aria-current="true"] small{color:#f6d5d2}
 .st[aria-current="true"] .n{background:#fff;color:var(--maroon)}
 .st.done{border-color:#b8dcc6;background:#f6fbf8}
+.st.done[aria-current="true"]{background:var(--maroon);border-color:var(--maroon)}
 .st:disabled,.st[aria-disabled="true"]{opacity:.72;background:#faf7f6;border-style:dashed;box-shadow:none}
 /* ---------- cards, headings, buttons ---------- */
 .card{border-color:var(--line)}

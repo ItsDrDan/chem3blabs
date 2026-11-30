@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exp 9 Lipids · CHEM 3B Virtual Lab Hub</title>
-<meta name="description" content="Virtual Experiment 9: classify seven lipids, describe them, test their solubility in water and methylene chloride, count bromine drops to find unsaturation, and make a hand lotion.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual Experiment 9: you test seven lipids in water and methylene chloride, count bromine drops to find C=C bonds, and make a hand lotion.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 9 Lipids (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls (3-try rule, Show answer marked SA).
      Models: in water (A.4) oils and oleic acid float as a separate layer (density 0.89–0.92), stearic acid flakes and cholesterol powder
@@ -28,16 +30,17 @@
 .vial{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;text-align:center}
 .vial svg{width:100%;max-width:140px;height:auto}
 .vial .odor{min-height:40px;font-size:14px}
+.vial .btnrow .btn{max-width:100%;white-space:normal;font-size:14px;padding-left:6px;padding-right:6px}
 .picks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .picks .btn[aria-pressed="true"]{background:#e8f6ee;border-color:var(--ok)}
 .molrow{display:flex;gap:8px;flex-wrap:wrap}
 </style>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+<script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=6"></script>
-<script src="../../shared/labkit.js?v=2"></script>
+<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/labkit.js?v=3"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L, PH = LabKit.ph;
@@ -63,7 +66,7 @@ const WCH = ['Dissolves (one clear layer)', 'Cloudy mixture', 'Separate oily lay
 const DCH = ['Soluble (dissolves)', 'Insoluble (does not dissolve)', 'Partly soluble (some solid stays)'];
 /* A.4: what the tube shows after it stands, from how it was mixed */
 const waterWant = (id, mix) => id === 'lec' || id === 'vit' ? (mix === 'none' ? 'Solid sinks to the bottom' : 'Cloudy mixture') : BYID[id].water;
-/* A.5: a spatula tip of stearic acid (about 0.3 g) is more than 1 mL of CH2Cl2 takes up in a short swirl; the vitamin A tablet is mostly filler */
+/* A.5: a spatula tip of stearic acid (about 0.3 g) is more than 1 mL of CH2Cl2 can dissolve in a short swirl; the vitamin A tablet is mostly filler */
 const dcmWant = (id, mix) => mix === 'none' ? DCH[1] : id === 'ste' ? DCH[2] : id === 'vit' ? DCH[1] : DCH[0];
 /* B: bromine color left after swirling (0 = colorless, 1 = full red-orange); excess drops over what the C=C bonds can use */
 /* cap = drops of Br2 the tube's C=C bonds can use: an unsaturated lipid hundreds; stearic acid only its trace impurity (4–9 drops, per student) */
@@ -77,7 +80,7 @@ const DESCS = Object.values(DESC);
 const LOT_PH = {c1: 7.8, c2: 5.6, c3: 9.2, c4: 6.1};
 
 /* ======================= state ======================= */
-const fresh = () => ({stCap: L.rint(4, 9), look: {}, waft: {}, fresh: null, br: {}, brCur: 'ste', b1: rnd(48, 56), lo: {ste: 0, cet: 0, lan: 0, T1: 22, T2: 22, stir: 0, pour: null}, made: {}, phd: {}});
+const fresh = () => ({stCap: L.rint(4, 9), look: {}, waft: {}, fresh: null, br: {}, brCur: 'ste', b1: rnd(48, 56), lo: {ste: 0, cet: 0, lan: 0, T1: 22, T2: 22, stir: 0, pour: null}, made: {}, phd: {}, left: {}});
 
 /* ======================= intro + safety ======================= */
 const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'hood', name: 'Where are the bromine solution and CH₂Cl₂ dispensed and used?'}, {id: 'stop', name: 'How do you mix a tube of lipid in CH₂Cl₂ (A.5)?'}, {id: 'sink', name: 'Leftover melted lotion or fat goes'}],
@@ -86,7 +89,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'hood', name: 'Where are 
     why: r => ({hood: {'At my bench, with goggles on': 'Bromine vapor is very toxic and CH₂Cl₂ vapor is harmful: goggles do not protect your lungs.', 'Anywhere, if I am quick': 'Even a short exposure to bromine vapor can be dangerous.'},
       stop: {'Stopper it and shake hard': 'CH₂Cl₂ vapor builds pressure and pops the stopper.', 'Cover it with my thumb and shake': 'CH₂Cl₂ splashes and soaks through gloves; never shake it closed.'},
       sink: {'Down the sink with hot water': 'Fats and waxes solidify as they cool and clog the drain.', 'Into the aqueous waste': 'The lotion is mostly fats and waxes, not a water solution; the manual says trash.'}})[r.id],
-    right: r => ({hood: 'Keep their tubes in the hood too.', stop: 'Its vapor pressure is high: a stoppered tube can pop.', sink: 'Wipe it out before washing the beaker.'})[r.id]}]});
+    right: r => ({hood: 'Keep their tubes in the fume hood too.', stop: 'Its vapor pressure is high: a stoppered tube can pop.', sink: 'Wipe it out before washing the beaker.'})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p><b>Lipids</b> are grouped by solubility: mostly nonpolar, so they dissolve in nonpolar or low-polarity solvents (like CH₂Cl₂) but not in water. Fats and oils are <b>triacylglycerols</b>: esters of glycerol and three fatty acids. <b>Unsaturated</b> chains have C=C double bonds, which the bromine test detects.</p>
   <p class="tip">Part A: classify, describe and test the solubility of seven lipids. Part B: bromine test for unsaturation. Part C: make a hand lotion and find out what each ingredient does.</p>
@@ -137,7 +140,7 @@ const AW = Bench.grid({key: 'aw', rows: ROWS, cols: [{id: 'w', name: 'A.4 In wat
 
 /* ======================= A.5 CH2Cl2 ======================= */
 const AD = Bench.grid({key: 'ad', rows: ROWS, cols: [{id: 'd', name: 'A.5 In CH₂Cl₂', short: 'In CH₂Cl₂', reagent: 'CH₂Cl₂, 1 mL (fume hood)'}],
-  steps: r => [{id: 's', kind: 'do', label: BYID[r.id].solid ? 'In the hood: a small amount of the solid in a clean, dry tube' : 'In the hood: 10–15 drops in a clean, dry tube'}, {id: 'd', kind: 'do', label: 'Add 1 mL (about 20 drops) of CH₂Cl₂'},
+  steps: r => [{id: 's', kind: 'do', label: BYID[r.id].solid ? 'In the fume hood: a small amount of the solid in a clean, dry tube' : 'In the fume hood: 10–15 drops in a clean, dry tube'}, {id: 'd', kind: 'do', label: 'Add 1 mL (about 20 drops) of CH₂Cl₂'},
     {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Swirl gently (no stopper)', 'swirl'], ['Stopper it and shake', 'stop'], ['Do not mix', 'none']]}, {id: 'st', kind: 'wait', label: 'Watch', secs: 15, need: 30}],
   look: (r, c, R) => { const l = BYID[r.id], mixed = R.done.mx && R.val.mx !== 'none', ly = []; let solid = null;
     if (R.done.d){ if (mixed) ly.push({mL: 1.6, c: Art.mix(DCM, l.c, l.solid ? .15 : .45), op: .55}); else { ly.push({mL: 1, c: DCM, op: .5}); if (!l.solid) ly.push({mL: .6, c: l.c, op: .75}); } }
@@ -153,7 +156,7 @@ const AD = Bench.grid({key: 'ad', rows: ROWS, cols: [{id: 'd', name: 'A.5 In CH�
     : r.id === 'vit' ? {[DCH[0]]: 'Look at your tube: the white powder is still there and the liquid is cloudy.', [DCH[2]]: 'Did the amount of powder get any smaller?'}
     : {[DCH[1]]: 'Look at your tube: one clear solution, nothing left over.', [DCH[2]]: 'Look at your tube: nothing is left on the bottom.'},
   hint: () => ['Like dissolves like: lipids are mostly nonpolar; CH₂Cl₂ has low polarity.', 'An unmixed tube has not had a chance to dissolve yet.', 'Look at the bottom of the tube: is any solid left?'],
-  why: (r, c, R) => R.val.mx === 'none' ? 'You never mixed it, so it only looks insoluble. Redo this tube and swirl it.' : r.id === 'ste' ? 'Stearic acid is nonpolar and does dissolve in CH₂Cl₂, but a spatula tip (about 0.3 g) is more than 1 mL takes up in a short swirl at room temperature, so some solid stays.' : r.id === 'vit' ? 'The tablet is mostly filler (starch, cellulose, calcium salts), which is not a lipid and does not dissolve. The tiny amount of vitamin A in it dissolves, but you cannot see it.' : 'Nonpolar lipid + low-polarity solvent: like dissolves like.'});
+  why: (r, c, R) => R.val.mx === 'none' ? 'You never mixed it, so it only looks insoluble. Redo this tube and swirl it.' : r.id === 'ste' ? 'Stearic acid is nonpolar, so it does dissolve in CH₂Cl₂. But a spatula tip (about 0.3 g) is more than 1 mL can dissolve in a short swirl at room temperature. That is why some solid stays.' : r.id === 'vit' ? 'The tablet is mostly filler (starch, cellulose, calcium salts), which is not a lipid and does not dissolve. The tiny amount of vitamin A in it dissolves, but you cannot see it.' : 'Nonpolar lipid + low-polarity solvent: like dissolves like.'});
 function renderWater(el){ AW.render(el, '<h2>💧 A.4 Solubility in water</h2><p class="tip">Water is very polar. Hold the stopper in place and point the tube away from everyone when you shake.</p>');
   if (AW.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('dcm', 'Go to A.5 (CH₂Cl₂)'); el.appendChild(d); L.wireGo(d); } }
 function renderDcm(el){ AD.render(el, '<h2>🧴 A.5 Solubility in CH₂Cl₂ (fume hood)</h2><p class="tip">Do not stopper these tubes. Save the stearic acid, oleic acid, olive oil and safflower oil tubes for Part B.</p>');
@@ -173,13 +176,13 @@ function brScene(){ const cur = S().brCur;
     if (R.n && !R.sw) ly.push({mL: .25, c: BR, op: .9});
     return {layers: ly, px: 30, label: (id === cur ? '▶ ' : '') + l.name.replace(' acid', '').replace(' oil', '')}; });
   const R = brRec(cur), col = brColor(brCap(cur), R.n, R.sw);
-  return Bench.scene({tubes, bottles: [['Br₂', BR]], chips: ['fume hood', `${BYID[cur].name}: ${R.n} drop${R.n === 1 ? '' : 's'}`, R.n ? (!R.sw ? 'orange band on top: not swirled' : col > .2 ? 'red-orange color stays' : 'color gone') : ''].filter(Boolean),
-    alt: `Four tubes of lipid in CH₂Cl₂. ${BYID[cur].name}: ${R.n} drops of bromine, ${R.n ? (!R.sw ? 'an orange band sits on top, not yet swirled' : col > .2 ? 'the red-orange color stays after swirling' : 'the color disappeared on swirling') : 'no bromine yet'}.`}); }
+  return Bench.scene({tubes, bottles: [['Br₂', BR]], chips: ['fume hood', `${BYID[cur].name}: ${R.n} drop${R.n === 1 ? '' : 's'}`],
+    alt: `Four tubes of lipid in CH₂Cl₂. ${BYID[cur].name}: ${R.n} drops of bromine, ${R.n ? (!R.sw ? 'an orange band sits on top of the liquid' : col > .2 ? 'the liquid is red-orange' : 'the liquid is pale and clear') : 'no bromine yet'}.`}); }
 function renderBr(el){ const s = S(), id = s.brCur, R = brRec(id), l = BYID[id];
   el.innerHTML = `<h2>🟠 B. Bromine test for unsaturation</h2><p class="tip">In the fume hood. Use the four A.5 tubes. Add 1% Br₂ one drop at a time, <b>swirl after each drop</b>, and count. Stop when the red-orange color stays, or at 20 drops (record “more than 20”).</p>
    <div class="picks" role="group" aria-label="Tube">${BRL.map(t => `<button class="btn" data-bt="${t}" aria-pressed="${t === id}">${esc(BYID[t].name)}${brRec(t).done ? ' ✓' : ''}</button>`).join('')}</div>
    <div class="bench"><div class="scene">${brScene()}</div><div class="ctl"><h3 style="margin-top:0">${esc(l.name)}</h3>
-    ${R.done ? fb(`Drops of bromine until the color stayed: <b>${R.stay}</b>.`, 'good') : `<div class="btnrow"><button class="btn ${R.sw ? 'go' : ''}" id="drop" ${R.n >= 20 ? 'disabled' : ''}>💧 Add 1 drop</button><button class="btn ${R.sw ? '' : 'go'}" id="sw">🌀 Swirl</button><button class="btn" id="stop" ${R.n ? '' : 'disabled'}>✋ Stop: the color stays</button></div>
+    ${R.done ? fb(`Drops of bromine until the color stayed: <b>${R.stay}</b>.`, 'good') : `<div class="btnrow"><button class="btn" id="drop" ${R.n >= 20 ? 'disabled' : ''}>💧 Add 1 drop</button><button class="btn" id="sw">🌀 Swirl</button><button class="btn" id="stop" ${R.n ? '' : 'disabled'}>✋ Stop: the color stays</button></div>
     <p class="tip" aria-live="polite">Drops added: <b>${R.n}</b>.</p><div id="brMsg" aria-live="polite"></div>`}
    </div></div>${BRT.html()}${brDone() ? fb('✅ Part B recorded.', 'good') + L.nextBtn('lot', 'Go to Part C') : ''}`;
   BRT.wire(el);
@@ -204,7 +207,7 @@ const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Beaker 1 on the p
 const balMsg = (m, k) => { const el = $('bf_top'); if (el) el.innerHTML = fb(m, k); };
 const SOL = {ste: {name: 'stearic acid', g: 3, big: [.4, .8]}, cet: {name: 'cetyl alcohol', g: 1, big: [.2, .4]}, lan: {name: 'lanolin', g: 2, big: [.4, .7]}};
 const solidStep = id => ({id, kind: 'custom', label: `Weigh about ${SOL[id].g} g of ${SOL[id].name} into Beaker 1 (tare first).`,
-  html: () => { BALW.label = `Mass of ${SOL[id].name}`; return L.balanceHTML(BALW) + `<div class="btnrow"><button class="btn" id="sBig">Add a spatula-full</button><button class="btn" id="sSm">Add a little</button><button class="btn" id="sOut">Take a little off</button></div>`; },
+  html: () => { BALW.label = `Mass of ${SOL[id].name}`; return L.balanceHTML(BALW) + `<div class="btnrow"><button class="btn" id="sBig">Add a full spatula</button><button class="btn" id="sSm">Add a little</button><button class="btn" id="sOut">Take a little off</button></div>`; },
   wire: (el, adv) => { const lo = S().lo;
     BALW.onRecord = (raw, v) => { const want = SOL[id].g, prev = ['ste', 'cet', 'lan'].slice(0, ['ste', 'cet', 'lan'].indexOf(id)).reduce((a, k) => a + lo[k], 0);
       if (v > 20) return balMsg('That reading includes the beaker. Tare (0) with Beaker 1 on the pan, then add the solid.', 'bad');
@@ -216,23 +219,33 @@ const solidStep = id => ({id, kind: 'custom', label: `Weigh about ${SOL[id].g} g
 const LO = LabKit.Flow({key: 'lo', steps: () => [solidStep('ste'), solidStep('cet'), solidStep('lan'),
   {id: 'tea', kind: 'do', label: 'Gloves on: add 1 mL of triethanolamine to Beaker 1 (10-mL graduated cylinder).', button: 'Add 1 mL triethanolamine'},
   {id: 'b2', kind: 'do', label: 'Beaker 2: 2 mL of glycerol and 50 mL of distilled water.', button: 'Fill Beaker 2'},
-  {id: 'h1', kind: 'wait', unit: 'min', adds: [1], need: 1, label: '<b>Step 2</b> With crucible tongs, hold Beaker 1 in the water bath and stir until it reaches about 80 °C and is completely melted.', doneLabel: 'Out onto the wire mesh', info: () => `Beaker 1: <b>${Math.round(S().lo.T1)} °C</b>, ${S().lo.T1 >= 70 ? 'all melted' : S().lo.T1 >= 50 ? 'partly melted, waxy lumps' : 'still solid'}.`, tick: R => { S().lo.T1 = T1(R.t.h1); }},
-  {id: 'h2', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Heat Beaker 2 in the water bath to about 80 °C.', doneLabel: 'Out onto the wire mesh', info: () => `Beaker 2: <b>${Math.round(S().lo.T2)} °C</b>.`, tick: R => { S().lo.T2 = T2(R.t.h2); }},
-  {id: 'pour', kind: 'pick', label: '<b>Step 3</b> While both are warm, combine them.', choices: [['Pour Beaker 2 slowly into Beaker 1 while stirring', 'slow', true], ['Dump Beaker 2 in all at once, then stir', 'dump']]},
+  {id: 'h1', kind: 'wait', unit: 'min', adds: [1], need: 1, label: '<b>Step 2</b> With crucible tongs, hold Beaker 1 in the boiling-water bath and stir until it reaches about 80 °C and is completely melted.', doneLabel: 'Out onto the wire mesh', info: () => `Beaker 1: <b>${Math.round(S().lo.T1)} °C</b>, ${S().lo.T1 >= 70 ? 'all melted' : S().lo.T1 >= 50 ? 'partly melted, waxy lumps' : 'still solid'}.`, tick: R => { S().lo.T1 = T1(R.t.h1); }},
+  {id: 'h2', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Heat Beaker 2 in the boiling-water bath to about 80 °C.', doneLabel: 'Out onto the wire mesh', info: () => `Beaker 2: <b>${Math.round(S().lo.T2)} °C</b>.`, tick: R => { S().lo.T2 = T2(R.t.h2); }},
+  {id: 'pour', kind: 'pick', label: '<b>Step 3</b> While both are warm, combine them.', choices: [['Pour Beaker 2 slowly into Beaker 1 while stirring', 'slow', true], ['Dump all of Beaker 2 in with one pour, then stir', 'dump']]},
   {id: 'eth', kind: 'do', label: 'Add 5.0 mL of ethanol (and a few drops of fragrance).', button: 'Add the ethanol'},
   {id: 'stir', kind: 'wait', unit: 'min', adds: [1], need: 1, label: 'Keep stirring 3–5 min, until it becomes a smooth lotion.', doneLabel: 'Stop stirring', tick: R => { S().lo.stir = R.t.stir; }}],
-  on: (id, v) => { const lo = S().lo; if (id === 'pour'){ lo.pour = v; if (v === 'dump') note('Dumped Beaker 2 into Beaker 1 all at once.'); } if (id === 'h1' && lo.T1 < 75) note(`Took Beaker 1 out at ${Math.round(lo.T1)} °C.`); if (id === 'h2' && lo.T2 < 70) note(`Took Beaker 2 out at ${Math.round(lo.T2)} °C.`);
+  on: (id, v) => { const lo = S().lo; if (id === 'pour'){ lo.pour = v; if (v === 'dump') note('Dumped all of Beaker 2 into Beaker 1 with one pour.'); } if (id === 'h1' && lo.T1 < 75) note(`Took Beaker 1 out at ${Math.round(lo.T1)} °C.`); if (id === 'h2' && lo.T2 < 70) note(`Took Beaker 2 out at ${Math.round(lo.T2)} °C.`);
     if (id === 'stir'){ if (lo.stir < 3) note(`Stirred the lotion only ${lo.stir} min.`); S().made.c1 = lotion(lo); } }});
 const LOTS = [{id: 'c1', name: 'C.1 (all ingredients)'}, {id: 'c2', name: 'C.2 (without triethanolamine)'}, {id: 'c3', name: 'C.3 (without stearic acid)'}, {id: 'c4', name: 'C.4 Commercial hand lotion (Store-brand moisturizing lotion)'}];
-const lotKind = id => ({c1: S().made.c1, c2: 'flakes', c3: 'runny', c4: 'smooth'})[id];
+/* C.2 and C.3: the student picks the ingredient to leave out; the lotion and its pH follow from that pick (a wrong pick is noted) */
+const LEAVE = [['tea', 'triethanolamine'], ['ste', 'stearic acid'], ['lan', 'lanolin']], LEFT_OK = {c2: 'tea', c3: 'ste'}, LEFT_PH = {tea: 5.6, ste: 9.2, lan: 7.8};
+const lf = () => S().left = S().left || {};
+const leftKind = v => ({tea: 'flakes', ste: 'runny', lan: S().made.c1 || 'smooth'})[v];
+const lotKind = id => id === 'c1' ? S().made.c1 : id === 'c4' ? 'smooth' : S().made[id] || {c2: 'flakes', c3: 'runny'}[id];
+const lotPH = id => LEFT_OK[id] && lf()[id] ? LEFT_PH[lf()[id]] : LOT_PH[id];
+/* a fixed shuffle per student (seeded by the start time), so choice order never gives the answer and never jumps on redraw */
+const seedOrder = (key, n) => { let h = 2166136261; for (const ch of String(S().started || '') + key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const ix = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--){ h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; const j = (h >>> 0) % (i + 1); [ix[i], ix[j]] = [ix[j], ix[i]]; } return ix; };
 const LOT = Bench.choiceTable({key: 'lot', rows: LOTS, cols: [
   {id: 'd', name: 'Description', choice: DESCS, skip: r => r.id === 'c4', want: r => DESC[lotKind(r.id) || 'smooth'], open: r => !!S().made[r.id], hints: () => ['Look at the beaker in the picture.']},
-  {id: 'p', name: 'pH (step 4)', choice: ['4', '5', '6', '7', '8', '9', '10', '11'], want: r => String(PH.read(LOT_PH[r.id])), open: r => !!S().phd[r.id], hints: () => ['Match the pH paper square to the chart in References.'],
-    why: r => { const w = PH.read(LOT_PH[r.id]); return Object.fromEntries(['4', '5', '6', '7', '8', '9', '10', '11'].filter(x => +x !== w).map(x => [x, `Compare the paper with the chart again: it is ${+x > w ? 'less basic (lower)' : 'more basic (higher)'} than ${x}.`])); }}]});
+  {id: 'p', name: 'pH (step 4)', choice: ['4', '5', '6', '7', '8', '9', '10', '11'], want: r => String(PH.read(lotPH(r.id))), open: r => !!S().phd[r.id], hints: () => ['Match the pH paper square to the chart in References.'],
+    why: r => { const w = PH.read(lotPH(r.id)); return Object.fromEntries(['4', '5', '6', '7', '8', '9', '10', '11'].filter(x => +x !== w).map(x => [x, `Compare the paper with the chart again: it is ${+x > w ? 'less basic (lower)' : 'more basic (higher)'} than ${x}.`])); }}]});
 LOT.calc && Object.entries(LOT.calc).forEach(([k, d]) => { const id = k.split('_')[1];
   if (k.endsWith('_d')){ d.why = () => ({[DESC.smooth]: 'Look at your beaker: it is not a smooth, even cream.', [DESC.grainy]: 'There are no waxy bits in this one.', [DESC.flakes]: 'Look again: this did form a lotion or a liquid, not flakes on water.', [DESC.runny]: 'This one is not thin and runny.'});
-    Object.defineProperty(d, 'right', {get: () => ({smooth: 'The triethanolamine and stearic acid made a soap that holds the oil droplets in the water: an emulsion.', grainy: 'The wax phase was not hot enough when the water went in, so bits of wax froze before they could spread out. Hotter beakers give a smooth lotion.', runny: id === 'c3' ? 'Without stearic acid there is no soap to hold the oil in the water and nothing to thicken it, so it stays thin and separates.' : 'The phases were not stirred together well enough to make a stable emulsion.', flakes: 'Without the base there is no soap (emulsifier), so the stearic acid and waxes solidify and float on the water.'})[lotKind(id)]}); }
-  else d.right = ({c1: 'Slightly basic. Triethanolamine (1 mL, about 7.5 mmol) is the limiting reagent: all of it reacted with stearic acid to make a soap. Stearic acid (3 g, about 10.5 mmol) is in excess, so some is left over.', c2: 'Slightly acidic: stearic acid with no base.', c3: 'Basic: triethanolamine with no acid to neutralize it.', c4: 'Most lotions are made close to the pH of skin (about 5–6).'})[id]; });
+    Object.defineProperty(d, 'right', {get: () => ({smooth: 'The triethanolamine and stearic acid made a soap that holds the oil droplets in the water: an emulsion.', grainy: 'The wax phase was not hot enough when the water went in, so bits of wax froze before they could spread out. Hotter beakers give a smooth lotion.', runny: (lf()[id] || LEFT_OK[id]) === 'ste' ? 'Without stearic acid there is no soap to hold the oil in the water and nothing to thicken it, so it stays thin and separates.' : 'The phases were not stirred together well enough to make a stable emulsion.', flakes: 'Without the base there is no soap (emulsifier), so the stearic acid and waxes solidify and float on the water.'})[lotKind(id)]}); }
+  else Object.defineProperty(d, 'right', {get: () => { const v = LEFT_OK[id] ? lf()[id] || LEFT_OK[id] : null;
+    return v ? {tea: 'Slightly acidic: stearic acid with no base.', ste: 'Basic: triethanolamine with no acid to neutralize it.', lan: 'Slightly basic, like C.1: the soap still formed.'}[v]
+      : ({c1: 'Slightly basic. Triethanolamine (1 mL, about 7.5 mmol) is the limiting reagent. All of it reacted with stearic acid to make a soap. Stearic acid (3 g, about 10.5 mmol) is in excess, so some is left over.', c4: 'Most lotions are made close to the pH of skin (about 5–6).'})[id]; }}); });
 function lotSVG(kind, T){ const K = Art.kit(), W = 380, H = 250, by = 220; let s = K.room(W, H, by);
   if (T != null) return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.alt)}">${K.defs()}${s}${Bench.bath(K, 190, by, T.T)}${K.label(110, 40, T.lab, {fs: 10.5})}</svg>`;
   const B = `M140 120 V${by - 6} Q140 ${by} 146 ${by} H234 Q240 ${by} 240 ${by - 6} V120`, cl = K.clip(B + 'Z'), c = kind === 'smooth' ? '#fbfaf5' : kind === 'runny' ? '#eef2f4' : kind === 'flakes' ? '#d6e8f7' : '#f7f4ec';
@@ -248,18 +261,24 @@ function lotScene(){ const R = LO.rec(), lo = S().lo;
     const tot = lo.ste + lo.cet + lo.lan; if (tot) s += `<rect x="${bx - 24}" y="${byy - 2 - Math.min(14, tot * 2.2)}" width="48" height="${Math.min(14, tot * 2.2)}" fill="#fbfaf2" stroke="#a8a29e" stroke-width=".6"/>`;
     s += K.label(bx, byy - 58, 'Beaker 1', {fs: 10});
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-loading balance${on ? ' with Beaker 1 on the pan' : ''}; ${tot ? 'white waxy solids in the beaker' : 'Beaker 1 is empty'}.">${K.defs()}${s}</svg>`; }
-  if (R.at === 5) return lotSVG(null, {T: lo.T1, lab: 'Beaker 1 in the water bath', alt: `Beaker 1 in the hot water bath, ${Math.round(lo.T1)} °C.`});
-  if (R.at === 6) return lotSVG(null, {T: lo.T2, lab: 'Beaker 2 in the water bath', alt: `Beaker 2 in the hot water bath, ${Math.round(lo.T2)} °C.`});
+  if (R.at === 5) return lotSVG(null, {T: lo.T1, lab: 'Beaker 1 in the boiling-water bath', alt: `Beaker 1 in the boiling-water bath, ${Math.round(lo.T1)} °C.`});
+  if (R.at === 6) return lotSVG(null, {T: lo.T2, lab: 'Beaker 2 in the boiling-water bath', alt: `Beaker 2 in the boiling-water bath, ${Math.round(lo.T2)} °C.`});
   return lotSVG(LO.done() ? S().made.c1 : R.at >= 7 ? 'runny' : 'smooth'); }
 function renderLot(el){ const s = S(), done = LO.done();
   el.innerHTML = `<h2>🧴 C. Hand lotion</h2><p class="tip">Make C.1 with every ingredient. Then make C.2 and C.3 the same way, each with one ingredient left out, and test a commercial lotion (C.4). Do not put the lotion on your skin.</p>
    <div class="bench"><div class="scene">${lotScene()}</div><div class="ctl">${LO.html()}</div></div>
    ${done ? `<h3>Your lotions</h3><div class="vials">${LOTS.map(r => `<div class="vial">${s.made[r.id] ? lotSVG(lotKind(r.id)) : '<div style="height:90px;display:grid;place-items:center" class="tip">(not made yet)</div>'}<b>${esc(r.name)}</b>
-     <div class="btnrow">${s.made[r.id] ? (s.phd[r.id] ? `<svg viewBox="0 0 44 14" width="88" height="28" role="img" aria-label="pH paper with lotion on it">${PH.strip(null, 2, 1, LOT_PH[r.id])}</svg>` : `<button class="btn go" data-ph="${r.id}">Spread a thin layer on pH paper</button>`) : `<button class="btn go" data-mk="${r.id}">${r.id === 'c4' ? 'Get a commercial lotion' : 'Make it (leave one ingredient out)'}</button>`}</div></div>`).join('')}</div>
+     <div class="btnrow">${s.made[r.id] ? (s.phd[r.id] ? `<svg viewBox="0 0 44 14" width="88" height="28" role="img" aria-label="pH paper with lotion on it">${PH.strip(null, 2, 1, lotPH(r.id))}</svg>` : `<button class="btn go" data-ph="${r.id}">Spread a thin layer on pH paper</button>`) + (LEFT_OK[r.id] && !L.cdone('lot_' + r.id + '_d') ? `<button class="btn" data-rm="${r.id}">↺ Make it again</button>` : '')
+       : r.id === 'c4' ? `<button class="btn go" data-mk="${r.id}">Get a commercial lotion</button>` : `<span class="tip">Make it the same way, but leave out:</span>${seedOrder('lv', 3).map(i => LEAVE[i]).map(([v, nm]) => `<button class="btn" data-lv="${r.id}|${v}">${nm}</button>`).join('')}`}</div></div>`).join('')}</div>
      <div class="ref">${PH.chart()}</div>${LOT.html()}` : ''}
    ${lotDone() ? fb('✅ Part C recorded.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
   LO.wire(el); LOT.wire(el); lotHands(el);
   el.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { s.made[b.dataset.mk] = lotKind(b.dataset.mk) || 'smooth'; save(); rer(); });
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const [id, v] = b.dataset.lv.split('|'), row = LOTS.find(x => x.id === id);
+    lf()[id] = v; s.made[id] = leftKind(v); s.phd[id] = 0;
+    if (v !== LEFT_OK[id]) note(`${row.name.split(' ')[0]}: left out the ${LEAVE.find(x => x[0] === v)[1]}, not the ${LEAVE.find(x => x[0] === LEFT_OK[id])[1]}.`);
+    L.announce(`${row.name.split(' ')[0]} made without the ${LEAVE.find(x => x[0] === v)[1]}.`); save(); rer(); });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm; delete s.made[id]; delete lf()[id]; s.phd[id] = 0; save(); rer(); });
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { s.phd[b.dataset.ph] = 1; save(); rer(); }); }
 /* hands-on: drag Beaker 1 onto the balance, tap the balance to tare, tap the water bath or the beaker to wait or stir */
 function lotHands(el){ const at = LO.rec().at, on = L.balanceState('top') && L.balanceState('top').on, items = [];
@@ -275,7 +294,8 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'dcm', q: 'Every tube with CH₂Cl₂ or bromine (A.5 and Part B)', want: 'hal', because: 'CH₂Cl₂ is an organic halide and Br₂ is a halogen.'},
   {id: 'wat', q: 'The lipid and water tubes from A.2–A.4', want: 'non', because: 'they hold organic compounds (lipids).', why: {aq: 'The water holds lipids, which are organic.', drain: 'Lipids clog drains and are organic waste.'}},
   {id: 'lot', q: 'Your hand lotions (wiped out of the beakers with a paper towel)', want: 'trash', why: {drain: 'Melted fats and lotion solidify as they cool and clog the drain.', non: 'The manual sends lotion to the trash, wiped out with a paper towel.'}},
-  {id: 'tr', q: 'Leftover vitamin A tablet, wood sticks and used pH paper', want: 'trash'}]});
+  {id: 'vit', q: 'Leftover crushed vitamin A tablet (the powder you did not use)', want: 'solid', because: 'it is a leftover chemical sample, not trash.', why: {trash: 'A leftover chemical sample goes in solid waste. Only used papers and sticks go in the trash.'}},
+  {id: 'tr', q: 'Wood sticks and used pH paper', want: 'trash'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
@@ -288,12 +308,12 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1a', name: 'Q.1a Glycerol
       q4s: {'CH₃(CH₂)₇CH=CH(CH₂)₇COOH': 'That is oleic acid (one C=C).', 'CH₃(CH₂)₁₄COOH': 'That is palmitic acid (16 C).'}, q4o: {'CH₃(CH₂)₁₆COOH': 'That is stearic acid (no C=C).', 'CH₃(CH₂)₄CH=CHCH₂CH=CH(CH₂)₇COOH': 'That is linoleic acid (two C=C).'}, q7: {'esterification: it makes a wax': 'Triethanolamine is an amine base; the acid gives it an H⁺.', 'hydrolysis of a triacylglycerol': 'Stearic acid is a free fatty acid, not a triacylglycerol.'}})[r.id],
     right: r => ({q1a: 'Each –OH of glycerol forms an ester with one acetic acid, releasing one water.', q1b: 'Alcohol + carboxylic acid → ester + water.', q1c: 'The ester bond is what hydrolysis breaks.', q1d: 'Water splits each ester bond.', q4s: '18 carbons, all single bonds.', q4o: '18 carbons, one cis C=C at C9.', q7: 'The stearate ion has a charged head and a long nonpolar tail, so it holds oil droplets in water.'})[r.id], hints: () => ['Use the Introduction and Table 2.']}]});
 const QW = [
-  {t: 'Q.2', q: 'Why are all of the compounds in Part A classified as lipids?', hint: 'Lipids are grouped by solubility, not structure. What did A.4 and A.5 show?', ideas: [['insoluble in water', /water|insolub/i], ['soluble in nonpolar or organic solvent', /ch2cl2|methylene|organic|nonpolar|solvent/i]], sample: 'They are all lipids because they share the same solubility: they do not dissolve in water but do dissolve in low-polarity solvents like methylene chloride, because they are mostly nonpolar. The stearic acid left some solid only because a spatula tip is a lot for 1 mL, and the vitamin A tube was cloudy because the tablet is mostly non-lipid filler.'},
-  {t: 'Q.3', q: 'What type of solvent is needed to remove an oil spot? Why?', hint: 'Like dissolves like.', ideas: [['nonpolar or organic solvent', /nonpolar|organic|low.?polar|hexane|ch2cl2|methylene/i], ['like dissolves like', /like dissolves like|polar|nonpolar/i]], sample: 'A nonpolar organic solvent, because oil is nonpolar and like dissolves like. Water is polar and cannot dissolve the oil.'},
-  {t: 'Q.4b', q: 'From your Part B results, how can you tell which fatty acid is unsaturated?', hint: 'Compare your drop counts.', ideas: [['the color result', /color|fade|disappear|stay|orange/i], ['the drop count', /drop|20/i]], sample: 'In oleic acid the red-orange bromine color kept disappearing for more than 20 drops because Br2 added across its double bond, while in stearic acid the color stayed after only a few drops, so oleic acid is the unsaturated one.'},
-  {t: 'Q.4c', q: 'Oleic acid (one C=C) melts at 13 °C and linoleic acid (two C=C) at −5 °C. Explain why more double bonds give a lower melting point.', hint: 'What does a cis double bond do to the shape of the chain?', ideas: [['cis bends / kinks', /bend|kink|cis/i], ['cannot pack closely / weaker attractions', /pack|attract|london|dispersion|close/i]], sample: 'Each cis double bond puts a bend in the chain. More bends mean the chains cannot pack closely together, so the attractions between them are weaker and less energy is needed to melt them.'},
-  {t: 'Q.5', q: 'How does leaving out triethanolamine (C.2) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.2 descriptions and pH.', ideas: [['no emulsion / separates / flakes', /flake|separat|lump|no lotion|emuls|wax/i], ['pH or acid', /ph|acid/i]], sample: 'Without triethanolamine no lotion formed: waxy flakes floated on a watery liquid because there was no soap to act as an emulsifier. The pH was lower, about 6, because nothing neutralized the stearic acid.'},
-  {t: 'Q.6', q: 'How does leaving out stearic acid (C.3) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.3 descriptions and pH.', ideas: [['thin / runny / separates', /thin|runny|separat|watery/i], ['pH or base', /ph|bas/i]], sample: 'Without stearic acid the lotion was thin and runny and an oily layer separated, because no soap formed to hold the oil in the water and nothing thickened it. The pH was high, about 9, because the triethanolamine base was not neutralized.'}];
+  {t: 'Q.2', q: 'Why are all of the compounds in Part A classified as lipids?', hint: 'Lipids are grouped by solubility, not structure. What did A.4 and A.5 show?', ideas: [['insoluble in water', /water|insolub/i], ['soluble in nonpolar or organic solvent', /ch2cl2|methylene|organic|nonpolar|solvent/i]], sample: 'They are all lipids because they share the same solubility. They do not dissolve in water. They do dissolve in low-polarity solvents like methylene chloride, because they are mostly nonpolar. Stearic acid left some solid only because a spatula tip is a lot for 1 mL. The vitamin A tube was cloudy because the tablet is mostly filler, not lipid.'},
+  {t: 'Q.3', q: 'What type of solvent is needed to remove an oil spot? Why?', hint: 'Like dissolves like.', ideas: [['nonpolar or organic solvent', /nonpolar|organic|low.?polar|hexane|ch2cl2|methylene/i], ['like dissolves like', /like dissolves like|polar|nonpolar/i]], sample: 'Use a nonpolar organic solvent. Oil is nonpolar, and like dissolves like. Water is polar, so it cannot dissolve the oil.'},
+  {t: 'Q.4b', q: 'From your Part B results, how can you tell which fatty acid is unsaturated?', hint: 'Compare your drop counts.', ideas: [['the color result', /color|fade|disappear|stay|orange/i], ['the drop count', /drop|20/i]], sample: 'Oleic acid is the unsaturated one. In oleic acid, the red-orange bromine color kept fading for more than 20 drops. Br₂ added across its C=C double bond. In stearic acid, the color stayed after only a few drops.'},
+  {t: 'Q.4c', q: 'Oleic acid (one C=C) melts at 13 °C and linoleic acid (two C=C) at −5 °C. Explain why more double bonds give a lower melting point.', hint: 'What does a cis double bond do to the shape of the chain?', ideas: [['cis bends / kinks', /bend|kink|cis/i], ['cannot pack closely / weaker attractions', /pack|attract|london|dispersion|close/i]], sample: 'Each cis double bond puts a bend in the chain. With more bends, the chains cannot pack closely together. So the attractions between them are weaker. Less energy is needed to melt them.'},
+  {t: 'Q.5', q: 'How does leaving out triethanolamine (C.2) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.2 descriptions and pH.', ideas: [['no emulsion / separates / flakes', /flake|separat|lump|no lotion|emuls|wax/i], ['pH or acid', /ph|acid/i]], sample: 'Without triethanolamine, no lotion formed. Waxy flakes floated on a watery liquid. There was no soap to act as an emulsifier. The pH was lower, about 6, because nothing neutralized the stearic acid.'},
+  {t: 'Q.6', q: 'How does leaving out stearic acid (C.3) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.3 descriptions and pH.', ideas: [['thin / runny / separates', /thin|runny|separat|watery/i], ['pH or base', /ph|bas/i]], sample: 'Without stearic acid, the lotion was thin and runny. An oily layer separated. No soap formed to hold the oil in the water, and nothing thickened it. The pH was high, about 9, because the triethanolamine base was not neutralized.'}];
 function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.discHTML(QW)}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el);
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.discDone(QW);
@@ -311,11 +331,12 @@ function detBr(){ return TW(BRL.map(id => { const l = BYID[id], R = brRec(id);
     '<tr><th>Sample</th><th>C=C?</th><th>Br₂ the tube can use</th><th>Your count</th><th>Check</th></tr>', 'Bromine truth table')
     + '<p class="tip">20 drops of 1% Br₂ is only about 60 µmol of Br₂, far less than the C=C bonds in 10–15 drops of an oil, so an unsaturated tube never runs out within 20 drops. Stearic acid has no C=C of its own; the trace of unsaturated fatty acid in lab-grade stearic acid uses up only the first few drops (A students FA22–FA25: color stayed after about 5–13 drops).</p>'; }
 function detLot(){ const lo = S().lo, k = S().made.c1, why = [];
-  if (lo.T1 < 75) why.push(`Beaker 1 came out at ${Math.round(lo.T1)} °C (it needs 75 °C or more so the stearic acid, mp 70 °C, stays melted when the water goes in)`);
-  if (lo.T2 < 70) why.push(`Beaker 2 came out at ${Math.round(lo.T2)} °C (it needs 70 °C or more, or it chills the wax phase)`);
-  if (lo.pour === 'dump') why.push('Beaker 2 was dumped in at once instead of poured slowly while stirring');
-  if (lo.stir < 3) why.push(`stirred only ${lo.stir} min (3–5 min are needed to make a stable emulsion)`);
-  const rows = LOTS.map(r => { const k2 = `lot_${r.id}_p`, t = LOT_PH[r.id]; return `<tr><td>${esc(r.name)}</td><td>${t.toFixed(1)}</td><td>${PH.read(t)}</td><td>${esc(S().calc.v[k2] || '—')}${L.SA(k2)}</td></tr>`; }).join('');
+  if (lo.T1 < 75) why.push(`Beaker 1 was only ${Math.round(lo.T1)} °C. It needs 75 °C or more, so the stearic acid (mp 70 °C) stays melted when the water goes in`);
+  if (lo.T2 < 70) why.push(`Beaker 2 was only ${Math.round(lo.T2)} °C. It needs 70 °C or more, or it chills the wax phase`);
+  if (lo.pour === 'dump') why.push('Beaker 2 was dumped in with one pour, not poured slowly while stirring');
+  ['c2', 'c3'].forEach(id => { const v = lf()[id]; if (v && v !== LEFT_OK[id]) why.push(`${id.toUpperCase()} was made without the ${LEAVE.find(x => x[0] === v)[1]}. The procedure leaves out the ${LEAVE.find(x => x[0] === LEFT_OK[id])[1]}, so this lotion cannot answer ${id === 'c2' ? 'Q.5' : 'Q.6'}`); });
+  if (lo.stir < 3) why.push(`stirred only ${lo.stir} min. It takes 3–5 min to make a stable emulsion`);
+  const rows = LOTS.map(r => { const k2 = `lot_${r.id}_p`, t = lotPH(r.id); return `<tr><td>${esc(r.name)}</td><td>${t.toFixed(1)}</td><td>${PH.read(t)}</td><td>${esc(S().calc.v[k2] || '—')}${L.SA(k2)}</td></tr>`; }).join('');
   return `<p>Your C.1 lotion: <b>${esc(DESC[k] || '—')}</b>. Beaker 1 reached ${Math.round(lo.T1)} °C, Beaker 2 ${Math.round(lo.T2)} °C, ${lo.pour === 'slow' ? 'poured slowly' : 'dumped in'}, stirred ${lo.stir} min.</p>
    ${why.length ? `<p>What moved it away from a smooth lotion:</p><ul>${why.map(w => `<li>${w.charAt(0).toUpperCase() + w.slice(1)}.</li>`).join('')}</ul>` : '<p>✅ Hot enough beakers, a slow pour and enough stirring: that is why it came out smooth.</p>'}
    ${TW(rows, '<tr><th>Lotion</th><th>True pH</th><th>pH paper shows</th><th>Your pH</th></tr>', 'Lotion pH truth table')}
@@ -323,7 +344,7 @@ function detLot(){ const lo = S().lo, k = S().made.c1, why = [];
 const QKEYS = () => Object.keys(L.cfg.calc).filter(k => /^(a1|a2|qc)_/.test(k));
 function detMiss(){ const c = S().calc, m = QKEYS().filter(k => c.as[k] || (c.tries[k] || 0) > 0);
   return m.length ? `<ul>${m.map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${esc(L.answerFor(k))} <small>(${firstTry(k)})</small></li>`).join('')}</ul>` : '<p>✅ Every classification, description and question choice was right on the first try.</p>'; }
-function detHTML(){ return `<h3>A. What was really in each tube</h3>${detSolub()}<p class="tip">Lipids are mostly nonpolar: none dissolve in water, and they dissolve in CH₂Cl₂ once mixed. A spatula tip of stearic acid is more than 1 mL takes up quickly, so some stays solid. The vitamin A tablet is mostly filler: it clouds water and stays as powder in CH₂Cl₂. An unshaken lecithin tube only looks like a lump; shaken, it forms a cloudy emulsion.</p>
+function detHTML(){ return `<h3>A. What was really in each tube</h3>${detSolub()}<p class="tip">Lipids are mostly nonpolar: none dissolve in water, and they dissolve in CH₂Cl₂ once mixed. A spatula tip of stearic acid (about 0.3 g) is more than 1 mL can dissolve quickly. So some stays solid. The vitamin A tablet is mostly filler: it clouds water and stays as powder in CH₂Cl₂. An unshaken lecithin tube only looks like a lump; shaken, it forms a cloudy emulsion.</p>
   <h3>B. Bromine: what each tube could really take</h3>${detBr()}<h3>C. Your lotion</h3>${detLot()}<h3>Items you missed the first time</h3>${detMiss()}`; }
 function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {});
   const wx = LIP.filter(l => AW.rec({id: l.id}, {id: 'w'}).val.mx !== 'shake').length, dx = LIP.filter(l => AD.rec({id: l.id}, {id: 'd'}).val.mx !== 'swirl').length;
@@ -332,8 +353,9 @@ function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g 
   chk(!n.some(t => /without swirling/.test(t)), 'B: swirled after each drop before judging the color', 'B: tried to stop a count without swirling');
   chk(!n.some(t => /Kept adding bromine/.test(t)), 'B: stopped at the first drop whose color stayed', 'B: kept adding bromine after the color stayed');
   chk(S().lo.T1 >= 75 && S().lo.T2 >= 70, 'C: both beakers hot enough (75 °C and 70 °C or more)', 'C: a beaker came out of the bath too cool');
-  chk(S().lo.pour === 'slow', 'C: poured Beaker 2 slowly while stirring', 'C: dumped Beaker 2 in at once');
+  chk(S().lo.pour === 'slow', 'C: poured Beaker 2 slowly while stirring', 'C: dumped Beaker 2 in with one pour');
   chk(S().lo.stir >= 3, 'C: stirred the lotion 3 min or more', 'C: stirred the lotion less than 3 min');
+  chk(['c2', 'c3'].every(id => (lf()[id] || LEFT_OK[id]) === LEFT_OK[id]), 'C: left out triethanolamine (C.2) and stearic acid (C.3)', 'C: left out the wrong ingredient in C.2 or C.3');
   chk(!wm.length, 'Waste sorted right the first time', `Waste: ${wm.length} item(s) put in the wrong container first`);
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
@@ -363,7 +385,7 @@ L.start({id: 'e09', code: 'Exp 9', title: 'Lipids', key: 'chem3b.e09.v1', source
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => brDone() && lotDone(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => L.cfg.stations.slice(0, -1).every(m => m.done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Parts A, B and C. Part B uses your A.5 tubes. Part C can be done any time.</li><li>In each test, do the bench steps and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check, then Parts A, B and C. Part B uses your A.5 tubes. Part C can be done any time.</li><li>In each test, do the bench steps and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (shown).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Lotion C.1: ${S().made.c1 || '?'}; bromine: ${BRL.map(id => BYID[id].name + ' ' + (brRec(id).stay || '?')).join(', ')}`, payload: () => ({aw: AW.payload(), ad: AD.payload(), br: S().br, lo: S().lo, notes: S().notes, as: L.S.calc.as, technique: techList()})},
   refs: `<div class="ref"><b>Table 1: classes of lipids</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Class</th><th>Components</th><th>Hydrolyzable?</th></tr><tr><td>Waxes</td><td>fatty acid + long-chain alcohol</td><td>Yes</td></tr><tr><td>Fats and oils (triacylglycerols)</td><td>fatty acids + glycerol</td><td>Yes</td></tr><tr><td>Glycerophospholipids</td><td>fatty acids, glycerol, phosphate, amino alcohol</td><td>Yes</td></tr><tr><td>Sphingolipids</td><td>fatty acid, sphingosine, phosphate, amino alcohol</td><td>Yes</td></tr><tr><td>Glycosphingolipids</td><td>fatty acid, sphingosine, monosaccharide(s)</td><td>Yes</td></tr><tr><td>Steroids</td><td>four fused rings: three cyclohexane rings and one cyclopentane ring</td><td>No</td></tr></table></div>
      <p class="tip" style="margin:4px 0 0">Ester or amide bonds = hydrolyzable.</p>
@@ -387,7 +409,7 @@ L.start({id: 'e09', code: 'Exp 9', title: 'Lipids', key: 'chem3b.e09.v1', source
      <p class="tip" style="margin:4px 0 0">A lotion is an emulsion: oil droplets spread through water, held there by an emulsifier (a polar end and a nonpolar end).</p></div>
    <div class="ref"><b>Densities</b>: oils about 0.9 g/mL · water 1.00 · CH₂Cl₂ 1.33 g/mL</div>
    <div class="ref"><b>pH chart</b>${PH.chart()}</div>
-   <div class="ref"><b>Waste</b>: CH₂Cl₂ and bromine tubes → halogenated. Lipid and water tubes → non-halogenated organic. Lotion (wiped out), leftover tablet, wood sticks, pH paper → trash. Never pour fats or lotion down the sink.</div>`,
+   <div class="ref"><b>Waste</b>: CH₂Cl₂ and bromine tubes → Halogenated waste. Lipid and water tubes → Non-halogenated organic waste. Leftover vitamin A powder → Solid waste. Lotion (wiped out with a paper towel), wood sticks, pH paper → Trash. Never pour fats or lotion down the drain.</div>`,
   media: [{t: 'Lipids: making a triacylglycerol (condensation)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=condensation', k: 'lecture', d: 'Short lecture for Q.1: glycerol + fatty acids.'},
     {t: 'Lipids: saponification (making soap)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=saponification', k: 'lecture', d: 'How a soap holds oil in water, like the emulsifier in your lotion.'},
     {t: 'Unit 10 Lipids: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10', k: 'lecture', d: 'The whole lipids unit in the Demo Library.'},
@@ -406,6 +428,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (lotion({T1: T1(6), T2: T2(8), pour: 'slow', stir: 4}) !== 'smooth') bad('good lotion is smooth');
   if (lotion({T1: T1(1), T2: T2(8), pour: 'slow', stir: 4}) !== 'grainy') bad('cold wax is grainy');
   if (lotion({T1: T1(6), T2: T2(8), pour: 'dump', stir: 4}) !== 'runny') bad('dumped is runny');
+  if (LEFT_PH.tea !== LOT_PH.c2 || LEFT_PH.ste !== LOT_PH.c3) bad('C.2/C.3 pH follows the ingredient left out');
   if (PH.read(LOT_PH.c1) !== 8 || PH.read(LOT_PH.c3) !== 9 /* A-student class data FA22–FA25: D.3 pH 9 */) bad('lotion pH');
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   return out.length ? out : 'OK'; };
@@ -421,8 +444,8 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
     await sleep(1300); q('#bi_top').value = q('#br_top').textContent.replace(' g', ''); q('[data-br="top"]').click(); }
   for (let i = 0; i < 40; i++){ const b = q('[data-fok]') || q('[data-fdo]'); if (b){ b.click(); continue; } const w = q('[data-fwait]'); if (!w) break; const R = S().flow.lo, st = LO.step();
     const enough = st.id === 'h1' ? S().lo.T1 >= 80 : st.id === 'h2' ? S().lo.T2 >= 80 : st.id === 'stir' ? S().lo.stir >= 4 : true; void R; (enough ? q('[data-fnext]') : w).click(); }
-  LOTS.forEach(r => { const m = q(`[data-mk="${r.id}"]`); if (m) m.click(); q(`[data-ph="${r.id}"]`).click(); }); solve();
-  L.go('clean'); [['dcm', 'hal'], ['wat', 'non'], ['lot', 'trash'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  LOTS.forEach(r => { const m = q(`[data-mk="${r.id}"]`) || q(`[data-lv="${r.id}|${LEFT_OK[r.id]}"]`); if (m) m.click(); q(`[data-ph="${r.id}"]`).click(); }); solve();
+  L.go('clean'); [['dcm', 'hal'], ['wat', 'non'], ['lot', 'trash'], ['vit', 'solid'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Insoluble in water but soluble in organic nonpolar CH2Cl2 solvent; like dissolves like. The color faded past 20 drops. Cis bends cannot pack; flakes separate wax, pH acid; thin runny separates, pH base.')); L.go('det'); L.go('report'); };
 </script>
 </body></html>

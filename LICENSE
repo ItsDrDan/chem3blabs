@@ -1,18 +1,72 @@
 CHEM 3B Virtual Lab Hub
-Copyright (c) 2026 Daniel Kwasniewski, Fresno City College
+Copyright (c) 2026 Daniel Kwasniewski (Dr. Dan), Fresno City College
 
-Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
-Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+This work is open. It uses two licenses, one for the content and one for
+the code, and leaves a few items out. Full credits:
+https://itsdrdan.github.io/chem3blabs/credits.html
 
-This covers the simulations, their text, questions and answer feedback, the code, and the
-structure drawings and illustrations in this repository. You may share and adapt them for any
-purpose, including in your own course, as long as you give credit, link the license, and say
-what you changed. Suggested credit:
+1. CONTENT: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   https://creativecommons.org/licenses/by/4.0/
+   Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
 
-  "CHEM 3B Virtual Lab Hub" by Daniel Kwasniewski, Fresno City College, CC BY 4.0.
+   This covers all text, directions, questions, hints, feedback, sample
+   answers, data tables and pictures: the structure drawings in img/mol and
+   img/ref, the figures in the lab folders, and the SVG art drawn in the
+   pages and in shared/art.js and shared/badges.js.
 
-The procedures, report-sheet tables and questions follow the CHEM 3B Laboratory Manual by
-Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0, https://github.com/ItsDrDan/chem3b-lab-manual).
+   Attribute it as:
+     "CHEM 3B Virtual Lab Hub" by Daniel Kwasniewski (Dr. Dan), Fresno City
+     College, https://itsdrdan.github.io/chem3blabs/, CC BY 4.0.
+   and say what you changed.
 
-Not covered by this license: the Fresno City College name, ram logo and other college marks
-(img/brand/), which belong to Fresno City College. Remove them from any adapted copy.
+   The procedures, report-sheet tables and questions follow the CHEM 3B
+   Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0,
+   https://github.com/ItsDrDan/chem3b-lab-manual). Credit it too.
+
+2. CODE: MIT License
+
+   This covers the HTML structure, JavaScript and CSS (including
+   shared/tour.v1.js and shared/track.js, copied here from the author's
+   games repository and released under MIT in this repository), and the
+   robot checks and tools in tools/.
+
+   Permission is hereby granted, free of charge, to any person obtaining a
+   copy of this software and associated documentation files (the
+   "Software"), to deal in the Software without restriction, including
+   without limitation the rights to use, copy, modify, merge, publish,
+   distribute, sublicense, and/or sell copies of the Software, and to
+   permit persons to whom the Software is furnished to do so, subject to
+   the following conditions:
+
+   The above copyright notice and this permission notice shall be included
+   in all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+3. NOT COVERED BY EITHER LICENSE
+
+   - The Fresno City College name, ram logo (img/brand/ram.png) and FCC
+     colors (shared/fcc.css). These are trademarks of Fresno City College.
+     Remove them in your copy.
+   - Linked videos. Videos by ItsDrDan on YouTube are all rights reserved;
+     the labs link to them and do not include them.
+   - Items that carry their own license and are credited where they appear.
+
+4. SENDING REPORTS AND STATS
+
+   "Send a copy to my instructor" posts only to the receivers listed in
+   TO_ALLOW in shared/lab.js. If you host your own copy, put your own
+   receiver there (tools/collect-reports.gs) or leave the list empty.
+   shared/track.js sends anonymous practice stats only from
+   itsdrdan.github.io (HOME_HOST); a copy hosted anywhere else sends nothing.
+   Make-up links are signed with Dr. Dan's private key: set MAKEUP_REQUIRED
+   to false in shared/lab.js, or use your own key pair (see README).
+
+Dr. Dan's study games in his other repositories keep their own (all rights
+reserved) license. This license covers only this repository.

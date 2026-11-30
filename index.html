@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHEM 3B Virtual Lab Hub · Fresno City College</title>
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="description" content="Interactive simulations and practice for every CHEM 3B lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=3"><link rel="stylesheet" href="shared/fcc.css?v=3"><script src="shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="shared/lab.css?v=4"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
 <script src="shared/art.js?v=2"></script>
-<script src="shared/bench.js?v=6"></script>
+<script src="shared/bench.js?v=7"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
 .hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -66,14 +67,14 @@
 <section class="hero"><div class="in"><div>
  <div class="kick">CHEM 3B · Introductory Organic and Biological Chemistry</div>
  <h1>Every CHEM 3B lab, as an interactive simulation</h1>
- <p>Run the test-tube tests, build the models and read the results yourself. Your numbers are your own data: you do the calculations, answer the questions, and print a lab report, just like at the bench.</p>
+ <p>Run the test-tube tests, build the models and read the results yourself. Your numbers are your own data. You do the calculations, answer the questions and print a lab report, as you would at the bench.</p>
  <div class="cta"><a class="a1" href="#labs">Browse the labs</a><a class="a2" href="faculty.html">Instructor guide</a></div>
  <div class="facts"><div><b id="nLabs">17</b><span>experiments and workshops</span></div><div><b id="nSims">17</b><span>full simulations</span></div><div><b>📱</b><span>works on phones</span></div></div></div>
  <div class="art" aria-hidden="true" id="heroArt"></div></div></section>
 
 <main class="wrap">
  <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
- <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. Answers open only after 3 honest tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
+ <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. 👀 Show answer opens after 3 tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
 
  <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order: 15 experiments and 2 workshops.</p></div>
   <div class="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="org">Organic</button><button aria-pressed="false" data-f="bio">Biochemistry</button><button aria-pressed="false" data-f="ws">Workshops</button></div></div>
@@ -82,32 +83,32 @@
  <div class="sect" id="skills"><div><h2>Lab skills and references</h2><p>Practice the skills every lab uses.</p></div></div>
  <div class="skills" id="skillGrid"></div>
 
- <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3B section. Assign a lab with one link, optionally collect copies in your own Google Sheet, and see exactly where students used help.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
+ <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3B section. Assign a lab with one link and see where students used help. Virtual labs are make-ups and practice, not hands-on labs.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3B');</script>
-<footer class="site">FCC CHEM 3B Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Procedures follow the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Free for instructors and students to use.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
+<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · Procedures follow the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0) · <a href="credits.html">Credits</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
 <script>
 'use strict';
 const G = 'https://itsdrdan.github.io/';
 /* status: 'sim' = full simulation in this hub. ed: which manual editions include the lab. */
 const LABS = [
- {c:'Exp 1', ic:'molecule', t:'Functional Groups', ed:['org'], sim:'labs/e01/', d:'Build twelve molecules with a virtual model kit, then name each functional group and predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.', p:[['Functional group practice', G + 'functionalgroups/'], ['Spot It', G + 'organic/?mode=spot']]},
- {c:'Exp 2', ic:'molecule', t:'Structures of Alkanes', ed:['org'], sim:'labs/e02/', d:'Build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit, draw them in wedge-dash, complete and condensed formulas, and name every isomer.', p:[['Organic naming', G + 'organic/']]},
- {c:'Exp 3', ic:'tubes', t:'Hydrocarbons', ed:['org'], sim:'labs/e03/', d:'Compare organic and inorganic compounds, run the bromine and KMnO₄ tests, and identify an unknown hydrocarbon.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 4', ic:'tubes', t:'Alcohols and Phenols', ed:['org'], sim:'labs/e04/', d:'Classify alcohols as 1°, 2° or 3° with model kits and the Lucas test, find the phenol with FeCl₃, test odor, solubility and pH, and identify an unknown alcohol.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 5', ic:'tubes', t:'Aldehydes and Ketones', ed:['org'], sim:'labs/e05/', d:'Model carbonyl isomers, oxidation and reduction, compare odors and solubility, run the iodoform and Tollens’ tests, and classify an unknown aldehyde or ketone.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 6', ic:'tubes', t:'Carboxylic Acids and Esters', ed:['org'], sim:'labs/e06/', d:'Test acetic and benzoic acid with water, pH paper, NaOH and HCl, make five esters and identify them by odor, and saponify methyl salicylate.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 7', ic:'tubes', t:'Amines and Amides', ed:['org'], sim:'labs/e07/', d:'Build and classify amines, test their odor, solubility and pH, turn them into salts with HCl, and hydrolyze acetamide and benzamide in acid and in base.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 8', ic:'tubes', t:'Tests for Carbohydrates', ed:['bio'], sim:'labs/e08/', d:'Run the fermentation, Benedict’s, Seliwanoff’s and iodine tests on known sugars, identify an unknown carbohydrate, follow the hydrolysis of sucrose and starch, and test a food.', p:[['Carbohydrates', G + 'carbohydrates/']]},
- {c:'Exp 9', ic:'tubes', t:'Lipids', ed:['bio'], sim:'labs/e09/', d:'Classify seven lipids, test their solubility in water and CH₂Cl₂, count bromine drops to tell saturated from unsaturated, and make and pH-test three hand lotions.', p:[['Lipids lab', G + 'lipids/?topic=lab']]},
- {c:'Exp 10', ic:'crystal', t:'Aspirin and Analgesics', ed:['org'], sim:'labs/e10/', d:'Make aspirin from salicylic acid, weigh it, calculate your own percent yield, test pH and purity with FeCl₃, and identify the analgesics in a pain reliever by TLC.', p:[['Organic reactions', G + 'organicreactions/']]},
- {c:'Exp 11', ic:'spectrum', t:'Amino Acids', ed:['bio'], sim:'labs/e11/', d:'Build amino acid models and glycine’s ions, then spot, develop and stain cellulose TLC plates, measure Rf values with a ruler, and identify an unknown.', p:[['Amino acid builder', G + 'aminoacids/?mode=build']]},
- {c:'Exp 12', ic:'tubes', t:'Peptides and Proteins', ed:['bio'], sim:'labs/e12/', d:'Add your amino acid to a class peptide and break it off again, denature egg albumin five ways, isolate casein from milk at its isoelectric point, and run the biuret and ninhydrin tests.', p:[['Amino acids and proteins', G + 'aminoacids/']]},
- {c:'Exp 13', ic:'timer', t:'Enzymes', ed:['bio'], sim:'labs/e13/', d:'Follow the hydrolysis of starch by amylase with the iodine test, and find how enzyme amount, temperature, pH and inhibitors change its activity.', p:[['Enzyme bench', G + 'enzymes/?topic=bench']]},
- {c:'Exp 14', ic:'titration', t:'Vitamins', ed:['bio'], sim:'labs/e14/', d:'Test which vitamins dissolve in water or CH₂Cl₂, standardize an iodine buret with a 100-mg vitamin C tablet, titrate a juice and a drink mix, and measure how much vitamin C boiling destroys.', p:[['Acid-base and titration', G + 'acidbase/']]},
- {c:'Exp 15', ic:'beaker', t:'Nucleic Acids and DNA Extraction', ed:['bio'], sim:'labs/e15/', d:'Build nucleotide and base-pair models, extract DNA from a strawberry and compare variations, and separate the nitrogen bases by TLC to identify an unknown.', p:[['Nucleic acids', G + 'nucleicacids/']]},
- {c:'Workshop', ic:'molecule', t:'Types of Carbohydrates', ed:['ws','bio'], sim:'labs/wcarb/', d:'Build glyceraldehyde, Fischer projections of glucose, galactose and fructose, close them into α and β Haworth rings, join disaccharides, and build amylose, amylopectin and cellulose.', p:[['Carbohydrates', G + 'carbohydrates/']]},
- {c:'Workshop', ic:'molecule', t:'Chirality Stations', ed:['ws','org'], sim:'labs/wchir/', d:'Twenty stations: stack 3-D models to tell same molecules, enantiomers and diastereomers apart, star chiral carbons, draw wedge-dash and Fischer structures, and label sugars D or L.', p:[['Stereochemistry', G + 'stereochemistry/']]}];
+ {c:'Exp 1', ic:'molecule', t:'Functional Groups', ed:['org'], sim:'labs/e01/', d:'Build 12 molecules with a virtual model kit. Name each functional group. Then predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.', p:[['Functional group practice', G + 'functionalgroups/'], ['Spot It', G + 'organic/?mode=spot']]},
+ {c:'Exp 2', ic:'molecule', t:'Structures of Alkanes', ed:['org'], sim:'labs/e02/', d:'Build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit. Draw them as wedge-dash, complete and condensed formulas. Name every isomer.', p:[['Organic naming', G + 'organic/']]},
+ {c:'Exp 3', ic:'tubes', t:'Hydrocarbons', ed:['org'], sim:'labs/e03/', d:'Compare organic and inorganic compounds. Run the bromine and KMnO₄ tests. Identify an unknown hydrocarbon.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 4', ic:'tubes', t:'Alcohols and Phenols', ed:['org'], sim:'labs/e04/', d:'Classify alcohols as 1°, 2° or 3° with models and the Lucas test. Find the phenol with FeCl₃. Test odor, solubility and pH. Identify an unknown alcohol.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 5', ic:'tubes', t:'Aldehydes and Ketones', ed:['org'], sim:'labs/e05/', d:'Build carbonyl isomers and model oxidation and reduction. Compare odors and solubility. Run the iodoform and Tollens’ tests. Classify an unknown aldehyde or ketone.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 6', ic:'tubes', t:'Carboxylic Acids and Esters', ed:['org'], sim:'labs/e06/', d:'Test acetic acid and benzoic acid with water, pH paper, NaOH and HCl. Make five esters and name each by its odor. Saponify methyl salicylate.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 7', ic:'tubes', t:'Amines and Amides', ed:['org'], sim:'labs/e07/', d:'Build and classify amines. Test their odor, solubility and pH. Turn them into salts with HCl. Hydrolyze acetamide and benzamide in acid and in base.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 8', ic:'tubes', t:'Tests for Carbohydrates', ed:['bio'], sim:'labs/e08/', d:'Run the fermentation, Benedict’s, Seliwanoff’s and iodine tests on known sugars. Identify an unknown carbohydrate. Follow the hydrolysis of sucrose and starch, and test a food.', p:[['Carbohydrates', G + 'carbohydrates/']]},
+ {c:'Exp 9', ic:'tubes', t:'Lipids', ed:['bio'], sim:'labs/e09/', d:'Classify seven lipids. Test if they dissolve in water or CH₂Cl₂. Count bromine drops to tell saturated from unsaturated fats. Make three hand lotions and test their pH.', p:[['Lipids lab', G + 'lipids/?topic=lab']]},
+ {c:'Exp 10', ic:'crystal', t:'Aspirin and Analgesics', ed:['org'], sim:'labs/e10/', d:'Make aspirin from salicylic acid. Weigh it and find your percent yield. Test its pH and purity with FeCl₃. Use TLC to find the pain relievers in a tablet.', p:[['Organic reactions', G + 'organicreactions/']]},
+ {c:'Exp 11', ic:'spectrum', t:'Amino Acids', ed:['bio'], sim:'labs/e11/', d:'Build amino acid models and glycine’s ions. Spot, develop and stain TLC plates. Measure Rf values with a ruler and identify an unknown.', p:[['Amino acid builder', G + 'aminoacids/?mode=build']]},
+ {c:'Exp 12', ic:'tubes', t:'Peptides and Proteins', ed:['bio'], sim:'labs/e12/', d:'Add your amino acid to a class peptide, then break it off. Denature egg albumin five ways. Isolate casein from milk at its isoelectric point. Run the biuret and ninhydrin tests.', p:[['Amino acids and proteins', G + 'aminoacids/']]},
+ {c:'Exp 13', ic:'timer', t:'Enzymes', ed:['bio'], sim:'labs/e13/', d:'Follow how amylase breaks down starch with the iodine test. Find how enzyme amount, temperature, pH and inhibitors change its activity.', p:[['Enzyme bench', G + 'enzymes/?topic=bench']]},
+ {c:'Exp 14', ic:'titration', t:'Vitamins', ed:['bio'], sim:'labs/e14/', d:'Test which vitamins dissolve in water or CH₂Cl₂. Standardize an iodine buret with a 100-mg vitamin C tablet. Titrate a juice and a drink mix. Measure how much vitamin C boiling destroys.', p:[['Acid-base and titration', G + 'acidbase/']]},
+ {c:'Exp 15', ic:'beaker', t:'Nucleic Acids and DNA Extraction', ed:['bio'], sim:'labs/e15/', d:'Build nucleotide and base-pair models. Extract DNA from a strawberry and compare methods. Separate the nitrogen bases by TLC to identify an unknown.', p:[['Nucleic acids', G + 'nucleicacids/']]},
+ {c:'Workshop', ic:'molecule', t:'Types of Carbohydrates', ed:['ws','bio'], sim:'labs/wcarb/', d:'Build glyceraldehyde and Fischer projections of glucose, galactose and fructose. Close them into α and β Haworth rings. Join disaccharides, then build amylose, amylopectin and cellulose.', p:[['Carbohydrates', G + 'carbohydrates/']]},
+ {c:'Workshop', ic:'molecule', t:'Chirality Stations', ed:['ws','org'], sim:'labs/wchir/', d:'Twenty stations. Stack 3-D models to tell same molecules, enantiomers and diastereomers apart. Star the chiral carbons. Draw wedge-dash and Fischer structures, and label sugars D or L.', p:[['Stereochemistry', G + 'stereochemistry/']]}];
 const SKILLS = [
  ['molecule', 'Functional groups', 'Spot every functional group fast.', G + 'functionalgroups/'],
  ['molecule', 'Organic reactions', 'Addition, substitution, oxidation, esters and amides.', G + 'organicreactions/'],

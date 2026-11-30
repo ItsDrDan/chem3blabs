@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instructor guide · CHEM 3B Virtual Lab Hub</title>
+<meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="description" content="How to assign the FCC CHEM 3B virtual labs, collect student reports, and read what students did.">
-<link rel="stylesheet" href="shared/lab.css?v=3"><link rel="stylesheet" href="shared/fcc.css?v=3"><script src="shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="shared/lab.css?v=4"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
 <style>
 .doc{max-width:860px}.doc h1{font-size:clamp(26px,3.6vw,36px);margin:10px 0 6px;letter-spacing:-.01em}
 .doc h2{margin:28px 0 8px;font-size:22px;padding-top:6px;border-top:1px solid var(--line)}
@@ -26,7 +27,8 @@
 <nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
 
 <h2 id="uses">Good uses</h2>
-<ul><li><b>Make-up labs</b> for students who miss a lab day for an excused reason.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>Remote or hybrid sections</b>, or a lab day lost to a campus closure.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
+<ul><li><b>Make-up labs</b> for students who miss a lab day for an excused reason.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>A lab day lost to a campus closure</b>, as a make-up for that day.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
+<div class="callout"><b>Not a hands-on lab.</b> The course outline requires safety training and at least 10 completed hands-on experiments. A virtual lab is a make-up or practice. It does not count as one of the hands-on experiments.</div>
 <div class="callout">Each simulation follows the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0): the same procedure, tests, report-sheet tables and questions. </div>
 
 <h2 id="assign">Assign a lab</h2>
@@ -38,54 +40,44 @@
 <p>Dr. Dan makes these links for FCC CHEM 3B students. Instructors at other schools can turn the lock off, or use their own key: see the make-up note at the top of the make-up section in <code>shared/lab.js</code> (set <code>MAKEUP_REQUIRED</code> to <code>false</code>, or put your own public key in <code>MAKEUP_PUB</code> and sign links with your own private key).</p>
 
 <h2 id="collect">Collect reports (optional)</h2>
-<p>By default nothing leaves the student’s device: they print PDFs. If you would also like a copy of every finished report in your own Google Sheet, with a PDF in your Google Drive:</p>
-<ol><li>Open <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> with your school Google account and create a new project.</li>
-<li>Paste in the template from <a href="tools/collect-reports.gs">tools/collect-reports.gs</a> and save.</li>
-<li>Choose <b>Deploy → New deployment → Web app</b>. Set <i>Execute as: Me</i> and <i>Who has access: Anyone</i>. Authorize it and copy the web app URL (it ends in <code>/exec</code>).</li>
-<li>Paste that URL below to make your class links. Students who open a link with <code>?to=</code> see a <b>Send a copy to my instructor</b> button on the report station.</li></ol>
-<div class="link-maker"><label class="f" for="lmUrl">Your web app URL</label><input class="num" id="lmUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
- <label class="f" for="lmLab" style="margin-top:8px">Lab</label><select class="num" id="lmLab"></select><output id="lmOut" aria-live="polite"></output>
- <div class="btnrow"><button class="btn primary" id="lmCopy">Copy link</button></div></div>
-<p class="tip">Only Google Apps Script URLs are accepted. A device remembers the link after the first visit; <code>?to=off</code> forgets it.</p>
+<p>By default nothing about a student’s work leaves their device: they print PDFs. On this site, the <b>Send a copy to my instructor</b> button sends only to Dr. Dan’s own report receiver (a Google Sheet and Drive folder for FCC CHEM 3B). A link cannot point a student’s report anywhere else.</p>
+<p><b>Instructors at other schools:</b> host your own copy of the hub (see “Adapting this hub” in the README). Deploy <a href="tools/collect-reports.gs">tools/collect-reports.gs</a> as a Google Apps Script web app with your school Google account, then put its <code>/exec</code> URL in <code>TO_ALLOW</code> in <code>shared/lab.js</code>. Links with <code>?to=&lt;that URL&gt;</code> then show the send button.</p>
 
 <h2 id="read">Read a report</h2>
 <ul><li><b>PDF 1 (Data)</b> mirrors the manual’s data table, plus the student’s notebook notes: technique choices that affected their data, such as blowing out a pipet, skipping mixing, or reading a scale with the eye above the liquid.</li>
 <li><b>PDF 2 (Calculations, Results and Questions)</b> shows the worked calculations, the results table, and the written answers.</li>
-<li>Every value revealed with <b>Show Answer</b> is marked <b>(SA)</b>. The header counts how many times help was used.</li>
+<li>Every value revealed with <b>👀 Show answer</b> is marked <b>(shown)</b>. The header counts how many times help was used.</li>
 <li>An answer the student wrote after viewing a sample answer is marked, and flagged if it closely matches the sample.</li></ul>
 
 <h2 id="integrity">Academic integrity by design</h2>
 <ul><li><b>Their own data.</b> Every student gets their own unknowns, and every test responds to how it was done (not shaking, skipping the light, dry litmus). Observations are written in the student’s own words; results are called from what their own tube shows.</li>
-<li><b>Answers are earned.</b> Hints show the setup with the student’s numbers but never the result. Show Answer opens only after three typed attempts and is recorded.</li>
+<li><b>Answers are earned.</b> Hints show the setup with the student’s numbers but never the result. 👀 Show answer opens only after three tries and is recorded.</li>
 <li><b>Written answers are their own.</b> Sample answers stay locked until the student writes their own (25+ words), cannot be copied, and pasting into answer boxes is off.</li>
-<li><b>Realistic mistakes.</b> Poor technique changes the data the way it would at the bench, and the lab never blocks a student from making the mistake.</li></ul>
+<li><b>Realistic mistakes.</b> Poor technique changes the data the way it would at the bench, and the lab never blocks a student from making the mistake.</li>
+<li><b>Real decisions.</b> Technique choices appear in a different order for each student, and nothing on screen says which one is careful or what a tube shows before the student calls it.</li></ul>
 
 <h2 id="options">Link options</h2>
 <table class="t"><tr><th>Add to the link</th><th>What it does</th></tr>
 <tr><td><code>?reset=1</code></td><td>Starts the lab over with new numbers (asks nothing; use with care).</td></tr>
-<tr><td><code>?to=&lt;web app URL&gt;</code></td><td>Turns on “Send a copy to my instructor” (see above).</td></tr>
+<tr><td><code>?to=&lt;web app URL&gt;</code></td><td>Turns on “Send a copy to my instructor”, only for a receiver listed in <code>TO_ALLOW</code> (see above).</td></tr>
 <tr><td><code>?to=off</code></td><td>Removes a remembered collection link from that device.</td></tr>
 <tr><td><code>?u=…</code></td><td>Exp 1a: sets the unknown bar (for a lab practical style check).</td></tr></table>
 
 <h2 id="access">Accessibility and devices</h2>
-<p>Every control is a real button or form field and works with a keyboard and screen reader. Figures have text descriptions, color is never the only signal, and touch targets are at least 44 px. The labs are tested on iPhone Safari and desktop browsers. Motion is reduced when the device asks for it.</p>
+<p>The labs aim for WCAG 2.1 AA. Every control is a real button or form field, so every station can be finished with a keyboard. Feedback is read aloud by screen readers, and focus stays on the control you used. Touch targets are at least 44 px, and motion is reduced when the device asks for it. The labs are tested with automated checks (axe), with a keyboard, on desktop browsers and on iPhone Safari.</p>
+<p><b>Known limits.</b> Color results (test tubes, pH paper, TLC spots) are pictures. Each picture has a plain-word description for screen readers, but a student with color-blindness may need help to judge close colors. Instrument readings (buret, ruler, balance) are pictures on purpose, because reading them is the skill. A blind or low-vision student needs an accommodation for these, arranged with DSPS (for example, a reader who describes the picture). Pasting into answer boxes is off; a student whose assistive tool pastes text should ask you for an alternative. One linked video (Types of Carbohydrates) has automatic captions only.</p>
 
 <h2 id="faq">FAQ</h2>
-<p><b>Where is student data stored?</b> In the student’s own browser (local storage). Nothing is sent anywhere unless you set up a collection link and the student presses Send.</p>
+<p><b>Where is student data stored?</b> In the student’s own browser (local storage). Names, emails and answers leave the device only if the student presses <b>Send a copy</b> on a collection link.</p>
+<p><b>What is sent automatically?</b> Anonymous practice records: which lab and question, and whether the first try was right. No names, emails or typed answers. They help Dr. Dan find confusing questions. They are sent only from his own site (itsdrdan.github.io), never from a copy hosted elsewhere, and “Do Not Track” turns them off.</p>
+<p><b>Do make-up links show the student’s name?</b> The name is inside the link’s code, so treat the link like any message with a student’s name. New links keep it after a <code>#</code>, the part of a web address that is never sent to a server.</p>
 <p><b>A student switched devices.</b> Their progress stays on the first device. They can finish there, or start over on the new one.</p>
-<p><b>Can I change a lab?</b> The source is a set of plain HTML files. Contact Dr. Dan Kwasniewski (FCC Chemistry) with corrections or suggestions.</p>
+<p><b>Can I change a lab?</b> Yes. The text and pictures are CC BY 4.0 and the code is MIT, so you may copy and adapt them with credit. The source is a set of plain HTML files on GitHub (see the README’s “Adapting this hub”). Please send corrections or suggestions to Dr. Dan Kwasniewski (FCC Chemistry).</p>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3B');</script>
-<footer class="site">FCC CHEM 3B Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.<br><span class="tm">The Fresno City College name and logos belong to Fresno City College.</span></footer>
+<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · <a href="credits.html">Credits</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
-const LABS = [['e01','Exp 1 Functional Groups'],['e02','Exp 2 Structures of Alkanes'],['e03','Exp 3 Hydrocarbons'],['e04','Exp 4 Alcohols and Phenols'],['e05','Exp 5 Aldehydes and Ketones'],['e06','Exp 6 Carboxylic Acids and Esters'],['e07','Exp 7 Amines and Amides'],['e08','Exp 8 Tests for Carbohydrates'],['e09','Exp 9 Lipids'],['e10','Exp 10 Aspirin and Analgesics'],['e11','Exp 11 Amino Acids'],['e12','Exp 12 Peptides and Proteins'],['e13','Exp 13 Enzymes'],['e14','Exp 14 Vitamins'],['e15','Exp 15 Nucleic Acids and DNA Extraction'],['wcarb','Workshop: Types of Carbohydrates'],['wchir','Workshop: Chirality Stations']];
-const u = document.getElementById('lmUrl'), s = document.getElementById('lmLab'), o = document.getElementById('lmOut');
-s.innerHTML = LABS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-const base = location.href.replace(/faculty\.html.*$/, '');
-function make(){ const ok = /^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u.value.trim()); o.textContent = ok ? `${base}labs/${s.value}/?to=${encodeURIComponent(u.value.trim())}` : (u.value.trim() ? 'That is not a Google Apps Script web app URL.' : 'Paste your web app URL to make a link.'); return ok; }
-u.oninput = s.onchange = make; make();
-document.getElementById('lmCopy').onclick = async () => { if (!make()) return; try { await navigator.clipboard.writeText(o.textContent); o.textContent += '  ✓ copied'; } catch (e) {} };
 </script>
 <script src="shared/frame.js?v=1"></script><!-- keeps the Canvas iframe the right height -->
 </body></html>

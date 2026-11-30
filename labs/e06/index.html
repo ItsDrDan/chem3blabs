@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual Experiment 6: you test the solubility and pH of two carboxylic acids, neutralize them, make five esters and smell them, and split an ester with NaOH.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 6 Carboxylic Acids and Esters · CHEM 3B Virtual Lab Hub</title>
-<meta name="description" content="Virtual Experiment 6: test the solubility and pH of acetic and benzoic acid, neutralize them with NaOH and get them back with HCl, make five esters and name them by odor, and saponify methyl salicylate.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 6 Carboxylic Acids and Esters (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab with real amounts behind every tube; the student's data are their own observations and calls (3-try rule, SA marked).
      Part A, by moles: 5 drops glacial acetic acid = 2.2 mmol (a drop of glacial acid is only ~0.026 mL; pKa 4.76, miscible); a spatula tip of benzoic acid = 0.41 mmol (pKa 4.20,
@@ -25,11 +27,11 @@
 <style>
 .kit svg{width:100%;max-width:420px;height:auto}
 </style>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+<script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=6"></script>
+<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -68,10 +70,13 @@ const MS = 1.93;
 const sapFrac = (nb, tMin) => Math.min(nb / MS, 1 - Math.exp(-tMin / 8));
 
 /* ======================= state ======================= */
-const fresh = () => ({introSeen: false, kit: 0, icB1: false, add: {}});
+const fresh = () => ({introSeen: false, kit: 0, icB1: false, add: {}, af: {aa: +(.85 + Math.random() * .3).toFixed(2), ba: +(.85 + Math.random() * .3).toFixed(2)}});
+/* per-student amount of acid (±15%: real drops and spatula tips vary), so the NaOH and HCl endpoints differ between students */
+const amtF = id => ((S().af || {})[id]) || 1;
+const acidA = id => ACID[id].A * amtF(id);
 /* lab detective records: the first wrong pick on each answer box, and technique slips seen on the bench (kept even after a redo) */
 const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
-const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; save(); } };
+const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; (S().notes = S().notes || []).push('Technique: ' + t); save(); } };   /* also goes in the report notes */
 function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
 const ROWS_A = [{id: 'aa', name: 'Acetic acid', short: 'Acetic acid'}, {id: 'ba', name: 'Benzoic acid', short: 'Benzoic acid'}];
 const MROWS = MIX.map(m => ({id: m.id, name: `${m.n}. ${m.alc} + ${m.acid.toLowerCase()}`, short: `Mixture ${m.n}`}));
@@ -84,10 +89,10 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [
   {id: 'waste', name: 'Where does the chemical waste from this lab go?'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({hood: ['In the fume hood, tube pointed away from people', 'At my bench, carefully', 'Over the sink'], lit: ['Touch a drop to the paper with a stirring rod', 'Dip the paper into the tube', 'Smell the tube instead'], waste: ['Non-halogenated organic waste', 'Down the sink: it is only vinegar and fruit smells', 'Halogenated waste']})[r.id],
     want: r => ({hood: 'In the fume hood, tube pointed away from people', lit: 'Touch a drop to the paper with a stirring rod', waste: 'Non-halogenated organic waste'})[r.id],
-    why: r => ({hood: {'At my bench, carefully': 'Both cause severe burns, and glacial acetic acid has strong irritating vapor: the hood, every time.', 'Over the sink': 'A sink is not ventilated; the hood is.'},
+    why: r => ({hood: {'At my bench, carefully': 'Both cause severe burns. Glacial acetic acid also gives off a strong vapor that hurts your eyes, nose and lungs. Always use them in the fume hood.', 'Over the sink': 'A sink is not ventilated. The fume hood is.'},
       lit: {'Dip the paper into the tube': 'Never dip the paper: its dye leaks into your sample.', 'Smell the tube instead': 'Litmus or pH paper is the test; smelling is only for odors, by wafting.'},
       waste: {'Down the sink: it is only vinegar and fruit smells': 'No chemical goes down the sink: the tubes hold alcohols, acids, esters and methanol.', 'Halogenated waste': 'Nothing in this lab contains a halogen compound. HCl is an inorganic acid, not an organic halide, Br₂ or I₂, so tubes with HCl still go in the non-halogenated organic waste.'}})[r.id],
-    right: r => ({hood: 'Severe-burn reagents and strong vapor stay in the hood.', lit: 'A drop on the paper tells you the pH without contaminating the tube.', waste: 'All the chemical waste from Parts A–C goes there; litmus and pH paper go in the trash.'})[r.id],
+    right: r => ({hood: 'Severe-burn reagents and strong vapor stay in the fume hood.', lit: 'A drop on the paper tells you the pH without contaminating the tube.', waste: 'All the chemical waste from Parts A–C goes there; litmus and pH paper go in the trash.'})[r.id],
     hints: r => [({hood: 'Read Corrosive Concentrated Acids in Hazards.', lit: 'Read the Corrosive Base and Acid bullet.', waste: 'Read the Waste Instructions.'})[r.id]]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>A <b>carboxylic acid</b> has a –COOH group. It is a <b>weak acid</b> and reacts with NaOH to form a water-soluble <b>carboxylate salt</b>; HCl turns the salt back into the acid. An <b>ester</b> (R–COO–R′) forms from an acid and an alcohol, and many esters smell fruity.</p>
@@ -109,7 +114,7 @@ const addN = key => S().add[key] || 0;
 function addButton(el, key, label, step, when){ /* puts a "+ N drops" button inside the current bench step (the grid's own button then says "Done") */
   if (!when) return; const li = el.querySelector('.steps li.now'); if (!li) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn go'; b.dataset.add = key; b.textContent = label;
   b.onclick = () => { S().add[key] = addN(key) + step; save(); rer(); }; const row = li.querySelector('.btnrow'); (row || li).prepend(b); }
-const aState = (id, noHCl) => { const a = ACID[id], hc = noHCl ? 0 : addN('hc_' + id), nb = addN('na_' + id) * NAOH, na = hc * HCL, V = a.V0 + DROP * (addN('na_' + id) + hc); /* noHCl: the tube as it was at A.5 */
+const aState = (id, noHCl) => { const a = Object.assign({}, ACID[id], {A: acidA(id)}), hc = noHCl ? 0 : addN('hc_' + id), nb = addN('na_' + id) * NAOH, na = hc * HCL, V = a.V0 + DROP * (addN('na_' + id) + hc); /* noHCl: the tube as it was at A.5 */
   return Object.assign(phOf(a.A, nb, na, V, a.pKa, a.sol), {nb, na, V}); };
 const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'aa', name: 'Acetic acid'}, {id: 'ba', name: 'Benzoic acid'}], cols: [{id: 'f', name: 'A.1 Structural formula', choice: ['CH₃–COOH', 'C₆H₅–COOH', 'CH₃–CO–CH₃', 'C₆H₅–OH', 'CH₃–CH₂–OH'], want: r => r.id === 'aa' ? 'CH₃–COOH' : 'C₆H₅–COOH',
   why: {'CH₃–CO–CH₃': 'That is acetone, a ketone: no –OH on the C=O carbon.', 'C₆H₅–OH': 'That is phenol: no C=O.', 'CH₃–CH₂–OH': 'That is ethanol, an alcohol.'}, hints: () => ['A carboxyl group is C=O and –OH on the same carbon: –COOH.']}]});
@@ -124,25 +129,26 @@ const GA2 = Bench.grid({key: 'a2', rows: ROWS_A, cols: [{id: 'd', name: 'A.2 Dis
   choices: () => ['Dissolves (one clear layer)', 'Does not dissolve (solid stays)'], want: r => r.id === 'aa' ? 'Dissolves (one clear layer)' : 'Does not dissolve (solid stays)',
   wrong: r => r.id === 'aa' ? {'Does not dissolve (solid stays)': 'Your tube is one clear layer: nothing is left over.'} : {'Dissolves (one clear layer)': 'Look at the bottom of your tube: the white solid is still there.'},
   hint: () => ['Look at your tube.', 'Acids with 1–4 carbons dissolve; a benzene ring makes the acid only slightly soluble.'],
-  why: (r, c, R) => (R.val.a === 'bench' ? '⚠️ Dispense glacial acetic acid in the hood next time. ' : '') + (r.id === 'aa' ? 'Acetic acid (2 C) hydrogen bonds with water through –COOH and mixes completely.' : 'The big nonpolar benzene ring outweighs the –COOH: only about 0.3 g dissolves per 100 mL of cold water.')});
-const PH_CH = ['pH 1', 'pH 2', 'pH 3', 'pH 4', 'pH 5', 'pH 6', 'pH 7'];
-const aPH = id => Math.round(phOf(ACID[id].A, 0, 0, ACID[id].V0, ACID[id].pKa, ACID[id].sol).pH);
+  why: (r, c, R) => (R.val.a === 'bench' ? '⚠️ Dispense glacial acetic acid in the fume hood next time. ' : '') + (r.id === 'aa' ? 'Acetic acid (2 C) hydrogen bonds with water through –COOH and mixes completely.' : 'The big nonpolar benzene ring outweighs the –COOH: only about 0.3 g dissolves per 100 mL of cold water.')});
+const PH_CH = ['pH 1', 'pH 2', 'pH 3', 'pH 4', 'pH 5', 'pH 6', 'pH 7'], NO_PH = 'No valid reading: the paper was dipped in the tube';
+const PHW = {1: 'red', 2: 'red-orange', 3: 'orange', 4: 'yellow-orange', 5: 'yellow', 6: 'yellow-green', 7: 'green'};   /* plain color words for the picture’s text */
+const aPH = id => Math.round(phOf(acidA(id), 0, 0, ACID[id].V0, ACID[id].pKa, ACID[id].sol).pH);
 function phChart(K, x, y){ let o = `<rect x="${x - 4}" y="${y - 4}" width="146" height="34" rx="4" fill="#fff" stroke="#cbd5e1"/>`;
   [1, 2, 3, 4, 5, 6, 7].forEach((p, i) => { o += `<rect x="${x + i * 20}" y="${y}" width="16" height="12" fill="${PHC[p]}" stroke="#475569" stroke-width=".5"/><text x="${x + i * 20 + 8}" y="${y + 24}" font-size="8.5" text-anchor="middle" fill="#1e293b">${p}</text>`; }); return o; }
 const GA3 = Bench.grid({key: 'a3', rows: ROWS_A, cols: [{id: 'ph', name: 'A.3 pH', short: 'A.3 pH'}],
   steps: () => [{id: 'rod', kind: 'pick', label: 'Test the pH', choices: [['Dip a clean rod in, touch it to pH paper', 'rod'], ['Dip the pH paper into the tube', 'dip']]}, {id: 'cmp', kind: 'do', label: 'Compare with the chart, then rinse the rod'}],
   look: (r, c, R) => { if (R.val.rod === 'dip') slip('dip', `A.3: the pH paper was dipped into the ${r.name.toLowerCase()} tube.`); const aa = r.id === 'aa', p = aPH(r.id);
     return {tubes: [{layers: [{mL: aa ? ACID.aa.V0 : 2, c: WATER, op: .6}], solid: aa ? null : {c: BZ, kind: 'powder'}, px: 34, label: r.name, tag: R.done.cmp ? 'matches pH ' + p : ''}],
-      extra: (K, g) => (R.done.rod ? Bench.litmus(g.xs[0] - 34, g.top + 40, PHC[p]) : '') + phChart(K, g.W - 152, 70), alt: `${r.name}${R.done.rod ? ': the pH paper is the color for pH ' + p : ''}.`}; },
+      extra: (K, g) => (R.done.rod ? Bench.litmus(g.xs[0] - 34, g.top + 40, R.val.rod === 'dip' ? Art.mix(PHC[p], '#b9a77a', .55) : PHC[p]) : '') + phChart(K, g.W - 152, 70), alt: `${r.name}${R.done.rod ? (R.val.rod === 'dip' ? ': the pH paper is soaked, with a smeared, streaky color' : ': the pH paper is ' + PHW[p]) : ''}. A color chart for pH 1 to 7 is beside it.`}; },
   ask: () => 'What color is the pH paper, and what pH does it match?', keys: () => [[/ph|color|colou|red|orange|yellow|\d/i, 'Name the color or the pH.']],
-  choices: () => PH_CH, want: r => 'pH ' + aPH(r.id),
-  wrong: r => Object.fromEntries(PH_CH.filter(x => x !== 'pH ' + aPH(r.id)).map(x => [x, `Your paper matches the pH ${aPH(r.id)} square on the chart.`])),
+  choices: () => [...PH_CH, NO_PH], want: (r, c, R) => R.val.rod === 'dip' ? NO_PH : 'pH ' + aPH(r.id),
+  wrong: (r, c, R) => R.val.rod === 'dip' ? Object.fromEntries(PH_CH.map(x => [x, 'You dipped the paper into the tube. Its dye leaked out and smeared, so no square matches. Redo the tube with the rod.'])) : Object.assign(Object.fromEntries(PH_CH.filter(x => x !== 'pH ' + aPH(r.id)).map(x => [x, 'Hold the paper beside the chart again. Which square is the closest match?'])), {[NO_PH]: 'You touched the paper with the rod, so the reading counts.'}),
   hint: () => ['Match the paper to the chart in the picture.', 'Carboxylic acids are weak acids: pH about 2–4.'],
-  why: (r, c, R) => (R.val.rod === 'dip' ? '⚠️ Never dip the paper into the tube: touch a drop with the rod. ' : '') + (r.id === 'aa' ? 'Lots of acetic acid is dissolved, and a small fraction ionizes: pH about 2.' : 'Only a little benzoic acid is dissolved, so the pH is a bit higher (about 3) even though it is a slightly stronger acid.')});
+  why: (r, c, R) => R.val.rod === 'dip' ? 'Never dip the paper into the tube. The dye leaks into your sample and the reading smears. Redo it: touch a drop to the paper with the rod.' : (r.id === 'aa' ? 'Lots of acetic acid is dissolved, and a small fraction ionizes: pH about 2.' : 'Only a little benzoic acid is dissolved, so the pH is a bit higher (about 3) even though it is a slightly stronger acid.')});
 const A4_CH = ['Dissolves when hot; crystals form on cooling', 'Dissolves when hot; still clear after cooling', 'Some solid stays, even hot'];
 function a4State(R){ const tH = (R.t.hot || 0) / 60, tC = (R.t.cool || 0) / 60, dis = Math.min(1, tH / 3); return {tH, tC, dis, cryst: dis >= .9 && tC >= 3 ? 1 : dis >= .9 && tC > 0 ? .15 : 0}; }
 const GA4 = Bench.grid({key: 'a4', rows: [ROWS_A[1]], cols: [{id: 'hot', name: 'A.4 Hot water, then cooled', short: 'A.4 Hot, then cool'}],
-  steps: () => [{id: 'hot', kind: 'wait', label: 'In the boiling water bath (test tube holder), 5 min', secs: 60, doneLabel: 'Take it out'}, {id: 'cool', kind: 'wait', label: 'Let it cool to room temperature', secs: 60, doneLabel: 'Done cooling'}],
+  steps: () => [{id: 'hot', kind: 'wait', label: 'In the boiling-water bath (test tube holder), 5 min', secs: 60, doneLabel: 'Take it out'}, {id: 'cool', kind: 'wait', label: 'Let it cool to room temperature', secs: 60, doneLabel: 'Done cooling'}],
   look: (r, c, R) => { const s = a4State(R), inBath = R.t.hot && !R.done.hot; if (R.done.hot && s.dis < .9) slip('a4', `A.4: benzoic acid came out of the bath after ${Math.round(s.tH)} min, before it had all dissolved.`); else if (R.done.cool && s.cryst < 1) slip('a4', `A.4: the tube cooled only ${Math.round(s.tC)} min, too short for the crystals to come back.`); const solidAmt = !R.done.hot ? 1 - s.dis * (inBath || R.t.hot ? 1 : 0) : s.cryst ? s.cryst : 1 - s.dis;
     const tag = inBath ? (s.dis > .9 ? 'clear, hot' : 'solid dissolving') : R.done.hot ? (s.cryst >= 1 ? 'needle crystals' : s.dis < .9 ? 'some solid left' : 'clear, still warm') : 'white solid';
     return {tubes: [{layers: [{mL: 2, c: WATER, op: .6}], solid: solidAmt > .05 ? {c: BZ, kind: s.cryst ? 'chunks' : 'powder', n: Math.round(3 + 6 * solidAmt)} : null, px: 34, label: r.name, tag, inBath}], bath: inBath ? {T: BATH_T} : null,
@@ -158,11 +164,11 @@ const A5_CH = {aa: ['Vinegar odor gone; red litmus turned blue', 'Still smells o
 const A6_CH = {aa: ['Clear; vinegar odor back; blue litmus turned red', 'Clear; no vinegar odor; blue litmus still blue'], ba: ['White solid formed; blue litmus turned red', 'No solid; blue litmus still blue']};
 const vinegar = s => s.pH < 5.5;
 const GA5 = Bench.grid({key: 'a5', rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Add NaOH', short: 'A.5 NaOH'}],
-  steps: r => [{id: 'na', kind: 'do', label: 'Add 10% NaOH, 10 drops at a time, mixing; touch a drop to red litmus after each', button: 'Stop adding NaOH'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
+  steps: r => [{id: 'na', kind: 'do', label: 'Add 10% NaOH and mix: 10 drops at a time, then 2 at a time near the end. Touch a drop to red litmus after each.', button: 'Stop adding NaOH'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
   look: (r, c, R) => { const s = aState(r.id, true), aa = r.id === 'aa', n = addN('na_' + r.id), lit = n ? litRed(s.pH) : null; if (R.done.na && lit !== 'blue') slip('a5', `A.5: NaOH was stopped at ${n} drops for ${r.name.toLowerCase()}, before red litmus turned blue.`);
     const tag = aa ? (R.done.sm ? (vinegar(s) ? 'smells of vinegar' : 'no vinegar odor') : 'clear') : (s.solid > .01 ? 'white solid' : 'solid gone');
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6}], solid: !aa && s.solid > .01 ? {c: BZ, kind: 'powder'} : null, px: 30, label: r.name, tag}], bottles: [['NaOH', '#f1f5f9']],
-      extra: side([`NaOH: ${n} drops`, lit ? `red litmus → ${lit}` : ''].filter(Boolean), K => lit ? Bench.litmus(300, 110, lit === 'blue' ? LITB : LITR) : ''), alt: `${r.name} after ${n} drops of NaOH: ${tag}${lit ? '; red litmus ' + lit : ''}.`}; },
+      extra: side([`NaOH: ${n} drops`], K => lit ? Bench.litmus(300, 110, lit === 'blue' ? LITB : LITR) : ''), alt: `${r.name} after ${n} drops of NaOH: ${tag}${lit ? '; red litmus ' + lit : ''}.`}; },
   ask: r => r.id === 'aa' ? 'What did the litmus do, and the vinegar odor?' : 'What did the litmus do, and the benzoic acid solid?', keys: r => [[/litmus|blue|red/i, 'Say what the litmus paper did.'], r.id === 'aa' ? [/odor|smell|vinegar/i, 'Describe the odor.'] : [/solid|dissolv|clear|gone/i, 'What happened to the solid?']],
   choices: r => A5_CH[r.id], want: r => litRed(aState(r.id, true).pH) === 'blue' ? A5_CH[r.id][0] : A5_CH[r.id][1],
   wrong: r => litRed(aState(r.id, true).pH) === 'blue' ? {[A5_CH[r.id][1]]: 'Your red litmus turned blue: the solution is basic now.'} : {[A5_CH[r.id][0]]: 'Your red litmus is still red: not enough NaOH yet.'},
@@ -170,11 +176,11 @@ const GA5 = Bench.grid({key: 'a5', rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Ad
   why: r => { const s = aState(r.id, true); if (litRed(s.pH) !== 'blue') return `You stopped at ${addN('na_' + r.id)} drops: the acid is not used up yet (the litmus is still red). Redo it and keep adding NaOH until red litmus turns blue.`;
     return r.id === 'aa' ? 'All the acetic acid became sodium acetate, an ion with no vapor, so the vinegar odor is gone.' : 'Benzoic acid became sodium benzoate, an ionic salt that dissolves in water.'; }});
 const GA6 = Bench.grid({key: 'a6', rows: ROWS_A, cols: [{id: 'hc', name: 'A.6 Add HCl', short: 'A.6 HCl'}],
-  steps: r => [{id: 'hc', kind: 'do', label: 'Add 10% HCl, 10 drops at a time, mixing; touch a drop to blue litmus after each', button: 'Stop adding HCl'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
+  steps: r => [{id: 'hc', kind: 'do', label: 'Add 10% HCl and mix: 10 drops at a time, then 2 at a time near the end. Touch a drop to blue litmus after each.', button: 'Stop adding HCl'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
   look: (r, c, R) => { const s = aState(r.id), aa = r.id === 'aa', n = addN('hc_' + r.id), lit = n ? litBlue(s.pH) : null; if (R.done.hc && lit !== 'red') slip('a6', `A.6: HCl was stopped at ${n} drops for ${r.name.toLowerCase()}, before blue litmus turned red.`);
     const tag = aa ? (R.done.sm ? (vinegar(s) ? 'vinegar odor back' : 'no vinegar odor') : 'clear') : (s.solid > .01 ? 'white solid' : 'clear');
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6, cloud: !aa && s.solid > .01 ? .55 : 0, cc: '#f8fafc'}], solid: !aa && s.solid > .05 ? {c: BZ, kind: 'powder'} : null, px: 26, label: r.name, tag}], bottles: [['HCl', '#f1f5f9']],
-      extra: side([`HCl: ${n} drops`, lit ? `blue litmus → ${lit}` : ''].filter(Boolean), K => lit ? Bench.litmus(300, 110, lit === 'red' ? LITR : LITB) : ''), alt: `${r.name} after ${n} drops of HCl: ${tag}${lit ? '; blue litmus ' + lit : ''}.`}; },
+      extra: side([`HCl: ${n} drops`], K => lit ? Bench.litmus(300, 110, lit === 'red' ? LITR : LITB) : ''), alt: `${r.name} after ${n} drops of HCl: ${tag}${lit ? '; blue litmus ' + lit : ''}.`}; },
   ask: r => r.id === 'aa' ? 'What did the litmus do, and the odor?' : 'What did the litmus do? Did a solid form?', keys: r => [[/litmus|blue|red/i, 'Say what the litmus paper did.'], r.id === 'aa' ? [/odor|smell|vinegar/i, 'Describe the odor.'] : [/solid|precip|white|clear|cloud/i, 'Did a solid form?']],
   choices: r => A6_CH[r.id], want: r => litBlue(aState(r.id).pH) === 'red' ? A6_CH[r.id][0] : A6_CH[r.id][1],
   wrong: r => litBlue(aState(r.id).pH) === 'red' ? {[A6_CH[r.id][1]]: 'Your blue litmus turned red: the solution is acidic now.'} : {[A6_CH[r.id][0]]: 'Your blue litmus is still blue: not enough HCl yet.'},
@@ -194,7 +200,7 @@ function renderAcids(el){ const s = S();
   if (all){ const e = document.createElement('div'); e.innerHTML = `<h3>A.5–A.6 Equations</h3>${AEQ.html()}${acidsDone() ? L.nextBtn('esters', 'Go to Part B') : ''}`; el.appendChild(e); AEQ.wire(e); L.wireGo(e); } }
 function rewireA(d){ const s = S(), B = s.bench || {};
   ['a5', 'a6'].forEach(k => { const cur = B[k] && B[k].cur; if (!cur || s.act !== k) return; const rid = cur.split('|')[0], g = k === 'a5' ? GA5 : GA6, R = g.rec({id: rid}, {id: k === 'a5' ? 'na' : 'hc'});
-    if (R.at === 0) addButton(d, (k === 'a5' ? 'na_' : 'hc_') + rid, `💧 Add 10 drops of ${k === 'a5' ? 'NaOH' : 'HCl'}`, 10, true); });
+    if (R.at === 0){ addButton(d, (k === 'a5' ? 'na_' : 'hc_') + rid, '💧 Add 2 drops', 2, true); addButton(d, (k === 'a5' ? 'na_' : 'hc_') + rid, `💧 Add 10 drops of ${k === 'a5' ? 'NaOH' : 'HCl'}`, 10, true); } });
   d.querySelectorAll('[data-bredo]').forEach(b => { const old = b.onclick; b.onclick = () => { const k = S().act, cur = S().bench[k] && S().bench[k].cur; if (cur && (k === 'a5' || k === 'a6')){ const rid = cur.split('|')[0]; if (!confirm('Start this tube over?')) return;
     if (k === 'a5'){ S().add['na_' + rid] = 0; S().add['hc_' + rid] = 0; Object.assign(GA6.rec({id: rid}, {id: 'hc'}), {done: {}, val: {}, t: {}, at: 0}); } else S().add['hc_' + rid] = 0;
     Object.assign((k === 'a5' ? GA5 : GA6).rec({id: rid}, {id: k === 'a5' ? 'na' : 'hc'}), {done: {}, val: {}, t: {}, at: 0}); save(); rer(); } else old && old(); }; }); }
@@ -222,22 +228,22 @@ const B2 = Bench.choiceTable({key: 'b2', rows: MIX.map(m => ({id: m.id, name: `$
   {id: 'c', name: 'B.2 Carboxylic acid', choice: ['CH₃COOH', 'HO–C₆H₄–COOH (ortho)', 'C₆H₅COOH'], want: r => r.m.cf, why: r => ({'CH₃COOH': `CH₃COOH is acetic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'HO–C₆H₄–COOH (ortho)': `That is salicylic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'C₆H₅COOH': 'C₆H₅COOH is benzoic acid, which is not used in Part B.'}), hints: () => ['Salicylic acid has –OH and –COOH side by side on a benzene ring.']}]});
 function bState(m, R){ const cat = +(R.val.cat || 0) > 0, t = (R.t.bh || 0) / 60, beaker = R.val.sm === 'beaker'; return {cat, t, beaker, f: R.done.mx ? esterFrac(m, cat, t) : 0, odor: R.done.sm ? esterOdor(m, cat, t, beaker) : 0, call: odorCall(m, cat, t, beaker)}; }
 const BG = Bench.grid({key: 'b3', rows: MROWS, cols: [{id: 'od', name: 'B.3 Odor', short: 'B.3 Ester'}],
-  steps: r => { const m = mixOf(r.id); return [{id: 'mx', kind: 'do', label: `In the hood: 3 mL of ${m.alc.toLowerCase()} + ${m.id === 'm1' ? 'a spatula tip of salicylic acid' : '1 mL of glacial acetic acid'}`},
+  steps: r => { const m = mixOf(r.id); return [{id: 'mx', kind: 'pick', label: `B.2 Mix 3 mL of ${m.alc.toLowerCase()} with ${m.id === 'm1' ? 'a spatula tip of salicylic acid' : '1 mL of glacial acetic acid'}. Where?`, choices: [['In the fume hood', 'hood'], ['At my bench', 'bench']]},
     {id: 'cat', kind: 'pick', label: 'Catalyst', choices: [['Cautiously add 15 drops of 85% H₃PO₄ and stir', 15], ['Skip the catalyst', 0]]},
-    {id: 'bh', kind: 'wait', label: `In the boiling water bath (${m.time} min for mixture ${m.n})`, secs: 300, doneLabel: 'Take it out'},
+    {id: 'bh', kind: 'wait', label: `In the boiling-water bath (${m.time} min for mixture ${m.n})`, secs: 300, doneLabel: 'Take it out'},
     {id: 'sm', kind: 'pick', label: 'Smell it', choices: [['Breath of fresh air, then waft from the tube', 'tube'], ['Pour into about 15 mL of hot water in a small beaker, then waft', 'beaker']]}]; },
-  look: (r, c, R) => { const m = mixOf(r.id), s = bState(m, R), inBath = R.done.cat && !R.done.bh; if (R.done.cat && !s.cat) slip('nocat', `B.3: mixture ${m.n} was heated without the H₃PO₄ catalyst.`); if (R.done.bh && s.t < m.time) slip('bshort', `B.3: mixture ${m.n} came out of the bath after ${Math.round(s.t)} min (the manual says ${m.time}).`);
+  look: (r, c, R) => { const m = mixOf(r.id), s = bState(m, R), inBath = R.done.cat && !R.done.bh; if (R.val.mx === 'bench') slip('hoodB', `B.2: mixture ${m.n} (glacial acetic acid or salicylic acid with an alcohol) was mixed at the bench, not in the fume hood.`); if (R.done.cat && !s.cat) slip('nocat', `B.3: mixture ${m.n} was heated without the H₃PO₄ catalyst.`); if (R.done.bh && s.t < m.time) slip('bshort', `B.3: mixture ${m.n} came out of the bath after ${Math.round(s.t)} min (the manual says ${m.time}).`);
     const ly = R.done.mx ? [{mL: 4 + (R.done.cat ? .75 : 0), c: m.id === 'm1' ? '#e9e2cf' : '#dde7ef', op: .6}] : [];
-    const notes = []; if (R.t.bh) notes.push(`🔥 ${Math.round(s.t)} min in bath`); if (R.done.sm) notes.push(R.val.sm === 'beaker' ? '🥣 in hot water' : '👋 wafted');
+    const notes = []; if (R.val.mx === 'bench') notes.push('⚠️ vapor at your bench'); if (R.t.bh) notes.push(`🔥 ${Math.round(s.t)} min in bath`); if (R.done.sm) notes.push(R.val.sm === 'beaker' ? '🥣 in hot water' : '👋 wafted');
     if (R.done.sm) notes.push('👃 ' + (s.odor >= .5 ? (m.nose || m.odor.toLowerCase()) : m.id === 'm1' ? 'mostly alcohol' : 'mostly vinegar'));
     return {tubes: [{layers: ly, solid: m.id === 'm1' && R.done.mx && s.t < 3 ? {c: BZ, kind: 'powder'} : null, px: 20 /* 4.75 mL × 20 keeps the surface below the rack bar (px 24 hid it behind the bar) */, label: `Mixture ${m.n}`, tag: R.done.cat ? (s.cat ? 'H₃PO₄ added' : 'no catalyst') : '', inBath}], bath: inBath ? {T: BATH_T} : null, extra: side(notes), alt: `Ester mixture ${m.n}: ${notes.join('; ') || 'not heated yet'}.`}; },
   ask: () => 'What does it smell like?', keys: () => [[/smell|odor|odour|pear|orange|jasmine|flower|wintergreen|fruit|vinegar|sweet|alcohol|banana|raspberr|candy|mint/i, 'Describe the odor in your own words.']],
   choices: () => ODORS, want: (r, c, R) => { const m = mixOf(r.id), w = bState(m, R).call, v = L.S.calc.v[BG.kid(r, c)]; return w !== VIN && okOdors(m).includes(v) ? v : w; },
   wrong: (r, c, R) => { const m = mixOf(r.id), w = bState(m, R).call, ok = w === VIN ? [VIN] : okOdors(m); return Object.fromEntries(ODORS.filter(x => !ok.includes(x)).map(x => [x, w === VIN ? 'Your tube smelled mostly of the starting acid or alcohol: no clear fruity odor.' : x === 'Raspberry' ? 'Raspberry flavor comes from a different ester (isobutyl formate), which none of these mixtures make. What did your tube smell like?' : x === VIN ? 'Your tube had a clear odor of its own: describe it.' : 'That is not the odor you noted for this tube.'])); },
   hint: () => ['Use what you noted when you wafted.', 'Esters smell fruity or flowery; leftover acetic acid smells like vinegar.'],
-  why: (r, c, R) => { const m = mixOf(r.id), s = bState(m, R);
-    if (s.odor < .5){ if (!s.cat) return 'Without the H₃PO₄ catalyst almost no ester formed in this time. Redo it with 15 drops of H₃PO₄.'; if (s.t < m.time) return `Only ${Math.round(s.t)} min in the bath: not enough ester yet. The manual says ${m.time} min.`; return 'The ester is there but faint. Pour it into about 15 mL of hot water and waft again: that works better for some esters.'; }
-    return `${m.ester} formed: the acid’s –OH and the alcohol’s H left as water, catalyzed by H₃PO₄.` + (m.id === 'm5' ? ' Pentyl acetate is the pear ester; many noses call it banana (its isomer isopentyl acetate is the banana ester).' : ''); }});
+  why: (r, c, R) => { const m = mixOf(r.id), s = bState(m, R), hw = R.val.mx === 'bench' ? '⚠️ Glacial acetic acid and the alcohols give off vapor. Mix them in the fume hood next time. ' : '';
+    if (s.odor < .5){ if (!s.cat) return hw + 'Without the H₃PO₄ catalyst almost no ester formed in this time. Redo it with 15 drops of H₃PO₄.'; if (s.t < m.time) return hw + `Only ${Math.round(s.t)} min in the bath: not enough ester yet. The manual says ${m.time} min.`; return hw + 'The ester is there but faint. Pour it into about 15 mL of hot water and waft again: that works better for some esters.'; }
+    return hw + `${m.ester} formed: the acid’s –OH and the alcohol’s H left as water, catalyzed by H₃PO₄.` + (m.id === 'm5' ? ' Pentyl acetate is the pear ester; many noses call it banana (its isomer isopentyl acetate is the banana ester).' : ''); }});
 const B3N = Bench.choiceTable({key: 'b3n', rows: MIX.map(m => ({id: m.id, name: `Mixture ${m.n}`, m})), cols: [
   {id: 'n', name: 'B.3 Ester name', choice: MIX.map(m => m.ester), want: r => r.m.ester, why: r => Object.fromEntries(MIX.filter(m => m.id !== r.m.id).map(m => [m.ester, `${m.ester} is made from ${m.alc.toLowerCase()} and ${m.acid.toLowerCase()}. Mixture ${r.m.n} uses ${r.m.alc.toLowerCase()} and ${r.m.acid.toLowerCase()}.`])), hints: r => ['Name the alcohol part as an alkyl group, then the acid with -ate.', `${r.m.alc} → ${r.m.alc === 'Benzyl alcohol' ? 'benzyl' : r.m.alc.replace(/^1-/, '').replace(/anol$/, 'yl').toLowerCase()}.`]},
   {id: 'f', name: 'B.3 Condensed formula', choice: MIX.map(m => m.ef), want: r => r.m.ef, why: r => Object.fromEntries(MIX.filter(m => m.id !== r.m.id).map(m => [m.ef, `${m.ef} is ${m.ester.toLowerCase()}. Write the acid part (R–COO–) of ${r.m.acid.toLowerCase()}, then the alkyl group from ${r.m.alc.toLowerCase()}.`])), hints: () => ['Acid part first: R–COO–, then the alkyl group from the alcohol.']}]});
@@ -270,7 +276,7 @@ const GC2 = Bench.grid({key: 'c2', rows: ROWC, cols: [{id: 'ap', name: 'C.2 In w
   hint: () => ['Look at the bottom of your tube.'], why: (r, c, R) => (R.val.sm === 'sniff' ? '⚠️ Waft, never sniff over the tube. ' : '') + 'The ester is nonpolar enough not to dissolve, and denser than water, so it sinks.'});
 const C3_CH = ['Oily layer gone; wintergreen odor gone', 'Oily drops still there; still smells of wintergreen'];
 const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH and heat', short: 'C.3 NaOH, heat'}],
-  steps: () => [{id: 'na', kind: 'pick', label: 'Add 10% NaOH', choices: [['1 mL (about 20 drops)', 20], ['5 drops', 5]]}, {id: 'bh', kind: 'wait', label: 'In the boiling water bath (up to 30 min, until the oily layer is gone)', secs: 300, doneLabel: 'Take it out'},
+  steps: () => [{id: 'na', kind: 'pick', label: 'Add 10% NaOH', choices: [['1 mL (about 20 drops)', 20], ['5 drops', 5]]}, {id: 'bh', kind: 'wait', label: 'In the boiling-water bath (up to 30 min, until the oily layer is gone)', secs: 300, doneLabel: 'Take it out'},
     {id: 'cl', kind: 'do', label: 'Cool it in cold water, then waft'}],
   look: (r, c, R) => { const s = cState(), inBath = R.done.na && !R.done.bh; if (R.done.bh && s.oily) slip('c3', s.nb < MS ? 'C.3: only 5 drops of NaOH were used, not enough base to split all the ester.' : `C.3: the tube came out of the bath after ${Math.round(s.t)} min with oily drops still left.`);
     const tag = !R.done.na ? 'oily drops' : s.oily ? (s.pheno ? 'white solid + oily drops' : R.t.bh ? 'oily drops left' : 'oily drops') : 'one clear layer';
@@ -287,7 +293,7 @@ const GC5 = Bench.grid({key: 'c5', rows: ROWC, cols: [{id: 'hc', name: 'C.5 Add 
   steps: () => [{id: 'hc', kind: 'do', label: 'Add 10% HCl about 5 drops at a time, mixing; touch a drop to blue litmus after each', button: 'Stop adding HCl'}],
   look: () => { const s = cState(), n = addN('hc_ms'), lit = n ? litBlue(s.pH) : null; if (GC5.rec(ROWC[0], {id: 'hc'}).done.hc && !(s.solid && lit === 'red')) slip('c5', `C.5: HCl was stopped at ${n} drops, before blue litmus turned red.`);
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6, cloud: s.solid ? .6 : 0, cc: '#f8fafc'}], ppt: s.solid ? {mL: .2, c: BZ} : s.oily ? {mL: .1, c: OIL} : null, px: 26, label: 'Methyl salicylate', tag: s.solid ? 'white solid' : 'clear'}], bottles: [['HCl', '#f1f5f9']],
-      extra: side([`HCl: ${n} drops`, lit ? `blue litmus → ${lit}` : ''].filter(Boolean), K => lit ? Bench.litmus(300, 110, lit === 'red' ? LITR : LITB) : ''), alt: `After ${n} drops of HCl: ${s.solid ? 'white solid' : 'clear'}${lit ? '; blue litmus ' + lit : ''}.`}; },
+      extra: side([`HCl: ${n} drops`], K => lit ? Bench.litmus(300, 110, lit === 'red' ? LITR : LITB) : ''), alt: `After ${n} drops of HCl: ${s.solid ? 'white solid' : 'clear'}${lit ? '; blue litmus ' + lit : ''}.`}; },
   ask: () => 'Did a solid form? What did the litmus do?', keys: () => [[/solid|precip|white|clear|cloud/i, 'Did a solid form?'], [/litmus|red|blue/i, 'What did the litmus do?']],
   choices: () => C5_CH, want: () => cState().solid && litBlue(cState().pH) === 'red' ? C5_CH[0] : C5_CH[1],
   wrong: () => cState().solid ? {[C5_CH[1]]: 'Your tube has a white solid and the litmus turned red.'} : {[C5_CH[0]]: 'No solid yet, and the blue litmus is still blue.'},
@@ -307,7 +313,7 @@ const hydDone = () => GC2.allDone() && GC3.allDone() && GC5.allDone() && CQ.done
 
 /* ======================= clean-up ======================= */
 const WST = Bench.waste({key: 'w', items: [
-  {id: 'a', q: 'The acid and salt tubes from Part A', want: 'non', because: 'the manual sends all chemical waste from this lab there.', why: {aq: 'The manual sends all the chemical waste from this lab, Part A included, to the non-halogenated organic container: acetic and benzoic acid are organic.'}},
+  {id: 'a', q: 'The acid and salt tubes from Part A', want: 'non', because: 'the manual sends all chemical waste from this lab there.', why: {aq: 'All chemical waste from this lab goes in non-halogenated organic waste, including Part A. Acetic acid and benzoic acid are organic.'}},
   {id: 'b', q: 'The ester mixtures and the hot-water beakers from B.3', want: 'non'},
   {id: 'c', q: 'The methyl salicylate and salicylic acid tube from Part C', want: 'non', why: {hal: 'HCl is an inorganic acid, not a halogen compound: there is no organic halide, Br₂ or I₂. The tube goes in the non-halogenated organic waste.'}},
   {id: 'p', q: 'Used litmus paper, pH paper and gloves', want: 'trash'}]});
@@ -325,11 +331,11 @@ const Q2 = Bench.choiceTable({key: 'q2', rows: [{id: 'a', name: 'A. CH₃CH₂CH
 const Q6 = Bench.choiceTable({key: 'q6', rows: [{id: 'p', name: 'Q.6 Pentyl acetate + H₂O (H⁺ catalyst) ⇌'}], cols: [{id: 'a', name: 'Products', choice: ['acetic acid + 1-pentanol', 'pentanoic acid + ethanol', 'sodium acetate + 1-pentanol', 'acetic acid + pentane'], want: () => 'acetic acid + 1-pentanol',
   why: {'pentanoic acid + ethanol': 'The acetate part (2 C with the C=O) becomes the acid; the pentyl part becomes the alcohol.', 'sodium acetate + 1-pentanol': 'That is saponification with NaOH. With water and acid, the free acid forms.', 'acetic acid + pentane': 'The pentyl group leaves with the O: 1-pentanol.'}, hints: () => ['Hydrolysis is the reverse of esterification: add water across the ester bond.']}]});
 const QW = [
-  {t: 'Q.1', q: 'How does NaOH affect the solubility of benzoic acid in water? Why?', hint: 'What did NaOH turn benzoic acid into?', ideas: [['it dissolves', /dissolv|solub/i], ['a salt or ion forms', /salt|ion|benzoate|charge/i]], sample: 'NaOH makes benzoic acid dissolve. It removes the H of the carboxyl group and makes sodium benzoate, an ionic salt that is attracted to water much more than the neutral acid.'},
-  {t: 'Q.3', q: 'Why did acetic acid and benzoic acid differ in their solubility in water in Part A?', hint: 'Compare the size of the nonpolar part.', ideas: [['hydrogen bonds or polar –COOH', /hydrogen|polar|cooh|carboxyl/i], ['benzene ring is large and nonpolar', /ring|benzene|nonpolar|large|carbon/i]], sample: 'Both have a polar carboxyl group that hydrogen bonds with water, but acetic acid has only two carbons, while benzoic acid has a large nonpolar benzene ring, so benzoic acid is only slightly soluble.'},
-  {t: 'Q.4', q: 'In Part B, why were 3 mL of alcohol used with only 1 mL of acid? What would happen to the amount of ester if a large amount of water were added?', hint: 'Esterification is reversible.', ideas: [['excess pushes toward the ester', /excess|more|push|shift|toward|le chatelier/i], ['water causes hydrolysis', /hydroly|less ester|reverse|back/i]], sample: 'An excess of alcohol pushes the reversible reaction toward the ester. Adding a lot of water would push it the other way, hydrolyzing the ester back to acid and alcohol, so there would be less ester.'},
-  {t: 'Q.5', q: 'In Part C, why did the oily layer disappear when heated with NaOH? Why did a solid form when HCl was added?', hint: 'What are the products of saponification, and what does H⁺ do to a carboxylate?', ideas: [['salt and methanol dissolve', /salt|salicylate|methanol|dissolv/i], ['HCl makes salicylic acid, which is insoluble', /salicylic|insolub|not.*soluble|precip|solid/i]], sample: 'NaOH hydrolyzed the ester into sodium salicylate and methanol, which both dissolve in water, so the oily layer disappeared. HCl put H+ back on the salicylate ion, forming salicylic acid, which is not very soluble in cold water, so it came out as a solid.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${Q2.html()}${Q6.html()}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); Q2.wire(el); Q6.wire(el); }
+  {t: 'Q.1', q: 'How does NaOH affect the solubility of benzoic acid in water? Why?', hint: 'What did NaOH turn benzoic acid into?', ideas: [['it dissolves', /dissolv|solub/i], ['a salt or ion forms', /salt|ion|benzoate|charge/i]], sample: 'NaOH makes benzoic acid dissolve. It removes the H from the carboxyl group. That makes sodium benzoate, an ionic salt. Its ions are attracted to water much more than the neutral acid.'},
+  {t: 'Q.3', q: 'Why did acetic acid and benzoic acid differ in their solubility in water in Part A?', hint: 'Compare the size of the nonpolar part.', ideas: [['hydrogen bonds or polar –COOH', /hydrogen|polar|cooh|carboxyl/i], ['benzene ring is large and nonpolar', /ring|benzene|nonpolar|large|carbon/i]], sample: 'Both acids have a polar carboxyl group that hydrogen bonds with water. Acetic acid has only two carbons. Benzoic acid has a large nonpolar benzene ring. So benzoic acid is only slightly soluble.'},
+  {t: 'Q.4', q: 'In Part B, why were 3 mL of alcohol used with only 1 mL of acid? What would happen to the amount of ester if a large amount of water were added?', hint: 'Esterification is reversible.', ideas: [['excess pushes toward the ester', /excess|more|push|shift|toward|le chatelier/i], ['water causes hydrolysis', /hydroly|less ester|reverse|back/i]], sample: 'The reaction is reversible. Extra alcohol pushes it toward the ester. A lot of added water pushes it the other way. Water hydrolyzes the ester back to acid and alcohol, so there is less ester.'},
+  {t: 'Q.5', q: 'In Part C, why did the oily layer disappear when heated with NaOH? Why did a solid form when HCl was added?', hint: 'What are the products of saponification, and what does H⁺ do to a carboxylate?', ideas: [['salt and methanol dissolve', /salt|salicylate|methanol|dissolv/i], ['HCl makes salicylic acid, which is insoluble', /salicylic|insolub|not.*soluble|precip|solid/i]], sample: 'NaOH hydrolyzed the ester into sodium salicylate and methanol. Both dissolve in water, so the oily layer disappeared. HCl put H⁺ back on the salicylate ion. That made salicylic acid. It is not very soluble in cold water, so it came out as a solid.'}];
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${Q2.html()}${Q6.html()}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`; L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); Q2.wire(el); Q6.wire(el); }
 const qsDone = () => L.discDone(QW) && Q2.done() && Q6.done();
 
 /* ======================= lab detective ======================= */
@@ -338,13 +344,13 @@ const TW = (cap, head, rows) => `<div class="tablewrap" tabindex="0" role="regio
 function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k];
   if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
   return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
-const pHtrue = id => phOf(ACID[id].A, 0, 0, ACID[id].V0, ACID[id].pKa, ACID[id].sol).pH;
+const pHtrue = id => phOf(acidA(id), 0, 0, ACID[id].V0, ACID[id].pKa, ACID[id].sol).pH;
 const needNa = id => { const a = ACID[id]; for (let n = 10; n <= 300; n += 10) if (litRed(phOf(a.A, n * NAOH, 0, a.V0 + DROP * n, a.pKa, a.sol).pH) === 'blue') return n; return null; };
 const needHc = id => { const a = ACID[id], n = addN('na_' + id); for (let m = 10; m <= 400; m += 10) if (litBlue(phOf(a.A, n * NAOH, m * HCL, a.V0 + DROP * (n + m), a.pKa, a.sol).pH) === 'red') return m; return null; };
 function needHcC(){ const s = cState(), nNa = GC3.rec(ROWC[0], {id: 'na'}).val.na || 0; for (let m = 5; m <= 400; m += 5){ const V = 3.25 + DROP * (+nNa + m), p = phOf(MS * s.h, s.nb, m * HCL, V, 2.97, .016); if (p.solid > .02 && litBlue(p.pH) === 'red') return m; } return null; }
 function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), aa = 'aa', ba = 'ba';
   const rowsA = [
-    ['A.2 Water', `All ${ACID.aa.A} mmol (5 drops) mixes with water: one clear layer.`, 'Only about 0.06 mmol of the 0.41 mmol (about 50 mg) dissolves in 2 mL of cold water: most stays solid.', callTxt(K(GA2, aa, 'd')), callTxt(K(GA2, ba, 'd'))],
+    ['A.2 Water', `All ${+acidA('aa').toFixed(1)} mmol (5 drops) mixes with water: one clear layer.`, 'Only about 0.06 mmol of the 0.41 mmol (about 50 mg) dissolves in 2 mL of cold water: most stays solid.', callTxt(K(GA2, aa, 'd')), callTxt(K(GA2, ba, 'd'))],
     ['A.3 pH', `pH ${pHtrue(aa).toFixed(1)}: lots of acid dissolved, a small fraction ionized.`, `pH ${pHtrue(ba).toFixed(1)}: a slightly stronger acid, but very little is dissolved.`, callTxt(K(GA3, aa, 'ph')), callTxt(K(GA3, ba, 'ph'))],
     ['A.4 Hot, then cool', 'Not tested (benzoic acid only).', `Needs about 3 min in the boiling bath to dissolve, then 3 min of cooling for crystals. Yours: ${Math.round(a4State(GA4.rec(ROWS_A[1], {id: 'hot'})).tH)} min hot, ${Math.round(a4State(GA4.rec(ROWS_A[1], {id: 'hot'})).tC)} min cooling.`, '—', callTxt(K(GA4, ba, 'hot'))],
     ['A.5 NaOH', `Red litmus turns blue after about ${needNa(aa)} drops. You added ${addN('na_aa')}.`, `Red litmus turns blue after about ${needNa(ba)} drops. You added ${addN('na_ba')}.`, callTxt(K(GA5, aa, 'na')), callTxt(K(GA5, ba, 'na'))],
@@ -363,7 +369,7 @@ function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), aa =
    <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every tube was run the way the manual says.</p>'}
    <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(k => `<li>${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].want())}”.</li>`).join('')}</ul>` : '<p>Every other answer was right on the first try.</p>'}`; }
 function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
-  chk(!d.hood, 'Glacial acetic acid dispensed in the fume hood', 'Glacial acetic acid dispensed at the bench at least once');
+  chk(!d.hood && !d.hoodB, 'Glacial acetic acid and the ester mixtures handled in the fume hood', 'Glacial acetic acid or an ester mixture was handled at the bench');
   chk(!d.dip, 'pH tested with a rod touched to the paper', 'pH paper dipped into a tube');
   chk(!d.a4, 'Benzoic acid heated until dissolved and cooled fully', 'A.4 heating or cooling cut short');
   chk(!d.a5, 'NaOH added until red litmus turned blue', 'NaOH stopped before the litmus endpoint');
@@ -382,7 +388,7 @@ function renderDet(el){ S().detSeen = true; save();
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Carboxylic acids and their salts', A1.table() + GA2.table() + GA3.table() + GA4.table() + GA5.table() + `<p>NaOH added: acetic acid ${addN('na_aa')} drops, benzoic acid ${addN('na_ba')} drops. HCl added: acetic ${addN('hc_aa')}, benzoic ${addN('hc_ba')} drops.</p>` + GA6.table() + AEQ.table())
-  + sec('B. Esters', `<p>B.1 instructor check: ${s.icB1 ? '✓' : '—'}</p>` + B1.table() + B2.table() + BG.table() + B3N.table()) + sec('C. Hydrolysis of methyl salicylate', GC2.table() + GC3.table() + GC5.table() + `<p>HCl added: ${addN('hc_ms')} drops.</p>` + CQ.table())
+  + sec('B. Esters', `<p>B.1 Instructor check: ${s.icB1 ? '✓' : '—'}</p>` + B1.table() + B2.table() + BG.table() + B3N.table()) + sec('C. Hydrolysis of methyl salicylate', GC2.table() + GC3.table() + GC5.table() + `<p>HCl added: ${addN('hc_ms')} drops.</p>` + CQ.table())
   + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.2 and Q.6', Q2.table() + Q6.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
@@ -398,7 +404,7 @@ L.start({id: 'e06', code: 'Exp 6', title: 'Carboxylic Acids and Esters', key: 'c
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => acidsDone() && estersDone() && hydDone(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'acids', 'esters', 'hyd', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Parts A, B and C in any order (start the long B.3 heating early if you like).</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result from your tube.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check, then Parts A, B and C in any order (start the long B.3 heating early if you like).</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result from your tube.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Esters: ${MIX.map(m => L.S.calc.v[BG.kid({id: m.id}, {id: 'od'})] || '?').join(', ')}`,
     payload: () => ({a: [GA2, GA3, GA4, GA5, GA6].map(g => g.payload()), add: S().add, b: BG.payload(), c: [GC2, GC3, GC5].map(g => g.payload()), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
   refs: `<div class="ref"><b>Table 1: tests</b><br>pH paper: touch a wet rod to the paper, match the chart. Red litmus turns <b>blue</b> = basic (enough NaOH). Blue litmus turns <b>red</b> = acidic (enough HCl). Clear, one layer = dissolved. Esters smell fruity or flowery; acids smell sour.</div>

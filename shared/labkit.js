@@ -14,7 +14,7 @@ const fmt = (v, u) => u === 'min' ? `${+(+v).toFixed(1)} min` : u === 'drop' ? `
 /* ---------------- step runner ----------------
    Flow({key, steps: R => [...], on(id, val, R)})   R = {at, done, val, t}
    step: {id, label, kind: 'do' | 'pick' | 'wait' | 'custom'}
-     do: button (text)      pick: choices [[label, value, ok]] (ok marks the careful choice; used by autoPlay only)
+     do: button (text)      pick: choices [[label, value, ok]] (shown in a fixed shuffled order per student; ok marks the careful choice, written to the page only in test mode for autoPlay)
      wait: unit 's' | 'min', adds [amounts] (one button each), press(a) label, need (shown "done" button after this much), doneLabel, goal (text), info(R), more(R) → [[label, fn(R)]]
      custom: html(R) and wire(el, adv, R) */
 function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; return s.flow[cfg.key] = s.flow[cfg.key] || {at: 0, done: {}, val: {}, t: {}}; };
@@ -22,7 +22,7 @@ function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; retu
   function html(){ const R = G(), list = st();
     return `<ol class="steps">${list.map((s, i) => { const cls = i < R.at ? 'ok' : i === R.at ? 'now' : ''; let ctl = '';
       if (i === R.at){
-        if (s.kind === 'pick') ctl = `<div class="chips">${s.choices.map((c, j) => `<button type="button" class="btn go" data-fpick="${cfg.key}|${j}"${c[2] ? ' data-fok="1"' : ''}>${esc(c[0])}</button>`).join('')}</div>`;
+        if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(String(s.label).replace(/<[^>]+>/g, ''))}">${L.order(s.choices.length, cfg.key + '|' + s.id).map(j => { const c = s.choices[j]; return `<button type="button" class="btn" data-fpick="${cfg.key}|${j}"${c[2] && L.TEST ? ' data-fok="1"' : ''}>${esc(c[0])}</button>`; }).join('')}</div>`;
         else if (s.kind === 'wait'){ const t = R.t[s.id] || 0;
           ctl = `<div class="btnrow">${(s.adds || [1]).map((a, j) => `<button type="button" class="btn ${j ? '' : 'go'}" data-fwait="${cfg.key}|${a}">⏱ ${esc(s.press ? s.press(a) : 'Wait ' + fmt(a, s.unit))}</button>`).join('')}${(s.more ? s.more(R) : []).map(([lab], j) => `<button type="button" class="btn" data-fmore="${cfg.key}|${j}">${esc(lab)}</button>`).join('')}${t >= (s.need || 0) && t > 0 ? `<button type="button" class="btn primary" data-fnext="${cfg.key}">${esc(s.doneLabel || 'Done')}</button>` : ''}</div>
             <p class="tip" style="margin:4px 0 0">${t ? fmt(t, s.unit) + ' so far. ' : ''}${s.goal ? esc(s.goal) : ''}${s.info ? ' ' + s.info(R) : ''}</p>`; }
@@ -33,7 +33,7 @@ function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; retu
   function wire(el, after){ const R = G(), list = st(), s = list[R.at]; if (!s) return; const re = after || rer;
     const adv = val => { R.done[s.id] = true; if (val !== undefined) R.val[s.id] = val; R.at++; if (cfg.on) cfg.on(s.id, R.val[s.id], R); L.save(); re(); };
     el.querySelectorAll(`[data-fdo="${cfg.key}"]`).forEach(b => b.onclick = () => { L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': done.'); adv(); });
-    el.querySelectorAll(`[data-fpick^="${cfg.key}|"]`).forEach(b => b.onclick = () => adv(s.choices[+b.dataset.fpick.split('|')[1]][1]));
+    el.querySelectorAll(`[data-fpick^="${cfg.key}|"]`).forEach(b => b.onclick = () => { const c = s.choices[+b.dataset.fpick.split('|')[1]]; L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': ' + c[0] + '.'); adv(c[1]); });
     el.querySelectorAll(`[data-fwait^="${cfg.key}|"]`).forEach(b => b.onclick = () => { R.t[s.id] = +((R.t[s.id] || 0) + +b.dataset.fwait.split('|')[1]).toFixed(3); if (s.tick) s.tick(R); L.save(); re(); });
     el.querySelectorAll(`[data-fmore^="${cfg.key}|"]`).forEach(b => b.onclick = () => { s.more(R)[+b.dataset.fmore.split('|')[1]][1](R); L.save(); re(); });
     el.querySelectorAll(`[data-fnext="${cfg.key}"]`).forEach(b => b.onclick = () => adv());

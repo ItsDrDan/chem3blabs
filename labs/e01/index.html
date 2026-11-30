@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual Experiment 1: you build twelve organic molecules with a virtual model kit, name each functional group, and predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 1 Functional Groups · CHEM 3B Virtual Lab Hub</title>
-<meta name="description" content="Virtual Experiment 1: build twelve organic molecules with a virtual model kit, name each functional group, predict shape and bond angle, molecular formula and molar mass, polarity, and the strongest intermolecular force.">
-<link rel="stylesheet" href="../../shared/lab.css?v=3"><link rel="stylesheet" href="../../shared/fcc.css?v=3"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=4"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
 <!-- Experiment 1 Functional Groups (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      No chemicals: the model kit is the instrument. Kit (manual Table 3 colors): black C 4 holes, white H 1, red O 2, blue N 3, green Cl 1.
      This kit holds 6 C, 12 H, 2 O, 1 N, 1 Cl (6 C is enough for the largest carbon chain, B5 3-methyl-1-pentyne C6H10; 12 H covers pentane C5H12); the builder refuses a 13th H or a 5th bond on C
@@ -16,12 +18,12 @@
 .kt td,.kt th{text-align:center;vertical-align:middle}
 #report img{max-width:110px;height:auto}
 </style>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script>
+<script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=4"></script>
-<script src="../../shared/bench.js?v=6"></script>
-<script src="../../shared/modelkit.js?v=1"></script>
+<script src="../../shared/lab.js?v=5"></script>
+<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/modelkit.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L;
@@ -81,7 +83,7 @@ const imfWhy = r => ({'Hydrogen bonding': 'Hydrogen bonding needs an H bonded di
 const polWhy = r => r.pol === 'Polar (P)' ? {'Nonpolar (NP)': 'The C=O (and C–O or C–N) bonds are polar, and on one side of the molecule their dipoles do not cancel.'} : {'Polar (P)': 'Only C–C and C–H bonds: C–H is treated as nonpolar (difference 0.35), so there is no polar bond to make a dipole.'};
 const TA = Bench.choiceTable({key: 'A', rows: RA, cols: [
   {id: 'fg', name: 'A.2 Functional group (1°, 2°, 3°?)', choice: FG, want: r => r.fg, why: fgWhy, right: r => r.fgr, hints: r => ['Look for O, N or a halogen first, then for C=C or C≡C. 📋 References has the family table.', 'Halides: count the carbons on the carbon that holds the halogen. Amines: count the carbons on N.']},
-  {id: 'sh', name: 'A.3 Molecular shape', choice: SHAPES, want: shapeWant, why: shapeWhy, right: r => `${r.cen}: ${r.nb} bonded atoms + ${r.lp} lone pairs = ${r.nb + r.lp} electron groups.`, hints: r => [`Count the electron groups on ${r.cen}: each bonded atom is one group (even a double bond), each lone pair is one group.`, 'Neutral C has no lone pairs, N has one, O has two. Use Table 2 (📋 References).']},
+  {id: 'sh', name: 'A.3 Molecular shape', choice: SHAPES, want: shapeWant, why: shapeWhy, right: r => `${r.cen}: ${r.nb} bonded atoms + ${r.lp} lone pairs = ${r.nb + r.lp} electron groups.`, hints: r => [`Count the electron groups on ${r.cen}. Each bonded atom is one group, even with a double bond. Each lone pair is one group.`, 'Neutral C has no lone pairs, N has one, O has two. Use Table 2 (📋 References).']},
   {id: 'an', name: 'A.3 Ideal bond angle', choice: ANGLES, want: angWant, why: angWhy, right: r => r.ang, hints: () => ['2 groups 180°, 3 groups 120°, 4 groups 109.5° (count lone pairs too).']}]});
 const TB = Bench.choiceTable({key: 'B', rows: RB, cols: [
   {id: 'fg', name: 'B.2 Functional group (1°, 2°, 3°?)', choice: FG, want: r => r.fg, why: fgWhy, right: r => r.fgr, hints: r => ['Find the C=O first. What else is on the C=O carbon: H, C, –OH, –O–C, or N?', '📋 References has the family table.']},
@@ -100,13 +102,13 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [
   {id: 'mag', name: 'A classmate swallows two magnetic atoms from the kit. What do you do?'},
   {id: 'imp', name: 'Magnetic kit pieces must be kept away from…'},
   {id: 'end', name: 'This lab makes no chemical waste. What do you do with the kit before you leave?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({mag: ['Tell the instructor at once: it is a medical emergency', 'Nothing: small pieces pass through', 'Give them water and keep working'], imp: ['Pacemakers and other implants, phones, credit cards and laptops', 'Only the sink', 'Nothing: kit magnets are too weak to matter'], end: ['Take every model apart, put every piece back, return the kit and report missing or broken pieces', 'Leave the models built for the next class', 'Throw the small pieces in the trash']})[r.id],
-    want: r => ({mag: 'Tell the instructor at once: it is a medical emergency', imp: 'Pacemakers and other implants, phones, credit cards and laptops', end: 'Take every model apart, put every piece back, return the kit and report missing or broken pieces'})[r.id],
-    why: r => ({mag: {'Nothing: small pieces pass through': 'Two magnets can pull together through the walls of the intestine. That is a medical emergency.', 'Give them water and keep working': 'Water does not help: two swallowed magnets can pinch the intestine. Tell the instructor at once.'},
-      imp: {'Only the sink': 'Water is not the problem. Magnets can upset pacemakers and erase or damage phones, cards and laptops.', 'Nothing: kit magnets are too weak to matter': 'They are strong enough to affect a pacemaker or implant and to damage cards and electronics.'},
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({mag: ['Nothing: small pieces pass through', 'Tell the instructor right away: it is a medical emergency', 'Give them water and keep working'], imp: ['Only the sink', 'Nothing: kit magnets are too weak to matter', 'Pacemakers and other implants, phones, credit cards and laptops'], end: ['Take every model apart, put every piece back, return the kit and report missing or broken pieces', 'Leave the models built for the next class', 'Throw the small pieces in the trash']})[r.id],
+    want: r => ({mag: 'Tell the instructor right away: it is a medical emergency', imp: 'Pacemakers and other implants, phones, credit cards and laptops', end: 'Take every model apart, put every piece back, return the kit and report missing or broken pieces'})[r.id],
+    why: r => ({mag: {'Nothing: small pieces pass through': 'Two magnets can pull together through the walls of the intestine. That is a medical emergency.', 'Give them water and keep working': 'Water does not help: two swallowed magnets can pinch the intestine. Tell the instructor right away.'},
+      imp: {'Only the sink': 'Water is not the problem. Magnets can upset pacemakers and erase or damage phones, cards and laptops.', 'Nothing: kit magnets are too weak to matter': 'Kit magnets are strong. They can affect a pacemaker or other implant, and they can damage cards and electronics.'},
       end: {'Leave the models built for the next class': 'The next class needs a complete, taken-apart kit.', 'Throw the small pieces in the trash': 'Every piece goes back in the kit. Missing pieces leave the next student without atoms.'}})[r.id],
     right: r => ({mag: 'Magnets pulling together through the intestine wall can cause serious injury.', imp: 'Magnets can interfere with medical implants and electronics.', end: 'Missing or broken pieces get reported so the kit is complete for the next class.'})[r.id],
-    hints: r => ['Read the Hazards and Waste Instructions in the 📋 References panel.']}]});
+    hints: r => ['Read the Hazards and Waste Instructions in 📋 References.']}]});
 const kitTable = () => `<div class="tablewrap"><table class="kt"><tr><th>Ball</th><th>Element</th><th>Bonds (holes)</th><th>Lone pairs (neutral)</th><th>In this kit</th></tr>${['C', 'H', 'O', 'N', 'Cl'].map(e => { const E = K.EL[e]; return `<tr><td><span class="ball" style="background:radial-gradient(circle at 35% 30%,#fff,${E.c} 55%,${Art.dark(E.c, .38)});color:${E.tx}" aria-hidden="true">${e}</span> ${E.color}</td><td>${E.name}</td><td>${E.holes}</td><td>${{C: 0, H: 0, O: 2, N: 1, Cl: 3}[e]}</td><td>${KITL[e]}</td></tr>`; }).join('')}</table></div>`;
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Organic compounds sort into <b>families</b>. Each family has a <b>functional group</b>: a specific atom or group of atoms bonded in a specific way. In this lab you build twelve molecules with a model kit, name the functional group of each, and predict its shape, polarity, strongest intermolecular force, formula and molar mass.</p>
@@ -160,14 +162,14 @@ function renderPart(el, P){ const list = P === 'A' ? RA : RB; let cur = S().cur[
 
 /* ======================= B.5 instructor check and clean-up ======================= */
 const CLN = Bench.choiceTable({key: 'cln', rows: [{id: 'lost', name: 'Your count is one piece short. It rolled under the bench.'}, {id: 'brk', name: 'One flexible bond is cracked.'}],
-  cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'lost' ? ['Pick it up and put it back in the kit', 'Leave it: one piece does not matter', 'Throw it away'] : ['Tell your instructor so the kit can be completed', 'Hide it in the kit', 'Keep it'],
+  cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'lost' ? ['Leave it: one piece does not matter', 'Pick it up and put it back in the kit', 'Throw it away'] : ['Hide it in the kit', 'Keep it', 'Tell your instructor so the kit can be completed'],
     want: r => r.id === 'lost' ? 'Pick it up and put it back in the kit' : 'Tell your instructor so the kit can be completed',
     why: r => r.id === 'lost' ? {'Leave it: one piece does not matter': 'A piece on the floor is a slipping hazard, and the next class needs it.', 'Throw it away': 'It is not broken: it goes back in the kit.'} : {'Hide it in the kit': 'The next student would find a broken bond. Report it.', 'Keep it': 'Kit pieces stay with the kit. Report the broken piece.'},
     right: r => r.id === 'lost' ? 'Pieces on the floor are a slipping hazard; every piece goes back.' : 'Missing or broken pieces are reported so the kit is complete for the next class.'}]});
 function renderClean(el){ const s = S(), ok = aDone() && bDone();
   el.innerHTML = `<h2>✅ B.5 Instructor check and clean-up</h2>
    ${!ok ? '<p class="tip">Finish both tables first.</p>' : s.check ? fb('✅ Instructor check: your Part A and Part B tables are complete (initialed).', 'good') : `<p>Both tables are complete. Show your Report Sheet to your instructor.</p><div class="btnrow"><button class="btn go" id="ick">🙋 Show my tables to the instructor</button></div>`}
-   ${s.check ? `<h3>Lab check-out</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
+   ${s.check ? `<h3>Clean-up</h3><ol class="steps"><li class="${s.apart ? 'ok' : 'now'}">Take apart every model.${s.apart ? '' : '<div class="btnrow"><button class="btn go" id="apart">🧩 Take all models apart</button></div>'}</li>
      <li class="${s.counted ? 'ok' : s.apart ? 'now' : ''}">Count the pieces against the kit list.${s.apart && !s.counted ? '<div class="btnrow"><button class="btn go" id="cnt">🔢 Count the pieces</button></div>' : ''}${s.counted ? ` One ${esc(s.lost)} is missing.` : ''}</li>
      <li class="${s.returned ? 'ok' : s.counted && CLN.done() ? 'now' : ''}">Return the kit.${s.counted && CLN.done() && !s.returned ? '<div class="btnrow"><button class="btn go" id="ret">📦 Return the kit</button></div>' : ''}</li></ol>
      ${s.counted ? CLN.html() : ''}${s.returned ? fb('✅ Kit returned complete. No chemical waste today.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}` : ''}`;
@@ -191,10 +193,10 @@ const Q6 = Bench.choiceTable({key: 'q6', rows: [{id: 'a', name: '(a) Lactic acid
     right: r => r.id === 'a' ? 'The –OH on C2 is an alcohol; the –COOH is a carboxylic acid.' : 'Two O–H bonds: hydrogen bonding.', hints: () => ['Look at each O: is it on a C=O carbon, or on an ordinary carbon?']}]});
 const LACTIC = K.HX('C C O C O O', '0-1 1-2 1-3 3=4 3-5'), MQ6 = {mm_q6: {lab: '(b) Molar mass of lactic acid (g/mol)', want: () => +K.molarMass(LACTIC).toFixed(2), dec: 2, tolAbs: .015, sci: false, hints: () => ['Lactic acid is C₃H₆O₃. 3(12.01) + 6(1.008) + 3(16.00).']}};
 const QW = [
-  {t: 'Q.1 Why is compound 6 (Part A) 1°, 2° or 3°?', q: 'Your complete structural formula of compound 6 is drawn from your Part A model below, and you wrote its condensed formula. Explain why it is classified as 1°, 2° or 3°.', hint: 'Which carbon holds the Cl? How many carbons are bonded to that carbon?', ideas: [['secondary (2°)', /2°|second|2 ?degree|secondary/i], ['two carbons on the C–Cl carbon', /two|2/i]], sample: 'Compound 6 is a secondary (2°) alkyl halide. The Cl is on the third carbon of the chain, and that carbon is bonded to two other carbons, carbon 2 and carbon 4.'},
-  {t: 'Q.2 CH₄ and NH₃', q: 'Compounds 1 and 4 in Part A both have four electron groups around the central atom. Why do they have different shapes and actual bond angles? Is compound 4 an amine?', hint: 'Count the lone pairs on C and on N. What does an amine need on N?', ideas: [['lone pair on N', /lone pair/i], ['shape or angle (pyramidal, 107°)', /pyramid|107|smaller|squeez/i], ['not an amine (no carbon)', /not an amine|no carbon|isn.?t an amine|not organic/i]], sample: 'Methane has four bonded atoms and no lone pairs, so it is tetrahedral with 109.5 degree angles. Ammonia has three bonded atoms and one lone pair, so it is trigonal pyramidal, and the lone pair squeezes the angles to about 107 degrees. Ammonia is not an amine because it has no carbon group on the nitrogen.'},
-  {t: 'Q.3 Boiling points (Part B #1 and #3)', q: 'Compounds 1 and 3 in Part B have the same formula, C₂H₄O₂. Which has the higher boiling point? Explain with the strongest IMF of each.', hint: 'Which one has an O–H bond?', ideas: [['acetic acid (compound 1) is higher', /acid|compound 1|#1|first/i], ['hydrogen bonding vs dipole–dipole', /hydrogen bond/i]], sample: 'Compound 1, the carboxylic acid, has the higher boiling point. It has an O–H bond, so its molecules hydrogen bond to each other, while the ester (compound 3) has no O–H and its strongest force is only dipole–dipole.'},
-  {t: 'Q.4 Nonpolar compounds and water', q: 'Why are compounds 4 and 5 in Part B nonpolar? Which dissolves better in water, compound 4 or compound 1? Use “like dissolves like.”', hint: 'What bonds do 4 and 5 have? Is water polar?', ideas: [['only C–C and C–H bonds', /C–H|C-H|carbon and hydrogen|hydrocarbon|C.?C/i], ['compound 1 dissolves better', /compound 1|acid|#1/i], ['like dissolves like (polar water)', /like dissolves like|polar/i]], sample: 'Compounds 4 and 5 are hydrocarbons with only C–C and C–H bonds, which are nonpolar, so the molecules have no dipole. Compound 1 dissolves better in water because it is polar and can hydrogen bond with water, and like dissolves like.'}];
+  {t: 'Q.1 Why is compound 6 (Part A) 1°, 2° or 3°?', q: 'Your complete structural formula of compound 6 is drawn from your Part A model below, and you wrote its condensed formula. Explain why it is classified as 1°, 2° or 3°.', hint: 'Which carbon holds the Cl? How many carbons are bonded to that carbon?', ideas: [['secondary (2°)', /2°|second|2 ?degree|secondary/i], ['two carbons on the C–Cl carbon', /two|2/i]], sample: 'Compound 6 is a secondary (2°) alkyl halide. The Cl is on the third carbon of the chain. That carbon is bonded to two other carbons: carbon 2 and carbon 4.'},
+  {t: 'Q.2 CH₄ and NH₃', q: 'Compounds 1 and 4 in Part A both have four electron groups around the central atom. Why do they have different shapes and actual bond angles? Is compound 4 an amine?', hint: 'Count the lone pairs on C and on N. What does an amine need on N?', ideas: [['lone pair on N', /lone pair/i], ['shape or angle (pyramidal, 107°)', /pyramid|107|smaller|squeez/i], ['not an amine (no carbon)', /not an amine|no carbon|isn.?t an amine|not organic/i]], sample: 'Methane has four bonded atoms and no lone pairs. So it is tetrahedral, with 109.5° angles. Ammonia has three bonded atoms and one lone pair. So it is trigonal pyramidal. The lone pair squeezes the angles to about 107°. Ammonia is not an amine, because it has no carbon group on the nitrogen.'},
+  {t: 'Q.3 Boiling points (Part B #1 and #3)', q: 'Compounds 1 and 3 in Part B have the same formula, C₂H₄O₂. Which has the higher boiling point? Explain with the strongest IMF of each.', hint: 'Which one has an O–H bond?', ideas: [['acetic acid (compound 1) is higher', /acid|compound 1|#1|first/i], ['hydrogen bonding vs dipole–dipole', /hydrogen bond/i]], sample: 'Compound 1, the carboxylic acid, has the higher boiling point. It has an O–H bond, so its molecules hydrogen bond to each other. The ester (compound 3) has no O–H bond. Its strongest force is only dipole–dipole.'},
+  {t: 'Q.4 Nonpolar compounds and water', q: 'Why are compounds 4 and 5 in Part B nonpolar? Which dissolves better in water, compound 4 or compound 1? Use “like dissolves like.”', hint: 'What bonds do 4 and 5 have? Is water polar?', ideas: [['only C–C and C–H bonds', /C–H|C-H|carbon and hydrogen|hydrocarbon|C.?C/i], ['compound 1 dissolves better', /compound 1|acid|#1/i], ['like dissolves like (polar water)', /like dissolves like|polar/i]], sample: 'Compounds 4 and 5 are hydrocarbons. They have only C–C and C–H bonds, which are nonpolar. So the molecules have no dipole. Compound 1 dissolves better in water. It is polar and can hydrogen bond with water. Like dissolves like.'}];
 const qsDone = () => L.discDone(QW) && K.CK('q1c').ok && Q5.done() && Q6.done() && L.cdone('mm_q6');
 function renderQs(el){ const g6 = K.molOf('a6').g;
   el.innerHTML = `<h2>❓ Questions and problems</h2><div class="fld"><div class="lab2">Q.1 Complete structural formula of compound 6 (from your Part A model)</div>${K.drawSVG(g6.a.length ? g6 : RA[5].t, 'full', {label: 'Complete structural formula of 3-chloropentane: every atom and bond drawn', max: 360})}</div>
@@ -222,7 +224,7 @@ function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => ou
   [[Q5, 'Q.5 '], [Q6, 'Q.6 ']].forEach(([T0, q]) => Object.keys(T0.calc).forEach(k => add('Questions', q + T0.calc[k].lab.replace(/: (Q\.5 Family and class|Your answer)$/, ''), mC(k), T0.calc[k].want(), rightOf(k), 'q')));
   add('Questions', 'Q.6 (b) molar mass of lactic acid', mC('mm_q6'), wantOf('mm_q6') + ' g/mol', 'C₃H₆O₃: 3(12.01) + 6(1.008) + 3(16.00).', 'q');
   return out; }
-const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show Answer` : wt(m.t);
+const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show answer` : wt(m.t);
 function detHTML(){ const miss = detItems().filter(x => !firstTry(x.m)), n = detItems().length;
   if (!miss.length) return fb(`✅ All ${n} items right on the first try. Nothing to review.`, 'good');
   return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(x.ans)} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
@@ -233,12 +235,12 @@ function techList(){ const it = detItems(), out = [], frac = (tag, good, bad) =>
   frac('mass', 'Every formula and molar mass right on the first try', 'Formulas and molar masses right on the first try');
   frac('pol', 'Every polarity and IMF call right on the first try', 'Polarity and IMF calls right on the first try');
   const notes = [...new Set(ALL.flatMap(r => K.molOf(r.id).notes))]; out.push([!notes.length, notes.length ? `The kit refused ${K.plural(notes.length, 'move')} (for example: ${notes[0]})` : 'Never asked the kit for a bond or a piece it cannot give']);
-  const sa = it.filter(x => x.m.sa).length; out.push([!sa, sa ? `Show Answer used ${K.plural(sa, 'time')}` : 'No Show Answer used']);
+  const sa = it.filter(x => x.m.sa).length; out.push([!sa, sa ? `👀 Show answer used ${K.plural(sa, 'time')}` : 'No 👀 Show answer used']);
   out.push([!!(S().returned && CLN.done()), S().returned ? 'Models taken apart; kit counted and returned complete' : 'Kit not returned yet']);
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
 function renderDet(el){ S().detSeen = true; save();
-  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your answers are in, so here is a review: every item you missed on the first try (or opened with Show Answer), and why the right answer is right.</p>${detHTML()}<details class="panel" open><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your answers are in, so here is a review: every item you missed on the first try (or opened with 👀 Show answer), and why the right answer is right.</p>${detHTML()}<details class="panel" open><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
@@ -247,22 +249,22 @@ function partTable(P){ const list = P === 'A' ? RA : RB, T0 = P === 'A' ? TA : T
   return `<table class="rt"><thead><tr><th>#</th><th>Structure</th><th>Your model</th>${P === 'A' ? '<th>A.2 Functional group</th><th>A.3 Shape and bond angle</th><th>A.4 Formula and molar mass</th>' : '<th>B.2 Functional group</th><th>B.3 Polarity</th><th>B.4 Strongest IMF</th>'}</tr></thead><tbody>${list.map(r => `<tr><td>${r.n}</td><td>${imgTag(r, 110)}</td><td>${built(r.id) ? K.snapSVG(K.molOf(r.id).g, `Model sketch of structure ${r.n}`, 140, 105) + K.SAk(bkey(r.id)) : '—'}${K.molOf(r.id).notes.length ? `<br><small>${esc(K.molOf(r.id).notes.join(' '))}</small>` : ''}</td>
     <td>${cv(T0, r, 'fg')}</td>${P === 'A' ? `<td>${cv(T0, r, 'sh')}, ${cv(T0, r, 'an')}</td><td>${K.CK('mf_' + r.id).ok ? fm(K.CK('mf_' + r.id).v) + K.SAk('mf_' + r.id) : '—'}; ${L.cv('mm_' + r.id) || '—'} g/mol${L.SA('mm_' + r.id)}</td>` : `<td>${cv(T0, r, 'pol')}</td><td>${cv(T0, r, 'imf')}</td>`}</tr>`).join('')}</tbody></table>`; }
 function dataHTML(){ const s = S(); return L.reportHeader('Report Sheet') + sec('A. Structures, functional groups, shape and molar mass', partTable('A')) + sec('B. Polarity and intermolecular forces', partTable('B'))
-  + sec('B.5 Instructor check and check-out', `<p>${s.check ? '☑ Part A and Part B tables complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart; kit counted (one ' + esc(s.lost) + ' recovered from the floor) and returned.' : ''}</p>${CLN.table()}${SAF.table()}`); }
+  + sec('B.5 Instructor check and clean-up', `<p>${s.check ? '☑ Part A and Part B tables complete (instructor check).' : '☐ Instructor check not done.'} ${s.returned ? 'Models taken apart; kit counted (one ' + esc(s.lost) + ' recovered from the floor) and returned.' : ''}</p>${CLN.table()}${SAF.table()}`); }
 function calcHTML(){ const g6 = K.molOf('a6').g; return L.reportHeader('Questions and Problems') + sec('Q.1 Compound 6', `${K.drawSVG(g6.a.length ? g6 : RA[5].t, 'full', {label: 'Complete structural formula of compound 6', max: 300})}<p>Condensed: ${K.CK('q1c').ok ? fm(K.CK('q1c').v) + K.SAk('q1c') : '—'}</p>`)
   + L.answersHTML(QW, 'Written answers') + sec('Q.5', Q5.table()) + sec('Q.6 Lactic acid', Q6.table() + `<p>(b) Molar mass: ${L.cv('mm_q6') || '—'} g/mol${L.SA('mm_q6')}</p>`) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e01', code: 'Exp 1', title: 'Functional Groups', key: 'chem3b.e01.v1', source: 'CHEM 3B Laboratory Manual',
-  blurb: 'Build twelve molecules with a virtual model kit, name each functional group, and predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.', fresh,
+  blurb: 'Build twelve molecules with a virtual model kit. Name each functional group. Predict shape, bond angle, formula, molar mass, polarity and the strongest intermolecular force.', fresh,
   calc: Object.assign({}, SAF.calc, TA.calc, TB.calc, MM, CLN.calc, Q5.calc, Q6.calc, MQ6),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety, the kit', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'pa', title: 'A. Structures', short: 'Build, shape, mass', done: aDone, open: () => SAF.done(), render: el => renderPart(el, 'A')},
     {id: 'pb', title: 'B. Polarity, IMFs', short: 'Build, P/NP, IMF', done: bDone, open: () => SAF.done(), render: el => renderPart(el, 'B')},
-    {id: 'clean', title: 'B.5 Check-out', short: 'Instructor check, kit', done: cleanDone, open: () => aDone() && bDone(), render: renderClean},
+    {id: 'clean', title: 'B.5 Clean-up', short: 'Instructor check, kit', done: cleanDone, open: () => aDone() && bDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.6', done: qsDone, open: () => aDone(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'pa', 'pb', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Parts A and B (any order). Each structure: build it with the kit, then answer its boxes.</li><li>The kit is real: it has 6 C, 12 H, 2 O, 1 N and 1 Cl, and each ball has only its own number of holes.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it (SA).</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check, then Parts A and B (any order). Each structure: build it with the kit, then answer its boxes.</li><li>The kit is real: it has 6 C, 12 H, 2 O, 1 N and 1 Cl, and each ball has only its own number of holes.</li><li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Parts A and B: ${ALL.filter(r => rowDone(r.id)).length}/12 structures`, payload: () => ({as: L.S.calc.as, technique: techList(), ck: Object.fromEntries(Object.entries(S().ck || {}).map(([k, v]) => [k, {ok: v.ok, as: v.as, t: v.t}]))})},
   refs: `<div class="ref"><b>Functional groups (general structures)</b><br>R = any carbon group (R and R′ can be the same or different), X = F, Cl, Br or I. The examples are not the molecules you build today.
      <div class="rgrid">${[['alkane', 'Alkane', 'C–C and C–H single bonds only', 'propane, CH₃CH₂CH₃'], ['alkene', 'Alkene', 'R groups on a C=C double bond', 'propene, CH₂=CHCH₃'], ['alkyne', 'Alkyne', 'R–C≡C–R, a triple bond', 'ethyne, HC≡CH'], ['haloalkane', 'Alkyl halide', 'R–X, a halogen on a carbon', 'chloroethane, CH₃CH₂Cl'],

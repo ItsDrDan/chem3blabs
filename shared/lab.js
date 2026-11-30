@@ -1,7 +1,7 @@
 /* FCC CHEM 3B Virtual Lab Hub: shared lab toolkit.
    A lab page includes lab.css + lab.js, then calls Lab.start({...}). Lab builds the page chrome (top bar, header,
    station tabs, main card, side panels, dialog, toast, print area) and gives every lab the same tools:
-   numbers and sig figs, the answer checker (Show Answer only after 3 typed tries), the ×10ⁿ / ± helper,
+   numbers and sig figs, the answer checker (👀 Show answer only after 3 typed tries), the ×10ⁿ / ± helper,
    discussion questions (samples locked until the student writes their own, paste blocked, copy flag),
    an analytical / top-loading balance, a scale reader with parallax, a volumetric-neck meniscus view,
    and the report station (2 PDFs + optional "send to my instructor" link set by the instructor with ?to=).
@@ -18,6 +18,14 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const SHOW_AFTER = 3, SAMPLE_WORDS = 25, HUB = '../../';
 const qs = new URLSearchParams(location.search);
+/* test mode: the robot checks (tools/check.js serves on 127.0.0.1) and local previews. Only here may a lab's autoPlay() run and
+   the careful pick carry its marker; on the live site window.autoPlay is ignored, so the console cannot finish a lab. */
+const TEST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+(function(){ let ap; try { Object.defineProperty(window, 'autoPlay', {configurable: true, get: () => ap, set: f => { if (TEST) ap = typeof f === 'function' ? async (...a) => { AUTO = true; return f(...a); } : f; }}); } catch (e) {} })();
+/* a fixed shuffle of n choices for one student and one key (seeded from when the lab was started), so the careful choice is not always first */
+function order(n, key){ const a = [...Array(n).keys()], seed = String((S && S.started) || '') + key; let h = 2166136261;
+  for (let i = 0; i < seed.length; i++){ h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = n - 1; i > 0; i--){ h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 let CFG = null, S = null, OBS = {msg: '', cls: ''};
 
 /* ---------------- numbers ---------------- */
@@ -64,13 +72,16 @@ function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.k
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
   if (!S.station) S.station = CFG.stations[0].id; }
 const fresh = () => { localStorage.removeItem(CFG.key); S = Object.assign(base(), CFG.fresh()); S.station = CFG.stations[0].id; OBS = {msg: '', cls: ''}; save(); render(); };
-/* instructor collection link: ?to=<url> (Apps Script /exec). Remembered on this device; ?to=off clears it. */
+/* instructor collection link: ?to=<url> (Apps Script /exec). Remembered on this device; ?to=off clears it.
+   Only receivers listed in TO_ALLOW are accepted, so a link cannot send a student's report to someone else's address.
+   Hosting your own copy? Put your own receiver's /exec URL in TO_ALLOW (see README, "Adapting this hub"). */
+const TO_ALLOW = ['https://script.google.com/macros/s/AKfycbwoDqAdeWJbg_MGQmUyacOMFmOOAsgPOXVi9kTpwl21RYI3TM1nqURCW0X7X3fXPJzQ/exec'];
 const TO_KEY = 'chem3b.to';
-(function(){ const t = qs.get('to'); if (t === 'off') localStorage.removeItem(TO_KEY); else if (t && /^https:\/\/script\.google(usercontent)?\.com\//.test(t)) localStorage.setItem(TO_KEY, t); })();
-const reportTo = () => localStorage.getItem(TO_KEY) || '';
+(function(){ const t = qs.get('to'); try { if (t === 'off') localStorage.removeItem(TO_KEY); else if (t && TO_ALLOW.includes(t.trim())) localStorage.setItem(TO_KEY, t.trim()); } catch (e) {} })();
+const reportTo = () => { let t = ''; try { t = localStorage.getItem(TO_KEY) || ''; } catch (e) {} return TO_ALLOW.includes(t) ? t : ''; };
 
 /* ---------------- chrome ---------------- */
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 5000); announce(t); }
 const fb = (html, kind = 'info') => `<div class="fb ${kind}">${html}</div>`;
 function announce(t){ const a = $('srSay'); if (!a) return; const txt = String(t || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); if (!txt) return; a.textContent = ''; clearTimeout(announce.t); announce.t = setTimeout(() => { a.textContent = txt; }, 60); }
 function say(msg, cls){ OBS = {msg, cls: cls || ''}; const o = $('obs'); if (o){ o.className = 'obs' + (cls ? ' ' + cls : ''); o.innerHTML = msg; } if (msg) announce(msg); }
@@ -92,20 +103,22 @@ function chrome(){
    <div class="labhead"><div>${typeof Badges !== 'undefined' && Badges.lab(CFG.id) ? `<span class="lbadge" aria-hidden="true">${Badges.lab(CFG.id)}</span>` : ''}<div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3B Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
     <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
      <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
-     <li>💡 gives hints. 👀 Show Answer opens only after 3 tries, and your report shows when you used it.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
+     <li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
    <div class="main"><section class="card" id="station" tabindex="-1" aria-label="Current station"></section>
     <aside class="side">${CFG.refs ? `<details open id="refBox"><summary>📋 References</summary><div class="body">${CFG.refs}</div></details>` : ''}${CFG.media && CFG.media.length ? `<details id="mediaBox"><summary>🎬 Watch and review</summary><div class="body"><ul class="media">${CFG.media.map(m => `<li><a href="${esc(m.u)}" target="_blank" rel="noopener">${({video: '🎥', lecture: '📊', sim: '🧪', game: '🎮'})[m.k] || '🔗'} ${esc(m.t)}</a>${m.d ? `<small>${esc(m.d)}</small>` : ''}</li>`).join('')}</ul></div></details>` : ''}
      ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
-     <details><summary>📚 About this simulation</summary><div class="body">${CFG.sources || ''}<p class="tip">Part of the <a href="${HUB}">FCC CHEM 3B Virtual Lab Hub</a>. Created by Dr. Dan Kwasniewski, Fresno City College.</p></div></details></aside></div>
+     <details id="licBox"><summary>📜 Credits &amp; license</summary><div class="body">${CFG.sources || ''}<p class="tip">${LIC_TEXT}</p><p class="tip"><a href="${HUB}credits.html">Full credits</a> · Part of the <a href="${HUB}">CHEM 3B Virtual Lab Hub</a>.</p></div></details></aside></div>
    <div id="report"></div></main>
-  <footer class="site">FCC CHEM 3B Virtual Lab Hub · Created by Dr. Dan Kwasniewski, Fresno City College · Free for instructors and students to use.</footer>
-  <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" role="status"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
+  <footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT · <a href="${HUB}credits.html">Credits</a></footer>
+  <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" aria-hidden="true"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
   if (CFG.videos && CFG.videos.length) $('vids').innerHTML = CFG.videos.map(v => `<p style="margin:0 0 8px"><a href="https://www.youtube.com/watch?v=${v.id}${v.t ? '&t=' + v.t + 's' : ''}" target="_blank" rel="noopener">▶ ${esc(v.title)}</a></p>`).join('');
   window.addEventListener('beforeprint', () => { if (!$('report').innerHTML) $('report').innerHTML = '<p>Use the last station to print your report.</p>'; });
   window.addEventListener('afterprint', () => { $('report').innerHTML = ''; });
 }
+const LIC_TEXT = `Written by Alexandra Aloia and Daniel Kwasniewski, Fresno City College, with AI assistance; reviewed by the authors. Text, questions and pictures: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>. Code: MIT. The Fresno City College name, ram logo and colors, the linked videos, and items marked with their own license are not covered.`;
+const LIC_LINE = `<p style="font-size:8pt;color:#555;margin-top:10px;border-top:1px solid #bbb;padding-top:3px">CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0 · itsdrdan.github.io/chem3blabs/credits.html</p>`;
 const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg>`;
 function stationsNav(){
   const list = CFG.stations; const nav = $('stations');
@@ -124,7 +137,7 @@ function focusKey(a){ if (!a || a === document.body || !$('station').contains(a)
   const d = [...a.attributes].filter(x => /^data-/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return d ? a.tagName.toLowerCase() + d : 'GO'; }
 function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document);
   if (fk) requestAnimationFrame(() => { const now = document.activeElement; if (now && now !== document.body && document.contains(now)) return;
-    let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled) t = el.querySelector('.go:not([disabled]), .btn.primary:not([disabled])') || el;
+    let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled || t.hidden) t = el.querySelector('button.go:not([disabled]):not([hidden]), button.btn.primary:not([disabled]):not([hidden]), textarea, input:not([readonly])') || el;
     try { t.focus({preventScroll: true}); } catch (e) {} }); }
 function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
 function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); }
@@ -136,7 +149,7 @@ const typedV = k => { const r = readNum(S.calc.v[k]); return isNaN(r.v) ? null :
 /* use the student's typed value once it is marked correct (so later steps build on their own numbers) */
 const use = (k, computed) => cdone(k) && typedV(k) != null ? typedV(k) : computed;
 const sfOf = def => typeof def.sf === 'function' ? def.sf() : def.sf;
-function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? 👀 Show Answer is open now (your report will note it).</small>' : ''; }
+function tryNote(k, typed){ const c = S.calc; if (typed) c.tries[k] = (c.tries[k] || 0) + 1; return c.tries[k] >= SHOW_AFTER ? '<br><small>Still stuck? Tap 👀 Show answer. Your report will say you used it.</small>' : ''; }
 function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); if (el) c.v[k] = el.value; c.tried[k] = true;
   if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + (def.right ? ' ' + (typeof def.right === 'function' ? def.right() : def.right) : ''), 'good') : fb((((typeof def.why === 'function' ? def.why() : def.why) || {})[c.v[k]] || def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
   const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
@@ -150,7 +163,7 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
   else { const want = [].concat(sfOf(def) || []); const n = sigFigs(r); const valOK = Math.abs(r.v - w) <= Math.max((def.tol || 0.002) * Math.abs(w), want.length ? halfUnit(w, Math.max(n, want[0])) * 1.0001 : 0);
     ok = valOK && (!want.length || want.includes(n)); if (valOK && !ok) msg = `Right value: give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`;
     else if (!valOK && want.length && n && n < Math.min(...want) && Math.abs(r.v - +sfmt(w, n)) <= Math.abs(w) * 1e-9 + 1e-15) msg = `Right value, but give it <b>${want.join(' or ')} significant figures</b> (yours has ${n}).`; }
-  if (!ok && !msg) msg = (def.wrong && def.wrong(r.v)) || 'Not quite. Tap 💡 for the next step.';
+  if (!ok && !msg) msg = (def.wrong && def.wrong(r.v)) || 'Not quite. Tap 💡 Hint for the next step.';
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.', 'good') : fb(msg + tryNote(k, true), 'bad'); }
 function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
   if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
@@ -158,9 +171,9 @@ const SHORT = {}; /* the short label each box was first drawn with, so a re-draw
 function cInput(k, short){ if (short) SHORT[k] = short; else short = SHORT[k]; const c = S.calc, def = CALC[k]; const ok = c.ok[k];
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
-  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(SA)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : signTool('c_' + k)) : ''}${field}</div>
-  ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡</button>`}
-  <div class="cfb" id="f_${k}" aria-live="polite">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
+  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : signTool('c_' + k)) : ''}${field}</div>
+  ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡 Hint</button>`}
+  <div class="cfb" id="f_${k}">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
 function wireCalc(root){ wireSci(root);
   root.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => calcAct(b.dataset.ck, 'check'));
   root.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => calcAct(b.dataset.ch, 'hint'));
@@ -174,7 +187,7 @@ function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el
   el.addEventListener('focus', () => { if (!el.dataset.sel) return; delete el.dataset.sel; all(); setTimeout(all, 0);
     const keep = e => { e.preventDefault(); el.removeEventListener('mouseup', keep); }; el.addEventListener('mouseup', keep); setTimeout(() => el.removeEventListener('mouseup', keep), 600); });
   el.addEventListener('input', () => { delete el.dataset.sel; }); }
-/* anonymous practice stats for Dr. Dan's Game Stats page (games/track.js; off when opened locally, honors Do Not Track):
+/* anonymous practice stats for Dr. Dan's Game Stats page (shared/track.js; sends only from itsdrdan.github.io, honors Do Not Track):
    one record per answer box, the first time it resolves on this device. ver 'out1' outcome: pick 0 right on the first try,
    1 right after a miss, 3 answer shown. No names, emails or typed answers are sent. */
 function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof window.ddTrack !== 'function') return; c.st[k] = 1; save();
@@ -183,11 +196,14 @@ function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof win
     item: (CFG.id + '.' + k).slice(0, 40), key: 0, ver: 'out1', pick: shown ? (miss ? 1 : 3) : (miss ? 1 : 0)}); } catch (e) {} }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
-  else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and the References panel.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 again for the next step.</small>' : ''}</div>`; }
-  else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])} (marked as Show Answer in your report).`, 'info'); }
-  save(); if (c.ok[k] && !was) stat(k);
-  if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); const nx = fromKey && document.querySelector('#station .crow input.num:not([readonly])'); if (nx) nx.focus({preventScroll: true}); return; }
-  const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr); if (fromKey){ const me = $('c_' + k); if (me) me.focus(); } }
+  else if (what === 'hint'){ c.h[k] = (c.h[k] || 0) + 1; const H = CALC[k].hints ? CALC[k].hints() : ['Re-read the procedure and 📋 References.']; c.fb[k] = `<div class="hintbox">${H.slice(0, c.h[k]).join('<br>')}${c.h[k] < H.length ? '<br><small>Tap 💡 Hint again for the next step.</small>' : ''}</div>`; }
+  else { c.v[k] = answerFor(k); c.ok[k] = true; c.as[k] = true; c.fb[k] = fb(`👀 ${esc(c.v[k])} (your report marks it “(shown)”).`, 'info'); }
+  save(); if (c.ok[k] && !was) stat(k); announce(c.fb[k]);
+  const row0 = $('c_' + k) && $('c_' + k).closest('.crow'), act = document.activeElement, had = fromKey || (row0 && row0.contains(act)) || act === document.body;
+  const actSel = act && act.dataset && (act.dataset.ch ? `[data-ch="${k}"]` : act.dataset.ck ? `#c_${k}` : '');
+  if (!!c.ok[k] !== was){ const y = scrollY; render(); scrollTo(0, y); if (had){ const nx = document.querySelector('#station .crow input.num:not([readonly]), #station .crow select.num:not([disabled])') || document.querySelector('#station button.btn.primary:not([disabled])'); if (nx) nx.focus({preventScroll: true}); } return; }
+  const row = $('c_' + k).closest('.crow'); const tmp = document.createElement('div'); tmp.innerHTML = cInput(k); const nr = tmp.firstElementChild; row.replaceWith(nr); wireCalc(nr);
+  if (had){ const me = (actSel && nr.querySelector(actSel)) || $('c_' + k); if (me) me.focus({preventScroll: true}); } }
 
 /* ---------------- discussion questions ---------------- */
 const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
@@ -208,9 +224,9 @@ function wireDisc(root, Q, onChange){
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
     ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
       $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); }; });
-  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { $('qfb' + b.dataset.qh).innerHTML = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { $('qfb' + b.dataset.qh).innerHTML = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; announce('Hint: ' + Q[b.dataset.qh].hint); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
-    $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; }); }
+    $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; announce('Sample answer shown below your answer box.'); }); }
   wireSample(); }
 
 /* ---------------- balance ---------------- */
@@ -227,7 +243,7 @@ function balanceHTML(b){ const B = balState(b), ana = b.type === 'ana'; B.cfg = 
   return `<div class="panel" id="bal_${b.id}"><h3>${ana ? '⚖️ Analytical balance (0.0001 g)' : '⚖️ Top-loading balance (0.01 g)'}</h3>
   <div class="readout" id="br_${b.id}" aria-live="off">${balText(b)} g</div>
   <div class="status">${ana ? `<span class="pill ${B.doors === 'closed' ? 'ok' : 'warn'}">${B.doors === 'closed' ? 'Doors closed' : 'Doors open'}</span>` : ''}<span class="pill">${B.on ? esc(b.onLabel || 'Item on the pan') : 'Pan empty'}</span></div>
-  <div class="btnrow"><button class="btn" data-bz="${b.id}">0 Tare</button>${ana ? `<button class="btn" data-bd="${b.id}">${B.doors === 'closed' ? 'Open doors' : 'Close doors'}</button>` : ''}<button class="btn ${B.on ? '' : 'go'}" data-bp="${b.id}">${B.on ? 'Take it off' : esc(b.putLabel || 'Put it on the pan')}</button></div>
+  <div class="btnrow"><button class="btn" data-bz="${b.id}">Tare (zero)</button>${ana ? `<button class="btn" data-bd="${b.id}">${B.doors === 'closed' ? 'Open doors' : 'Close doors'}</button>` : ''}<button class="btn ${B.on ? '' : 'go'}" data-bp="${b.id}">${B.on ? 'Take it off' : esc(b.putLabel || 'Put it on the pan')}</button></div>
   <div class="inline" style="margin-top:8px"><div><label class="f" for="bi_${b.id}">📝 ${esc(b.label)} (g)</label><input class="num" id="bi_${b.id}" inputmode="decimal" autocomplete="off" placeholder="${ana ? 'all 4 decimals' : '2 decimals'}"></div><button class="btn primary" data-br="${b.id}">Record</button></div>
   <div id="bf_${b.id}" aria-live="polite"></div></div>`; }
 const BALS = [];
@@ -447,25 +463,25 @@ function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = '
 
 /* ---------------- report station ---------------- */
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
-function helpNote(){ const n = helpCount(); return 'Help used: ' + (n ? n + ' Show Answer / sample-answer view(s), marked “(SA)”.' : 'none.'); }
+function helpNote(){ const n = helpCount(); return 'Help used: ' + (n ? n + ' shown answer(s) or sample answer(s), marked “(shown)”.' : 'none.') + (AUTO ? ' Completed by the test script.' : ''); }
 function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
   return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3B &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3B Virtual Lab Hub simulation.${mkLine()} ${helpNote()}</small></p></section>`; }
-const SA = k => S.calc.as[k] ? ' <i>(SA)</i>' : '';
+const SA = k => S.calc.as[k] ? ' <i>(shown)</i>' : '';
 const cv = k => prettyNum(S.calc.v[k]);
-function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed the sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
 /* ---------------- make-up links ----------------
    The labs are open for practice. The report PDFs (and the send-a-copy button) open only with a make-up link from the instructor:
-   labs/<id>/?makeup=<payload>.<signature>, payload = base64url JSON {l: lab id, n: student name, x: last day YYYY-MM-DD}.
+   labs/<id>/#makeup=<payload>.<signature> (older links: ?makeup=), payload = base64url JSON {l: lab id, n: student name, x: last day YYYY-MM-DD}.
    The signature is ECDSA P-256 / SHA-256 over the payload text, made with a private key that is never published; the page checks it
    with the public key below, so a link cannot be made up or changed. The approved name is printed on the report, so a shared link is
    no use to anyone else. The link is kept per lab on the device (Start over keeps it). Another school using these labs: set
    MAKEUP_REQUIRED to false (reports open for everyone), or put your own public key here and make links with your own private key. */
 const MAKEUP_REQUIRED = true;
 const MAKEUP_PUB = {kty: 'EC', crv: 'P-256', x: 'Hp7ZuTitkZHLl__JSIC36J9nGwcqTr8xhnUCs-ZyEcM', y: 'BJ4gz3rLl5FLdHSyFIWqHJJpYAJsdIFktjH5CEBNgb8'};
-let MU = null, MUmsg = '';
+let MU = null, MUmsg = '', AUTO = false;
 const mkKey = () => 'chem3b.makeup.' + CFG.id;
 const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
-const mkTok = raw => { const t = String(raw || '').trim(); const m = t.match(/[?&]makeup=([^&#\s]+)/); return decodeURIComponent(m ? m[1] : t); };
+const mkTok = raw => { const t = String(raw || '').trim(); const m = t.match(/[?&#]makeup=([^&#\s]+)/); return decodeURIComponent(m ? m[1] : t); };
 async function checkMakeup(tok){ try { const [p, g] = mkTok(tok).split('.'); if (!p || !g || !(window.crypto && crypto.subtle)) return {why: 'bad'};
     const key = await crypto.subtle.importKey('jwk', MAKEUP_PUB, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
     if (!await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, key, b64u(g), new TextEncoder().encode(p))) return {why: 'bad'};
@@ -479,8 +495,9 @@ const muWhy = r => r.why === 'lab' ? 'That make-up link is for a different lab. 
   : 'That is not a working make-up link. Copy the whole link your instructor sent, or just tap it.';
 function useMakeup(r){ localStorage.setItem(mkKey(), r.tok); MU = r.d; MUmsg = ''; S.name = MU.n; save(); }
 async function initMakeup(){ if (!MAKEUP_REQUIRED) return; let changed = false;
-  if (qs.has('makeup')){ const r = await checkMakeup(qs.get('makeup'));
-    try { const u = new URL(location.href); u.searchParams.delete('makeup'); history.replaceState(null, '', u); } catch (e) {}
+  const hm = (location.hash.match(/[#&]makeup=([^&]+)/) || [])[1];   /* #makeup= (new links: the part after # never reaches a server) or ?makeup= (older links) */
+  if (qs.has('makeup') || hm){ const r = await checkMakeup(hm ? decodeURIComponent(hm) : qs.get('makeup'));
+    try { const u = new URL(location.href); u.searchParams.delete('makeup'); if (hm) u.hash = ''; history.replaceState(null, '', u); } catch (e) {}
     if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}. Your report will open on the last station.`); } else MUmsg = muWhy(r); changed = true; }
   if (!MU){ const t = localStorage.getItem(mkKey()); if (t){ const r = await checkMakeup(t); if (r.ok){ MU = r.d; changed = true; } else if (r.why === 'expired'){ MUmsg = muWhy(r); changed = true; } } }
   if (changed) render(); }
@@ -504,13 +521,13 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
    ${MU ? `<p class="tip" id="mkNote">✅ Make-up approved for <b>${esc(MU.n)}</b>${MU.x ? `, good through ${esc(mkDate(MU.x))}` : ''}. The name comes from your make-up link.</p>` : ''}
    <div class="btnrow"><button class="btn primary" id="pData">🖨️ PDF 1: Data</button><button class="btn primary" id="pCalc">🖨️ PDF 2: Calculations, Results & Questions</button></div>
    <p class="tip">In the print window choose <b>Save as PDF</b>. On an iPhone: Share → Print → pinch out on the preview → Share → Save to Files.</p>
-   ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
+   ${to ? `<div class="btnrow"><button class="btn" id="send">📨 Send a copy to my instructor</button></div><div id="sendFb" aria-live="polite">${S.sent ? fb('✅ Copy sent ' + new Date(S.sent).toLocaleString() + '.', 'good') : ''}</div>` : ''}</div>
   ${R.extra ? R.extra() : ''}
   <details class="qbox"><summary><b>Preview my report</b></summary><div style="overflow-x:auto">${R.data() + R.calc()}</div></details>
   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
   wireFileBtns(el); if (MU) S.name = MU.n; else $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
-  const pr = html => { $('report').innerHTML = html; window.print(); };
+  const pr = html => { $('report').innerHTML = html + LIC_LINE; window.print(); };
   $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
   if (to) $('send').onclick = async () => { const f = $('sendFb');
     if (!S.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { f.innerHTML = fb('Type your name and school email first.', 'bad'); return; }
@@ -526,12 +543,12 @@ function reportStation(el){ const R = CFG.report, to = reportTo();
 /* keeps a Canvas iframe the right height */
 function canvasResize(){ if (window.parent === window || window.ddFrame) return;
   if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=1'); document.head.appendChild(sc); }
-/* first-time tour (games/brand/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
+/* first-time tour (shared/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
   const isNew = () => S.station === first.id && !first.done() && !Object.keys(S.calc.tried).length && !S.ans.some(Boolean);
   ddTour.init({id: 'chem3blabs-' + CFG.id, button: '#tourSlot', isNew, steps:()=>[
-    ['#howBox', `Tap <b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b> to read the rules for hints, 👀 Show Answer, and saving.`],
+    ['#howBox', `Tap <b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b> to read the rules for 💡 Hint, 👀 Show answer, and saving.`],
     ['#stations', 'These are the stations. Do them in order. A 🔒 station opens when you finish the one before it.'],
     ['#prog', `This bar fills as you finish stations. The last one, <b>${esc(last.title)}</b>, makes your PDFs.`],
     ['#station', 'This box is the station you are on. Work through it from the top. When you read an instrument, the number is your own data.'],
@@ -619,7 +636,7 @@ function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CF
     <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
   const st = $('stations'); st.parentNode.insertBefore(box, st);
   box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
-function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = 'https://itsdrdan.github.io/games/track.js'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
+function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=1') : '../../shared/track.js?v=1'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,
@@ -628,5 +645,5 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
   eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
-  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo};
+  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
 })();

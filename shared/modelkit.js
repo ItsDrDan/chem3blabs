@@ -379,20 +379,20 @@ const wireViewers = root => root.querySelectorAll('.v3box').forEach(b => wireVie
 
 /* ---------------- 3-try answer boxes (builders, picture picks, typed formulas) ---------------- */
 const CK = k => { const s = S(); s.ck = s.ck || {}; return s.ck[k] || (s.ck[k] = {t: 0, ok: false, as: false, fb: '', h: 0, v: '', wrong: []}); };
-const tryMsg = '<br><small>Still stuck? 👀 Show answer is open now (your report will note it).</small>';
+const tryMsg = '<br><small>Still stuck? Tap 👀 Show answer. Your report will say you used it.</small>';
 function failK(k, msg){ const c = CK(k); c.t++; c.fb = fb(msg + (c.t >= SHOW ? tryMsg : ''), 'bad'); }
 function passK(k, msg){ const c = CK(k); c.ok = true; c.fb = fb('✅ ' + (msg || 'Correct.'), 'good'); }
-function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (marked as Show Answer in your report)', 'info'); }
-const SAk = k => CK(k).as ? ' <i>(SA)</i>' : '';
+function showK(k, msg){ const c = CK(k); c.ok = true; c.as = true; S().calc.as[k] = true; c.fb = fb('👀 ' + (msg || 'Here is the answer.') + ' (your report marks it “(shown)”)', 'info'); }
+const SAk = k => CK(k).as ? ' <i>(shown)</i>' : '';
 const HINTS = {}, CHECKS = {}, SHOWS = {}, CHOICE = {};
 function footHTML(k, label){ const c = CK(k); if (c.ok) return `<div aria-live="polite" data-kfb="${k}">${c.fb}</div>`;
   return `<div class="btnrow">${label ? `<button type="button" class="btn primary" data-kc="${k}">${label}</button>` : ''}<button type="button" class="btn hint" data-kh="${k}">💡 Hint</button>${c.t >= SHOW ? `<button type="button" class="btn show" data-ks="${k}">👀 Show answer</button>` : ''}</div><div aria-live="polite">${c.fb}</div>`; }
 function wireFoot(root){
-  root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at the 📋 References panel.']; c.h = Math.min(H.length, (c.h || 0) + 1);
-    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 again for the next hint.</small>' : ''}</div>`; save(); rer(); });
-  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc, was = CK(k).ok; if ($('t_' + k)) CK(k).v = capsFix($('t_' + k).value); CHECKS[k](); save(); rer();
+  root.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { const k = b.dataset.kh, c = CK(k), H = HINTS[k] ? HINTS[k]() : ['Look at 📋 References.']; c.h = Math.min(H.length, (c.h || 0) + 1);
+    c.fb = `<div class="hintbox">${H.slice(0, c.h).join('<br>')}${c.h < H.length ? '<br><small>Tap 💡 Hint again for the next hint.</small>' : ''}</div>`; save(); rer(); L.announce(c.fb); });
+  root.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = b.dataset.kc, was = CK(k).ok; if ($('t_' + k)) CK(k).v = capsFix($('t_' + k).value); CHECKS[k](); save(); rer(); L.announce(CK(k).fb);
     if (!was && CK(k).ok){ const f = document.querySelector(`[data-kfb="${k}"]`); if (f){ const t = f.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .7) scrollBy(0, t - 80); } } });
-  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); }); }
+  root.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { SHOWS[b.dataset.ks](); save(); rer(); L.announce(CK(b.dataset.ks).fb); }); }
 /* picture or text choices as buttons: opts = [{v, html}] or ['text']; d = {want(), why(v) → reason, right: 'why the right answer is right'} */
 function choiceHTML(k, opts, label, o = {}){ const c = CK(k); opts = opts.map(x => typeof x === 'string' ? {v: x, html: esc(x)} : x);
   return `<div class="lab2" id="lb_${k}">${label}${SAk(k)}</div><div class="chips ${o.cls || ''}" role="group" aria-labelledby="lb_${k}">${opts.map(x => { const sel = c.ok && c.v === x.v, no = !c.ok && c.wrong.includes(x.v);
@@ -400,15 +400,15 @@ function choiceHTML(k, opts, label, o = {}){ const c = CK(k); opts = opts.map(x 
 function wireChoice(root){ root.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { const k = b.dataset.cg, v = b.dataset.v, d = CHOICE[k], c = CK(k); if (c.ok) return;
   c.v = v; if (v === d.want()) passK(k, (d.label ? d.label(v) : esc(v)) + '.' + (d.right ? ' ' + (typeof d.right === 'function' ? d.right() : d.right) : ''));
   else if (c.wrong.includes(v)) L.toast('You already tried that one. Pick a different answer.');
-  else { c.wrong.push(v); failK(k, (d.why && d.why(v)) || 'Not quite. Tap 💡 for a hint.'); }
-  save(); rer(); }); }
+  else { c.wrong.push(v); failK(k, (d.why && d.why(v)) || 'Not quite. Tap 💡 Hint.'); }
+  save(); rer(); L.announce(c.fb); }); }
 function regChoice(k, want, why, right, hints, label){ CHOICE[k] = {want, why, right, label}; SHOWS[k] = () => { CK(k).v = want(); showK(k, (label ? label(want()) : esc(want())) + '.'); }; if (hints) HINTS[k] = hints; }
 /* typed text box (formulas) */
 function textHTML(k, lab, o = {}){ const c = CK(k);
   if (c.ok) return `<div class="fld done"><div class="lab2">${lab}</div><div class="ans">${fm(c.v)}${SAk(k)}</div>${footHTML(k)}</div>`;
   return `<div class="fld"><label class="lab2" for="t_${k}" style="display:block">${lab}</label><div class="inline"><input class="num ${c.t ? 'no' : ''}" id="t_${k}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="${esc(o.ph || '')}" value="${esc(c.v || '')}"><button type="button" class="btn primary" data-kc="${k}" aria-label="Check ${esc(lab.replace(/<[^>]+>/g, ''))}">✓ Check</button></div>${o.note ? `<p class="tip" style="margin:4px 0 0">${o.note}</p>` : ''}${footHTML(k)}</div>`; }
 function wireText(root){ root.querySelectorAll('input[id^="t_"]').forEach(el => { const k = el.id.slice(2); el.oninput = () => { CK(k).v = el.value; save(); };
-  el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); CK(k).v = capsFix(el.value); const box = el.parentElement.closest('[id]'), bid = box && box.id !== 'station' ? box.id : ''; CHECKS[k](); save(); rer();
+  el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); CK(k).v = capsFix(el.value); const box = el.parentElement.closest('[id]'), bid = box && box.id !== 'station' ? box.id : ''; CHECKS[k](); save(); rer(); L.announce(CK(k).fb);
     const n = $('t_' + k) || (CK(k).ok && bid && $(bid) && $(bid).querySelector('input.num:not([readonly]):not([disabled])')); if (n) n.focus({preventScroll: true}); } }; }); }
 /* a typed condensed formula checked against a target graph (or a function giving one) */
 function regCond(k, target, o = {}){ const tg = () => typeof target === 'function' ? target() : target;
@@ -451,7 +451,7 @@ function bApply(ctx, r, focus){ const U = ui(ctx.key), m = molOf(ctx.key);
   if (r.g){ U.hist.push(cp(m.g)); if (U.hist.length > 40) U.hist.shift(); m.g = r.g; }
   U.msg = r.msg || ''; U.cls = r.note ? 'warn' : ''; save(); bRebuild(ctx, focus); }
 function bRebuild(ctx, focus){ const host = $('bld_' + ctx.key); if (!host) return; const t = document.createElement('div'); t.innerHTML = builderHTML(ctx); const nb = t.firstElementChild; host.replaceWith(nb); wireBuilder(ctx);
-  if (ctx.onChange) ctx.onChange();
+  if (ctx.onChange) ctx.onChange(); { const U0 = ui(ctx.key); if (U0.msg) L.announce(U0.msg); }
   if (focus){ const el = nb.querySelector(focus) || nb.querySelector('[data-add]'); if (el) el.focus({preventScroll: true}); } }
 function wireBuilder(ctx){ const root = $('bld_' + ctx.key); if (!root) return; const U = ui(ctx.key), m = () => molOf(ctx.key);
   root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const el = b.dataset.add, sel = U.tool === 'bond' ? U.sel : null, r = opAdd(m().g, el, ctx.lim, sel); U.tool = 'bond';
