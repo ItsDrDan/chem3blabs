@@ -3,7 +3,7 @@
 <title>Instructor guide · CHEM 3B Virtual Lab Hub</title>
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="description" content="How to assign the FCC CHEM 3B virtual labs, collect student reports, and read what students did.">
-<link rel="stylesheet" href="shared/lab.css?v=5"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="shared/lab.css?v=5"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=2"></script>
 <style>
 .doc{max-width:860px}.doc h1{font-size:clamp(26px,3.6vw,36px);margin:10px 0 6px;letter-spacing:-.01em}
 .doc h2{margin:28px 0 8px;font-size:22px;padding-top:6px;border-top:1px solid var(--line)}
@@ -24,12 +24,15 @@
 <main class="wrap doc" id="main">
 <div class="pagehead"><span class="ic" aria-hidden="true" id="facIc"></span><h1>Instructor guide</h1></div>
 <p>The CHEM 3B Virtual Lab Hub is free for any instructor and student. There are no accounts and nothing to install. It runs in any modern browser on a computer, Chromebook, tablet or phone.</p>
-<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#uses">Good uses</a><a href="#handouts">Handouts</a><a href="#assign">Assign a lab</a><a href="#makeup">Make-up links</a><a href="#collect">Collect reports</a><a href="#read">Read a report</a><a href="#integrity">Academic integrity</a><a href="#options">Link options</a><a href="#access">Accessibility</a><a href="#faq">FAQ</a></nav>
 
 <h2 id="uses">Good uses</h2>
 <ul><li><b>Make-up labs</b> for students who miss a lab day for an excused reason.</li><li><b>Pre-lab practice</b>, so students arrive knowing the procedure and the calculations.</li><li><b>A lab day lost to a campus closure</b>, as a make-up for that day.</li><li><b>Post-lab review</b> before the lab practical or a quiz.</li></ul>
 <div class="callout"><b>Not a hands-on lab.</b> The course outline requires safety training and at least 10 completed hands-on experiments. A virtual lab is a make-up or practice. It does not count as one of the hands-on experiments.</div>
 <div class="callout">Each simulation follows the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0): the same procedure, tests, report-sheet tables and questions. </div>
+
+<h2 id="handouts">Instructor handouts</h2>
+<p>Each lab has a one-page <a href="handouts/">instructor handout</a>: what students do, the skills it judges, the data it produces, how answers are checked, time needed and known limits. The Markdown sources in <code>handouts/</code> are CC BY 4.0, so you can edit them for your course.</p>
 
 <h2 id="assign">Assign a lab</h2>
 <ol><li>Open the lab from the <a href="./#labs">hub</a> and copy its address (for example <code>…/chem3blabs/labs/e03/</code>).</li>
@@ -64,6 +67,7 @@
 <tr><td><code>?u=…</code></td><td>Exp 1a: sets the unknown bar (for a lab practical style check).</td></tr></table>
 
 <h2 id="access">Accessibility and devices</h2>
+<p>The full <a href="accessibility.html">accessibility statement</a> lists what works, the known limits and how students get help.</p>
 <p>The labs aim for WCAG 2.1 AA. Every control is a real button or form field, so every station can be finished with a keyboard. Feedback is read aloud by screen readers, and focus stays on the control you used. Touch targets are at least 44 px, and motion is reduced when the device asks for it. The labs are tested with automated checks (axe), with a keyboard, on desktop browsers and on iPhone Safari.</p>
 <p><b>Known limits.</b> Color results (test tubes, pH paper, TLC spots) are pictures. Each picture has a plain-word description for screen readers, but a student with color-blindness may need help to judge close colors. Instrument readings (buret, ruler, balance) are pictures on purpose, because reading them is the skill. A blind or low-vision student needs an accommodation for these, arranged with DSPS (for example, a reader who describes the picture). Pasting into answer boxes is off; a student whose assistive tool pastes text should ask you for an alternative. One linked video (Types of Carbohydrates) has automatic captions only.</p>
 
@@ -75,7 +79,7 @@
 <p><b>Can I change a lab?</b> Yes. The text and pictures are CC BY 4.0 and the code is MIT, so you may copy and adapt them with credit. The source is a set of plain HTML files on GitHub (see the README’s “Adapting this hub”). Please send corrections or suggestions to Dr. Dan Kwasniewski (FCC Chemistry).</p>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3B');</script>
-<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · <a href="credits.html">Credits</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
+<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · <a href="credits.html">Credits</a> · <a href="accessibility.html">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
 <script>
 document.getElementById('facIc').innerHTML = Art.icon('titration');
 </script>

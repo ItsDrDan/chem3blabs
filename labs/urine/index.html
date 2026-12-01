@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual urinalysis lab with simulated urine: you read urine test strips at each pad’s read time, confirm the results with Benedict’s, sulfosalicylic acid, silver nitrate and specific gravity tests, and match four samples to four patients.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<title>Urinalysis (simulated urine) · CHEM 3B Virtual Lab Hub</title>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<!-- Draft Experiment: Urinalysis (CHEM 3B Laboratory Manual, draft lab, Aloia and Kwasniewski, CC BY 4.0). Simulated urine only.
+     Never run in a teaching lab yet, so there is NO class data: every number below is modeled from the draft's NOTES (expected results).
+     Samples W–Z are the four patients in a random order per student (the draft rotates the letter key by section).
+       Patient 1 normal: base only (NaCl 6, KCl 1.5, urea 10, NaH2PO4 1 g/L, pH 6.0). Patient 2 type 2 diabetes: + 1.0% glucose.
+       Patient 3 DKA: + 2% glucose, + 0.6% NaCl, + about 100 mg/dL lithium acetoacetate, pH 5.5. Patient 4 kidney damage: + 0.5% albumin, pH 6.5.
+     Models (times in seconds):
+       Strip pad (Part A): true chart block v; color index x(t) = v (1 − e^(−t/τ)), τ = read time / 4 (about 98% at the read time),
+         plus a late drift of D blocks per minute after read time + 30 s (D: glucose 0.5, ketone 0.4, SG 0.3, protein 0.3, blood 0.25,
+         urobilinogen 0.2, pH 0). The student reads the pad when they tap Read; the right block is round(x) at that moment.
+         Mistakes: strip left in the sample > 3 s leaches the protein buffer (protein + up to 1.3 blocks); held upright, protein-pad acid runs
+         onto the pH pad (pH − 1 block); bottle left open, later strips read glucose, ketone and blood × 0.9; a rinsed, reused strip keeps the
+         old colors (max of old and new; pH and SG averaged).
+       Benedict's (B.1, boiling-water bath): level = glucose % × (1 − e^(−t/90)) × (0.55 if not mixed). < 0.25 clear blue, < 0.75 green,
+         < 1.25 yellow, < 1.75 orange, else brick red. 1% at 5 min = yellow; 2% = brick red; 2% heated 2 min = orange.
+       Sulfosalicylic acid (B.2): turbidity = protein (1 for 0.5% albumin) × (1 − e^(−t/30)) × (0.45 if not mixed). < 0.05 = 0, < 0.2 trace,
+         < 0.6 = 1+ to 2+, else 3+ to 4+ (read against the line card).
+       Silver nitrate (B.3): every sample has chloride (white AgCl); water stays clear. No HNO3 first: phosphate also comes down (cream tint).
+       Specific gravity (B.4, weighing): mass of 10.00 mL = 9.978 g × SG (water at about 22 °C); SG 1.0092, 1.0133, 1.0213, 1.0106.
+         Eye-level fill: volume ± 0.03%; filled by eye from above: ± 0.2–0.4%. Pipette not rinsed: 2% carry-over of the last liquid.
+         Balance noise 0.001 g plus the analytical balance's own jitter. Not tared: the beaker's mass is in the reading.
+     Pure functions are tested by selfTest(). -->
+<style>
+.chart{display:grid;gap:6px;margin:8px 0}
+.chart .crw{border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;background:#fff}
+.chart .sw{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 0;padding:0;list-style:none}
+.chart .sw li{display:flex;flex-direction:column;align-items:center;min-width:42px;font-size:12px;font-weight:700;color:#1e293b}
+.chart .sw li span.c{display:block;width:34px;height:18px;border-radius:4px;border:1px solid #64748b}
+.padchip{display:inline-block;width:30px;height:16px;border-radius:4px;border:1px solid #475569;vertical-align:middle;margin:0 4px}
+.rdbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.timer{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:800;background:#0d1b24;color:#7ef0b0;border-radius:10px;padding:4px 12px;display:inline-block}
+.pt5 td,.pt5 th{text-align:center}
+</style>
+<script src="../../shared/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/bench.js?v=7"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, fb} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const clamp = L.clamp;
+const LET = ['W', 'X', 'Y', 'Z'];
+const URINE = '#f1dc7e', URINE_PALE = '#f5ebb6', WATER = '#e3eef6';
+const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const rtLabel = t => t >= 120 ? '2 min' : t + ' s';
+
+/* ======================= the patients and samples ======================= */
+const PAT = {1: {info: 'A 24-year-old who needs a urine test for a sports physical. Feels well. Blood glucose 92 mg/dL.', pads: {glu: 0, ket: 0, sg: 2, bld: 0, ph: 2, pro: 0, uro: 0}, glu: 0, prot: 0, sg: 1.0092, rec: 'base only (salts, urea, yellow food coloring), pH 6.0'},
+  2: {info: 'A 58-year-old with type 2 diabetes who stopped taking medication. Very thirsty and urinating often. Blood glucose 260 mg/dL.', pads: {glu: 4, ket: 0, sg: 2, bld: 0, ph: 2, pro: 0, uro: 0}, glu: 1, prot: 0, sg: 1.0133, rec: 'base + 1.0% glucose'},
+  3: {info: 'A 19-year-old with type 1 diabetes who missed several insulin doses. Vomiting, breathing fast and deeply, and the breath smells fruity. Blood glucose 480 mg/dL; blood pH low.', pads: {glu: 5, ket: 4, sg: 4, bld: 0, ph: 1, pro: 0, uro: 0}, glu: 2, prot: 0, sg: 1.0213, rec: 'base + 2% glucose + 0.6% extra NaCl + acetoacetate (about 100 mg/dL), pH 5.5'},
+  4: {info: 'A 66-year-old with high blood pressure for many years. Ankles are swollen and the urine looks foamy. Blood glucose 95 mg/dL.', pads: {glu: 0, ket: 0, sg: 2, bld: 0, ph: 3, pro: 4, uro: 0}, glu: 0, prot: 1, sg: 1.0106, rec: 'base + 0.5% albumin, pH 6.5'}};
+const pat = l => PAT[S().map[l]];
+const letterOf = n => LET.find(l => S().map[l] === n);
+const fresh = () => { const p = [1, 2, 3, 4]; for (let i = 3; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  return {map: {W: p[0], X: p[1], Y: p[2], Z: p[3]}, A: {i: 0, s: {}, open: false}, G: {i: 0, at: 0, beaker: +L.rnd(27.5, 31.5).toFixed(4), m: {}, rec: {}, how: {}, added: false, last: null, redo: null}, det: {first: {}, slip: {}}}; };
+
+/* lab detective records: the first wrong pick on each answer box, and technique slips (kept even after a redo; each also goes into the report notes) */
+const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
+const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; if (!S().notes.includes(t)) S().notes.push(t); save(); } };
+const note = t => { if (!S().notes.includes(t)) S().notes.push(t); save(); };
+function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
+
+/* ======================= strip pads (Part A) ======================= */
+/* blocks: [label on the bottle chart, color, color name]. The color name is the plain-word description used in the picture's accessible name. */
+const PADS = [
+  {id: 'glu', name: 'Glucose', ab: 'GLU', unit: 'mg/dL', t: 30, drift: .5, blocks: [['Negative', '#86cbc4', 'light blue-green'], ['100', '#9cc88f', 'pale green'], ['250', '#8fae5c', 'green'], ['500', '#8e8b3f', 'olive'], ['1000', '#86672e', 'olive brown'], ['≥ 2000', '#5a3b1c', 'dark brown']],
+    why: 'Glucose oxidase made H₂O₂ from glucose. Peroxidase then used the H₂O₂ to color the dye. More glucose gives a darker pad.'},
+  {id: 'ket', name: 'Ketones', ab: 'KET', unit: 'mg/dL', t: 40, drift: .4, blocks: [['Negative', '#efd6b6', 'tan'], ['Trace (5)', '#e8c0b2', 'pale pink-tan'], ['Small (15)', '#d99aa6', 'light pink'], ['Moderate (40)', '#b75f85', 'pink-purple'], ['Large (80)', '#8d3c6e', 'purple'], ['Large (160)', '#652256', 'dark purple']],
+    why: 'Nitroprusside reacts with the CH₂ between the two C=O groups of acetoacetate. More acetoacetate gives a deeper purple.'},
+  {id: 'sg', name: 'Specific gravity', ab: 'SG', unit: '', t: 45, drift: .3, blocks: [['1.000', '#1f6b68', 'dark blue-green'], ['1.005', '#3a7a63', 'blue-green'], ['1.010', '#5e8956', 'green'], ['1.015', '#7f9549', 'yellow-green'], ['1.020', '#999b3f', 'olive yellow'], ['1.025', '#b09f3a', 'mustard'], ['1.030', '#c6a536', 'gold']],
+    why: 'The pad’s polymer releases H⁺ when ions are present, and an indicator changes color. It counts ions only.'},
+  {id: 'bld', name: 'Blood', ab: 'BLD', unit: '', t: 60, drift: .25, blocks: [['Negative', '#f0c96a', 'yellow-orange'], ['Trace', '#c9c467', 'yellow-green'], ['Small (+)', '#9db55f', 'light green'], ['Moderate (++)', '#5f9b55', 'green'], ['Large (+++)', '#2f6d4a', 'dark green']],
+    why: 'The heme of hemoglobin acts like peroxidase and turns a dye green. No heme, no green.'},
+  {id: 'ph', name: 'pH', ab: 'pH', unit: '', t: 60, drift: 0, blocks: [['5.0', '#e7772f', 'orange'], ['5.5', '#e9a03a', 'yellow-orange'], ['6.0', '#d8b93c', 'yellow'], ['6.5', '#b3bd47', 'yellow-green'], ['7.0', '#7fae55', 'green'], ['7.5', '#4f9a6c', 'blue-green'], ['8.0', '#3b7f8f', 'teal'], ['8.5', '#2f5d9e', 'blue']],
+    why: 'Two indicators, methyl red and bromthymol blue, change color across pH 5 to 8.5.'},
+  {id: 'pro', name: 'Protein', ab: 'PRO', unit: 'mg/dL', t: 60, drift: .3, blocks: [['Negative', '#e4da6a', 'yellow'], ['Trace', '#cdd56a', 'yellow-green'], ['30', '#a8c76d', 'light green'], ['100', '#7fb47a', 'green'], ['300', '#4f9986', 'blue-green'], ['≥ 2000', '#2e7886', 'dark blue-green']],
+    why: 'Albumin binds tetrabromophenol blue and shifts its color, even though the buffer holds the pH. This is the protein error of an indicator.'},
+  {id: 'uro', name: 'Urobilinogen', ab: 'URO', unit: 'mg/dL', t: 60, drift: .2, blocks: [['0.2', '#f6d5b8', 'pale peach'], ['1', '#f0b8a3', 'light pink'], ['2', '#e8998f', 'pink'], ['4', '#dc7b7c', 'deep pink'], ['8', '#cc5b69', 'dark pink']],
+    why: 'The lowest block, 0.2, means normal, not zero. The strip cannot show a value of zero.'}];
+const PADI = Object.fromEntries(PADS.map(p => [p.id, p]));
+const UNUSED = [['BIL', 'Bilirubin', 30], ['NIT', 'Nitrite', 60], ['LEU', 'Leukocytes', 120]];
+const RT_CH = ['30 s', '40 s', '45 s', '60 s', '2 min'];
+const TAKE = [['Take one strip without touching the pads, and close the bottle right away', 'new'], ['Take one strip and leave the bottle open while you work', 'open'], ['Rinse the last strip with water and use it again', 'reuse']];
+const BLOT = [['Drag the edge along the rim, touch the side edge to a paper towel, and hold the strip level', 'level'], ['Hold the strip upright and let the extra liquid drip off', 'up']];
+const takeCh = i => i === 0 ? TAKE.slice(0, 2) : TAKE;
+const AS = l => { const A = S().A; return A.s[l] = A.s[l] || {at: 0, take: null, dip: 0, blot: null, t: 0, reads: {}, old: false, carry: null}; };
+const curL = () => LET[Math.min(3, S().A.i)];
+/* the color index a pad shows t seconds after the strip came out (see the header comment) */
+function padX(pid, l, t, st){ st = st || AS(l); const P = PADI[pid]; let v = pat(l).pads[pid];
+  if (st.old && /glu|ket|bld/.test(pid)) v *= .9;
+  if (pid === 'pro') v += 1.3 * clamp((st.dip - 3) / 10, 0, 1);
+  if (pid === 'ph' && st.blot === 'up') v -= 1;
+  let x = Math.max(0, v) * (1 - Math.exp(-t / (P.t / 4))) + P.drift * Math.max(0, t - P.t - 30) / 60;
+  if (st.carry && st.carry[pid] != null) x = /ph|sg/.test(pid) ? (x + st.carry[pid]) / 2 : Math.max(x, st.carry[pid]);
+  return clamp(x, 0, P.blocks.length - 1); }
+const padCol = (pid, x) => { const B = PADI[pid].blocks, r = Math.round(x), d = x - r, nb = clamp(r + (d > 0 ? 1 : -1), 0, B.length - 1); return Art.mix(B[r][1], B[nb][1], Math.abs(d) * .5); };
+const padWord = (pid, x) => PADI[pid].blocks[Math.round(x)][2];
+const dryCol = pid => Art.mix(PADI[pid].blocks[0][1], '#ffffff', .4);
+const timing = (P, t) => t < P.t - 3 ? 'early' : t > P.t + 30 ? 'late' : '';
+const akey = (l, p) => `a_${l}_${p}`;
+
+function stripSVG(l){ const st = AS(l), K = Art.kit(), W = 380, H = 236, by = H - 28; let s = K.room(W, H, by);
+  const wet = st.at >= 2, tx = 20, tw = 30, top = 58, bot = by - 8;
+  s += Bench.tube(K, {x: tx, w: tw, top, bot, px: 8, layers: [{mL: 14, c: URINE, op: .8}], label: 'Sample ' + l});
+  if (st.dipping){ const x = tx + tw / 2 - 5; s += `<rect x="${x}" y="22" width="10" height="${bot - 28}" rx="1.5" fill="#f8fafc" stroke="#64748b"/>`;
+    for (let i = 0; i < 10; i++) s += `<rect x="${x + 1.5}" y="${bot - 16 - i * 9}" width="7" height="7" fill="${i < 7 ? dryCol(PADS[i].id) : '#ece5d3'}" stroke="#64748b" stroke-width=".4"/>`;
+    s += K.label(150, 120, 'The strip is in the sample', {fs: 11, fw: 700}); }
+  else { const sx = 62, sy = 100, pw = 22, gp = 3.6, p0 = 106;
+    s += `<rect x="${sx}" y="${sy}" width="${W - sx - 6}" height="26" rx="3" fill="#f8fafc" stroke="#94a3b8"/>` + K.label(sx + 22, sy - 12, 'handle', {fs: 9.5});
+    for (let i = 0; i < 10; i++){ const x = p0 + i * (pw + gp), used = i < 7, pid = used ? PADS[i].id : null;
+      const c = !used ? '#ece5d3' : !wet ? dryCol(pid) : padCol(pid, padX(pid, l, st.t));
+      s += `<rect x="${x}" y="${sy + 3}" width="${pw}" height="20" rx="2" fill="${c}" stroke="#475569" stroke-width=".6"/>`;
+      s += K.label(x + pw / 2, sy + 42 + (i % 2) * 17, used ? PADS[i].ab : UNUSED[i - 7][0], {fs: 9.5}); }
+    s += K.label(p0 + 7 * (pw + gp) + 36, sy - 12, 'not used', {fs: 9.5});
+    if (wet && st.blot === 'up'){ const x4 = p0 + 4 * (pw + gp); s += `<rect x="${x4 + 4}" y="${sy + 5}" width="${2 * pw + gp - 8}" height="16" fill="#b9893a" opacity=".35"/><ellipse cx="${x4 + pw + 2}" cy="${sy + 31}" rx="3" ry="4" fill="${URINE}" stroke="#a16207" stroke-width=".5"/>`; } }
+  if (st.at >= 3) s += K.label(W - 48, 20, 'Timer ' + fmtT(st.t), {fs: 12, fw: 800});
+  const alt = st.dipping ? `The strip is in the tube of sample ${l}, a pale yellow liquid.` : !wet ? `A new strip with dry, pale pads, next to the tube of sample ${l}, a pale yellow liquid.`
+    : `Strip for sample ${l}, timer at ${fmtT(st.t)}. ` + PADS.map(p => `${p.name} pad: ${padWord(p.id, padX(p.id, l, st.t))}`).join('; ') + `.${st.blot === 'up' ? ' Liquid has run along the strip between the pH and protein pads.' : ''} The bilirubin, nitrite and leukocyte pads are not used.`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${K.defs()}${s}</svg>`; }
+
+/* the color chart on the strip bottle: every block has its label (and its color name for screen readers), so it is not color-only */
+const chartHTML = () => `<div class="chart" role="group" aria-label="Color chart on the strip bottle">${PADS.map(p => `<div class="crw"><b>${p.name}</b>${p.unit ? ' (' + p.unit + ')' : ''} · <span class="tip">read at ${rtLabel(p.t)}</span><ul class="sw">${p.blocks.map(b => `<li title="${esc(b[2])}"><span class="c" style="background:${b[1]}" aria-hidden="true"></span>${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></li>`).join('')}</ul></div>`).join('')}
+  <div class="crw tip">${UNUSED.map(u => `${u[1]} (read at ${rtLabel(u[2])})`).join(', ')}: not used in this experiment.</div></div>`;
+
+/* A.2 read times from the bottle chart */
+const RT = Bench.choiceTable({key: 'rt', rows: PADS.map(p => ({id: p.id, name: p.name})), cols: [{id: 't', name: 'Read time', choice: RT_CH, want: r => rtLabel(PADI[r.id].t),
+  hints: r => ['Find the pad’s row on the bottle chart (below the strip picture).', `The read time is printed after the pad’s name in the ${PADI[r.id].name} row.`],
+  why: r => Object.fromEntries(RT_CH.filter(x => x !== rtLabel(PADI[r.id].t)).map(x => [x, `${x} is the read time for a different pad. Look at the ${PADI[r.id].name} row of the chart.`])),
+  right: r => r.id === 'glu' ? 'The glucose pad is read first.' : 'Each pad is read at its own time.'}]});
+/* A.5 the student's reading of each pad, against the chart */
+const ACALC = {}; LET.forEach(l => PADS.forEach(p => { const k = akey(l, p.id);
+  ACALC[k] = {lab: `A.5 Sample ${l}: ${p.name}`, choice: p.blocks.map(b => b[0]),
+    want: () => { const r = AS(l).reads[p.id]; return p.blocks[Math.round(r ? r.x : pat(l).pads[p.id])][0]; },
+    hints: () => ['Compare the color chip of your pad with each block in the pad’s row of the chart.', 'Pick the block that matches best. Each block also has a color name, and so does your pad (in its description).'],
+    why: () => { const r = AS(l).reads[p.id], w = Math.round(r ? r.x : 0); return Object.fromEntries(p.blocks.map((b, i) => [b[0], i === w ? '' : `The ${b[0]} block is ${b[2]}. Your pad matches a block ${i > w ? 'to the left of' : 'to the right of'} it on the chart.`])); },
+    right: () => p.why}; }));
+function aDoneStrip(l){ const st = AS(l); return st.at >= 4 && PADS.every(p => L.cdone(akey(l, p.id))); }
+const aDone = () => RT.done() && LET.every(aDoneStrip);
+
+/* live timer for the strip (1× = real time, 4× faster); the student reads each pad when they choose */
+const spd = () => (S().clockSpd === 4 ? 4 : 1);
+let ACLK = null; const aStop = () => { if (ACLK){ clearInterval(ACLK); ACLK = null; } };
+function paintA(){ const l = curL(), sc = $('aScene'); if (!sc) return; sc.innerHTML = stripSVG(l); const c = $('aClk'); if (c) c.textContent = fmtT(AS(l).t); }
+function aStart(){ aStop(); const l = curL(); ACLK = setInterval(() => { const st = AS(l); if (curL() !== l || st.at !== 3 || !$('aScene')){ aStop(); return; }
+  st.t = Math.min(300, +(st.t + .25 * spd()).toFixed(2)); save(); paintA(); if (st.t >= 300){ aStop(); L.announce('The timer stopped at 5:00.'); rer(); } }, 250); }
+function aTable(){ return `<div class="tablewrap" tabindex="0" role="region" aria-label="Part A strip readings (scrolls sideways)"><table><tr><th>Pad</th><th>A.2 Read time</th>${LET.map(l => `<th>A.5 ${l}</th>`).join('')}</tr>${PADS.map(p => `<tr><th>${p.name}${p.unit ? ' (' + p.unit + ')' : ''}</th><td>${esc(L.S.calc.v[RT.kid({id: p.id}, {id: 't'})] || '—')}</td>${LET.map(l => { const r = AS(l).reads[p.id], k = akey(l, p.id);
+  return `<td>${L.cdone(k) ? esc(L.S.calc.v[k]) + L.SA(k) : '—'}${r ? `<br><small>at ${fmtT(r.t)}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>`; }
+function renderA(el){ const A = S().A, l = curL(), st = AS(l), allRead = PADS.every(p => st.reads[p.id]);
+  const steps = [[`A.3 Get a strip for sample ${l}`, 'take'], [`A.4 Dip the strip into sample ${l} so every pad is wet, then take it out`, 'dip'], ['A.4 Remove the extra liquid', 'blot'], ['A.5 Start the timer. Read each pad at its read time.', 'read']];
+  const li = steps.map(([lab, id], i) => { const cls = i < st.at ? 'ok' : i === st.at ? 'now' : ''; let ctl = '', val = '';
+    if (id === 'take' && st.take) val = ` <b>(${esc((TAKE.find(c => c[1] === st.take) || [''])[0].toLowerCase())})</b>`;
+    if (id === 'dip' && st.at > 1) val = ` <b>(${st.dip.toFixed(1)} s in the sample)</b>`;
+    if (id === 'blot' && st.blot) val = ` <b>(${st.blot === 'up' ? 'held upright' : 'held level'})</b>`;
+    if (i === st.at){
+      if (id === 'take' || id === 'blot'){ const ch = id === 'take' ? takeCh(A.i) : BLOT; ctl = `<div class="chips" role="group" aria-label="${esc(lab)}">${L.order(ch.length, 'urine|' + id + l).map(j => `<button type="button" class="btn" data-apk="${id}" data-v="${j}">${esc(ch[j][0])}</button>`).join('')}</div>`; }
+      else if (id === 'dip') ctl = `<div class="btnrow"><button type="button" class="btn hold" id="aDip" aria-pressed="false">Hold to dip the strip</button></div><p class="tip" id="aDipT" style="margin:4px 0 0">Release to take the strip out.</p>`;
+      else ctl = `<div class="btnrow clock"><button type="button" class="btn" id="aClkB">${ACLK ? '⏸ Pause the timer' : st.t ? '▶ Start the timer again' : '▶ Start the timer'}</button><button type="button" class="btn" id="aSpd" aria-pressed="${spd() === 4}" aria-label="Timer speed ${spd()} times. Tap to change.">${spd() === 4 ? '⏩ 4×' : '▶ 1×'}</button>${L.TEST ? '<button type="button" hidden data-atick="1">tick</button>' : ''}</div>
+        <p style="margin:6px 0"><span class="timer" role="timer" aria-label="Timer" id="aClk">${fmtT(st.t)}</span></p>
+        <div class="rdbtns" role="group" aria-label="Read a pad now">${PADS.map(p => st.reads[p.id] ? `<span class="pill">${p.name}: read at ${fmtT(st.reads[p.id].t)}</span>` : `<button type="button" class="btn" data-ard="${p.id}">Read ${p.id === 'ph' ? 'pH' : p.name.toLowerCase()}</button>`).join('')}</div>
+        ${allRead ? '<div class="btnrow"><button type="button" class="btn primary" id="aDone">Put the strip down</button></div>' : ''}`; }
+    return `<li class="${cls}">${esc(lab)}${val}${ctl}</li>`; }).join('');
+  const boxes = PADS.filter(p => st.reads[p.id]).map(p => { const r = st.reads[p.id]; return `<div class="qbox"><b>${p.name}</b>: your pad at ${fmtT(r.t)} <span class="padchip" role="img" aria-label="${esc(padWord(p.id, r.x))}" style="background:${padCol(p.id, r.x)}"></span>${L.cInput(akey(l, p.id), 'Closest block' + (p.unit ? ' (' + p.unit + ')' : ''))}</div>`; }).join('');
+  const more = aDoneStrip(l) ? (A.i < 3 ? `<div class="btnrow"><button type="button" class="btn primary" id="aNext">A.6 Go to sample ${LET[A.i + 1]} →</button></div>` : aDone() ? fb('✅ Part A done. Your readings are in the table.', 'good') + L.nextBtn('b', 'Go to Part B') : '') : '';
+  el.innerHTML = `<h2>🧻 A. Reading the urine test strips</h2><p class="tip">Simulated urine only. A.1: four large tubes hold samples W, X, Y and Z. Use a new strip for each sample. Each pad has its own read time on the bottle chart.</p>
+   ${RT.done() ? '' : '<p class="tip">A.2: copy each pad’s read time from the bottle chart into the A.2 boxes below the chart.</p>'}
+   <div class="bench"><div class="scene" id="aScene">${stripSVG(l)}</div><div class="ctl"><h3 style="margin-top:0">Sample ${l} (strip ${A.i + 1} of 4)</h3><ol class="steps">${li}</ol></div></div>
+   ${st.at >= 3 ? `<h3>Your readings, sample ${l}</h3>${boxes || '<p class="tip">Tap Read for a pad to compare it with the chart.</p>'}` : ''}${more}
+   <h3>Bottle color chart</h3>${chartHTML()}<h3>A.2 Read times</h3><details class="panel" ${RT.done() ? '' : 'open'}><summary><b>Read time for each pad (from the chart)</b></summary>${RT.html()}</details><h3>Part A table</h3>${aTable()}`;
+  RT.wire(el); L.wireCalc(el); wireA(el); }
+function wireA(el){ const A = S().A, l = curL(), st = AS(l);
+  el.querySelectorAll('[data-apk]').forEach(b => b.onclick = () => { const id = b.dataset.apk, v = +b.dataset.v;
+    if (id === 'take'){ const c = takeCh(A.i)[v]; st.take = c[1]; st.old = !!A.open;
+      if (c[1] === 'open'){ A.open = true; slip('open', 'A.3: the strip bottle was left open during Part A. Moisture in the air slowly ruins the pads.'); }
+      if (c[1] === 'reuse'){ const pv = AS(LET[A.i - 1]); st.carry = pv.final || null; slip('reuse', `A.6: the strip from sample ${LET[A.i - 1]} was rinsed and used again for sample ${l}. Its pads had already reacted.`); }
+      L.announce('Strip ready.'); }
+    else { st.blot = BLOT[v][1]; if (st.blot === 'up') slip('up', `A.4: the strip for sample ${l} was held upright, so liquid ran from pad to pad.`); L.announce(st.blot === 'up' ? 'Strip held upright.' : 'Strip held level.'); }
+    st.at++; save(); rer(); });
+  const d = $('aDip'); if (d) L.hold(d, {start: () => { st.dipping = true; st.dip = 0; paintA(); },
+    tick: dt => { st.dip += dt; const tt = $('aDipT'); if (tt) tt.textContent = st.dip.toFixed(1) + ' s in the sample.'; },
+    stop: () => { if (!st.dipping) return; st.dipping = false; st.dip = +st.dip.toFixed(1); if (st.dip > 3) slip('soak', `A.4: the strip stayed in sample ${l} for ${st.dip} s (the procedure says about 1 s), so chemicals washed out of the pads.`);
+      st.at = 2; save(); L.announce(`Strip out after ${st.dip} seconds.`); rer(); }});
+  const cb = $('aClkB'); if (cb) cb.onclick = () => { if (ACLK){ aStop(); L.announce('Timer paused at ' + fmtT(st.t) + '.'); } else { aStart(); L.announce('Timer running.'); } rer(); };
+  const sp = $('aSpd'); if (sp) sp.onclick = () => { S().clockSpd = spd() === 4 ? 1 : 4; save(); L.announce('Timer speed ' + spd() + ' times.'); rer(); };
+  const tk = el.querySelector('[data-atick]'); if (tk) tk.onclick = () => { st.t = +(st.t + 1).toFixed(2); save(); paintA(); };
+  el.querySelectorAll('[data-ard]').forEach(b => b.onclick = () => { const p = b.dataset.ard, x = padX(p, l, st.t); st.reads[p] = {t: st.t, x: +x.toFixed(3)}; save(); L.announce(`${PADI[p].name} pad read at ${fmtT(st.t)}.`); rer(); });
+  const dn = $('aDone'); if (dn) dn.onclick = () => { aStop(); st.final = Object.fromEntries(PADS.map(p => [p.id, padX(p.id, l, st.t)])); st.at = 4;
+    PADS.forEach(p => { const r = st.reads[p.id], w = timing(p, r.t); if (w){ note(`A.5 sample ${l}: the ${p.name.toLowerCase()} pad was read at ${fmtT(r.t)} (the chart says ${rtLabel(p.t)}).`); slip(w, w === 'early' ? 'A.5: at least one pad was read before its read time, before the color had finished developing.' : 'A.5: at least one pad was read long after its read time, while the color kept changing.'); } });
+    save(); L.announce('Strip done. Record each pad.'); rer(); };
+  const nx = $('aNext'); if (nx) nx.onclick = () => { aStop(); A.i++; save(); rer(); }; }
+
+/* ======================= B.1–B.3 confirmation tests ======================= */
+const BROWS = [...LET.map(l => ({id: l, name: 'Sample ' + l, short: l})), {id: 'wat', name: 'Distilled water', short: 'Water'}];
+const gPct = id => id === 'wat' ? 0 : pat(id).glu, pLev = id => id === 'wat' ? 0 : pat(id).prot;
+const benLevel = (g, t, mixed) => g * (1 - Math.exp(-t / 90)) * (mixed ? 1 : .55);
+const benCol = v => v < .25 ? 'blue' : v < .75 ? 'green' : v < 1.25 ? 'yellow' : v < 1.75 ? 'orange' : 'red';
+const BENHEX = {blue: '#4f8fdc', green: '#7fae5a', yellow: '#d9b43a', orange: '#e0892e', red: '#b8492a'};
+const BENWORD = {blue: 'clear blue', green: 'green', yellow: 'yellow', orange: 'orange and cloudy', red: 'brick red with a red-brown solid at the bottom'};
+const BEN_CH = ['Clear blue: negative', 'Green: trace (about 0.5%)', 'Yellow: about 1%', 'Orange: about 1.5%', 'Brick red: 2% or more'];
+const benCall = c => BEN_CH[['blue', 'green', 'yellow', 'orange', 'red'].indexOf(c)];
+const ssaLevel = (p, t, mixed) => p * (1 - Math.exp(-t / 30)) * (mixed ? 1 : .45);
+const ssaRead = v => v < .05 ? 0 : v < .2 ? 1 : v < .6 ? 2 : 3;
+const SSA_CH = ['0: clear, lines sharp', 'Trace: faint haze, lines sharp', '1+ to 2+: cloudy, lines blurry', '3+ to 4+: heavy white cloud, lines hidden'];
+const SSAWORD = ['clear pale yellow; the black lines behind it are sharp', 'pale yellow with a very faint haze; the lines are still sharp', 'cloudy white; the lines behind it look blurry', 'thick white cloud; the lines behind it cannot be seen'];
+const AG_CH = ['White cloud or white solid', 'Clear: no solid'];
+const bWho = r => r.id === 'wat' ? 'distilled water' : 'sample ' + r.id;
+const benOf = (r, R) => benCol(R.done.out ? benLevel(gPct(r.id), R.t.h || 0, R.val.mx !== 0) : 0);
+const ssaOf = (r, R) => ssaRead(R.done.card ? ssaLevel(pLev(r.id), R.t.w || 0, R.val.mx !== 0) : 0);
+function lineCard(T, ly, tag){ return (K, g) => { const cx = g.W / 2 - 40, tw = 34, top = 60, bot = g.by - 22, lines = [bot - 66, bot - 46, bot - 26]; let o = '';
+  o += `<rect x="${cx - 70}" y="${bot - 92}" width="${tw + 140}" height="84" rx="4" fill="#ffffff" stroke="#94a3b8"/>` + lines.map(y => `<rect x="${cx - 62}" y="${y - 3}" width="${tw + 124}" height="6" fill="#111827"/>`).join('');
+  o += Bench.tube(K, {x: cx, w: tw, top, bot, px: 20, layers: ly});
+  const blk = ssaRead(T) === 0 ? .9 : ssaRead(T) === 1 ? .75 : ssaRead(T) === 2 ? .3 : .03;
+  o += `<defs><filter id="blr" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${ssaRead(T) >= 2 ? 1.8 : 0}"/></filter></defs>` + lines.map(y => `<rect x="${cx + 2}" y="${y - 3}" width="${tw - 4}" height="6" fill="#111827" opacity="${blk}" filter="url(#blr)"/>`).join('');
+  return o + K.label(cx + tw / 2, top - 12, tag, {fs: 10}) + K.label(cx + tw + 50, bot - 100, 'line card', {fs: 9.5}); }; }
+const B = Bench.grid({key: 'b', rows: BROWS, cols: [{id: 'ben', name: 'B.1 Benedict’s', short: 'B.1 Benedict’s', reagent: 'Benedict’s reagent (clear blue); boiling-water bath'}, {id: 'ssa', name: 'B.2 Sulfosalicylic acid', short: 'B.2 SSA', reagent: '3% sulfosalicylic acid; line card'}, {id: 'ag', name: 'B.3 Silver nitrate', short: 'B.3 AgNO₃', reagent: '10% HNO₃ and 1% AgNO₃ (dropper bottles; gloves on)'}],
+  steps: (r, c) => { const w = bWho(r);
+    if (c.id === 'ben') return [{id: 'b', kind: 'do', label: 'Put 2 mL of Benedict’s reagent in a labeled tube'}, {id: 's', kind: 'do', label: `Add 5 drops of ${w}`}, {id: 'mx', kind: 'pick', label: 'Mix it', choices: [['Flick the tube to mix', 1], ['Go straight to the bath', 0]]},
+      {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath with a test tube holder'}, {id: 'h', kind: 'wait', label: 'Heat for 5 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out with the holder and look'}];
+    if (c.id === 'ssa') return [{id: 's', kind: 'do', label: `Put 2 mL of ${w} in a labeled tube`}, {id: 'a', kind: 'do', label: 'Add 2 mL of 3% sulfosalicylic acid (SSA)'}, {id: 'mx', kind: 'pick', label: 'Mix it', choices: [['Swirl the tube to mix', 1], ['Leave it unmixed', 0]]},
+      {id: 'w', kind: 'wait', label: 'Wait 2 minutes', secs: 15, doneLabel: 'Stop waiting'}, {id: 'card', kind: 'do', label: 'Hold the tube in front of the line card'}];
+    return [{id: 's', kind: 'do', label: `Put 1 mL of ${w} and 1 mL of distilled water in a labeled tube`}, {id: 'ord', kind: 'pick', label: 'Add the reagents with gloves on', choices: [['2 drops of 10% HNO₃ first, then 2 drops of 1% AgNO₃', 'acid'], ['Only 2 drops of 1% AgNO₃', 'none']]}, {id: 'tap', kind: 'do', label: 'Tap the tube to mix and look'}]; },
+  look: (r, c, R) => { const lab = r.id === 'wat' ? 'Water' : r.id, liq = r.id === 'wat' ? WATER : URINE;
+    if (c.id === 'ben'){ const t = R.t.h || 0, col = benCol(R.done.in ? benLevel(gPct(r.id), t, R.val.mx !== 0) : 0), heated = t > 0;
+      if (R.done.out){ if (t < 240) slip('bshort', `B.1: a Benedict’s tube was heated ${+(t / 60).toFixed(1)} min (the procedure says 5 min).`); if (R.val.mx === 0) slip('bmix', 'B.1: a Benedict’s tube went into the bath without mixing.'); }
+      const ly = R.done.b ? [{mL: 2.25, c: heated ? BENHEX[col] : BENHEX.blue, op: .8, cloud: heated && col !== 'blue' ? (col === 'green' ? .25 : .55) : 0, cc: BENHEX[col]}] : R.done.s ? [{mL: .25, c: liq, op: .7}] : [];
+      return {tubes: [{layers: ly, ppt: heated && col === 'red' ? {mL: .2, c: '#a8401f'} : null, px: 26, label: lab, inBath: R.done.in && !R.done.out, bubbles: R.done.in && !R.done.out ? 5 : 0}], bath: {T: 100}, bottles: [['Bened.', BENHEX.blue]], chips: t ? [`heated ${+(t / 60).toFixed(1)} min`] : [],
+        alt: `Benedict’s test, ${bWho(r)}: ${!R.done.b ? 'empty tube' : !heated ? 'clear blue liquid' : BENWORD[col]}${R.done.in && !R.done.out ? ', in the boiling-water bath' : ''}.`}; }
+    if (c.id === 'ssa'){ const T = R.done.a ? ssaLevel(pLev(r.id), R.t.w || 0, R.val.mx !== 0) : 0, mixed = R.val.mx !== 0;
+      if (R.done.card){ if ((R.t.w || 0) < 100) slip('sshort', `B.2: a sulfosalicylic acid tube was read after ${Math.round(R.t.w || 0)} s (the procedure says 2 minutes).`); if (R.val.mx === 0) slip('smix', 'B.2: a sulfosalicylic acid tube was not mixed.'); }
+      const ly = !R.done.s ? [] : !R.done.a ? [{mL: 2, c: liq, op: .75}] : mixed ? [{mL: 4, c: r.id === 'wat' ? WATER : URINE_PALE, op: .75, cloud: Math.min(.95, T * .95), cc: '#f8fafc'}] : [{mL: 2, c: liq, op: .75, cloud: Math.min(.95, T * .4), cc: '#f8fafc'}, {mL: 2, c: WATER, op: .6, cloud: Math.min(.95, T * .9), cc: '#f8fafc'}];
+      const desc = !R.done.s ? 'empty tube' : !R.done.a ? 'pale yellow liquid' : R.done.card ? SSAWORD[ssaRead(T)] : T > .2 ? 'a white cloud is forming' : 'pale yellow liquid';
+      if (R.done.card) return {tubes: [], extra: lineCard(T, ly, lab), bottles: [['SSA', '#f4f6f8']], chips: [], alt: `Sulfosalicylic acid test, ${bWho(r)}, held in front of a line card with three black lines: ${desc}.`};
+      return {tubes: [{layers: ly, px: 20, label: lab}], bottles: [['SSA', '#f4f6f8']], chips: R.t.w ? [`waited ${fmtT(R.t.w)}`] : [], alt: `Sulfosalicylic acid test, ${bWho(r)}: ${desc}.`}; }
+    const pptOn = R.done.tap && r.id !== 'wat', cc = R.val.ord === 'none' ? '#efe6c4' : '#f5f5f4';
+    if (R.done.tap && R.val.ord === 'none') slip('nohno3', 'B.3: AgNO₃ was added without HNO₃ first, so phosphate could also form a solid.');
+    const ly = R.done.s ? [{mL: 2, c: r.id === 'wat' ? WATER : URINE_PALE, op: .7, cloud: pptOn ? .8 : R.done.ord && r.id !== 'wat' ? .35 : 0, cc}] : [];
+    return {tubes: [{layers: ly, px: 22, label: lab}], bottles: [['AgNO₃', '#eef2f5'], ['HNO₃', '#eef2f5']], chips: [], alt: `Silver nitrate test, ${bWho(r)}: ${!R.done.s ? 'empty tube' : !R.done.ord ? (r.id === 'wat' ? 'clear, colorless liquid' : 'pale yellow liquid') : r.id === 'wat' ? 'clear, colorless liquid' : R.val.ord === 'none' ? 'a cream-white cloud' : 'a white cloud'}.`}; },
+  ask: (r, c) => c.id === 'ben' ? 'What color is the mixture? Is there a solid?' : c.id === 'ssa' ? 'Is it clear, hazy or cloudy? How do the lines behind it look?' : 'Is it clear, or is there a cloud or solid?',
+  keys: (r, c) => c.id === 'ben' ? [[/blue|green|yellow|orange|red|brick|colo/i, 'What color is it?']] : c.id === 'ssa' ? [[/clear|haz|cloud|white|milky/i, 'Is it clear, hazy or cloudy?'], [/line|sharp|blur|see/i, 'How do the lines behind the tube look?']] : [[/clear|cloud|white|solid|precip|milky/i, 'Is it clear, or is there a cloud?']],
+  choices: (r, c) => c.id === 'ben' ? BEN_CH : c.id === 'ssa' ? SSA_CH : AG_CH,
+  want: (r, c, R) => c.id === 'ben' ? benCall(benOf(r, R)) : c.id === 'ssa' ? SSA_CH[ssaOf(r, R)] : r.id === 'wat' ? AG_CH[1] : AG_CH[0],
+  wrong: (r, c, R) => { if (c.id === 'ben'){ const w = benOf(r, R); return Object.fromEntries(BEN_CH.filter(x => x !== benCall(w)).map(x => [x, `“${x}” is a ${x.split(':')[0].toLowerCase()} tube. Compare your tube with the water tube and with Table 4.`])); }
+    if (c.id === 'ssa'){ const w = ssaOf(r, R); return Object.fromEntries(SSA_CH.map((x, i) => [x, i === w ? '' : `“${x.split(':')[0]}” means ${x.split(': ')[1]}. Look again at how sharp the lines behind your tube are.`])); }
+    return r.id === 'wat' ? {[AG_CH[0]]: 'A white cloud means a solid formed. Look again at the water tube.'} : {[AG_CH[1]]: 'Clear means no solid formed. Look again at your tube.'}; },
+  hint: (r, c) => c.id === 'ben' ? ['Compare with the water tube: that is what negative (clear blue) looks like.', 'Green, yellow, orange and brick red mean Cu₂O formed. The color tells about how much glucose (Table 4).'] : c.id === 'ssa' ? ['Look through the tube at the black lines on the card.', 'Sharp lines with no haze = 0. Faint haze = trace. Blurry lines = 1+ to 2+. Lines hidden = 3+ to 4+.'] : ['Compare with the water tube.', 'A white cloud is silver chloride.'],
+  why: (r, c, R) => { if (c.id === 'ben'){ const w = benOf(r, R); return w === 'blue' ? (r.id === 'wat' ? 'Water is the negative control: the blue Cu²⁺ ions stay.' : 'No reducing sugar was there to reduce the blue Cu²⁺ ions.') : 'Glucose reduced blue Cu²⁺ to Cu₂O. More glucose gives a color further along green → yellow → orange → brick red.'; }
+    if (c.id === 'ssa') return ssaOf(r, R) >= 2 ? 'Sulfosalicylic acid denatured the protein. The unfolded protein came out of solution as a white cloud.' : r.id === 'wat' ? 'Water is the control: nothing to denature.' : 'With little or no protein, there is little or nothing to come out of solution.';
+    return r.id === 'wat' ? 'Distilled water has no chloride, so no solid formed. It is the control.' : 'Ag⁺ and Cl⁻ formed white silver chloride: Ag⁺(aq) + Cl⁻(aq) → AgCl(s). Chloride is always in urine.'; }});
+function renderB(el){ B.render(el, `<h2>🧪 B.1–B.3 Confirming the strip results</h2><p class="tip">Label five tubes (W, X, Y, Z and water) for each test. While the Benedict’s tubes heat, set up B.2 and B.3. Wear gloves for the HNO₃ and AgNO₃.</p>`);
+  if (B.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('sg', 'Go to B.4'); el.appendChild(d); L.wireGo(d); } }
+
+/* ======================= B.4 specific gravity (weighing) + B.5 ======================= */
+const SGL = ['wat', ...LET], sgName = k => k === 'wat' ? 'distilled water' : 'sample ' + k;
+const sgTrue = k => k === 'wat' ? 1 : pat(k).sg;
+const G = () => S().G;
+const sgCur = () => G().redo || SGL[G().i];
+const RINSE = k => [[`Rinse it with a little ${sgName(k)} first`, 'rin'], ['Use it as it is, still wet from the last liquid', 'no']];
+const FILL = [['Fill above the line, then let it down until the bottom of the meniscus sits on the line (eye level)', 'eye'], ['Fill it to about the line, looking down from above', 'above']];
+const sgSteps = k => [{id: 'dry', label: G().i || G().redo ? 'Empty the beaker (plain water: sink; a sample: aqueous waste) and dry it' : 'Get a clean, dry 50-mL beaker'}, {id: 'pan', label: 'Put the beaker on the balance pan and tare (zero) it'},
+  ...(k === 'wat' ? [] : [{id: 'rinse', label: `Rinse the 10-mL volumetric pipette for ${sgName(k)}`, pick: RINSE(k)}]), {id: 'fill', label: `Fill the pipette with ${sgName(k)}`, pick: FILL},
+  {id: 'add', label: 'Let the pipette drain into the beaker on the pan'}, {id: 'rec', label: `Record the mass of 10.00 mL of ${sgName(k)}`}];
+const BAL = {id: 'ana', type: 'ana', label: 'Mass on the balance', tareWarn: false, item: () => G().beaker + (G().added ? G().m[sgCur()] || 0 : 0), onLabel: 'Beaker on the pan', putLabel: 'Put the beaker on the pan', onRecord: null};
+const balOn = () => !!(L.balanceState('ana') || {}).on;
+const offPan = () => { const b = L.balanceState('ana'); if (b){ b.on = false; b.recent = []; } };
+const recV = k => +G().rec[k];
+const sgAllRec = () => SGL.every(k => G().rec[k] != null) && !G().redo;
+const SGC = {}; LET.forEach(l => { SGC['sg_' + l] = {lab: `B.4 Specific gravity of sample ${l}`, dec: 3, want: () => recV(l) / recV('wat'),
+  hints: () => ['Specific gravity = mass of 10.00 mL of sample ÷ mass of 10.00 mL of water.', `Use your own masses: ${G().rec[l] || '?'} g ÷ ${G().rec.wat || '?'} g.`, 'Round to 3 decimal places, like 1.013.'],
+  wrong: v => Math.abs(v - recV('wat') / recV(l)) < .0006 ? 'That is water ÷ sample. Divide the sample’s mass by the water’s mass.' : ''}; });
+const stripSG = l => { const k = akey(l, 'sg'); return L.cdone(k) ? +L.S.calc.v[k] : +PADI.sg.blocks[pat(l).pads.sg][0]; };
+const measSG = l => { const c = L.use('sg_' + l, recV(l) / recV('wat')); return isFinite(c) && c > 0 ? +(+c).toFixed(3) : +sgTrue(l).toFixed(3); };
+const B5_CH = ['0.003 or more higher than the strip', 'Within 0.002 of the strip', '0.003 or more lower than the strip'];
+const b5Want = l => { const d = Math.round((measSG(l) - stripSG(l)) * 1000); return d >= 3 ? B5_CH[0] : d <= -3 ? B5_CH[2] : B5_CH[1]; };
+const B5 = Bench.choiceTable({key: 'b5', rows: LET.map(l => ({id: l, name: 'Sample ' + l})), cols: [{id: 'd', name: 'Measured compared with the strip', choice: B5_CH, want: r => b5Want(r.id),
+  hints: r => ['Subtract: measured specific gravity − strip specific gravity.', `Yours: ${measSG(r.id).toFixed(3)} − ${stripSG(r.id).toFixed(3)}.`],
+  why: r => { const d = Math.round((measSG(r.id) - stripSG(r.id)) * 1000) / 1000; return Object.fromEntries(B5_CH.map(x => [x, `Your difference is ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(3)}. Compare it with 0.003.`])); },
+  right: () => 'You compared your own two numbers.'}]});
+const B5W_CH = ['Sodium chloride', 'Glucose: it is not an ion', 'Protein', 'Nothing: the two methods always agree'];
+const B5W = Bench.choiceTable({key: 'b5w', rows: [{id: 'q', name: 'B.5 What can a sample contain that raises the measured specific gravity but not the strip value?'}], cols: [{id: 'a', name: 'Your answer', choice: B5W_CH, want: () => B5W_CH[1],
+  hints: () => ['Read Table 2: what does the strip’s specific gravity pad detect?', 'Which dissolved substance in these samples is a molecule, not an ion?'],
+  why: () => ({[B5W_CH[0]]: 'NaCl is made of ions. The strip pad detects it, so it raises both values.', [B5W_CH[2]]: 'Only a little protein was added (0.5%). It raises the measured value only slightly.', [B5W_CH[3]]: 'The strip pad detects ions only. A molecule like glucose adds mass but no ions.'}),
+  right: () => 'Glucose adds to the density of the urine, but it has no ions, so the strip pad does not see it.'}]});
+const sgDone = () => sgAllRec() && LET.every(l => L.cdone('sg_' + l)) && B5.done() && B5W.done();
+function renderSG(el){ const g = G(), k = sgCur(), fin = sgAllRec(), st = fin ? [] : sgSteps(k);
+  const li = st.map((s, i) => { const cls = i < g.at ? 'ok' : i === g.at ? 'now' : ''; let ctl = '', val = '';
+    if (s.pick && i < g.at){ const c = s.pick.find(x => x[1] === g[s.id]); if (c) val = ` <b>(${esc(c[0].toLowerCase())})</b>`; }
+    if (i === g.at){ if (s.id === 'dry') ctl = '<div class="btnrow"><button type="button" class="btn go" id="gDo">Done ✓</button></div>';
+      else if (s.id === 'pan') ctl = `<p class="tip" style="margin:4px 0">Use the balance buttons below.</p><div class="btnrow"><button type="button" class="btn" id="gNext" ${balOn() ? '' : 'disabled'}>Next step →</button></div>`;
+      else if (s.pick) ctl = `<div class="chips" role="group" aria-label="${esc(s.label)}">${L.order(s.pick.length, 'urine|g' + s.id + k).map(j => `<button type="button" class="btn" data-gpk="${s.id}" data-v="${j}">${esc(s.pick[j][0])}</button>`).join('')}</div>`;
+      else if (s.id === 'add') ctl = '<div class="btnrow"><button type="button" class="btn go" id="gAdd">Let it drain ✓</button></div>';
+      else ctl = '<p class="tip" style="margin:4px 0">Copy the balance display into the box below and tap Record.</p>'; }
+    return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; }).join('');
+  const tbl = `<div class="tablewrap" tabindex="0" role="region" aria-label="B.4 masses (scrolls sideways)"><table><tr><th>Liquid</th><th>Mass of 10.00 mL (g)</th><th></th></tr>${SGL.map(x => `<tr><th>${x === 'wat' ? 'Water' : x}</th><td>${g.rec[x] != null ? esc(g.rec[x]) : '—'}</td><td>${g.rec[x] != null && !g.redo ? `<button type="button" class="btn" data-gre="${x}" aria-label="Weigh ${esc(sgName(x))} again">↺ Weigh again</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  let calcs = ''; if (fin){ if (recV('wat') < 1) calcs = fb('You need the mass of 10.00 mL of water to divide by. Weigh the water again.', 'info'); else calcs = '<h3>B.4 Specific gravity</h3>' + LET.map(l => L.cInput('sg_' + l, `Sample ${l}`)).join(''); }
+  const b5 = fin && LET.every(l => L.cdone('sg_' + l)) ? (aDone() ? `<h3>B.5 Compare with the strip</h3><div class="tablewrap" tabindex="0" role="region" aria-label="B.5 comparison (scrolls sideways)"><table><tr><th></th>${LET.map(l => `<th>${l}</th>`).join('')}</tr><tr><th>Measured (B.4)</th>${LET.map(l => `<td>${measSG(l).toFixed(3)}</td>`).join('')}</tr><tr><th>Strip (Part A)</th>${LET.map(l => `<td>${stripSG(l).toFixed(3)}</td>`).join('')}</tr></table></div>${B5.html()}${B5.done() ? B5W.html() : ''}` : fb('Finish Part A first: B.5 compares these numbers with your strip readings.', 'info')) : '';
+  el.innerHTML = `<h2>⚖️ B.4 Specific gravity by weighing</h2><p class="tip">Option 2 (weighing). Weigh 10.00 mL of distilled water first, then 10.00 mL of each sample, using the same pipette.</p>
+   ${fin ? fb('✅ All five liquids weighed.', 'good') : `<div class="bench"><div class="scene">${sgSVG()}</div><div class="ctl"><h3 style="margin-top:0">${esc(sgName(k)[0].toUpperCase() + sgName(k).slice(1))}</h3><ol class="steps">${li}</ol></div></div>${L.balanceHTML(BAL)}`}
+   <h3>Your masses</h3>${tbl}${calcs}${b5}${sgDone() ? fb('✅ B.4 and B.5 done.', 'good') + L.nextBtn('c', 'Go to Part C') : ''}`;
+  if (!fin){ BAL.onRecord = (raw, v, o) => { const s = sgSteps(sgCur())[g.at]; if (!s || s.id !== 'rec'){ L.toast('Follow the steps in order: add the liquid first.'); return; }
+      const kk = sgCur(), tru = g.m[kk] || 0;
+      if (Math.abs(v - tru) > .002){ slip('tare', 'B.4: at least one mass was recorded when the balance did not read the liquid alone.'); note(`B.4: recorded ${raw} g for 10.00 mL of ${sgName(kk)}, but the liquid alone was ${tru.toFixed(4)} g (${v > tru + 5 ? 'the beaker was not tared, so its mass is in the reading' : v < .5 ? 'the balance was tared with the liquid in the beaker' : 'the balance was not zeroed with the empty beaker'}).`); }
+      if (o && o.doors === 'open') slip('doors', 'B.4: a mass was recorded with the balance doors open, so the last digit was jumping.');
+      g.rec[kk] = raw; g.how[kk] = {fill: g.fill, rinse: g.rinse}; g.added = false; offPan();
+      if (g.redo) g.redo = null; else g.i++; g.at = 0; save(); rer(); };
+    L.wireBalance(BAL, rer); }
+  L.wireCalc(el); B5.wire(el); B5W.wire(el);
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
+  on('gDo', () => { g.fill = null; g.rinse = null; g.added = false; g.at++; });
+  on('gNext', () => { g.at++; });
+  el.querySelectorAll('[data-gpk]').forEach(b => b.onclick = () => { const id = b.dataset.gpk, s = sgSteps(k).find(x => x.id === id), c = s.pick[+b.dataset.v]; g[id] = c[1];
+    if (c[1] === 'no') slip('norinse', 'B.4: the pipette was not rinsed with the new sample, so a little of the last liquid mixed in.');
+    if (c[1] === 'above') slip('above', 'B.4: the pipette was filled by eye from above, so the volume was not exactly 10.00 mL.');
+    L.announce(s.label + ': ' + c[0] + '.'); g.at++; save(); rer(); });
+  on('gAdd', () => { let sg = sgTrue(k); if (k !== 'wat' && g.rinse === 'no' && g.last && g.last !== k) sg -= .02 * (sg - sgTrue(g.last));
+    const vf = g.fill === 'above' ? 1 + (Math.random() < .5 ? -1 : 1) * L.rnd(.002, .004) : 1 + L.gauss() * .0003;
+    g.m[k] = +(9.978 * sg * vf + L.gauss() * .001).toFixed(4); g.added = true; g.last = k; g.at++; L.announce('The pipette drained into the beaker.'); });
+  el.querySelectorAll('[data-gre]').forEach(b => b.onclick = () => { const x = b.dataset.gre; if (!confirm(`Weigh 10.00 mL of ${sgName(x)} again? Your old mass for it is replaced.`)) return;
+    g.redo = x; g.at = 0; g.added = false; offPan(); (x === 'wat' ? LET : [x]).forEach(l => { const kk = 'sg_' + l; ['v', 'ok', 'fb', 'tried'].forEach(f => delete L.S.calc[f][kk]); }); save(); rer(); }); }
+function sgSVG(){ const g = G(), k = sgCur(), K = Art.kit(), W = 380, H = 230, by = H - 30, bx = 150, bw = 86; let s = K.room(W, H, by);
+  const on = balOn(), disp = L.balanceShown('ana') || '0.0000';
+  s += `<rect x="${bx - 40}" y="${by - 34}" width="170" height="34" rx="5" fill="${K.enamel()}" stroke="#94a3b1"/><rect x="${bx + 70}" y="${by - 28}" width="54" height="16" rx="2" fill="#0d1b24"/>` + `<text x="${bx + 97}" y="${by - 16}" font-size="10" font-weight="700" text-anchor="middle" fill="#7ef0b0" font-family="monospace">${esc(disp)}</text>`;
+  s += `<rect x="${bx - 30}" y="${by - 38}" width="100" height="5" rx="2" fill="#64748b"/>`;
+  const btop = on ? by - 98 : by - 64, bbot = on ? by - 40 : by - 4, bxx = on ? bx - 18 : 270, Bp = `M${bxx} ${btop} V${bbot - 5} Q${bxx} ${bbot} ${bxx + 5} ${bbot} H${bxx + bw * .7 - 5} Q${bxx + bw * .7} ${bbot} ${bxx + bw * .7} ${bbot - 5} V${btop}`;
+  if (g.added) s += K.liquid({xL: bxx, xR: bxx + bw * .7, y: bbot - 18, yb: bbot + 1, c: k === 'wat' ? WATER : URINE, op: .8, d: 1.2, clip: K.clip(Bp + 'Z')});
+  s += K.glass(Bp, {sw: 1.5}) + K.label(bxx + bw * .35, btop - 10, '50-mL beaker', {fs: 9.5});
+  s += `<rect x="34" y="40" width="10" height="130" rx="4" fill="${K.glassFill()}" stroke="#5b7184"/><ellipse cx="39" cy="120" rx="9" ry="16" fill="${K.glassFill()}" stroke="#5b7184"/><line x1="30" y1="70" x2="48" y2="70" stroke="#1e293b" stroke-width="1.4"/>` + (g.fill && !g.added ? `<rect x="36" y="${g.fill === 'above' ? 74 : 70}" width="6" height="${g.fill === 'above' ? 96 : 100}" fill="${k === 'wat' ? WATER : URINE}" opacity=".9"/>` : '') + K.label(40, 28, '10-mL pipette', {fs: 9.5});
+  const alt = `Analytical balance reading ${disp} g. ${on ? 'The 50-mL beaker is on the pan' : 'The 50-mL beaker is beside the balance'}${g.added ? `, with 10.00 mL of ${sgName(k)} in it (${k === 'wat' ? 'colorless' : 'pale yellow'})` : ', empty'}.`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${K.defs()}${s}</svg>`; }
+
+/* ======================= C. identifying the patients ======================= */
+const PAT_CH = ['Patient 1', 'Patient 2', 'Patient 3', 'Patient 4'];
+const EX_CH = ['Normal urine: no abnormal result', 'Glucose above the renal threshold (uncontrolled type 2 diabetes)', 'Ketone bodies and glucose: fat burned for energy without insulin (ketoacidosis)', 'Protein: damaged kidney filters leak albumin'];
+const PWHY = {'Patient 1': 'Patient 1 is healthy, so every result should be normal.', 'Patient 2': 'Patient 2 has glucose in the urine but no ketone bodies.', 'Patient 3': 'Patient 3 has glucose and ketone bodies, and a low pH.', 'Patient 4': 'Patient 4 has protein in the urine and no glucose.'};
+const C1 = Bench.choiceTable({key: 'c1', rows: LET.map(l => ({id: l, name: 'Sample ' + l})), cols: [
+  {id: 'p', name: 'C.1 Patient (1–4)', choice: PAT_CH, want: r => 'Patient ' + S().map[r.id], hints: r => ['Use the summary table: glucose, ketones, protein, pH and specific gravity.', 'Only one patient has ketone bodies. Only one has protein. Only one has no abnormal result.'],
+    why: r => Object.fromEntries(PAT_CH.map(p => [p, PWHY[p] + ` Look again at sample ${r.id}’s results.`])), right: r => ['', 'Every test was normal.', 'Glucose, but no ketones and no protein.', 'Glucose, ketones, low pH and a high specific gravity.', 'Protein, but no glucose.'][S().map[r.id]]},
+  {id: 'e', name: 'Explanation of the abnormal result(s)', choice: EX_CH, want: r => EX_CH[S().map[r.id] - 1], hints: () => ['Match each result to Table 1 in 📋 References.'],
+    why: () => ({[EX_CH[0]]: 'This sample has at least one abnormal result.', [EX_CH[1]]: 'Glucose alone fits Patient 2. Check this sample for ketones and protein.', [EX_CH[2]]: 'Ketoacidosis needs ketone bodies in the urine.', [EX_CH[3]]: 'Kidney damage shows as protein in the urine.'}), right: () => ''}]});
+const P5 = [['Negative', 'Negative', '1.025', 'Negative', '6.0', 'Trace', '4 mg/dL']];
+const C2CH = {ab: ['Glucose and ketones', 'Urobilinogen (4 mg/dL) and bilirubin', 'Protein (trace) only', 'Specific gravity (1.025)'],
+  why: ['The kidneys make urobilinogen from glucose', 'Damaged kidneys leak urobilinogen like protein', 'The damaged liver cannot take urobilinogen back out of the blood, so more leaves in the urine', 'The liver makes urobilinogen from fatty acids'],
+  own: ['The urobilinogen pad was read too early', 'Urobilinogen is unstable, so it was not added to the simulated urine. The lowest block means normal.', 'The strip cannot detect urobilinogen at all', 'All four patients have liver disease']};
+const C2OK = {ab: 1, why: 2, own: 1};
+const C2 = Bench.choiceTable({key: 'c2', rows: [{id: 'ab', name: 'C.2 Which strip results are abnormal for Patient 5?'}, {id: 'why', name: 'Why is the urobilinogen level high when the liver is damaged?'}, {id: 'own', name: 'Why did none of your samples (W–Z) read anything but 0.2?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => C2CH[r.id], want: r => C2CH[r.id][C2OK[r.id]], hints: r => [({ab: 'Compare each Table 6 value with the normal range in Table 1.', why: 'Read the urobilinogen part of 📋 References. Where does most urobilinogen go after it is absorbed?', own: 'Read the Introduction note on urobilinogen in 📋 References.'})[r.id]],
+    why: r => ({ab: {[C2CH.ab[0]]: 'Both are negative in Table 6.', [C2CH.ab[2]]: 'A trace of protein is normal (Table 1).', [C2CH.ab[3]]: '1.025 is inside the normal range, 1.005–1.030.'},
+      why: {[C2CH.why[0]]: 'Urobilinogen comes from heme, not glucose.', [C2CH.why[1]]: 'Urobilinogen is small. Healthy kidneys already pass a little of it. The rise comes from the liver.', [C2CH.why[3]]: 'Urobilinogen comes from heme, not fatty acids.'},
+      own: {[C2CH.own[0]]: 'Timing cannot add a substance that is not there.', [C2CH.own[2]]: 'The strip has a urobilinogen pad. Patient 5’s strip read 4 mg/dL.', [C2CH.own[3]]: 'The patients in Table 5 have diabetes or kidney damage, not liver disease.'}})[r.id],
+    right: r => ({ab: 'Urobilinogen 4 mg/dL is above 0.2–1 mg/dL, and the bilirubin pad is positive.', why: 'Normally the liver takes most absorbed urobilinogen back. A damaged liver cannot, so the urine level rises.', own: 'The lowest block means normal, not none.'})[r.id]}]});
+const cDone = () => C1.done() && L.discDone(sub([0])) && C2.done();
+const callV = k => L.S.calc.v[k] || '—';
+function sumTable(){ const row = (h, f) => `<tr><th>${h}</th>${LET.map(l => `<td>${f(l)}</td>`).join('')}</tr>`, pad = id => l => esc(L.S.calc.v[akey(l, id)] || '—'), bk = col => l => esc((L.S.calc.v[B.kid({id: l}, {id: col})] || '—').split(':')[0]);
+  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Your results (scrolls sideways)"><table><tr><th>Your result</th>${LET.map(l => `<th>${l}</th>`).join('')}</tr>${row('Strip glucose', pad('glu'))}${row('Strip ketones', pad('ket'))}${row('Strip pH', pad('ph'))}${row('Strip protein', pad('pro'))}${row('Strip specific gravity', pad('sg'))}${row('B.1 Benedict’s', bk('ben'))}${row('B.2 Sulfosalicylic acid', bk('ssa'))}${row('B.4 Specific gravity', l => L.cdone('sg_' + l) ? esc(L.S.calc.v['sg_' + l]) : '—')}</table></div>`; }
+const patTable = () => `<div class="tablewrap" tabindex="0" role="region" aria-label="Table 5 (scrolls sideways)"><table><tr><th>Patient</th><th>Information (fictional)</th></tr>${[1, 2, 3, 4].map(n => `<tr><th>${n}</th><td>${esc(PAT[n].info)}</td></tr>`).join('')}</table></div>`;
+const p5Table = () => `<div class="tablewrap" tabindex="0" role="region" aria-label="Table 6 (scrolls sideways)"><table class="pt5"><caption><b>Table 6: Patient 5 strip readings (provided data, not real measurements)</b></caption><tr>${['Glucose', 'Ketones', 'Spec. gravity', 'Blood', 'pH', 'Protein', 'Urobilinogen'].map(h => `<th>${h}</th>`).join('')}</tr><tr>${P5[0].map(v => `<td>${v}</td>`).join('')}</tr></table></div><p class="tip">Bilirubin pad: moderate (positive). Nitrite and leukocyte pads: negative.</p>`;
+function renderC(el){ el.innerHTML = `<h2>🩺 C. Identifying the patients</h2><p class="tip">All four patients are fictional. Match each sample to one patient using all of your results.</p>
+  <h3>Table 5: the patients</h3>${patTable()}<h3>Your results</h3>${sumTable()}<h3>C.1 Match each sample</h3>${C1.html()}${C1.done() ? L.discHTML(sub([0])) : ''}
+  ${C1.done() && L.discDone(sub([0])) ? `<h3>C.2 Patient 5 (provided data)</h3><p>A 45-year-old has yellow skin and eyes (jaundice) after a viral infection of the liver (hepatitis), and the urine is dark. You do not test a sample for Patient 5.</p>${p5Table()}${C2.html()}` : ''}
+  <div id="cnext">${cDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('met', 'Go to the metabolism station') : ''}</div>`;
+  C1.wire(el); C2.wire(el); L.wireDisc(el, QW, () => { if (L.discDone(sub([0])) && !el.querySelector('[id^="c_c2_"]')) rer(); }); }
+
+/* ======================= COR objective 5: what the results say about metabolism ======================= */
+const MCH = {k: ['Glycolysis: glucose is split into acetone and acetoacetate', 'Ketogenesis in the liver: β-oxidation of fatty acids makes more acetyl-CoA than the citric acid cycle can use', 'The urea cycle: amino groups are turned into ketone bodies', 'Heme breakdown in old red blood cells'],
+  t: ['It is below normal, so the body is getting rid of sugar', 'The kidneys are making glucose and releasing it into the urine', 'It is above the renal threshold (about 180 mg/dL), so the kidneys cannot take all of it back', 'They ate sugar right before the test, and that always shows up in urine'],
+  g: ['Too much insulin speeds up gluconeogenesis in the liver', 'Muscle runs glycolysis backward and releases glucose into the blood', 'Ketone bodies are turned back into glucose', 'Little insulin: cells take up less glucose for glycolysis, and the liver keeps making glucose by gluconeogenesis'],
+  u: ['Amino groups of amino acids, removed in the liver and turned into urea by the urea cycle', 'Fatty acids broken down by β-oxidation', 'Glucose broken down by glycolysis', 'Ketone bodies made by the liver'],
+  b: ['Extra glucose above the renal threshold', 'Nitrogen from amino acids in the urea cycle', 'Heme from old red blood cells: heme → bilirubin (liver, bile) → urobilinogen made by bacteria in the intestine', 'Fatty acids in ketogenesis']};
+const MOK = {k: 1, t: 2, g: 3, u: 0, b: 2};
+const MWHY = {k: {0: 'Without insulin, cells take up little glucose, so glycolysis slows down. Glycolysis makes pyruvate, not ketone bodies.', 2: 'The urea cycle gets rid of nitrogen as urea. Ketone bodies have no nitrogen.', 3: 'Heme breakdown makes bilirubin and urobilinogen, not ketone bodies.'},
+  t: {0: 'Low blood glucose means less glucose is filtered. Nothing spills into the urine.', 1: 'The kidney tubules take glucose back into the blood. Glucose in urine means more was filtered than the carriers could take back.', 3: 'In a healthy person, insulin keeps blood glucose below about 180 mg/dL even after a meal. So no glucose spills.'},
+  g: {0: 'Insulin does the opposite. It helps cells take up glucose and slows gluconeogenesis.', 1: 'Muscle cannot release free glucose into the blood. The liver makes blood glucose by gluconeogenesis.', 2: 'Ketone bodies come from acetyl-CoA. The body cannot make a net amount of glucose from acetyl-CoA.'},
+  u: {1: 'Fatty acids have only C, H and O. They have no nitrogen to give.', 2: 'Glucose has only C, H and O. It has no nitrogen to give.', 3: 'Ketone bodies have only C, H and O. They have no nitrogen to give.'},
+  b: {0: 'Glucose stays glucose. Urobilinogen comes from the heme ring.', 1: 'The urea cycle makes urea, not urobilinogen.', 3: 'Ketogenesis makes ketone bodies, not urobilinogen.'}};
+const MRIGHT = {k: 'With no insulin, cells cannot use glucose, so fat is burned. β-Oxidation floods the liver with acetyl-CoA. The extra becomes acetoacetate, β-hydroxybutyrate and acetone.',
+  t: 'Above about 180 mg/dL, the carriers that take glucose back are all busy. The extra glucose spills into the urine. Patient 1 (92 mg/dL) had none.',
+  g: 'Without insulin, muscle and fat cells take up little glucose for glycolysis. Glucagon keeps the liver making glucose by gluconeogenesis. So blood glucose climbs while the cells starve.',
+  u: 'Amino acids lose their amino groups (transamination, then deamination). The NH₄⁺ formed is toxic. The liver turns it into urea in the urea cycle, and the kidneys excrete it.',
+  b: 'Heme from old red blood cells becomes bilirubin, which the liver sends into bile. Bacteria in the intestine turn it into urobilinogen. A damaged liver cannot take it back, so more shows up in urine.'};
+const MH = {k: ['Which fuel does the body burn when cells cannot use glucose?', 'Fatty acids are cut into two-carbon acetyl-CoA units. What happens to the acetyl-CoA the citric acid cycle cannot use?'],
+  t: ['What is the renal threshold for glucose?', 'Compare Patient 1 (92 mg/dL) with Patients 2 and 3 (260 and 480 mg/dL).'],
+  g: ['What does insulin do to glucose uptake by muscle and fat cells?', 'Which pathway makes new glucose in the liver, and does insulin speed it up or slow it down?'],
+  u: ['Which of these molecules contain nitrogen?', 'What happens to the amino group when an amino acid is broken down for energy?'],
+  b: ['Urobilinogen comes from the breakdown of a ring found in hemoglobin.', 'Follow it: hemoglobin → heme → bilirubin → bile → intestine.']};
+const MET = Bench.choiceTable({key: 'met', rows: [{id: 'k', name: 'M.1 One sample had ketone bodies. That patient has type 1 diabetes and missed insulin doses. Where do the ketone bodies come from?'}, {id: 't', name: 'M.2 Two samples had glucose in the urine. What does that say about those patients’ blood glucose?'},
+  {id: 'g', name: 'M.3 Patient 3’s cells were starving, yet blood glucose was 480 mg/dL. Which pathways explain it?'}, {id: 'u', name: 'M.4 Urea was in every sample. Where does the nitrogen in urea come from?'}, {id: 'b', name: 'M.5 Patient 5 had a high urobilinogen reading. Where does urobilinogen come from?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => MCH[r.id], want: r => MCH[r.id][MOK[r.id]], hints: r => MH[r.id], why: r => Object.fromEntries(Object.entries(MWHY[r.id]).map(([i, t]) => [MCH[r.id][+i], t])), right: r => MRIGHT[r.id]}]});
+const metDone = () => MET.done();
+function renderMet(el){ el.innerHTML = `<h2>🔥 What the results say about metabolism</h2><p class="tip">Each abnormal result comes from a metabolic pathway. Connect your samples to the pathways you studied.</p>${MET.html()}
+  ${metDone() ? fb('✅ Metabolism station done.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`; MET.wire(el); }
+
+/* ======================= clean-up ======================= */
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
+  {id: 'st', q: 'The four used test strips', want: 'solid', because: 'the pads hold small amounts of chemicals.', why: {trash: 'The pads still hold chemicals (dyes, enzymes, nitroprusside). Used strips go in Solid waste.'}},
+  {id: 'pt', q: 'The paper towel you touched the wet strips to', want: 'solid', because: 'it is wet with sample and pad chemicals.', why: {trash: 'Only clean paper goes in the trash. This towel has sample and pad chemicals on it.'}},
+  {id: 'be', q: 'The Benedict’s tubes (B.1) and their water rinses', want: 'aq', because: 'copper(II) and sugar dissolved in water. Never down the drain.', why: {drain: 'Copper is toxic to aquatic life. Never down the drain.', non: 'Benedict’s tubes hold copper salts and sugar in water, with no organic solvent.'}},
+  {id: 'ss', q: 'The sulfosalicylic acid tubes (B.2)', want: 'non', because: 'sulfosalicylic acid is an organic compound.', why: {aq: 'Sulfosalicylic acid is an organic compound, so these tubes go in Non-halogenated organic waste.'}},
+  {id: 'ag', q: 'The silver nitrate tubes (B.3), with their HNO₃', want: 'aq', because: 'silver ions and nitric acid in water. The chloride comes from salt, not from an organic halide.', why: {hal: 'The chloride is from NaCl, a salt. Halogenated waste is only for organic halides and Br₂ or I₂.', drain: 'Silver is toxic. Never down the drain.', solid: 'The bit of AgCl is in water, so the whole tube goes in Aqueous waste.'}},
+  {id: 'sm', q: 'The samples from the strip tubes, the samples weighed in B.4, and any leftover simulated urine', want: 'aq', because: 'water with dissolved salts, urea, glucose and protein. Never down the drain.', why: {drain: 'Only plain water goes down the drain. These samples have chemicals dissolved in them.', non: 'Urea, glucose and protein dissolved in water go to Aqueous waste.'}},
+  {id: 'wb', q: 'The water from the boiling-water bath, once it is cool', want: 'drain', because: 'it is plain tap water with no chemicals.', why: {aq: 'The bath water never touched a chemical. It is plain water.'}},
+  {id: 'gl', q: 'Your gloves, with nothing spilled on them', want: 'trash', because: 'nothing hazardous is on them.'}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Do not pour any of the mixtures down the sink.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+
+/* ======================= questions ======================= */
+const L4 = () => letterOf(4) || '?', L2 = () => letterOf(2) || '?', L3 = () => letterOf(3) || '?', L1 = () => letterOf(1) || '?';
+const QW = [
+  {t: 'C.1 Evidence', q: 'C.1 For each sample, give the evidence for your match. Explain each abnormal result in one or two sentences.', hint: 'Go sample by sample: which tests were abnormal, and what does Table 1 say they mean?',
+    ideas: [['glucose above the renal threshold', /renal|threshold|180/i], ['ketone bodies from burning fat', /ketone|fat/i], ['protein from damaged kidney filters', /protein|albumin|kidney/i], ['the normal sample', /normal|healthy/i]],
+    get sample(){ return `Sample ${L1()} was normal in every test, so it is Patient 1. Sample ${L2()} had glucose only. Blood glucose above about 180 mg/dL spills into urine, so it is Patient 2. Sample ${L3()} had glucose, ketones and a low pH. Without insulin, fat is burned and ketone bodies form, so it is Patient 3. Sample ${L4()} had protein. Damaged kidney filters leak albumin, so it is Patient 4.`; }},
+  {t: 'Q.1', q: 'Q.1 Patients 1 and 2 both have glucose in their blood, but only one has glucose in the urine. Explain why, using the term renal threshold. Why does glucose in the urine make a person urinate more often and feel thirsty?', hint: 'Compare 92 mg/dL and 260 mg/dL with about 180 mg/dL. What does dissolved glucose do to water?',
+    ideas: [['the renal threshold (about 180 mg/dL)', /renal|threshold|180/i], ['Patient 1 is below it; Patient 2 is above it', /above|below|over|under|260|92/i], ['glucose pulls water with it', /water|thirst|urinat|osmo/i]],
+    sample: 'Patient 1’s blood glucose is 92 mg/dL, below the renal threshold. The kidneys take all the glucose back. Patient 2’s is 260 mg/dL, above the threshold of about 180 mg/dL. The extra glucose spills into the urine. It pulls water with it, so the person urinates more and feels thirsty.'},
+  {t: 'Q.2', q: 'Q.2 Write the reaction on the glucose pad for both steps. Which carbon of glucose is oxidized [O], and to what functional group? Why is the glucose pad negative for fructose or lactose, while Benedict’s test is positive for both?', hint: 'Step 1 uses glucose oxidase; step 2 uses peroxidase. Think about enzyme specificity.',
+    ideas: [['glucose oxidase makes gluconic acid and H₂O₂', /oxidase|gluconic|h2o2|h₂o₂|peroxide/i], ['peroxidase colors the dye', /peroxidase|dye/i], ['carbon 1, the aldehyde, becomes a carboxylic acid', /c1|c-1|carbon 1|aldehyde|carboxyl/i], ['the enzyme fits only glucose; Benedict’s reacts with any reducing sugar', /specific|only glucose|fit|any reducing|reducing sugar/i]],
+    sample: 'Step 1: glucose + O₂ → gluconic acid + H₂O₂ (glucose oxidase). Step 2: H₂O₂ + colorless dye → colored dye + H₂O (peroxidase). Carbon 1, the aldehyde, is oxidized to a carboxylic acid. The enzyme fits only glucose, so fructose and lactose give no color. Benedict’s test reacts with any reducing sugar.'},
+  {t: 'Q.3a', q: 'Q.3a A patient in diabetic ketoacidosis has a lot of β-hydroxybutyrate but very little acetoacetate in the urine. Will the ketone pad show the true level of ketone bodies? Explain, using the structures in Table 3.', hint: 'Which group does nitroprusside react with? Does β-hydroxybutyrate still have it?',
+    ideas: [['no: the pad misses β-hydroxybutyrate', /\bno\b|miss|not detect|does not|doesn’t|doesn't|too low|under/i], ['β-hydroxybutyrate has an –OH where acetoacetate has a C=O', /oh\b|–oh|-oh|alcohol|hydroxyl|c=o|carbonyl/i]],
+    sample: 'No. The pad reacts with the CH₂ between the two C=O groups of acetoacetate. In β-hydroxybutyrate, that ketone C=O has become an –OH. So the pad does not detect it, and the strip reads too low.'},
+  {t: 'Q.3c', q: 'Q.3c Why was the pH of the ketoacidosis sample lower than the pH of the normal sample?', hint: 'What kind of compounds are acetoacetate and β-hydroxybutyrate?',
+    ideas: [['ketone bodies are acids', /acid/i], ['they add H⁺, which lowers the pH', /h\+|h⁺|proton|lower|ph/i]],
+    sample: 'Acetoacetate and β-hydroxybutyrate are acids. They release H⁺ ions. The kidneys send some of the extra acid into the urine. So the urine pH is lower than normal.'},
+  {t: 'Q.4', q: 'Q.4 Which patient’s sample contained protein? What does albumin in urine suggest about the kidneys? Why does the strip protein pad detect albumin even though its buffer keeps the pH from changing?', hint: 'Look at your B.2 results. What is the “protein error” of an indicator?',
+    ideas: [['Patient 4’s sample', /patient 4|4\b/i], ['the kidney filters are damaged and leak', /kidney|filter|damage|leak/i], ['albumin binds the indicator (protein error)', /bind|protein error|indicator/i]],
+    get sample(){ return `Sample ${L4()}, from Patient 4, had protein. Healthy kidney filters keep albumin in the blood, so the filters are damaged. On the pad, albumin binds the indicator and changes its color. The buffer keeps the pH steady, so the color change comes from the protein (the protein error).`; }},
+  {t: 'Q.6', q: 'Q.6 For the Patient 2 sample, the measured specific gravity was higher than the strip value. Explain why, using what each method detects. Which method better shows how concentrated the urine of a patient with diabetes is?', hint: 'The strip pad detects ions only. Is glucose an ion?',
+    ideas: [['the strip pad detects only ions', /ion/i], ['glucose is a molecule, not an ion, but adds mass', /glucose|not an ion|molecule|nonelectrolyte/i], ['weighing (or a refractometer) shows the true concentration', /measur|weigh|refract|density|better/i]],
+    sample: 'The strip pad detects only ions. Glucose is a molecule, not an ion, so the strip ignores it. Weighing counts everything dissolved, glucose included. So the measured value is higher, and weighing better shows how concentrated the urine is.'},
+  {t: 'Q.7', q: 'Q.7 Every sample gave a white solid with silver nitrate. Write the net ionic equation. Why is chloride always present in normal urine, and why was nitric acid added first?', hint: 'Which ions form the solid? What else in urine can form a solid with Ag⁺?',
+    ideas: [['Ag⁺(aq) + Cl⁻(aq) → AgCl(s)', /agcl|ag\+|ag⁺/i], ['chloride is a salt the kidneys always excrete', /salt|nacl|always|electrolyte|excret|kidney/i], ['HNO₃ keeps phosphate from forming a solid', /phosphate|nitric|hno3|hno₃|other ions/i]],
+    sample: 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s). We eat salt every day, and the kidneys excrete the extra to keep the blood’s salt level steady. So chloride is always in urine. Nitric acid is added first so phosphate does not also form a solid with Ag⁺.'}];
+function sub(ids){ const a = new Array(QW.length); ids.forEach(i => { a[i] = QW[i]; }); return a; }
+const Q3B = Bench.choiceTable({key: 'q3b', rows: [{id: 'b', name: 'Q.3b Acetoacetate → β-hydroxybutyrate is'}], cols: [{id: 'a', name: 'Your answer', choice: ['An oxidation [O]: the C=O loses hydrogen', 'A hydrolysis: water splits the molecule', 'A reduction [H]: the ketone C=O gains hydrogen and becomes C–OH'], want: () => 'A reduction [H]: the ketone C=O gains hydrogen and becomes C–OH',
+  hints: () => ['Compare the structures in Table 3: what happens to the ketone C=O?', 'Adding H to a C=O makes an alcohol. Is that [O] or [H]?'],
+  why: () => ({'An oxidation [O]: the C=O loses hydrogen': 'The C=O gains hydrogen and becomes C–OH. Gaining hydrogen is a reduction.', 'A hydrolysis: water splits the molecule': 'The molecule is not split. Both have four carbons.'}), right: () => 'The ketone C=O of acetoacetate gains two hydrogens (NADH) and becomes the C–OH of β-hydroxybutyrate.'}]});
+const Q5R = [{id: 'a', name: 'Q.5a The glucose pad is read at 10 seconds instead of 30 seconds.'}, {id: 'b', name: 'Q.5b The strip bottle was left open for a week.'}, {id: 'c', name: 'Q.5c A urine sample is very basic (pH 9), which overwhelms the buffer on the protein pad.'}, {id: 'd', name: 'Q.5d A sample has a lot of vitamin C, a reducing agent that destroys H₂O₂ on the glucose pad.'}, {id: 'e', name: 'Q.5d Would vitamin C affect Benedict’s test the same way?'}];
+const Q5FP = ['False positive', 'False negative'], Q5E = ['No: it gives a false positive, because vitamin C also reduces Cu²⁺', 'Yes: it gives a false negative in Benedict’s test too', 'No effect on Benedict’s test'];
+const Q5W = {a: 'False negative', b: 'False negative', c: 'False positive', d: 'False negative', e: Q5E[0]};
+const Q5 = Bench.choiceTable({key: 'q5', rows: Q5R, cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'e' ? Q5E : Q5FP, want: r => Q5W[r.id],
+  hints: r => [({a: 'At 10 s the color has not finished developing.', b: 'Moisture in the air ruins the pads.', c: 'A high pH turns the indicator blue-green by itself.', d: 'With no H₂O₂, can peroxidase make the color?', e: 'Benedict’s test works by reducing Cu²⁺. What does a reducing agent do to Cu²⁺?'})[r.id]],
+  why: r => ({a: {'False positive': 'Reading early gives a color that is too light, not too dark.'}, b: {'False positive': 'Ruined pads react less, so they read too low.'}, c: {'False negative': 'The high pH changes the indicator color by itself, so it looks like protein.'}, d: {'False positive': 'Without H₂O₂, no dye color forms, so glucose is missed.'},
+    e: {[Q5E[1]]: 'Vitamin C is a reducing agent. In Benedict’s test, it reduces Cu²⁺ just like a sugar does.', [Q5E[2]]: 'Vitamin C is a reducing agent, and Benedict’s test detects reducing agents.'}})[r.id],
+  right: r => ({a: 'The pad looks lighter than it should, so glucose reads low or negative.', b: 'Damp pads lose their reagents and miss what is there.', c: 'The color comes from the pH, not from protein.', d: 'Glucose is there, but the pad shows no color.', e: 'Vitamin C reduces blue Cu²⁺ to Cu₂O, so Benedict’s looks positive.'})[r.id]}]});
+const Q8 = Bench.choiceTable({key: 'q8', rows: [{id: 'a', name: 'Q.8a (Optional, textbook case.) Rosa has type 2 diabetes, and her blood glucose is often above 180 mg/dL. Her urine would most resemble'}, {id: 'b', name: 'Q.8b If Rosa began to make large amounts of ketone bodies, which pad would change, and which ketone body would the strip miss?'}, {id: 'c', name: 'Q.8c From which kind of molecule in the diet does the nitrogen in urea come?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({a: ['The Patient 4 sample: protein', 'The Patient 2 sample: glucose but no ketones', 'The Patient 1 sample: normal'], b: ['The glucose pad; it misses acetoacetate', 'The ketone pad; it misses β-hydroxybutyrate', 'The protein pad; it misses acetone'], c: ['Fats', 'Carbohydrates', 'Proteins (amino acids)']})[r.id],
+    want: r => ({a: 'The Patient 2 sample: glucose but no ketones', b: 'The ketone pad; it misses β-hydroxybutyrate', c: 'Proteins (amino acids)'})[r.id], hints: r => [({a: 'Glucose above the renal threshold spills into urine.', b: 'Nitroprusside needs the CH₂ between two C=O groups.', c: 'Which nutrients contain nitrogen?'})[r.id]],
+    why: r => ({a: {'The Patient 4 sample: protein': 'Protein shows kidney damage, not high blood glucose.', 'The Patient 1 sample: normal': 'Above 180 mg/dL, glucose spills into the urine.'}, b: {'The glucose pad; it misses acetoacetate': 'The ketone pad detects acetoacetate well.', 'The protein pad; it misses acetone': 'Ketone bodies are not proteins.'}, c: {Fats: 'Fats have only C, H and O.', Carbohydrates: 'Carbohydrates have only C, H and O.'}})[r.id], right: () => ''}]});
+const qsDone = () => L.discDone(sub([1, 2, 3, 4, 5, 6, 7])) && Q3B.done() && Q5.done();
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1, 2, 3]))}${Q3B.html()}${L.discHTML(sub([4, 5]))}<h3>Q.5 False positive or false negative?</h3>${Q5.html()}${L.discHTML(sub([6, 7]))}<h3>Q.8 Optional textbook case</h3>${Q8.html()}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); Q3B.wire(el); Q5.wire(el); Q8.wire(el); }
+
+/* ======================= safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'u', name: 'Where do the urine samples in this lab come from?'}, {id: 'ag', name: 'You use 1% silver nitrate (AgNO₃) and 10% nitric acid (HNO₃). How do you handle them, and where do those tubes go?'}, {id: 'st', name: 'Where do the used test strips go?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({u: ['Each student brings a sample so the results are real', 'Simulated urine made by the stockroom. Never bring or test your own urine.', 'Real samples donated by volunteers'],
+    ag: ['Gloves on, dropper bottles only. The tubes go in Aqueous waste.', 'Gloves on. The tubes go in Halogenated waste because they contain chloride.', 'No gloves needed. Rinse the tubes down the drain.'], st: ['Trash', 'Solid waste', 'Down the drain']})[r.id],
+    want: r => ({u: 'Simulated urine made by the stockroom. Never bring or test your own urine.', ag: 'Gloves on, dropper bottles only. The tubes go in Aqueous waste.', st: 'Solid waste'})[r.id],
+    hints: r => [({u: 'Read the first paragraph of the Introduction and the Hazards.', ag: 'AgNO₃ stains skin brown-black, and HNO₃ is corrosive. Is chloride from NaCl an organic halide?', st: 'The pads hold small amounts of chemicals.'})[r.id]],
+    why: r => ({u: {'Each student brings a sample so the results are real': 'Never bring a urine sample to lab or test your own urine. The results are not a medical test.', 'Real samples donated by volunteers': 'No real urine is used, so there is no biohazard.'},
+      ag: {'Gloves on. The tubes go in Halogenated waste because they contain chloride.': 'The chloride comes from NaCl, a salt. Halogenated waste is only for organic halides and Br₂ or I₂.', 'No gloves needed. Rinse the tubes down the drain.': 'Silver nitrate stains skin and is toxic. HNO₃ burns. Never pour them down the drain.'},
+      st: {Trash: 'The pads hold chemicals, so used strips are Solid waste.', 'Down the drain': 'Strips are solids with chemicals on them. They go in Solid waste.'}})[r.id],
+    right: r => ({u: 'The samples are water, salts, urea and food coloring. This is a chemistry exercise, not a medical test.', ag: 'Silver is a toxic metal in water, so the tubes go in Aqueous waste.', st: 'Used strips hold dyes and other chemicals.'})[r.id]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p><b>All of the “urine” in this lab is simulated urine made by the stockroom from water, salts, urea and yellow food coloring.</b> No real urine is used. Never bring a urine sample to lab, and never test your own urine. This is a chemistry exercise, not a medical test.</p>
+  <p class="tip">You read urine test strips on four samples (W, X, Y and Z), confirm the results with four tests, and match each sample to a fictional patient. Goggles and gloves on. Start your boiling-water bath (400-mL beaker on a hot plate) now.</p>
+  <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. The boiling-water bath is heating.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
+
+/* ======================= lab detective ======================= */
+const TW = (cap, head, rows) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(cap)} (scrolls sideways)"><table class="t"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k];
+  if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
+  return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
+const TAKEW = {new: 'new strip, bottle closed', open: 'new strip, bottle left open', reuse: 'old strip rinsed and reused'};
+function detHTML(){ const head = LET.map(l => `${l}<br><small>Patient ${S().map[l]}</small>`);
+  const tA = TW('Part A strips', ['Pad', ...head], PADS.map(p => [`<b>${p.name}</b><br><small>read at ${rtLabel(p.t)}</small>`, ...LET.map(l => { const r = AS(l).reads[p.id], w = r ? timing(p, r.t) : ''; return `${esc(p.blocks[pat(l).pads[p.id]][0])}<br><small>${r ? `you read it at ${fmtT(r.t)}${w ? ' (' + w + ')' : ''}: ${callTxt(akey(l, p.id))}` : '—'}</small>`; })]));
+  const hand = `<ul>${LET.map(l => { const st = AS(l); return `<li>Sample ${l}: ${esc(TAKEW[st.take] || '—')}; dipped ${st.dip ? st.dip.toFixed(1) + ' s' : '—'}; ${st.blot === 'up' ? 'held upright' : st.blot ? 'held level' : '—'}.</li>`; }).join('')}</ul>`;
+  const care = id => ({ben: benCall(benCol(benLevel(gPct(id), 300, true))), ssa: SSA_CH[ssaRead(ssaLevel(pLev(id), 120, true))], ag: id === 'wat' ? AG_CH[1] : AG_CH[0]});
+  const tB = TW('Part B tubes', ['Sample', 'B.1 Benedict’s', 'B.2 Sulfosalicylic acid', 'B.3 Silver nitrate'], BROWS.map(r => { const c = care(r.id); return [`<b>${esc(r.name)}</b>${r.id === 'wat' ? '' : `<br><small>${esc(pat(r.id).rec)}</small>`}`, ...['ben', 'ssa', 'ag'].map(col => `${esc(c[col])}<br><small>${callTxt(B.kid(r, {id: col}))}</small>`)]; }));
+  const g = G(), tG = TW('B.4 specific gravity', ['Liquid', 'True specific gravity', 'Your mass (g)', 'How you did it', 'Your specific gravity'], SGL.map(k => { const h = g.how[k] || {}; return [`<b>${esc(sgName(k))}</b>`, sgTrue(k).toFixed(4), esc(g.rec[k] || '—'), [h.rinse === 'no' ? 'pipette not rinsed' : h.rinse === 'rin' ? 'rinsed' : '', h.fill === 'above' ? 'filled from above' : h.fill === 'eye' ? 'eye level' : ''].filter(Boolean).join(', ') || '—', k === 'wat' ? '1.000' : esc(L.S.calc.v['sg_' + k] || '—')]; }));
+  const sl = Object.values(DET().slip), grid = new Set(B.pairs().map(([r, c]) => B.kid(r, c))), aK = new Set(Object.keys(ACALC));
+  const miss = Object.keys(L.cfg.calc).filter(k => !grid.has(k) && !aK.has(k) && (L.S.calc.tries[k] || L.S.calc.as[k]));
+  return `<h3>What was in each sample</h3><p>${LET.map(l => `<b>${l}</b> = Patient ${S().map[l]}`).join(' · ')}. The letters change from section to section.</p>
+   <h3>Part A: each pad</h3><p class="tip">Each cell shows the block a careful reading gives, then when you read the pad and how your call went. Your call was checked against what your pad showed when you read it.</p>${tA}<p><b>How you handled each strip:</b></p>${hand}
+   <h3>Part B: each tube</h3><p class="tip">Each cell shows what a careful test gives (mixed; Benedict’s heated 5 min; sulfosalicylic acid read at 2 min; HNO₃ first), then how your call went.</p>${tB}
+   <h3>B.4: specific gravity</h3>${tG}
+   <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the step. It is what to watch for at the real bench.</p>` : '<p>None. Every step was done the way the procedure says.</p>'}
+   <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(k => `<li>${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].choice ? L.cfg.calc[k].want() : L.answerFor(k))}”.</li>`).join('')}</ul>` : '<p>Every other answer was right on the first try.</p>'}`; }
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, gd, bd) => out.push([!!ok, ok ? gd : bd, gd]);
+  chk(!d.reuse, 'A new strip for every sample', 'A used strip was rinsed and used again');
+  chk(!d.open, 'Strip bottle closed right away', 'Strip bottle left open');
+  chk(!d.soak, 'Each strip dipped for about 1 second', 'A strip stayed in the sample too long');
+  chk(!d.up, 'Strips held level', 'A strip was held upright, so the pads ran together');
+  chk(!d.early, 'No pad read before its read time', 'A pad was read too early');
+  chk(!d.late, 'No pad read long after its read time', 'A pad was read too late');
+  chk(!d.bmix && !d.smix, 'Every B.1 and B.2 tube mixed', 'A tube was not mixed');
+  chk(!d.bshort, 'Benedict’s tubes heated about 5 minutes', 'A Benedict’s tube was heated too briefly');
+  chk(!d.sshort, 'Sulfosalicylic acid tubes read after 2 minutes', 'A sulfosalicylic acid tube was read too soon');
+  chk(!d.nohno3, 'HNO₃ added before AgNO₃', 'AgNO₃ added without HNO₃ first');
+  chk(!d.norinse, 'Pipette rinsed with each new sample', 'Pipette not rinsed with the new sample');
+  chk(!d.above, 'Pipette filled at eye level', 'Pipette filled by eye from above');
+  chk(!d.tare, 'Balance tared with the empty beaker', 'A mass was recorded without a proper tare');
+  chk(!d.doors, 'Balance doors closed for each reading', 'A mass was recorded with the doors open');
+  chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container');
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your observations and answers are in, so here is what really happened. Nothing here changes your grade.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+function bTable(){ const v = (l, col) => L.S.calc.v[B.kid({id: l}, {id: col})] || '', pct = c => ({'Clear blue': '0', Green: '0.5', Yellow: '1', Orange: '1.5', 'Brick red': '2 or more'})[c.split(':')[0]] || '—', cols = [...LET, 'wat'], g = G();
+  const row = (h, f) => `<tr><th>${h}</th>${cols.map(l => `<td>${f(l)}</td>`).join('')}</tr>`;
+  return `<table><tr><th>Test</th>${LET.map(l => `<th>${l}</th>`).join('')}<th>Water</th></tr>${row('B.1 Benedict’s color', l => esc(v(l, 'ben').split(':')[0] || '—') + L.SA(B.kid({id: l}, {id: 'ben'})))}${row('B.1 Estimated glucose (%)', l => v(l, 'ben') ? pct(v(l, 'ben')) : '—')}
+    ${row('B.2 Sulfosalicylic acid reading', l => esc(v(l, 'ssa').split(':')[0] || '—') + L.SA(B.kid({id: l}, {id: 'ssa'})))}${row('B.3 Silver nitrate result', l => esc(v(l, 'ag') || '—') + L.SA(B.kid({id: l}, {id: 'ag'})))}
+    ${row('B.4 Mass of 10.00 mL (g)', l => esc(g.rec[l] || '—'))}${row('B.4 Specific gravity (measured)', l => l === 'wat' ? '1.000' : L.cdone('sg_' + l) ? esc(L.S.calc.v['sg_' + l]) + L.SA('sg_' + l) : '—')}${row('Specific gravity (strip, from Part A)', l => l === 'wat' ? '—' : esc(L.S.calc.v[akey(l, 'sg')] || '—'))}</table>`; }
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Urine test strips', aTable() + `<p>${LET.map(l => { const st = AS(l); return `Sample ${l}: ${esc(TAKEW[st.take] || '—')}, dipped ${st.dip ? st.dip.toFixed(1) : '—'} s, ${st.blot === 'up' ? 'held upright' : 'held level'}.`; }).join(' ')}</p>`)
+  + sec('B. Confirmation tests', bTable() + '<p>B.4 option used: weighing.</p>' + B5.table() + B5W.table() + '<h3>Your observations</h3>' + B.table())
+  + sec('C. Identifying the patients', C1.table() + `<p><b>C.1 Evidence:</b> ${esc(S().ans[0] || '—')}</p>` + C2.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'}</p>`) + sec('Notes', `<p>${esc(S().notes.join(' ')) || 'None.'}</p>`); }
+function calcHTML(){ return L.reportHeader('Questions') + sec('What the results say about metabolism (COR objective 5)', MET.table()) + L.answersHTML(QW, 'Written answers') + sec('Q.3b', Q3B.table()) + sec('Q.5', Q5.table()) + sec('Q.8 (optional)', Q8.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+
+L.start({id: 'urine', code: 'New lab', title: 'Urinalysis (simulated urine)', key: 'chem3b.urine.v1', source: 'CHEM 3B Laboratory Manual (draft lab)',
+  blurb: 'Read urine test strips at each pad’s read time on four simulated urine samples. Confirm the results with Benedict’s, sulfosalicylic acid, silver nitrate and specific gravity tests. Then match each sample to a patient.', fresh,
+  calc: trackFirst(Object.assign({}, SAF.calc, RT.calc, ACALC, B.calc, SGC, B5.calc, B5W.calc, C1.calc, C2.calc, MET.calc, Q3B.calc, Q5.calc, Q8.calc)),
+  stations: [
+    {id: 'intro', title: 'Before you start', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'a', title: 'A. Test strips', short: 'Read the pads', done: aDone, open: () => SAF.done(), render: renderA},
+    {id: 'b', title: 'B.1–B.3 Confirmations', short: 'Tube tests', done: () => B.allDone(), open: () => SAF.done(), render: renderB},
+    {id: 'sg', title: 'B.4–B.5 Specific gravity', short: 'Weighing', done: sgDone, open: () => SAF.done(), render: renderSG},
+    {id: 'c', title: 'C. The patients', short: 'Match them', done: cDone, open: () => aDone() && B.allDone() && sgDone(), render: renderC},
+    {id: 'met', title: 'Metabolism', short: 'What it means', done: metDone, open: () => cDone(), render: renderMet},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => aDone() && B.allDone() && sgDone(), render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: () => cDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && metDone() && WST.done(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'sg', 'c', 'met', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check first. Parts A, B.1–B.3 and B.4 can go in any order. Part C opens when they are done.</li><li>Read each strip pad when you choose, then match it with the chart. Write what you see in the tube tests in your own words, then call the result.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Samples ${LET.map(l => l + '=' + (L.S.calc.v[C1.kid({id: l}, {id: 'p'})] || '?')).join(', ')}`,
+    payload: () => ({map: S().map, A: S().A, b: B.payload(), G: S().G, as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
+  refs: `<div class="ref"><b>Simulated urine only.</b> The samples are water, salts, urea and yellow food coloring made by the stockroom. The results are not a medical test.</div>
+   <div class="ref"><b>Table 1: some substances in urine</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Substance</th><th>Normal urine</th><th>A high level suggests</th></tr>
+    <tr><td>Glucose</td><td>none detected</td><td>blood glucose above the renal threshold (about 180 mg/dL), as in uncontrolled diabetes</td></tr>
+    <tr><td>Ketone bodies</td><td>none detected</td><td>fat used for energy instead of glucose: type 1 diabetes without insulin (diabetic ketoacidosis), starvation, very low-carbohydrate diets</td></tr>
+    <tr><td>Protein (albumin)</td><td>none or a trace</td><td>kidney damage (the filters leak protein)</td></tr>
+    <tr><td>Urobilinogen</td><td>0.2–1 mg/dL (normal blocks)</td><td>liver disease, or rapid breakdown of red blood cells</td></tr>
+    <tr><td>Specific gravity</td><td>1.005–1.030</td><td>high: concentrated urine or a lot of dissolved glucose; low: very dilute urine</td></tr>
+    <tr><td>pH</td><td>about 4.6–8 (often near 6)</td><td>low: acids in the blood, such as ketone bodies</td></tr>
+    <tr><td>Cl⁻, Na⁺, K⁺</td><td>always present</td><td>the kidneys adjust how much salt leaves to keep the blood’s salt level constant</td></tr></table></div></div>
+   <div class="ref"><b>Table 2: the strip pads</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Pad</th><th>How it works</th><th>Positive color</th></tr>
+    <tr><td>Glucose</td><td>glucose oxidase makes H₂O₂; peroxidase uses it to color a dye. Glucose only.</td><td>blue-green to brown</td></tr>
+    <tr><td>Ketones</td><td>nitroprusside reacts with the CH₂ between the two C=O groups of acetoacetate</td><td>pink to purple</td></tr>
+    <tr><td>Specific gravity</td><td>releases H⁺ when ions are present; detects ions only</td><td>blue-green → yellow-green</td></tr>
+    <tr><td>Blood</td><td>heme acts like peroxidase and oxidizes a dye</td><td>green spots or solid green</td></tr>
+    <tr><td>pH</td><td>methyl red and bromthymol blue</td><td>orange (pH 5) → blue (pH 8.5)</td></tr>
+    <tr><td>Protein</td><td>tetrabromophenol blue held near pH 3; albumin binds it (the protein error)</td><td>yellow → green → blue-green</td></tr>
+    <tr><td>Urobilinogen</td><td>forms a pink dye</td><td>light pink → dark pink</td></tr></table></div><small>Read each pad at the time on your bottle chart. Too early: the color is not finished (false low). Much too late: the color keeps changing (often false high).</small></div>
+   <div class="ref"><b>Glucose pad</b><br>glucose + O₂ → gluconic acid + H₂O₂ (glucose oxidase)<br>H₂O₂ + colorless dye → colored dye + H₂O (peroxidase)</div>
+   <div class="ref"><b>Table 3: the ketone bodies</b><br>Acetoacetate CH₃–CO–CH₂–COO⁻: positive on the strip.<br>Acetone CH₃–CO–CH₃: weak or none.<br>β-Hydroxybutyrate CH₃–CH(OH)–CH₂–COO⁻: negative (no C=O on that carbon).</div>
+   <div class="ref"><b>Urobilinogen</b><br>Heme from old red blood cells → bilirubin (liver, bile) → urobilinogen (intestinal bacteria). The liver takes most absorbed urobilinogen back. Urobilinogen is unstable and is not in the simulated urine, so every sample reads the lowest block, “0.2, normal”.</div>
+   <div class="ref"><b>Table 4: reading the confirmation tests</b><br><b>Benedict’s (B.1):</b> clear blue = negative; green = trace (about 0.5%); yellow = about 1%; orange = about 1.5%; brick red = 2% or more.<br><b>Sulfosalicylic acid (B.2), in front of the line card:</b> clear, lines sharp = 0; faint haze, lines sharp = trace; cloudy, lines blurry = 1+ to 2+; heavy white cloud, lines hidden = 3+ to 4+.<br><b>Silver nitrate (B.3):</b> clear = no chloride; white cloud or solid = chloride. Ag⁺(aq) + Cl⁻(aq) → AgCl(s)</div>
+   <div class="ref"><b>Specific gravity (B.4)</b><br>specific gravity = mass of 10.00 mL of sample ÷ mass of 10.00 mL of water</div>
+   <div class="ref"><b>Waste</b><br>Solid waste: used strips and the paper towel used to blot them. Aqueous waste: Benedict’s tubes, silver nitrate tubes, all samples. Non-halogenated organic waste: sulfosalicylic acid tubes. Down the drain: only plain bath water and plain distilled water. Nothing goes in Halogenated waste.</div>`,
+  media: [{t: 'Metabolic Marathon', u: 'https://itsdrdan.github.io/metabolism/', k: 'game', d: 'Practice the pathways behind ketone bodies, glucose and urea.'},
+    {t: 'Exp 8 Tests for Carbohydrates', u: '../e08/', k: 'sim', d: 'Benedict’s test, the same one you use in B.1.'}],
+  sources: '<p>Procedure, tables and questions follow the draft experiment “Urinalysis” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0), draft lab, not yet run in a teaching lab. All samples are simulated urine. The strip colors, timing and results are modeled from the draft’s expected results; there is no class data yet.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m), keep = JSON.stringify(S().A), careful = {dip: 1, blot: 'level', old: false, carry: null};
+  [1, 2, 3, 4].forEach(n => { const l = LET.find(x => S().map[x] === n); PADS.forEach(p => { const x = padX(p.id, l, p.t + 5, careful); if (Math.round(x) !== PAT[n].pads[p.id]) bad(`careful read: patient ${n} ${p.id} gives ${Math.round(x)}`); }); });
+  const l3 = letterOf(3), l1 = letterOf(1), l4 = letterOf(4);
+  if (Math.round(padX('glu', l3, 8, careful)) >= 5) bad('reading the glucose pad early must read low');
+  if (Math.round(padX('glu', l1, 150, careful)) < 1) bad('reading the glucose pad very late must drift high');
+  if (Math.round(padX('pro', l1, 65, Object.assign({}, careful, {dip: 15}))) < 1) bad('a soaked strip reads protein high');
+  if (Math.round(padX('ph', l1, 65, Object.assign({}, careful, {blot: 'up'}))) !== PAT[1].pads.ph - 1) bad('runover lowers pH by one block');
+  if (Math.round(padX('ket', l1, 45, Object.assign({}, careful, {carry: {ket: 4}}))) !== 4) bad('a reused strip keeps the old ketone color');
+  if (benCol(benLevel(2, 300, true)) !== 'red' || benCol(benLevel(1, 300, true)) !== 'yellow' || benCol(benLevel(0, 300, true)) !== 'blue' || benCol(benLevel(2, 120, true)) === 'red' || benCol(benLevel(2, 300, false)) === 'red') bad('Benedict model');
+  if (ssaRead(ssaLevel(1, 120, true)) !== 3 || ssaRead(ssaLevel(0, 120, true)) !== 0 || ssaRead(ssaLevel(1, 15, true)) === 3 || ssaRead(ssaLevel(1, 120, false)) === 3) bad('sulfosalicylic acid model');
+  const sg3 = n => +(9.978 * PAT[n].sg / 9.978).toFixed(3), dB5 = n => Math.round((sg3(n) - +PADI.sg.blocks[PAT[n].pads.sg][0]) * 1000);
+  if (dB5(2) < 3 || Math.abs(dB5(1)) >= 3 || Math.abs(dB5(3)) >= 3 || Math.abs(dB5(4)) >= 3) bad('B.5: only the type 2 sample differs by 0.003 or more');
+  const sigs = [1, 2, 3, 4].map(n => [PAT[n].pads.glu, PAT[n].pads.ket, PAT[n].pads.pro].join('|')); if (new Set(sigs).size !== 4) bad('the four samples must be distinguishable');
+  if (new Set(PADS.map(p => p.t)).size < 4 || PADS.some(p => !RT_CH.includes(rtLabel(p.t)))) bad('read times');
+  PADS.forEach(p => { if (new Set(p.blocks.map(b => b[2])).size !== p.blocks.length) bad('color names must be unique: ' + p.id); });
+  B.pairs().forEach(([r, c]) => { if (!L.cfg.calc[B.kid(r, c)]) bad('missing calc ' + B.kid(r, c)); });
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  S().A = JSON.parse(keep); if (!l4) bad('letter map');
+  return out.length ? out : 'OK'; };
+/* finishes every station through the page's own controls (used by tools/check.js; runs only on localhost) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms)), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); }, click = s => { const b = q(s); if (b) b.click(); return !!b; };
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled]), #station input.num:not([readonly])[id^="c_"]'); if (!s) break; const k = s.id.slice(2), d = Lab.cfg.calc[k]; s.value = d.choice ? d.want() : Lab.answerFor(k); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const ans = () => document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Patient 4 protein albumin binds the indicator (protein error), kidney filters damaged and leak; renal threshold 180, Patient 2 above, 92 below; glucose pulls water, thirst; glucose oxidase gluconic H2O2, peroxidase dye, carbon 1 aldehyde carboxylic, specific to glucose, any reducing sugar; no, the pad misses it, –OH alcohol; ketone bodies acid H+ lower pH from fat; strip detects only ions, glucose is a molecule, weighing measures density better; AgCl Ag+ Cl-, salt always excreted, nitric acid phosphate; normal healthy.'));
+  const grid = (st, obs) => { L.go(st); for (let g = 0; g < 40; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
+    for (let j = 0; j < 80; j++){ const now = q('.steps li.now'); if (!now) break; const m = now.textContent.match(/(?:Heat for|Wait) (\d+) min/), tt = (now.querySelector('[data-bclkt]') || {}).textContent || '', more = m && !(/min/.test(tt) && parseFloat(tt) >= +m[1]);
+      const b = (!more && q('[data-bnext]')) || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]'); if (!b) break; b.click(); }
+    const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
+  L.go('intro'); solve();
+  L.go('a'); solve();
+  for (let s = 0; s < 4; s++){ click('[data-apk="take"][data-v="0"]'); const dp = q('#aDip'); if (dp){ dp.dispatchEvent(new PointerEvent('pointerdown', {button: 0, pointerId: 1, bubbles: true})); await sleep(500); dp.dispatchEvent(new PointerEvent('pointerup', {button: 0, pointerId: 1, bubbles: true})); } await sleep(50); click('[data-apk="blot"][data-v="0"]');
+    for (const p of [...PADS].sort((a, b) => a.t - b.t)){ for (let k = 0; k < 200 && AS(curL()).t < p.t + 1; k++) click('[data-atick]'); click(`[data-ard="${p.id}"]`); }
+    click('#aDone'); solve(); click('#aNext'); }
+  grid('b', 'The tube is clear blue or green yellow orange brick red; a white cloud or haze, the lines look sharp or blurry, a white solid.');
+  L.go('sg'); for (let i = 0; i < 5; i++){ click('#gDo'); click('[data-bp="ana"]'); const dr = q('[data-bd="ana"]'); if (dr && /Close/.test(dr.textContent)) dr.click(); click('[data-bz="ana"]'); click('#gNext');
+    click('[data-gpk="rinse"][data-v="0"]'); click('[data-gpk="fill"][data-v="0"]'); click('#gAdd'); await sleep(1400);
+    const t = q('#br_ana').textContent.replace(/[^\d.\-]/g, ''); q('#bi_ana').value = t; click('[data-br="ana"]'); }
+  solve(); L.go('sg'); solve(); L.go('sg'); solve();
+  L.go('c'); solve(); ans(); L.go('c'); solve(); L.go('met'); solve();
+  L.go('clean'); [['st', 'solid'], ['pt', 'solid'], ['be', 'aq'], ['ss', 'non'], ['ag', 'aq'], ['sm', 'aq'], ['wb', 'drain'], ['gl', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('qs'); solve(); ans(); L.go('qs'); solve(); L.go('det'); L.go('report'); };
+</script>
+</body></html>

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual draft lab Digestion of Foods: you digest egg-white protein with pepsin and pancreatin, digest milk fat with lipase and bile salts, check starch with amylase, and follow each product into its metabolic pathway.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<title>Digestion of Foods · CHEM 3B Virtual Lab Hub</title>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<!-- Draft Experiment: Digestion of Foods (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0; draft lab, not yet run in a teaching lab).
+     The student's data are their own readings and calls; every checked call uses the 3-try rule (a shown answer is marked "(shown)").
+     No class data exist yet: every value below is a modeled value set from the draft's NOTES (expected results, Sample Class Data). Times in minutes.
+     Part A (egg-white suspension, line card). Digested fraction D = 1 − e^(−k (t − lag)); turbidity τ = s (1 − D) + c;
+       digestion level from τ: > 0.85 → 0, > 0.55 → 1, > 0.2 → 2, else 3 (Table 2).
+       k (37 °C) = ln 5 / 13.5 · a for pepsin in HCl (a = 0.75–1.6 per student → level 3 at the 10-, 15- or 20-minute reading),
+       ln 5 / 28 · a2 for pancreatin at pH 8 (a2 = 0.75–1.3 → 25, 30 or "more than 30"); pepsin at pH 8 = 0 (denatured);
+       pancreatin at pH 2 = 2% of its pH 8 rate; water = 0. Boiled enzyme keeps e^(−t_boil / 45 s) of its activity (5 min → 0.1%).
+       Bath factor: 37 °C 1, rack 22 °C 0.3, boiling bath 0 (denatured). Not swirling at A.3 adds a 3-min lag (enzyme stays on top).
+       s = 1 for a stirred suspension; 0.35–0.7 per tube when measured from the top without stirring (the solid settled).
+       c = 0.3 extra cloudiness in a pancreatin tube when the bottle was shaken (solid added). A tube read without swirling
+       shows settled clumps at the bottom and a clearer top (apparent τ × 0.62, about one level clearer).
+     B.1 (oil + water ± bile salts): shaking time sh = 7.5 × seconds held. Water tube: big drops for 30 s, then two layers.
+       Bile tube: sh ≥ 8 s → milky all through, a thin oily film after 60 s; 3–8 s → like the water tube.
+     Part B (whole milk, Na₂CO₃, phenolphthalein). Pink P(t) = 1 − ((t − lag) / T)^1.6, pink gone when P < 0.06.
+       T = T0 · f_base / (activity · bath factor): T0 with bile salts 5.5–8 per student, without bile 2.0–2.6 × that (draft: 6 and 15);
+       boiled pancreatin activity as above; water 0. f_base = 1 (graduated cylinder) or 0.6–1.5 per tube (poured by eye). Lag 2 min unswirled.
+       pH at the end: 7 when white, else round(8 + 2P) (bright pink 10). "Fat hydrolyzed" when P < 0.75 at the end.
+     Starch check (added; Exp 13 link): starch left S = e^(−k t), k = 0.55 · am (0.8–1.25) · bath factor · g, g = 1 at pH 7, 0.001 at pH 2
+       (Exp 13 pH curve), 0 with water. Iodine spot: S > 0.75 blue-black, > 0.4 blue, > 0.1 red-brown, else yellow-brown (Exp 13 Table 2).
+     Pure functions are tested by selfTest(). -->
+<style>
+.btn.on{background:#e3edf7;border-color:#2f6690;box-shadow:inset 0 0 0 2px #2f6690}
+.trow,.lvrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0}
+.trow>b,.trow>label,.lvrow>b{min-width:56px}
+.trow select.num{flex:1 1 160px;max-width:260px}
+.lvrow .btn{min-width:44px}
+.small{font-size:13px}
+</style>
+<script src="../../shared/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/labkit.js?v=3"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, fb, rnd} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const note = t => { if (!S().notes.includes(t)) S().notes.push(t); };
+/* lab detective records: the first wrong pick on each answer box, and technique slips (kept even after a redo; they go to the report notes, not to the screen) */
+const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
+const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; note(t); save(); } };
+function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, f) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, f))).toString(16).padStart(2, '0')).join(''); };
+const TUBES5 = [0, 1, 2, 3, 4], TUBES4 = [0, 1, 2, 3];
+
+/* ======================= chemistry (pure) ======================= */
+const KPEP = Math.log(5) / 13.5, KPAN = Math.log(5) / 28;   /* per minute at 37 °C for a = 1 */
+const FT = {37: 1, 22: .3, 100: 0};
+const boilLeft = s => Math.exp(-(s || 0) / 45);
+function kProt(acid, enz, T, boilS, a, a2){ const f = FT[T] ?? 1;
+  if (enz === 'pep') return acid === 'hcl' ? KPEP * a * f : 0;
+  if (enz === 'bpep') return acid === 'hcl' ? KPEP * a * boilLeft(boilS) * f : 0;
+  if (enz === 'pan') return KPAN * a2 * (acid === 'buf' ? 1 : .02) * f;
+  return 0; }
+const digest = (k, t, lag) => t <= lag ? 0 : 1 - Math.exp(-k * (t - lag));
+const levelOf = tau => tau > .85 ? 0 : tau > .55 ? 1 : tau > .2 ? 2 : 3;
+const LOOK = ['milky; the lines cannot be seen', 'cloudy; the lines are faint shadows', 'hazy; the lines are blurry', 'clear or nearly clear; the lines are sharp'];
+/* Part B: minutes until the pink is gone */
+function tGone(bile, enz, T, boilS, bf, tb, nb){ const act = enz === 'pan' ? 1 : enz === 'bpan' ? boilLeft(boilS) : 0, f = FT[T] ?? 1;
+  return act * f > 0 ? tb * (bile === 'bile' ? 1 : nb) * bf / (act * f) : Infinity; }
+const pinkP = (Tg, t, lag) => !isFinite(Tg) || t <= lag ? 1 : Math.max(0, 1 - Math.pow((t - lag) / Tg, 1.6));
+const phB = P => P < .06 ? 7 : Math.round(8 + 2 * P);
+const hydB = P => P < .75 ? 'Yes' : 'No';
+/* B.1 emulsion: what the tube looks like t seconds after a shake of sh seconds */
+function emState(bile, sh, t){ if (bile && sh >= 8) return t < 60 ? 'milky' : 'film'; if (sh >= 3) return t < 30 ? 'drops' : 'layers'; return 'layers'; }
+const B1_CH = ['Two layers: oil on top, clear water below', 'Large oil drops moving through the water', 'Milky all through: tiny droplets spread out', 'Milky, with a thin oily film on top'];
+const EMCALL = {layers: B1_CH[0], drops: B1_CH[1], milky: B1_CH[2], film: B1_CH[3]};
+/* starch check */
+const kAmy = (row, T, am) => .55 * am * (FT[T] ?? 1) * ({n: 1, h: .001, w: 0})[row];
+const iodLv = s => s > .75 ? 'blue-black' : s > .4 ? 'blue' : s > .1 ? 'red-brown' : 'yellow-brown';
+const IODHEX = {'blue-black': '#1e2140', blue: '#2b4a9e', 'red-brown': '#8b3a2a', 'yellow-brown': '#d8a650'};
+
+/* ======================= state ======================= */
+const fresh = () => ({a: +rnd(.75, 1.6).toFixed(3), a2: +rnd(.75, 1.3).toFixed(3), tb: +rnd(5.5, 8).toFixed(2), nb: +rnd(2, 2.6).toFixed(2), am: +rnd(.8, 1.25).toFixed(3), reads: [], stamps: [null, null, null, null]});
+const T3 = [['hcl', 'pep'], ['buf', 'pep'], ['hcl', 'bpep'], ['hcl', 'wat'], ['buf', 'pan']];
+const T4 = [['bile', 'pan'], ['wat', 'pan'], ['bile', 'bpan'], ['bile', 'wat']];
+const ACID = {hcl: '0.2 M HCl', buf: 'pH 8 buffer'}, ENZA = {pep: '1% pepsin', bpep: 'Boiled pepsin', wat: 'Distilled water', pan: '2% pancreatin'};
+const BILE = {bile: '5% bile salts', wat: 'Distilled water'}, ENZB = {pan: '2% pancreatin', bpan: 'Boiled pancreatin', wat: 'Distilled water'};
+const BATHS = [['The 37 °C bath', 37], ['The test tube rack at room temperature (about 22 °C)', 22], ['The boiling-water bath', 100]];
+const BATHNAME = {37: 'the 37 °C bath', 22: 'the rack at room temperature', 100: 'the boiling-water bath'};
+
+/* ======================= step runner with a live clock ======================= */
+/* Flow({key, steps: R => [...], scene: R => svg, on(id, val, R)}). step kinds: do, pick (shuffled per student, neutral; data-v = original index),
+   wait (live clock: ▶ Start / ⏸ / 1× · 4×; at 1× one real second adds `secs` simulated seconds; the student stops it after `need`),
+   custom (html(R), wire(el, adv, R)). A wait step may have panel(R) (replaces the clock while open), extra(R) and wirePanel(el, R). */
+let CLK = null;
+const spd = () => (L.S.clockSpd === 4 ? 4 : 1);
+const fmtT = t => t >= 60 ? `${+(t / 60).toFixed(1)} min` : `${Math.round(t)} s`;
+function clockStop(){ if (CLK){ clearInterval(CLK.id); CLK = null; } }
+function Flow(cfg){
+  const rec = () => { const s = S(); s.fl = s.fl || {}; return s.fl[cfg.key] = s.fl[cfg.key] || {at: 0, val: {}, t: {}, done: {}}; };
+  const list = () => cfg.steps(rec()), done = () => rec().at >= list().length, sid = 'sc_' + cfg.key;
+  const running = () => !!(CLK && CLK.k === cfg.key);
+  function clockHTML(s, R){ const run = running(), sp = spd(), t = R.t[s.id] || 0;
+    return `<div class="btnrow"><button type="button" class="btn ${run ? '' : 'go'}" data-rclk="1">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button><button type="button" class="btn" data-rspd="1" aria-pressed="${sp === 4}" aria-label="Clock speed ${sp} times. Tap to change.">${sp === 4 ? '⏩ 4×' : '▶ 1×'}</button>${t >= s.need ? `<button type="button" class="btn primary" data-rnext="1">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? '<button type="button" hidden data-rwait="1">wait</button>' : ''}</div>
+      <p class="tip" style="margin:4px 0 0">⏱ <b data-rclkt="1">${fmtT(t)}</b> (the procedure says ${fmtT(s.need)}). You decide when to stop.</p>`; }
+  function stepHTML(s, i, R){ const cls = i < R.at ? 'ok' : i === R.at ? 'now' : ''; let ctl = '';
+    if (i === R.at){
+      if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(s.label)}">${L.order(s.choices.length, cfg.key + '|' + s.id).map(j => `<button type="button" class="btn" data-rpick="${j}" data-v="${j}">${esc(s.choices[j][0])}</button>`).join('')}</div>`;
+      else if (s.kind === 'wait'){ const p = s.panel && s.panel(R); ctl = p || clockHTML(s, R) + (s.extra ? s.extra(R) : ''); }
+      else if (s.kind === 'custom') ctl = s.html(R);
+      else ctl = `<div class="btnrow"><button type="button" class="btn go" data-rdo="1">${esc(s.button || 'Do it ✓')}</button></div>`; }
+    const val = i >= R.at ? '' : s.kind === 'pick' && R.val[s.id] != null ? ` <b>(${esc((s.choices.find(c => c[1] === R.val[s.id]) || [''])[0])})</b>` : s.kind === 'wait' ? ` <b>(${fmtT(R.t[s.id] || 0)})</b>` : s.shown ? ` <b>(${esc(s.shown(R))})</b>` : '';
+    return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; }
+  const html = () => { const R = rec(); return `<div class="bench"><div class="scene" id="${sid}">${cfg.scene(R)}</div><div class="ctl"><ol class="steps">${list().map((s, i) => stepHTML(s, i, R)).join('')}</ol></div></div>`; };
+  function start(s){ clockStop(); const R = rec(), cap = s.max || s.need * 3;
+    CLK = {k: cfg.key, id: setInterval(() => { const sc = $(sid), tt = document.querySelector('[data-rclkt]'); if (!sc || !tt || (list()[R.at] || {}).id !== s.id){ clockStop(); return; }
+      const before = R.t[s.id] || 0, now = Math.min(cap, before + s.secs * spd() / 4); R.t[s.id] = now; save();
+      if (now >= cap || (before < s.need && now >= s.need)){ if (now >= cap){ clockStop(); L.announce('The clock stopped at ' + fmtT(now) + '.'); } rer(); return; }
+      tt.textContent = fmtT(now); sc.innerHTML = cfg.scene(R); }, 250)}; }
+  function wire(el){ const R = rec(), s = list()[R.at]; if (!s) return;
+    const adv = v => { if (v !== undefined) R.val[s.id] = v; R.done[s.id] = true; R.at++; clockStop(); if (cfg.on) cfg.on(s.id, R.val[s.id], R); save(); rer(); };
+    el.querySelectorAll('[data-rdo]').forEach(b => b.onclick = () => { L.announce(s.label + ': done.'); adv(); });
+    el.querySelectorAll('[data-rpick]').forEach(b => b.onclick = () => { const c = s.choices[+b.dataset.rpick]; L.announce(c[0] + '.'); adv(c[1]); });
+    el.querySelectorAll('[data-rclk]').forEach(b => b.onclick = () => { if (running()){ clockStop(); L.announce('Clock paused at ' + fmtT(R.t[s.id] || 0) + '.'); } else { start(s); L.announce('Clock running.'); } rer(); });
+    el.querySelectorAll('[data-rspd]').forEach(b => b.onclick = () => { L.S.clockSpd = spd() === 4 ? 1 : 4; save(); L.announce('Clock speed ' + spd() + ' times.'); rer(); });
+    el.querySelectorAll('[data-rwait]').forEach(b => b.onclick = () => { R.t[s.id] = Math.min(s.max || s.need * 3, (R.t[s.id] || 0) + (s.step || s.secs)); save(); rer(); });
+    el.querySelectorAll('[data-rnext]').forEach(b => b.onclick = () => adv());
+    if (s.kind === 'custom' && s.wire) s.wire(el, adv, R);
+    if (s.kind === 'wait' && s.wirePanel) s.wirePanel(el, R); }
+  return {rec, done, html, wire, list, key: cfg.key}; }
+
+/* one row of choices per tube (Table 3 / Table 4): the student's own set-up, not checked; the tube follows what they chose */
+const tubePick = (id, n, opts, label, btn) => ({id, kind: 'custom', label,
+  html: R => { const v = R.val[id] || []; return `<div data-tpid="${id}">${[...Array(n).keys()].map(i => `<div class="trow"><label for="tp_${id}_${i}"><b>Tube ${i + 1}</b></label><select class="num" id="tp_${id}_${i}" data-tp="${i}"><option value="">choose…</option>${opts.map(([t, k]) => `<option value="${k}" ${v[i] === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}</div>
+    <div class="btnrow"><button type="button" class="btn go" data-tpok="1" ${[...Array(n).keys()].every(i => v[i]) ? '' : 'disabled'}>${esc(btn)}</button></div>`; },
+  wire: (el, adv, R) => { el.querySelectorAll('[data-tp]').forEach(b => b.onchange = () => { R.val[id] = (R.val[id] || []).slice(); R.val[id][+b.dataset.tp] = b.value || null; save(); const ok = el.querySelector('[data-tpok]'); if (ok) ok.disabled = ![...Array(n).keys()].every(i => R.val[id][i]); });
+    const ok = el.querySelector('[data-tpok]'); if (ok) ok.onclick = () => adv(); },
+  shown: R => (R.val[id] || []).map((k, i) => `${i + 1}: ${(opts.find(o => o[1] === k) || [''])[0]}`).join('; ')});
+/* press and hold (Lab.hold): swirling and shaking. Real seconds × rate = simulated seconds */
+const holdStep = (id, label, holdLabel, verb, rate, btn) => ({id, kind: 'custom', label,
+  html: R => `<div class="btnrow"><button type="button" class="btn" id="hold_${id}" aria-pressed="false">${esc(holdLabel)}</button><button type="button" class="btn" data-hok="1">${esc(btn)}</button></div><p class="tip" id="holdt_${id}" aria-live="polite">${R.val[id] ? `${verb} for about ${Math.round(R.val[id] * rate)} s.` : 'Press and hold the button (or hold the Space bar).'}</p>`,
+  wire: (el, adv, R) => { L.hold($('hold_' + id), {tick: dt => { R.val[id] = (R.val[id] || 0) + dt; const p = $('holdt_' + id); if (p) p.textContent = `${verb} for about ${Math.round(R.val[id] * rate)} s.`; }, stop: () => save()});
+    el.querySelector('[data-hok]').onclick = () => adv(); },
+  shown: R => `about ${Math.round((R.val[id] || 0) * rate)} s`});
+const contBtn = (ok, label) => `<div class="btnrow"><button type="button" class="btn primary" data-cont="1" ${ok ? '' : 'disabled'}>${esc(label)}</button></div>`;
+const wireCont = (el, adv) => { L.wireCalc(el); const c = el.querySelector('[data-cont]'); if (c) c.onclick = () => adv(); };
+
+/* ======================= drawing ======================= */
+const SOLN = '#e9eef2', EGG = '#fbfbf7', MILK = '#f7f4ee', PINK = '#e2468f', OIL = '#efc94c', BILEC = '#f1e7b8';
+function boilScene(label, R, c){ return Bench.scene({tubes: [{layers: R.done.b1 ? [{mL: 3, c, op: .75}] : [], px: 22, label, inBath: R.done.b1 && !R.done.boil, bubbles: R.done.b1 && !R.done.boil ? 5 : 0}], bath: {T: 100},
+  alt: `A boiling-water bath on a hot plate. ${R.done.b1 ? (R.done.boil ? 'The ' + label + ' tube is out of the bath.' : 'The ' + label + ' tube is in the bath.') : 'An empty tube labeled ' + label + '.'}`}); }
+/* n tubes in a rack: o = {specs, card (line card behind), bathT (37 or 100 draws a water bath), strips (pH per tube), alt} */
+function tubesScene(o){ const K = Art.kit(), W = 380, H = 270, by = H - 34, n = o.specs.length, tw = o.tw || 34, gap = n > 4 ? 26 : n > 2 ? 40 : 90, top = 46, bot = by - 26;
+  const x0 = (W - (n * tw + (n - 1) * gap)) / 2; let s = K.room(W, H, by);
+  if (o.card){ s += `<rect x="18" y="58" width="${W - 36}" height="146" rx="4" fill="#ffffff" stroke="#94a3b8"/>`; [92, 132, 172].forEach(y => { s += `<rect x="26" y="${y}" width="${W - 52}" height="7" fill="#111827"/>`; }); }
+  if (o.bathT === 37 || o.bathT === 100){ s += `<rect x="12" y="120" width="${W - 24}" height="${by - 122}" rx="6" fill="#bfdbfe" fill-opacity=".55" stroke="#6b93b8"/>`;
+    if (o.bathT === 100) for (let k = 0; k < 10; k++) s += `<circle class="bb" style="animation-delay:-${(k * .17).toFixed(2)}s" cx="${20 + (k * 37) % (W - 40)}" cy="${by - 12 - (k * 13) % 60}" r="1.8" fill="#fff" stroke="#64748b" stroke-width=".5"/>`; }
+  s += K.shadow(W / 2, by, n * (tw + gap) / 2 + 10, 3.5) + `<rect x="${x0 - 12}" y="${by - 10}" width="${n * (tw + gap) - gap + 24}" height="10" rx="3" fill="${K.plastic()}" stroke="#7b8a97"/>`;
+  o.specs.forEach((t, i) => { const x = x0 + i * (tw + gap); s += Bench.tube(K, Object.assign({w: tw, px: 16}, t, {x, top, bot, tag: null}));
+    if (o.strips && o.strips[i] != null) s += LabKit.ph.strip(K, x + tw / 2 - 20, 18, o.strips[i]); });
+  if (o.bathT) s += K.label(16, H - 12, o.bathT === 22 ? 'In the rack, 22 °C' : 'In the ' + o.bathT + ' °C bath', {anchor: 'start', fs: 10, fw: 700});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt)}">${K.defs()}${s}</svg>`; }
+
+/* ======================= intro + safety ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'ph', name: 'How do you test the pH of a tube?'}, {id: 'enz', name: 'Why are the pepsin and pancreatin already made into solutions for you?'}, {id: 'pp', name: 'The Part B milk tubes hold phenolphthalein (it may cause cancer; it is dissolved in ethanol). Where do they go at the end?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({ph: ['Dip a strip of pH paper into the tube', 'Touch a drop to pH paper with a stirring rod', 'Pour a little onto the pH paper over the sink'],
+    enz: ['The powders are flammable', 'Enzyme dust can cause allergies and asthma, so never open or weigh the powders', 'The powders cost too much to waste'],
+    pp: ['Down the drain with plenty of water', 'Aqueous waste', 'Non-halogenated organic waste']})[r.id],
+    want: r => ({ph: 'Touch a drop to pH paper with a stirring rod', enz: 'Enzyme dust can cause allergies and asthma, so never open or weigh the powders', pp: 'Non-halogenated organic waste'})[r.id],
+    hints: r => [({ph: 'Read the first hazard: acids and bases.', enz: 'Read the hazard about enzyme solutions.', pp: 'Phenolphthalein, milk fat and ethanol are organic compounds.'})[r.id]],
+    right: r => ({ph: 'A drop on the paper keeps the tube clean and your hands dry.', enz: 'Breathing enzyme dust can make you allergic to it.', pp: 'The tubes hold organic compounds: phenolphthalein, ethanol and milk fat.'})[r.id],
+    why: r => ({ph: {'Dip a strip of pH paper into the tube': 'Dipping puts paper dye into your sample and wets your fingers with acid. Never dip the paper.', 'Pour a little onto the pH paper over the sink': 'This wastes sample and sends chemicals down the drain.'},
+      enz: {'The powders are flammable': 'Pepsin and pancreatin powders do not burn easily. The danger is breathing the dust.', 'The powders cost too much to waste': 'Cost is not the reason. Read the hazard about enzyme dust.'},
+      pp: {'Down the drain with plenty of water': 'Never pour these down the drain. They hold organic compounds.', 'Aqueous waste': 'Aqueous waste has no organic compounds. These tubes hold phenolphthalein, ethanol and milk fat.'}})[r.id]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p>Digestion is Stage I of catabolism. Enzymes called <b>hydrolases</b> add water across a bond and break big food molecules into small ones.</p>
+  <p class="tip">You follow <b>protein</b> (Part A) and <b>fat</b> (Part B) through the stomach and the small intestine. You also check <b>starch</b> with amylase, like Experiment 13. Then you follow each small product into its metabolic pathway.</p>
+  <p class="tip">This is a draft lab. It has not been run in a teaching lab yet. Tell your instructor if you have an egg or milk allergy.</p>
+  <h3>Safety and waste check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your boiling-water bath (400-mL beaker on a hot plate) is heating, and the 37 °C bath is ready.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
+
+/* ======================= A. protein: set-up (A.1–A.3) ======================= */
+const PA = () => FA.rec();
+const solA = i => { const R = PA(); return R.val.stir === 'top' && R.val.sol ? R.val.sol[i] : 1; };
+function kA(i){ const R = PA(), v = R.val; return kProt((v.acid || [])[i], (v.enz || [])[i], v.bath, R.t.boil, S().a, S().a2); }
+const lagA = () => (PA().val.sw || 0) >= 1 ? 0 : 3;
+const cloudA = i => { const v = PA().val; return (v.enz || [])[i] === 'pan' && v.panc === 'shake' ? .3 : 0; };
+const tauA = (i, t) => solA(i) * (1 - digest(kA(i), t, lagA())) + cloudA(i);
+const lvTrue = (i, t) => levelOf(tauA(i, t));
+const phA = i => (PA().val.acid || [])[i] === 'buf' ? 8 : 2;
+function eggSpec(i, tau, settled, vol){ const c = Math.min(1, tau);
+  const cv = settled ? c * .62 : c; return {layers: vol ? [{mL: vol, c: mix(SOLN, EGG, cv), op: Math.min(1, .55 + .45 * cv), cloud: cv, cc: EGG}] : [], ppt: vol && settled && c > .1 ? {mL: .5 * c, c: '#f6f6f1'} : null, label: String(i + 1)}; }
+function lookEgg(tau, settled){ const lv = levelOf(settled ? tau * .62 : tau); return LOOK[lv] + (settled && tau > .1 ? ', with a layer of white solid settled at the bottom' : ''); }
+function sceneA(R){ if (!R.done.cool) return boilScene('boiled pepsin', R, '#f4efd8');
+  const v = R.val, vol = R.done.stir ? 4 + (R.done.acid ? 2 : 0) + (R.done.enz ? 2 : 0) : 0, bathT = R.done.bath ? v.bath : null;
+  const specs = TUBES5.map(i => eggSpec(i, R.done.stir ? solA(i) + (R.done.enz ? cloudA(i) : 0) : 0, false, vol));
+  const strips = R.done.ph ? TUBES5.map(phA) : null;
+  return tubesScene({specs, bathT, strips, alt: `Five test tubes labeled 1 to 5${bathT ? ' in ' + BATHNAME[bathT] : ' in a rack'}. ${vol ? TUBES5.map(i => `Tube ${i + 1}: ${vol} mL, ${['milky white', 'cloudy', 'hazy', 'nearly clear'][levelOf(specs[i].layers[0].cloud)]}`).join('; ') + '.' : 'The tubes are empty.'}${stripWords(strips)}`}); }
+const STRIPC = ['', 'red', 'red-orange', 'orange', 'yellow-orange', 'yellow', 'yellow-green', 'green', 'dark green', 'blue-green', 'blue', 'dark blue', 'indigo', 'violet', 'purple'];
+const stripWords = st => st ? ' pH strips above the tubes: ' + st.map((p, i) => `tube ${i + 1} ${STRIPC[LabKit.ph.read(p)]}`).join(', ') + '.' : '';
+const PH_CH = Array.from({length: 14}, (_, i) => String(i + 1));
+const PHCOL = p => p <= 3 ? 'red to orange' : p <= 6 ? 'yellow to yellow-green' : p <= 8 ? 'green' : p <= 10 ? 'blue-green to blue' : 'dark blue to purple';
+const FA = Flow({key: 'pa', scene: sceneA,
+  steps: R => [{id: 'b1', kind: 'do', label: 'A.1 Put 3 mL of 1% pepsin in a tube labeled “boiled pepsin.” With a test tube holder, put it in the boiling-water bath.'},
+    {id: 'boil', kind: 'wait', label: 'A.1 Heat it in the boiling-water bath', secs: 15, need: 300, doneLabel: 'Take it out with the holder'},
+    {id: 'cool', kind: 'do', label: 'A.1 Cool it under cold running tap water (outside of the tube only) for 1 minute'},
+    {id: 'stir', kind: 'pick', label: 'A.2 Measure 4 mL of egg-white suspension into each of tubes 1–5', choices: [['Stir the suspension first, then measure', 'stir'], ['Measure from the top of the bottle without stirring', 'top']]},
+    tubePick('acid', 5, [['0.2 M HCl', 'hcl'], ['pH 8 buffer', 'buf']], 'A.2 Add 2 mL of 0.2 M HCl or pH 8 buffer to each tube (📋 Table 3). Then mix.', 'Mix the tubes'),
+    {id: 'ph', kind: 'pick', label: 'A.2 Test the pH of each tube', choices: [['Touch a drop to pH paper with a stirring rod', 'rod'], ['Dip a strip of pH paper into each tube', 'dip']]},
+    {id: 'phr', kind: 'custom', label: 'A.2 Compare each strip with the pH chart. Record the pH.', html: () => `<div class="small">${LabKit.ph.chart()}</div>${TUBES5.map(i => L.cInput('aph_' + (i + 1), `Tube ${i + 1} pH`)).join('')}${contBtn(TUBES5.every(i => L.cdone('aph_' + (i + 1))), 'Next step')}`, wire: (el, adv) => wireCont(el, adv)},
+    {id: 'bath', kind: 'pick', label: 'A.2 Put all five tubes in', choices: BATHS},
+    {id: 'warm', kind: 'wait', label: 'A.2 Let them warm', secs: 15, need: 300, doneLabel: 'Done warming'},
+    tubePick('enz', 5, [['1% pepsin', 'pep'], ['Boiled pepsin', 'bpep'], ['Distilled water', 'wat'], ['2% pancreatin', 'pan']], 'A.3 Add 2 mL of the solution in 📋 Table 3 to each tube, one right after the other', 'All five are added'),
+    ...((R.val.enz || []).includes('pan') ? [{id: 'panc', kind: 'pick', label: 'A.3 The pancreatin bottle has a little solid settled at the bottom. How do you take 2 mL?', choices: [['Take only the clear liquid from the top', 'clear'], ['Shake the bottle, then measure', 'shake']]}] : []),
+    holdStep('sw', 'A.3 Swirl each tube to mix. Put it back in the bath right away.', 'Hold to swirl the tubes', 'Swirled', 5, 'Back in the bath: start the timer')],
+  on: (id, v, R) => { if (id === 'boil' && (R.t.boil || 0) < 240) slip('aboil', `A.1: the pepsin was boiled only ${fmtT(R.t.boil || 0)} (the procedure says 5 minutes).`);
+    if (id === 'stir' && v === 'top'){ R.val.sol = TUBES5.map(() => +rnd(.35, .7).toFixed(2)); slip('stir', 'A.2: the egg-white suspension was not stirred, so each tube got a different amount of solid.'); }
+    if (id === 'acid'){ const bad = TUBES5.filter(i => R.val.acid[i] !== T3[i][0]); if (bad.length) slip('aacid', `A.2: tube${bad.length > 1 ? 's' : ''} ${bad.map(i => i + 1).join(', ')} got a different solution from Table 3.`); }
+    if (id === 'ph' && v === 'dip') slip('dip', 'A.2: the pH paper was dipped into the tubes instead of touched with a drop.');
+    if (id === 'bath' && v !== 37) slip('abath', `A.2: the Part A tubes went into ${BATHNAME[v]}, not the 37 °C bath.`);
+    if (id === 'enz'){ const bad = TUBES5.filter(i => R.val.enz[i] !== T3[i][1]); if (bad.length) slip('aenz', `A.3: tube${bad.length > 1 ? 's' : ''} ${bad.map(i => i + 1).join(', ')} got a different enzyme solution from Table 3.`); }
+    if (id === 'panc' && v === 'shake') slip('panc', 'A.3: the pancreatin bottle was shaken, so solid went into tube 5 and added cloudiness.');
+    if (id === 'sw' && (R.val.sw || 0) < 1) slip('asw', 'A.3: the tubes were barely swirled after the enzyme went in.'); }});
+function renderA(el){ el.innerHTML = `<h2>🥚 A. Protein: set up the stomach and the small intestine</h2><p class="tip">The cooked egg white is tiny solid clumps of protein, so it looks milky. When an enzyme digests the protein, the clumps dissolve and the liquid clears.</p>${FA.html()}${FA.done() ? L.nextBtn('a4', 'Go to A.4 Readings') : ''}`; FA.wire(el); L.wireGo(el); }
+
+/* ======================= A.4–A.5 readings ======================= */
+const RSW = [['Swirl each tube, then hold it up to the line card', 'sw'], ['Hold each tube up to the line card right away', 'no']];
+const slotOf = ts => Math.round(ts / 300) * 5;
+const tA4 = () => (FA4.rec().t.inc || 0);
+function sceneA4(){ const rd = S().rd, t = (rd ? rd.t : tA4()) / 60, settled = rd ? rd.sw !== 'sw' : false, v = PA().val;
+  const specs = TUBES5.map(i => eggSpec(i, tauA(i, t), settled, 8));
+  const alt = rd ? `The five tubes in front of the line card at ${fmtT(rd.t)}. ` + TUBES5.map(i => `Tube ${i + 1}: ${lookEgg(tauA(i, t), settled)}`).join('. ') + '.'
+    : `Five tubes in ${BATHNAME[v.bath]}. ` + TUBES5.map(i => `Tube ${i + 1}: ${['milky white', 'cloudy', 'hazy', 'nearly clear'][levelOf(tauA(i, t))]}`).join('; ') + '.';
+  return tubesScene({specs, card: !!rd, bathT: rd ? null : v.bath, alt}); }
+function readsTable(){ const rs = S().reads; if (!rs.length) return '<p class="tip">No readings yet.</p>';
+  return `<div class="tablewrap" tabindex="0" role="region" aria-label="Your readings (scrolls sideways)"><table><tr><th>Time</th>${TUBES5.map(i => `<th>Tube ${i + 1}</th>`).join('')}</tr>${rs.map(r => `<tr><td>${fmtT(r.t)}</td>${r.lv.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></div>`; }
+function readPanel(){ const rd = S().rd; if (!rd) return '';
+  if (!rd.sw) return `<p><b>${fmtT(rd.t)}: the five tubes are out of the bath.</b></p><div class="chips" role="group" aria-label="How do you look at each tube?">${L.order(2, 'rdsw' + S().reads.length).map(j => `<button type="button" class="btn" data-rsw="${j}" data-v="${j}">${esc(RSW[j][0])}</button>`).join('')}</div>`;
+  return `<p><b>Record each tube’s digestion level</b> (📋 Table 2).</p>${TUBES5.map(i => `<div class="lvrow" role="group" aria-label="Tube ${i + 1} digestion level"><b>Tube ${i + 1}</b>${[0, 1, 2, 3].map(v => `<button type="button" class="btn ${rd.lv[i] === v ? 'on' : ''}" aria-pressed="${rd.lv[i] === v}" data-lv="${i}|${v}">${v}</button>`).join('')}</div>`).join('')}
+    <div class="btnrow"><button type="button" class="btn primary" data-rdsave="1" ${rd.lv.every(v => v != null) ? '' : 'disabled'}>Record and put them back</button></div>`; }
+const FA4 = Flow({key: 'p4', scene: sceneA4,
+  steps: () => [{id: 'inc', kind: 'wait', label: 'A.4 Read the tubes every 5 minutes for 30 minutes. Take them out, swirl, read each one at the line card, then put them back right away.', secs: 30, step: 300, need: 1800, max: 2700, doneLabel: 'Stop: Part A is over',
+    panel: () => readPanel(), extra: () => `<div class="btnrow"><button type="button" class="btn" data-rdopen="1">🔍 Take the tubes out and read them</button></div>${readsTable()}`,
+    wirePanel: (el) => { const o = el.querySelector('[data-rdopen]'); if (o) o.onclick = () => { clockStop(); S().rd = {t: tA4(), sw: null, lv: [null, null, null, null, null]}; save(); rer(); };
+      el.querySelectorAll('[data-rsw]').forEach(b => b.onclick = () => { S().rd.sw = RSW[+b.dataset.rsw][1]; save(); rer(); });
+      el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.lv.split('|').map(Number); S().rd.lv[i] = v; save(); rer(); });
+      const sv = el.querySelector('[data-rdsave]'); if (sv) sv.onclick = () => { const rd = S().rd; S().reads.push({t: rd.t, sw: rd.sw, lv: rd.lv.slice()}); delete S().rd;
+        if (rd.sw !== 'sw') slip('rdsw', `A.4: the tubes were read at ${fmtT(rd.t)} without swirling first.`);
+        if (Math.abs(rd.t - slotOf(rd.t) * 60) > 60) slip('rdoff', `A.4: a reading was taken at ${fmtT(rd.t)}, more than 1 minute from a 5-minute mark.`);
+        save(); L.announce('Readings recorded. The tubes are back in the bath.'); rer(); }; }}]});
+/* the student's own data: readings put into the 5-minute columns of the report sheet */
+function slotReads(){ const out = {}; S().reads.forEach(r => { out[slotOf(r.t)] = r; }); return out; }
+const AT3 = ['0 min', '5 min', '10 min', '15 min', '20 min', '25 min', '30 min', 'More than 30 min'];
+function firstThree(i){ const r = S().reads.slice().sort((a, b) => a.t - b.t).find(x => x.lv[i] === 3); if (!r) return AT3[7]; const sl = slotOf(r.t); return sl > 30 ? AT3[7] : sl + ' min'; }
+function lastLv(i){ const rs = S().reads; return rs.length ? rs.slice().sort((a, b) => a.t - b.t)[rs.length - 1].lv[i] : lvTrue(i, tA4() / 60); }
+const A5_CH = ['Digested by pepsin', 'Digested by pancreatic enzymes (trypsin, chymotrypsin)', 'Not digested: boiling denatured the enzyme', 'Not digested: the pH was wrong for this enzyme', 'Not digested: no enzyme in this tube', 'Little or no digestion: the tube was too cold or too hot'];
+function a5Want(i){ const v = PA().val, e = (v.enz || [])[i], ac = (v.acid || [])[i];
+  if (lastLv(i) >= 2) return e === 'pan' ? A5_CH[1] : e === 'wat' ? A5_CH[4] : A5_CH[0];
+  if (e === 'wat') return A5_CH[4]; if (v.bath !== 37) return A5_CH[5]; if (e === 'bpep') return A5_CH[2];
+  if ((e === 'pep' && ac === 'buf') || (e === 'pan' && ac === 'hcl')) return A5_CH[3]; return e === 'pan' ? A5_CH[1] : A5_CH[0]; }
+const CALC_A = {};
+TUBES5.forEach(i => { const n = i + 1;
+  CALC_A['aph_' + n] = {lab: `A.2 pH of tube ${n}`, choice: PH_CH, want: () => String(phA(i)), hints: () => ['Match the color of the strip above this tube with the chart.', 'Red to orange is strongly acidic. Green is near 7. Blue-green to blue is basic.'],
+    right: () => phA(i) === 2 ? 'The 0.2 M HCl makes the tube strongly acidic, like the stomach.' : 'The buffer holds the tube near pH 8, like the small intestine.',
+    why: () => Object.fromEntries(PH_CH.map(c => [c, `pH ${c} paper would be ${PHCOL(+c)}. Compare the strip above tube ${n} with the chart again.`]))};
+  CALC_A['at3_' + n] = {lab: `A.4 Tube ${n}: time to level 3`, choice: AT3, want: () => firstThree(i), hints: () => ['Look down your readings for this tube.', 'Find the first reading where you recorded level 3. None? Then it is more than 30 min.'],
+    right: () => firstThree(i) === AT3[7] ? 'You never recorded level 3 for this tube in the 30 minutes.' : 'That is your first reading at level 3.',
+    why: () => Object.fromEntries(AT3.map(c => [c, `Your readings for tube ${n} do not show level 3 first at ${c.replace(' min', ' minutes')}. Look at your readings table.`]))};
+  CALC_A['a5_' + n] = {lab: `A.5 Tube ${n}`, choice: A5_CH, want: () => a5Want(i), hints: () => ['Look at your last reading for this tube, and at what went into it (📋 Table 3).', 'Pepsin works near pH 2. Trypsin and chymotrypsin work near pH 8. Boiling denatures any enzyme.'],
+    right: () => a5Right(i), why: () => a5Why(i)}; });
+function a5Right(i){ const v = PA().val, e = (v.enz || [])[i], w = a5Want(i);
+  if (w === A5_CH[0]) return e === 'bpep' ? 'Your boiled pepsin still worked. It was not heated long enough to denature all of it.' : 'Pepsin works at pH 2. It cut the solid protein into soluble polypeptides.';
+  if (w === A5_CH[1]) return 'At pH 8, trypsin and chymotrypsin from the pancreas cut the protein into peptides.';
+  if (w === A5_CH[2]) return 'Boiling unfolded the pepsin. Its active site lost its shape.';
+  if (w === A5_CH[3]) return (v.acid || [])[i] === 'buf' ? 'Pepsin is denatured near pH 8. It stops working in the small intestine.' : 'Pancreatic enzymes do not work at pH 2.';
+  if (w === A5_CH[4]) return 'Acid alone denatures the protein but does not hydrolyze its peptide bonds in 30 minutes.';
+  return `Your tubes sat in ${BATHNAME[v.bath]}. Human enzymes work best near 37 °C.`; }
+function a5Why(i){ const o = {}; const lv = lastLv(i);
+  o[A5_CH[0]] = lv >= 2 ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
+  o[A5_CH[1]] = lv >= 2 ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
+  [2, 3, 4, 5].forEach(j => { o[A5_CH[j]] = lv >= 2 ? `Your last reading for this tube was level ${lv}. That means the protein was digested.` : 'That reason does not fit this tube. Check its pH, its enzyme and its bath.'; });
+  return o; }
+const aCallsDone = () => TUBES5.every(i => L.cdone('at3_' + (i + 1)) && L.cdone('a5_' + (i + 1)));
+const aDone = () => FA4.done() && aCallsDone();
+function renderA4(el){ const done = FA4.done(), at3 = TUBES5.every(i => L.cdone('at3_' + (i + 1)));
+  el.innerHTML = `<h2>⏱ A.4–A.5 Read the protein tubes</h2><p class="tip">Take a reading at 0 minutes first. Then start the clock. Hold each tube in front of the line card and use 📋 Table 2.</p>${FA4.html()}
+  ${done ? `<h3>Your readings</h3>${readsTable()}<h3>A.4 Time to level 3</h3>${TUBES5.map(i => L.cInput('at3_' + (i + 1), `Tube ${i + 1}`)).join('')}
+    ${at3 ? `<h3>A.5 In which tubes was the protein digested? By which enzyme?</h3>${TUBES5.map(i => L.cInput('a5_' + (i + 1), `Tube ${i + 1}: ${ACID[(PA().val.acid || [])[i]] || ''} + ${ENZA[(PA().val.enz || [])[i]] || ''}`)).join('')}` : ''}
+    ${aCallsDone() ? L.nextBtn('b1', 'Go to B.1 Bile salts') : ''}` : ''}`;
+  FA4.wire(el); L.wireCalc(el); L.wireGo(el); }
+
+/* ======================= B.1 emulsification ======================= */
+const ESH = () => (FE.rec().val.sh || 0) * 7.5;
+function emNow(R){ return R.at >= 4 ? (R.t.w2 || 0) : 0; }
+function emSpec(bile, R){ const lab = bile ? '1 (bile salts)' : '2 (water)', base = {px: 22, label: lab, stopper: !!R.done.s2};
+  if (!R.done.s1) return Object.assign(base, {layers: []});
+  const w = {mL: R.done.s2 ? 4 : 3, c: bile && R.done.s2 ? BILEC : SOLN, op: .55}, st = R.done.sh ? emState(bile, ESH(), emNow(R)) : 'layers';
+  if (st === 'layers') return Object.assign(base, {layers: [w, {mL: .3, c: OIL, op: .9}]});
+  if (st === 'drops') return Object.assign(base, {layers: [w], solid: {kind: 'oil', c: OIL, n: 9}, drops: {c: OIL, n: 6}});
+  if (st === 'milky') return Object.assign(base, {layers: [{mL: 4.3, c: '#f6f0d8', op: .9, cloud: .8, cc: '#f8f3df'}]});
+  return Object.assign(base, {layers: [{mL: 4.2, c: '#f6f0d8', op: .9, cloud: .7, cc: '#f8f3df'}, {mL: .12, c: OIL, op: .95}]}); }
+const EMWORD = {layers: 'two layers, yellow oil floating on clear water', drops: 'large yellow oil drops moving through the water', milky: 'milky pale yellow all the way through', film: 'milky pale yellow, with a thin yellow film on top'};
+function sceneE(R){ const st = b => R.done.sh ? emState(b, ESH(), emNow(R)) : 'layers';
+  return tubesScene({specs: [emSpec(true, R), emSpec(false, R)], tw: 46, alt: R.done.s1 ? `Two small stoppered tubes. Tube 1 (bile salts): ${EMWORD[st(true)]}. Tube 2 (water): ${EMWORD[st(false)]}.` : 'Two empty small test tubes.'}); }
+const b1Want = (bile, late) => EMCALL[emState(bile, ESH(), late ? Math.max(120, FE.rec().t.w2 || 0) : 0)];
+const B1WHY = {[B1_CH[0]]: 'Two layers means the oil came back together on top. Look at the middle of your tube.', [B1_CH[1]]: 'Large drops are oil broken up only for a moment. How small are the droplets in your tube?', [B1_CH[2]]: 'Milky all through means tiny droplets everywhere. Look at the top of your tube too.', [B1_CH[3]]: 'Look at the top of the tube for a thin oily film, and at the middle for milkiness.'};
+const CALC_B1 = {};
+[['b1_b0', true, false, 'Tube 1 (oil + bile salts), right after shaking'], ['b1_w0', false, false, 'Tube 2 (oil + water), right after shaking'], ['b1_b2', true, true, 'Tube 1 (oil + bile salts), after 2 minutes'], ['b1_w2', false, true, 'Tube 2 (oil + water), after 2 minutes']].forEach(([k, bile, late, lab]) => {
+  CALC_B1[k] = {lab: 'B.1 ' + lab, choice: B1_CH, want: () => b1Want(bile, late), hints: () => ['Look at the top and the middle of this tube in the picture.', 'Oil is yellow and floats. Tiny droplets make the water look milky.'],
+    right: () => ({[B1_CH[0]]: 'Oil and water do not mix, so the oil floats back to the top.', [B1_CH[1]]: 'Shaking broke the oil into drops, but nothing keeps them apart.', [B1_CH[2]]: 'Bile salts coat the tiny oil droplets and keep them spread through the water: emulsification.', [B1_CH[3]]: 'Most of the oil stays as tiny droplets. Bile salts keep the emulsion stable.'})[b1Want(bile, late)],
+    why: () => B1WHY}; });
+const b1Calls = late => [late ? 'b1_b2' : 'b1_b0', late ? 'b1_w2' : 'b1_w0'];
+const FE = Flow({key: 'pe', scene: sceneE,
+  steps: () => [{id: 's1', kind: 'do', label: 'B.1 Put 3 mL of distilled water and 5 drops of vegetable oil in each of two small test tubes'},
+    {id: 's2', kind: 'do', label: 'B.1 Add 1 mL of 5% bile salts to tube 1 and 1 mL of distilled water to tube 2. Stopper both tubes.'},
+    holdStep('sh', 'B.1 Hold the stoppers in place, point the tubes away from everyone, and shake both hard for 15 seconds', 'Hold to shake both tubes', 'Shaken', 7.5, 'Set them in the rack'),
+    {id: 'r0', kind: 'custom', label: 'B.1 Describe each tube right away', html: () => b1Calls(false).map(k => L.cInput(k, CALC_B1[k].lab.replace(/^B\.1 /, '').replace(/, right after shaking/, ''))).join('') + contBtn(b1Calls(false).every(L.cdone), 'Next step'), wire: (el, adv) => wireCont(el, adv)},
+    {id: 'w2', kind: 'wait', label: 'B.1 Leave both tubes in the rack', secs: 10, need: 120, doneLabel: 'Look again'},
+    {id: 'r2', kind: 'custom', label: 'B.1 Describe each tube again after 2 minutes', html: () => b1Calls(true).map(k => L.cInput(k, CALC_B1[k].lab.replace(/^B\.1 /, '').replace(/, after 2 minutes/, ''))).join('') + contBtn(b1Calls(true).every(L.cdone), 'Finish B.1'), wire: (el, adv) => wireCont(el, adv)}],
+  on: (id) => { if (id === 'sh' && ESH() < 8) slip('shake', `B.1: the tubes were shaken for about ${Math.round(ESH())} s (the procedure says 15 s).`); }});
+function renderB1(el){ el.innerHTML = `<h2>🫒 B.1 Bile salts and emulsification</h2><p class="tip">Do this while Part A runs. Gloves on. Hold each stopper in place with your thumb.</p>${FE.html()}${FE.done() ? L.nextBtn('b', 'Go to Part B') : ''}`; FE.wire(el); L.wireGo(el); }
+
+/* ======================= B.2–B.6 fat digestion ======================= */
+const PB = () => FB.rec();
+const tB = () => (PB().t.inc || 0) / 60;
+function tgB(i){ const R = PB(), v = R.val; return tGone((v.bile || [])[i], (v.enz || [])[i], v.bath, R.t.boil, v.meas === 'eye' && v.bf ? v.bf[i] : 1, S().tb, S().nb); }
+const lagB = () => (PB().val.sw || 0) >= 1 ? 0 : 2;
+const pB = (i, t) => pinkP(tgB(i), t, lagB());
+const PINKWORD = P => P > .7 ? 'bright pink milk' : P > .3 ? 'pink milk' : P > .06 ? 'pale pink milk' : 'white milk';
+function sceneB(R){ if (!R.done.cool) return boilScene('boiled pancreatin', R, '#efe6c8');
+  const v = R.val, vol = (R.done.milk ? 3 : 0) + (R.done.meas ? 4 : 0) + (R.done.bile ? 1 : 0) + (R.done.enz ? 1 : 0), t = tB(), bathT = R.done.bath && !R.done.ph ? v.bath : null;
+  const P = TUBES4.map(i => R.done.php ? pB(i, t) : 0), col = P.map(p => mix(MILK, PINK, .85 * p));
+  const specs = TUBES4.map(i => ({layers: vol ? [{mL: vol, c: col[i], op: .95, cloud: .6, cc: col[i]}] : [], px: 15, label: String(i + 1)}));
+  return tubesScene({specs, bathT, strips: R.done.ph ? P.map(phB) : null, alt: `Four large tubes labeled 1 to 4${bathT ? ' in ' + BATHNAME[bathT] : ' in a rack'}. ${vol ? TUBES4.map(i => `Tube ${i + 1}: ${R.done.php ? PINKWORD(P[i]) : 'white milk'}`).join('; ') + '.' : 'The tubes are empty.'}${stripWords(R.done.ph ? P.map(phB) : null)}`}); }
+function stampHTML(){ const st = S().stamps; return `<p class="tip" style="margin-bottom:2px">Record the time when a tube’s pink is completely gone:</p>${TUBES4.map(i => `<div class="trow"><button type="button" class="btn" data-stamp="${i}">Tube ${i + 1}: record the time now</button><span class="small">${st[i] != null ? `recorded at ${Math.round(st[i] / 60)} min` : ''}</span></div>`).join('')}`; }
+const FB = Flow({key: 'pb', scene: sceneB,
+  steps: () => [{id: 'b1', kind: 'do', label: 'B.2 Put 3 mL of 2% pancreatin in a tube labeled “boiled pancreatin.” With a test tube holder, put it in the boiling-water bath.'},
+    {id: 'boil', kind: 'wait', label: 'B.2 Heat it in the boiling-water bath', secs: 15, need: 300, doneLabel: 'Take it out with the holder'},
+    {id: 'cool', kind: 'do', label: 'B.2 Cool it under cold running tap water for 1 minute'},
+    {id: 'milk', kind: 'do', label: 'B.3 Label four large tubes 1–4. Add 3 mL of whole milk to each tube.'},
+    {id: 'meas', kind: 'pick', label: 'B.3 Add 4 mL of 0.05 M sodium carbonate (Na₂CO₃) to each tube', choices: [['Measure 4 mL in the 10-mL graduated cylinder for each tube', 'cyl'], ['Pour about 4 mL straight from the beaker into each tube', 'eye']]},
+    {id: 'php', kind: 'do', label: 'B.3 Gloves on: add 3 drops of phenolphthalein to each tube and mix'},
+    tubePick('bile', 4, [['5% bile salts', 'bile'], ['Distilled water', 'wat']], 'B.3 Add 1 mL of 5% bile salts or 1 mL of distilled water to each tube (📋 Table 4). Then mix.', 'Mix the tubes'),
+    {id: 'bath', kind: 'pick', label: 'B.3 Put all four tubes in', choices: BATHS},
+    {id: 'warm', kind: 'wait', label: 'B.3 Let them warm', secs: 15, need: 300, doneLabel: 'Done warming'},
+    tubePick('enz', 4, [['2% pancreatin', 'pan'], ['Boiled pancreatin', 'bpan'], ['Distilled water', 'wat']], 'B.4 Add 1 mL of the solution in 📋 Table 4 to each tube, one right after the other', 'All four are added'),
+    holdStep('sw', 'B.4 Swirl each tube to mix. Put it back in the bath right away.', 'Hold to swirl the tubes', 'Swirled', 5, 'Back in the bath: start the timer'),
+    {id: 'inc', kind: 'wait', label: 'B.5 Check the tubes every 2 minutes for 30 minutes. Compare each one with tube 4.', secs: 20, step: 120, need: 1800, max: 2700, doneLabel: 'Stop: Part B is over', extra: stampHTML,
+      wirePanel: el => el.querySelectorAll('[data-stamp]').forEach(b => b.onclick = () => { S().stamps[+b.dataset.stamp] = PB().t.inc || 0; save(); L.announce(`Tube ${+b.dataset.stamp + 1}: recorded at ${Math.round((PB().t.inc || 0) / 60)} min.`); rer(); })},
+    {id: 'ph', kind: 'do', label: 'B.6 Take the tubes out. With a stirring rod, touch a drop from each tube to pH paper.'}],
+  on: (id, v, R) => { if (id === 'boil' && (R.t.boil || 0) < 240) slip('bboil', `B.2: the pancreatin was boiled only ${fmtT(R.t.boil || 0)} (the procedure says 5 minutes).`);
+    if (id === 'meas' && v === 'eye'){ R.val.bf = TUBES4.map(() => +rnd(.6, 1.5).toFixed(2)); slip('meas', 'B.3: the Na₂CO₃ was poured by eye, so each tube got a different amount of base.'); }
+    if (id === 'bile'){ const bad = TUBES4.filter(i => R.val.bile[i] !== T4[i][0]); if (bad.length) slip('bbile', `B.3: tube${bad.length > 1 ? 's' : ''} ${bad.map(i => i + 1).join(', ')} got a different solution from Table 4.`); }
+    if (id === 'bath' && v !== 37) slip('bbath', `B.3: the Part B tubes went into ${BATHNAME[v]}, not the 37 °C bath.`);
+    if (id === 'enz'){ const bad = TUBES4.filter(i => R.val.enz[i] !== T4[i][1]); if (bad.length) slip('benz', `B.4: tube${bad.length > 1 ? 's' : ''} ${bad.map(i => i + 1).join(', ')} got a different enzyme solution from Table 4.`); }
+    if (id === 'sw' && (R.val.sw || 0) < 1) slip('bsw', 'B.4: the milk tubes were barely swirled after the enzyme went in.'); }});
+const CALC_B = {};
+TUBES4.forEach(i => { const n = i + 1, Pend = () => pB(i, tB());
+  CALC_B['bph_' + n] = {lab: `B.6 Tube ${n} pH`, choice: PH_CH, want: () => String(phB(Pend())), hints: () => ['Match the strip above this tube with the pH chart.', 'Phenolphthalein is pink only above about pH 8.'],
+    right: () => phB(Pend()) <= 7 ? 'Fatty acids used up the base, so the milk is now about neutral.' : phB(Pend()) >= 10 ? 'Almost no fatty acid formed, so the base is still there.' : 'Some fatty acid formed, but some base is left.',
+    why: () => Object.fromEntries(PH_CH.map(c => [c, `pH ${c} paper would be ${PHCOL(+c)}. Compare the strip above tube ${n} with the chart again.`]))};
+  CALC_B['bhy_' + n] = {lab: `B.6 Tube ${n}: fat hydrolyzed?`, choice: ['Yes', 'No'], want: () => hydB(Pend()), hints: () => ['Fatty acids are acids. They neutralize the base, and the pink fades.', 'Compare this tube with tube 4 and look at its pH.'],
+    right: () => hydB(Pend()) === 'Yes' ? 'The pink faded and the pH dropped, so fatty acids formed.' : 'The tube stayed pink and basic, so no fatty acids formed.',
+    why: () => ({Yes: 'Your tube is still pink and basic, like tube 4. No fatty acids formed.', No: 'The pink in your tube faded and its pH dropped. Something acidic formed.'})}; });
+const bCallsDone = () => TUBES4.every(i => L.cdone('bph_' + (i + 1)) && L.cdone('bhy_' + (i + 1)));
+const bDone = () => FB.done() && bCallsDone();
+function renderB(el){ const v = PB().val;
+  el.innerHTML = `<h2>🥛 B. Fat: lipase and bile salts</h2><p class="tip">Phenolphthalein is pink in base and colorless in acid. Lipase releases fatty acids, so the pink fades as the fat is digested.</p>${FB.html()}
+  ${FB.done() ? `<h3>B.5 Your record: pink gone at</h3><ul>${TUBES4.map(i => `<li>Tube ${i + 1} (${BILE[(v.bile || [])[i]]} + ${ENZB[(v.enz || [])[i]]}): ${S().stamps[i] != null ? Math.round(S().stamps[i] / 60) + ' min' : 'more than 30 min'}</li>`).join('')}</ul>
+    <h3>B.6 pH and hydrolysis</h3><div class="small">${LabKit.ph.chart()}</div>${TUBES4.map(i => `<div class="qbox">${L.cInput('bph_' + (i + 1), `Tube ${i + 1} pH`)}${L.cInput('bhy_' + (i + 1), `Tube ${i + 1}: fat hydrolyzed?`)}</div>`).join('')}${bCallsDone() ? L.nextBtn('m', 'Go to the starch check') : ''}` : ''}`;
+  FB.wire(el); L.wireCalc(el); L.wireGo(el); }
+
+/* ======================= starch check (amylase; Exp 13 link) ======================= */
+const MROWS = [{id: 'n', name: 'Starch + pH 7 buffer + amylase', short: 'pH 7 + amylase'}, {id: 'h', name: 'Starch + 0.2 M HCl + amylase', short: 'HCl + amylase'}, {id: 'w', name: 'Starch + pH 7 buffer + water (no amylase)', short: 'No amylase'}];
+const spotT = R => { const a = (R.t.w1 || 0) / 60, b = a + (R.t.w2 || 0) / 60; return [a, b, b + (R.t.w3 || 0) / 60]; };
+const spotCol = (r, R, j) => R.done['p' + (j + 1)] ? iodLv(Math.exp(-kAmy(r.id, R.val.bath, S().am) * spotT(R)[j])) : null;
+const AM_CH = ['Starch gone (yellow-brown) at the first spot', 'Starch gone (yellow-brown) at the second spot', 'Starch gone (yellow-brown) at the third spot', 'Starch still there at the third spot'];
+const amWant = (r, R) => { const j = [0, 1, 2].findIndex(k => spotCol(r, R, k) === 'yellow-brown'); return AM_CH[j < 0 ? 3 : j]; };
+function plateExtra(cols){ return (K, g) => { const x0 = 14, y0 = g.by - 58; let o = K.shadow(x0 + 70, g.by, 76, 4) + `<rect x="${x0}" y="${y0}" width="144" height="46" rx="8" fill="${K.porcelain()}" stroke="#8a8478"/>`;
+  cols.forEach((c, i) => { const cx = x0 + 26 + i * 46, cy = y0 + 26; o += `<ellipse cx="${cx}" cy="${cy}" rx="17" ry="9" fill="#f4f0e8" stroke="#8a8478"/>` + (c ? `<ellipse cx="${cx}" cy="${cy + 1}" rx="13" ry="6.5" fill="${IODHEX[c]}"/>` : '') + `<text x="${cx}" y="${y0 + 11}" font-size="8.5" font-weight="700" text-anchor="middle" fill="#334155">${i + 1}</text>`; });
+  return o; }; }
+const M = Bench.grid({key: 'm', rows: MROWS, cols: [{id: 'i', name: 'Iodine spot tests over time', short: 'Iodine spots', reagent: 'iodine reagent (I₂ in KI, yellow-brown); spot plate'}],
+  steps: r => [{id: 's', kind: 'do', label: `Put 3 mL of 1% starch and 1 mL of ${r.id === 'h' ? '0.2 M HCl' : 'pH 7 buffer'} in a labeled tube`},
+    {id: 'bath', kind: 'pick', label: 'Put the tube in', choices: BATHS},
+    {id: 'e', kind: 'do', label: r.id === 'w' ? 'Add 1 mL of distilled water (no amylase) and swirl. Start the clock.' : 'Add 1 mL of amylase solution and swirl. Start the clock.'},
+    {id: 'w1', kind: 'wait', label: 'Incubate to the first spot test (about 2 minutes)', secs: 15, need: 120, doneLabel: 'Spot it now'},
+    {id: 'p1', kind: 'do', label: 'Put 1 drop in well 1 of the spot plate. Add 1 drop of iodine reagent.'},
+    {id: 'w2', kind: 'wait', label: 'Incubate to the second spot test (3 more minutes)', secs: 15, need: 180, doneLabel: 'Spot it now'},
+    {id: 'p2', kind: 'do', label: 'Put 1 drop in well 2. Add 1 drop of iodine reagent.'},
+    {id: 'w3', kind: 'wait', label: 'Incubate to the third spot test (5 more minutes)', secs: 15, need: 300, doneLabel: 'Spot it now'},
+    {id: 'p3', kind: 'do', label: 'Put 1 drop in well 3. Add 1 drop of iodine reagent.'}],
+  look: (r, c, R) => { if (R.done.bath && R.val.bath !== 37) slip('mbath', `Starch check: a tube went into ${BATHNAME[R.val.bath]}, not the 37 °C bath.`);
+    const cols = [0, 1, 2].map(j => spotCol(r, R, j)), T = spotT(R), inB = R.done.bath && R.val.bath !== 22, chips = []; if (R.done.e) chips.push(`clock: ${+T[2].toFixed(1)} min`);
+    return {tubes: [{layers: R.done.s ? [{mL: R.done.e ? 5 : 4, c: '#f1f1ec', op: .6, cloud: .12, cc: '#fafaf5'}] : [], px: 20, label: r.short, inBath: inB, bubbles: inB && R.val.bath === 100 ? 5 : 0}],
+      bath: R.done.bath && R.val.bath !== 22 ? {T: R.val.bath} : null, extra: R.done.e ? plateExtra(cols) : null, chips,
+      alt: `${r.name}${R.done.bath ? ', in ' + BATHNAME[R.val.bath] : ''}. Spot plate: ${cols.map((x, j) => `well ${j + 1} ${x || 'empty'}`).join(', ')}.`}; },
+  ask: () => 'What color was each well (1, 2 and 3)?', keys: () => [[/yellow|brown|blue|black|red|purple|colou?r/i, 'What color were the wells?']],
+  choices: () => AM_CH, want: (r, c, R) => amWant(r, R),
+  wrong: (r, c, R) => { const cols = [0, 1, 2].map(j => spotCol(r, R, j)); return Object.fromEntries(AM_CH.map((ch, j) => [ch, j < 3 ? (cols[j] === 'yellow-brown' ? `Well ${j + 1} is yellow-brown, but look at the wells before it too.` : `Well ${j + 1} is still darker than the yellow-brown reagent.`) : 'At least one of your wells is the yellow-brown color of the reagent.'])); },
+  hint: () => ['Starch with iodine is blue-black. Yellow-brown is just the reagent color: no starch left.', 'Find the first well that is yellow-brown.'],
+  why: (r, c, R) => { const T = R.val.bath; if (r.id === 'w') return 'No enzyme, so the starch stays. This is the control.';
+    if (r.id === 'h') return 'At pH 2, amylase stops working. Its optimum is near pH 7. The same happens in the stomach.';
+    return T === 37 ? 'At pH 7 and 37 °C, amylase hydrolyzes starch to dextrins and maltose, like in the mouth.' : T === 22 ? 'Amylase still works at room temperature, but more slowly than at 37 °C.' : 'The boiling-water bath denatured the amylase, so the starch stayed.'; }});
+const mDone = () => M.allDone();
+function renderM(el){ M.render(el, `<h2>🍞 Starch check: amylase (Experiment 13 link)</h2><p class="tip">Starch digestion begins in the mouth. Spot each tube on the plate at about 2, 5 and 10 minutes. Iodine shows how much starch is left.</p>`);
+  if (M.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('c', 'Go to Part C'); el.appendChild(d); L.wireGo(d); } }
+
+/* ======================= C. following a meal ======================= */
+const CT = Bench.choiceTable({key: 'c', rows: [{id: 'sta', name: 'Starch (bun)'}, {id: 'pro', name: 'Protein (beef, cheese)'}, {id: 'fat', name: 'Fat (beef, cheese)'}],
+  cols: [{id: 'w', name: 'Where digestion begins', choice: ['Mouth', 'Stomach', 'Small intestine'], want: r => ({sta: 'Mouth', pro: 'Stomach', fat: 'Small intestine'})[r.id],
+      hints: r => ['Use 📋 Table 1.', ({sta: 'Your starch check used salivary amylase.', pro: 'Which tube in Part A cleared first? Where is the pH about 2?', fat: 'Almost no fat is digested before bile salts and lipase arrive.'})[r.id]],
+      right: r => ({sta: 'Salivary amylase starts on starch in the mouth.', pro: 'HCl and pepsin start on protein in the stomach.', fat: 'Bile salts and pancreatic lipase meet the fat in the small intestine.'})[r.id],
+      why: r => ({Mouth: r.id === 'pro' ? 'There is no protease in saliva.' : 'Saliva has amylase, but no lipase that digests much fat.', Stomach: r.id === 'sta' ? 'Amylase stops working in the stomach acid. Starch digestion starts earlier.' : 'Almost no fat is digested in the stomach.', 'Small intestine': r.id === 'pro' ? 'Pepsin starts on protein before the small intestine.' : 'Starch digestion starts earlier, in the mouth.'})},
+    {id: 'e', name: 'Enzyme(s)', choice: ['Salivary amylase, then pancreatic amylase', 'Pepsin, then trypsin and chymotrypsin', 'Pancreatic lipase, helped by bile salts', 'Bile salts alone'], want: r => ({sta: 'Salivary amylase, then pancreatic amylase', pro: 'Pepsin, then trypsin and chymotrypsin', fat: 'Pancreatic lipase, helped by bile salts'})[r.id],
+      hints: () => ['Use 📋 Table 1 and your Parts A and B.'], right: () => 'Each enzyme is a hydrolase for one kind of bond.',
+      why: () => ({'Bile salts alone': 'Bile salts are not enzymes. Your B.1 and tube 4 show they emulsify fat but do not hydrolyze it.', 'Salivary amylase, then pancreatic amylase': 'Amylase hydrolyzes glycosidic bonds in starch only.', 'Pepsin, then trypsin and chymotrypsin': 'These are proteases. They hydrolyze peptide bonds.', 'Pancreatic lipase, helped by bile salts': 'Lipase hydrolyzes ester bonds in fats.'})},
+    {id: 'p', name: 'pH there', choice: ['About 7', 'About 2', 'About 6–7.5'], want: r => ({sta: 'About 7', pro: 'About 2', fat: 'About 6–7.5'})[r.id], hints: () => ['Give the pH where this food’s digestion begins (📋 Table 1).'],
+      right: () => 'Each enzyme works near the pH of its own part of the gut.', why: () => ({'About 7': 'pH about 7 is the mouth.', 'About 2': 'pH about 2 is the stomach.', 'About 6–7.5': 'pH 6–7.5 is the small intestine.'})},
+    {id: 'a', name: 'Small molecules absorbed', choice: ['Glucose', 'Amino acids', 'Monoacylglycerols and fatty acids', 'Maltose and dextrins', 'Polypeptides'], want: r => ({sta: 'Glucose', pro: 'Amino acids', fat: 'Monoacylglycerols and fatty acids'})[r.id],
+      hints: () => ['Only the smallest units pass into the blood.'], right: r => ({sta: 'All the glycosidic bonds are hydrolyzed. Glucose is absorbed.', pro: 'All the peptide bonds are hydrolyzed. Amino acids are absorbed.', fat: 'Lipase removes the fatty acids on carbons 1 and 3 of glycerol.'})[r.id],
+      why: () => ({'Maltose and dextrins': 'These are only partly digested starch. Enzymes on the intestinal wall finish the job.', Polypeptides: 'Polypeptides are too big. They are hydrolyzed further first.', Glucose: 'Glucose comes from starch.', 'Amino acids': 'Amino acids come from protein.', 'Monoacylglycerols and fatty acids': 'These come from fat.'})}]});
+function renderC(el){ el.innerHTML = `<h2>🍔 C. Following a meal</h2><p class="tip">C.1 A student eats a cheeseburger. The bun is mostly starch. The beef and cheese hold protein and fat. Use 📋 Table 1 and your results.</p>${CT.html()}${CT.done() ? L.nextBtn('go', 'Go to: Where do the products go?') : ''}`; CT.wire(el); L.wireGo(el); }
+
+/* ======================= Where do the products go? (COR objective 5 tie-in) ======================= */
+const GO = Bench.choiceTable({key: 'go', rows: [
+    {id: 'g1', name: 'Glucose (from starch): which pathway does it enter first?'}, {id: 'g2', name: 'Glucose: what do the first enzymes of that pathway do?'},
+    {id: 'fa', name: 'Fatty acids (from fat): which pathway, and which coenzymes?'}, {id: 'gl', name: 'Glycerol (from fat): which pathway does it enter?'},
+    {id: 'aa', name: 'Amino acids (from protein): what happens to their amino groups?'}, {id: 'hy', name: 'Pepsin, trypsin, lipase and amylase: which enzyme class are they?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({g1: ['β-oxidation', 'Glycolysis', 'The urea cycle', 'Transamination'],
+      g2: ['A hydrolase adds water to split the glucose', 'A dehydrogenase removes H using FAD', 'A kinase (a transferase) adds a phosphate from ATP; then an isomerase rearranges the sugar', 'An aminotransferase moves an amino group using PLP'],
+      fa: ['β-oxidation, with the coenzymes FAD and NAD⁺', 'β-oxidation, with PLP (vitamin B₆)', 'Glycolysis, with ATP only', 'The urea cycle, with NAD⁺'],
+      gl: ['β-oxidation', 'It is not used; it leaves in the urine', 'The urea cycle', 'Glycolysis, after it becomes dihydroxyacetone phosphate'],
+      aa: ['β-oxidation, with FAD', 'Transamination with PLP (vitamin B₆); the nitrogen ends up in urea (urea cycle)', 'Glycolysis, with a kinase', 'Pepsin hydrolyzes them again'],
+      hy: ['Transferases', 'Oxidoreductases', 'Hydrolases', 'Isomerases', 'Ligases']})[r.id],
+    want: r => ({g1: 'Glycolysis', g2: 'A kinase (a transferase) adds a phosphate from ATP; then an isomerase rearranges the sugar', fa: 'β-oxidation, with the coenzymes FAD and NAD⁺', gl: 'Glycolysis, after it becomes dihydroxyacetone phosphate', aa: 'Transamination with PLP (vitamin B₆); the nitrogen ends up in urea (urea cycle)', hy: 'Hydrolases'})[r.id],
+    hints: r => [({g1: 'Which pathway splits a 6-carbon sugar into two pyruvates?', g2: 'Step 1 makes glucose 6-phosphate. Step 2 makes fructose 6-phosphate.', fa: 'This pathway cuts 2 carbons at a time from a fatty acyl CoA. Two of its steps are oxidations.', gl: 'Glycerol becomes a 3-carbon phosphate that is already in one pathway.', aa: 'Which coenzyme carries amino groups? Where does the nitrogen leave the body?', hy: 'Every digestive enzyme in this lab adds water across a bond.'})[r.id]],
+    right: r => ({g1: 'Glucose enters glycolysis in the cytosol.', g2: 'Hexokinase moves a phosphate from ATP to glucose. Phosphoglucose isomerase turns glucose 6-phosphate into fructose 6-phosphate.', fa: 'Acyl CoA dehydrogenase uses FAD. Hydroxyacyl CoA dehydrogenase uses NAD⁺.', gl: 'Glycerol kinase and an NAD⁺ dehydrogenase turn glycerol into dihydroxyacetone phosphate, a glycolysis intermediate.', aa: 'Aminotransferases use PLP to move the amino group to α-ketoglutarate. The NH₄⁺ that forms later goes into the urea cycle.', hy: 'Hydrolases split bonds by adding water: glycosidic, peptide and ester bonds.'})[r.id],
+    why: r => ({g1: {'β-oxidation': 'β-oxidation breaks down fatty acids, not sugars.', 'The urea cycle': 'The urea cycle gets rid of nitrogen. Glucose has no nitrogen.', Transamination: 'Transamination moves amino groups. Glucose has none.'},
+      g2: {'A hydrolase adds water to split the glucose': 'Glucose is already a monosaccharide. Glycolysis first adds a phosphate.', 'A dehydrogenase removes H using FAD': 'The first steps of glycolysis are not oxidations.', 'An aminotransferase moves an amino group using PLP': 'Glucose has no amino group.'},
+      fa: {'β-oxidation, with PLP (vitamin B₆)': 'PLP is the coenzyme for transamination, not for β-oxidation.', 'Glycolysis, with ATP only': 'Glycolysis breaks down glucose, not fatty acids.', 'The urea cycle, with NAD⁺': 'Fatty acids have no nitrogen for the urea cycle.'},
+      gl: {'β-oxidation': 'Glycerol is a 3-carbon alcohol, not a fatty acid.', 'It is not used; it leaves in the urine': 'The body uses glycerol for energy or to make glucose.', 'The urea cycle': 'Glycerol has no nitrogen.'},
+      aa: {'β-oxidation, with FAD': 'β-oxidation is for fatty acids.', 'Glycolysis, with a kinase': 'Glycolysis is for glucose. Amino groups must be removed first.', 'Pepsin hydrolyzes them again': 'Amino acids are already single units. There are no peptide bonds left.'},
+      hy: {Transferases: 'Transferases move a group from one molecule to another, like a kinase.', Oxidoreductases: 'Oxidoreductases move electrons, like dehydrogenases.', Isomerases: 'Isomerases rearrange a molecule.', Ligases: 'Ligases join two molecules using ATP.'}})[r.id]}]});
+function renderGo(el){ el.innerHTML = `<h2>🧭 Where do the products go?</h2><p class="tip">Digestion is Stage I. In Stages II and III, other enzymes and coenzymes use the small molecules for energy. Match each product to its pathway.</p>${GO.html()}${GO.done() ? L.nextBtn('clean', 'Clean up') : ''}`; GO.wire(el); L.wireGo(el); }
+
+/* ======================= clean-up ======================= */
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
+  {id: 'pa', q: 'The five egg-white tubes from Part A and their water rinses', want: 'aq', because: 'HCl or buffer, enzymes and protein dissolved in water.', why: {drain: 'Only plain water goes down the drain. These tubes hold HCl or buffer and enzymes.', non: 'There is no organic solvent or oil here. Protein and enzymes in water go to aqueous waste.'}},
+  {id: 'en', q: 'Leftover pepsin and pancreatin solutions, including the boiled ones', want: 'aq', because: 'enzymes dissolved in water.', why: {drain: 'Never pour reagents down the drain.', solid: 'These are solutions, not solids.'}},
+  {id: 'pb', q: 'The four milk tubes from Part B', want: 'non', because: 'they hold phenolphthalein, ethanol and milk fat, which are organic.', why: {aq: 'These tubes hold organic compounds: phenolphthalein, ethanol and milk fat.', drain: 'Never pour these down the drain. Phenolphthalein may cause cancer.'}},
+  {id: 'oi', q: 'The two oil tubes from B.1', want: 'non', because: 'vegetable oil is organic.', why: {aq: 'Oil is organic, so it goes to non-halogenated organic waste.', drain: 'Oil clogs drains and is organic waste.'}},
+  {id: 'st', q: 'The three starch tubes from the starch check', want: 'aq', because: 'starch, amylase and buffer or HCl dissolved in water.'},
+  {id: 'sp', q: 'The spot plate from the starch check, and its rinse', want: 'hal', because: 'it holds iodine (I₂).', why: {aq: 'Iodine (I₂) solutions go to halogenated waste.'}},
+  {id: 'ph', q: 'Used pH paper', want: 'solid', because: 'test paper with chemicals on it.', why: {trash: 'This paper has acid, base and indicator on it. Only clean paper goes in the trash.'}},
+  {id: 'gl', q: 'Gloves with nothing on them', want: 'trash', because: 'nothing hazardous is on them.'},
+  {id: 'bw', q: 'The water from your boiling-water bath (plain tap water)', want: 'drain', because: 'it is plain tap water with no chemicals.', why: {aq: 'This is only tap water. Nothing was added to it.'}}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Never return unused reagent to its stock bottle.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+
+/* ======================= questions ======================= */
+const QW = [
+  {t: 'Q.1', q: 'In Part A, which tube cleared fastest? Which enzyme digests protein in the stomach, and which enzymes digest it in the small intestine? Use your results to explain why each enzyme works only in its own part of the digestive tract.', hint: 'Look at your times to level 3. What pH did each tube have?', ideas: [['tube 1 / pepsin cleared fastest', /tube 1|pepsin/i], ['trypsin and chymotrypsin', /trypsin|chymotrypsin|pancrea/i], ['optimum pH', /optimum|ph/i]],
+    sample: 'Tube 1 cleared fastest. Pepsin digests protein in the stomach at about pH 2. Trypsin and chymotrypsin from the pancreas digest it in the small intestine near pH 8. Each enzyme works only near its own optimum pH. Pepsin did nothing at pH 8 in tube 2.'},
+  {t: 'Q.2', q: 'Compare tubes 1 and 2 in Part A. What happens to pepsin when the stomach contents move into the small intestine, where the pH is close to neutral? Explain in terms of the enzyme’s structure.', hint: 'What does a pH far from the optimum do to the charges on R groups?', ideas: [['tube 2 stayed milky', /milky|level 0|not|no |stay/i], ['pepsin is denatured', /denatur/i], ['charges / R groups / shape / active site', /charge|r group|shape|active site|fold/i]],
+    sample: 'Tube 2 stayed milky, so pepsin did not work at pH 8. The higher pH changes the charges on its R groups. The enzyme unfolds and is denatured. Its active site loses its shape.'},
+  {t: 'Q.3', q: 'Tube 4 in Part A contained stomach acid but no enzyme. Did the acid alone digest the protein? What two jobs does HCl do in the stomach, and which job does pepsin do?', hint: 'Compare tube 4 with tube 1.', ideas: [['no digestion by acid alone', /no|not|did not|didn/i], ['HCl denatures protein', /denatur|unfold/i], ['HCl activates pepsin (pepsinogen)', /activ|pepsinogen|turn/i], ['pepsin hydrolyzes peptide bonds', /hydroly|peptide/i]],
+    sample: 'No. Tube 4 stayed milky. HCl denatures food proteins so they unfold. HCl also turns pepsinogen into active pepsin. Pepsin is the one that hydrolyzes the peptide bonds.'},
+  {t: 'Q.5c', q: 'Use the hydrolysis of tripalmitin to explain why the pink color faded in tubes 1 and 2 of Part B.', hint: 'What kind of compound is palmitic acid? What does it do to a base?', ideas: [['fatty acids (carboxylic acids) form', /fatty acid|carboxylic|palmitic/i], ['they neutralize the base / pH drops', /neutral|base|ph|drop|lower/i], ['phenolphthalein is colorless below about 8', /colorless|phenolphthalein|indicator/i]],
+    sample: 'Lipase hydrolyzed the fat into fatty acids. Fatty acids are carboxylic acids. They neutralized the Na₂CO₃, and the pH dropped. Phenolphthalein is colorless below about pH 8, so the pink faded.'},
+  {t: 'Q.6', q: 'Compare tubes 1, 2 and 4 in Part B and the two tubes in B.1. (a) Did bile salts alone hydrolyze the fat? How do you know? (b) Why did the pink color fade faster with bile salts? Use the words emulsify and surface area.', hint: 'What did tube 4 do? What did the bile salts do to the oil in B.1?', ideas: [['tube 4 stayed pink: no hydrolysis', /tube 4|stay|pink|no/i], ['bile salts emulsify', /emulsif/i], ['more surface area for lipase', /surface area/i]],
+    sample: 'No. Tube 4 had bile salts but no enzyme, and it stayed pink. In B.1, bile salts made the oil into tiny droplets. They emulsify the fat. This gives much more surface area, so lipase reaches more ester bonds. Tube 1 faded faster than tube 2.'},
+  {t: 'Q.7', q: 'The boiled enzymes in tube 3 of Part A and tube 3 of Part B did not digest anything. Explain why boiling stops digestion. Which level(s) of protein structure does boiling destroy, and which level stays the same?', hint: 'Boiling breaks weak interactions, not covalent bonds.', ideas: [['denatured / active site lost', /denatur|active site|shape/i], ['secondary, tertiary (and quaternary) destroyed', /secondary|tertiary|quaternary/i], ['primary stays', /primary/i]],
+    sample: 'Boiling breaks the hydrogen bonds and other attractions that hold the enzyme’s shape. The enzyme is denatured. Its active site can no longer bind the substrate. Boiling destroys the secondary, tertiary and quaternary structure. The primary structure stays the same.'},
+  {t: 'Q.8a', q: 'A patient’s gallbladder has been removed, so bile salts no longer enter the small intestine in large amounts after a fatty meal. Which food is digested more slowly, and what might the patient notice?', hint: 'Compare tubes 1 and 2 in Part B.', ideas: [['fat is digested more slowly', /fat|lipid/i], ['less emulsification', /emulsif|bile|droplet|surface/i], ['symptom (fatty stool, bloating, diarrhea, discomfort)', /stool|bloat|diarrh|discomfort|pain|gas|oily|cramp/i]],
+    sample: 'Fat is digested more slowly. Without bile salts, the fat is not emulsified, like tube 2. Lipase reaches fewer ester bonds. The patient might notice bloating or oily stools after a fatty meal.'},
+  {t: 'Q.8b', q: 'Another patient takes a medication that raises the pH of the stomach to about 5. How would this affect the digestion of protein in the stomach? Explain using your Part A results.', hint: 'Pepsin’s optimum is about pH 2. What happened in tube 2?', ideas: [['slower protein digestion', /slow|less|lower|reduc/i], ['pepsin optimum pH 2', /pepsin|optimum|ph 2|ph of 2/i], ['less denaturing / less activation', /denatur|activ|pepsinogen/i]],
+    sample: 'Protein digestion in the stomach would be slower. Pepsin works best near pH 2. At pH 5, less pepsinogen is turned into pepsin, and less protein is denatured. Tube 2 showed that pepsin does not work far from pH 2.'}];
+function sub(ids){ const a = new Array(QW.length); ids.forEach(i => { a[i] = QW[i]; }); return a; }
+const Q45 = Bench.choiceTable({key: 'q45', rows: [{id: 'a4', name: 'Q.4a Alanylglycine (Ala–Gly) + H₂O → ?'}, {id: 'b4', name: 'Q.4a Which bond breaks?'}, {id: 'c4', name: 'Q.4b Pepsin makes polypeptides. Which enzymes finish the job, and where?'}, {id: 'a5', name: 'Q.5a How many H₂O molecules does the complete hydrolysis of tripalmitin use?'}, {id: 'b5', name: 'Q.5b Pancreatic lipase usually stops after removing two fatty acids. What does it form?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({a4: ['Alanine + glycine', 'Two alanines', 'Alanine + glycine + H₂O', 'A tripeptide'], b4: ['A glycosidic bond', 'The peptide (amide) bond between the C=O of Ala and the N–H of Gly', 'An ester bond', 'The C–C bond next to the α-carbon'],
+      c4: ['Pepsin, in the stomach', 'Lipase, in the small intestine', 'Trypsin and chymotrypsin, then enzymes on the intestinal wall, in the small intestine', 'Salivary amylase, in the mouth'], a5: ['1', '2', '3', '4'],
+      b5: ['Glycerol and three fatty acids', 'A monoacylglycerol and two fatty acids', 'A diacylglycerol and one fatty acid', 'Glycerol and three amino acids']})[r.id],
+    want: r => ({a4: 'Alanine + glycine', b4: 'The peptide (amide) bond between the C=O of Ala and the N–H of Gly', c4: 'Trypsin and chymotrypsin, then enzymes on the intestinal wall, in the small intestine', a5: '3', b5: 'A monoacylglycerol and two fatty acids'})[r.id],
+    hints: r => [({a4: 'Water is used up. One peptide bond breaks.', b4: 'Look at 📋 Figure 1: the bond between the two amino acids.', c4: 'See 📋 Table 1, small intestine.', a5: 'Count the ester bonds in a triacylglycerol.', b5: 'Lipase removes the fatty acids on carbons 1 and 3.'})[r.id]],
+    right: r => ({a4: 'One water splits the dipeptide into its two amino acids.', b4: 'Hydrolysis adds water across the amide C–N bond.', c4: 'Pancreatic proteases cut polypeptides near pH 8. Wall enzymes finish them to amino acids.', a5: 'Three ester bonds, so three waters.', b5: 'The fatty acid on carbon 2 stays on the glycerol.'})[r.id],
+    why: r => ({a4: {'Two alanines': 'Ala–Gly holds one alanine and one glycine.', 'Alanine + glycine + H₂O': 'The water is used up in hydrolysis, so it is not a product.', 'A tripeptide': 'Hydrolysis makes smaller pieces, not bigger ones.'},
+      b4: {'A glycosidic bond': 'Glycosidic bonds join sugars.', 'An ester bond': 'Ester bonds are in fats.', 'The C–C bond next to the α-carbon': 'Digestion does not break C–C bonds.'},
+      c4: {'Pepsin, in the stomach': 'Pepsin is the enzyme that made the polypeptides.', 'Lipase, in the small intestine': 'Lipase digests fat.', 'Salivary amylase, in the mouth': 'Amylase digests starch.'},
+      a5: {1: 'One water breaks only one ester bond.', 2: 'Two waters leave one ester bond.', 4: 'There are only three ester bonds.'},
+      b5: {'Glycerol and three fatty acids': 'That is complete hydrolysis. Lipase usually stops one step sooner.', 'A diacylglycerol and one fatty acid': 'Lipase removes two fatty acids, not one.', 'Glycerol and three amino acids': 'Fats hold fatty acids, not amino acids.'}})[r.id]}]});
+const QIDS = [0, 1, 2, 3, 4, 5, 6, 7];
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([0, 1, 2]))}${Q45.html()}${L.discHTML(sub([3, 4, 5, 6, 7]))}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); Q45.wire(el); L.wireGo(el); }
+const qsDone = () => L.discDone(sub(QIDS)) && Q45.done();
+
+/* ======================= lab detective ======================= */
+const TW = (cap, head, rows) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(cap)} (scrolls sideways)"><table class="t"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k];
+  if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
+  return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
+const SLOTS = [0, 5, 10, 15, 20, 25, 30];
+function trueThree(i){ const s = SLOTS.find(m => lvTrue(i, m) === 3); return s == null ? 'more than 30 min' : s + ' min'; }
+function goneAt(i){ const Tg = tgB(i); if (!isFinite(Tg)) return Infinity; return lagB() + Tg * Math.pow(.94, 1 / 1.6); }
+function detHTML(){ const v = PA().val, sr = slotReads(), w = PB().val, st = S().stamps;
+  const tA = TW('Part A tubes', ['Tube', 'What went in', 'True level at 0, 5 … 30 min', 'Your readings', 'True first 3'], TUBES5.map(i => [`<b>${i + 1}</b>`, `${esc(ACID[(v.acid || [])[i]] || '?')} + ${esc(ENZA[(v.enz || [])[i]] || '?')}${solA(i) !== 1 ? `; solid ×${solA(i)}` : ''}`, SLOTS.map(m => lvTrue(i, m)).join(' '), SLOTS.map(m => sr[m] ? sr[m].lv[i] : '–').join(' '), trueThree(i)]));
+  const tBt = TW('Part B tubes', ['Tube', 'What went in', 'Pink really gone at', 'You recorded'], TUBES4.map(i => { const g = goneAt(i);
+    return [`<b>${i + 1}</b>`, `${esc(BILE[(w.bile || [])[i]] || '?')} + ${esc(ENZB[(w.enz || [])[i]] || '?')}${w.meas === 'eye' && w.bf ? `; base ×${w.bf[i]}` : ''}`, isFinite(g) && g <= 45 ? `${g.toFixed(1)} min` : 'not in 30 min', st[i] != null ? `${Math.round(st[i] / 60)} min${isFinite(g) && st[i] / 60 < g - .5 ? ' (still pale pink then)' : isFinite(g) && st[i] / 60 > g + 3 ? ' (more than 3 min late)' : ''}` : 'more than 30 min']; }));
+  const tM = TW('Starch check', ['Tube', 'Wells 1, 2, 3 (careful run at 2, 5, 10 min, 37 °C)', 'Your call'], MROWS.map(r => [esc(r.name), [2, 5, 10].map(t => iodLv(Math.exp(-kAmy(r.id, 37, S().am) * t))).join(', '), callTxt(M.kid(r, {id: 'i'}))]));
+  const sl = Object.values(DET().slip), skip = new Set([...M.pairs().map(([r, c]) => M.kid(r, c))]);
+  const miss = Object.keys(L.cfg.calc).filter(k => !skip.has(k) && (L.S.calc.tries[k] || L.S.calc.as[k]));
+  return `<h3>Part A: protein tubes</h3>${tA}<p class="tip">“True level” is what each tube really showed, swirled, at each 5-minute mark. In your lab, pepsin at pH 2 reaches level 3 in about ${Math.round(Math.log(5) / (KPEP * S().a))} min (37 °C, well mixed). Pancreatin at pH 8 takes about ${Math.round(Math.log(5) / (KPAN * S().a2))} min.</p>
+   <h3>B.1 Emulsification</h3><p>You shook the tubes for about ${Math.round(ESH())} s (the procedure says 15 s).</p>
+   <h3>Part B: milk tubes</h3>${tBt}<h3>Starch check</h3>${tM}
+   <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you fixed it later. It is what to watch for at the real bench.</p>` : '<p>None. Every step was done the way the procedure says.</p>'}
+   <h3>Answers you missed at first</h3>${miss.length ? `<ul>${miss.map(k => `<li>${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].want())}”.</li>`).join('')}</ul>` : '<p>Every answer was right on the first try.</p>'}`; }
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b, nm) => out.push([!!ok, ok ? g : b, nm]);
+  chk(!d.aboil && !d.bboil, 'Enzymes boiled the full 5 minutes for the controls', 'A control enzyme was boiled too briefly', 'Boiled-enzyme controls');
+  chk(!d.stir, 'Egg-white suspension stirred before measuring', 'Egg-white suspension measured without stirring', 'Stir the suspension');
+  chk(!d.aacid && !d.aenz && !d.bbile && !d.benz, 'Every tube set up as in Tables 3 and 4', 'At least one tube was set up differently from Table 3 or 4', 'Follow the tube tables');
+  chk(!d.dip, 'pH tested with a drop on the paper', 'pH paper dipped into the tubes', 'pH paper technique');
+  chk(!d.abath && !d.bbath && !d.mbath, 'All tubes kept at 37 °C', 'Some tubes were not kept at 37 °C', 'Body temperature');
+  chk(!d.asw && !d.bsw, 'Tubes swirled after the enzyme went in', 'Tubes barely swirled after the enzyme went in', 'Mix after adding enzyme');
+  chk(!d.panc, 'Only clear pancreatin liquid used', 'Shaken pancreatin added cloudiness', 'Clear pancreatin');
+  chk(!d.rdsw, 'Each tube swirled before reading', 'Tubes read without swirling', 'Swirl before reading');
+  chk(!d.rdoff && S().reads.length >= 7, 'A reading at every 5-minute mark', 'Readings missed or taken off the 5-minute marks', 'Reading schedule');
+  chk(!d.shake, 'B.1 tubes shaken hard for 15 seconds', 'B.1 tubes shaken too briefly', 'Shake for 15 s');
+  chk(!d.meas, 'Na₂CO₃ measured with the graduated cylinder', 'Na₂CO₃ poured by eye', 'Measure the base');
+  chk(!TUBES4.some(i => { const g = goneAt(i), s = S().stamps[i]; return s != null && (!isFinite(g) || s / 60 < g - .5 || s / 60 > g + 3); }), 'Pink-gone times recorded on time', 'A pink-gone time was recorded too early or too late', 'Record the endpoint');
+  chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container', 'Waste');
+  return out; }
+window.techList = techList;
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your readings and answers are in, so here is what really happened in each of your tubes.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+const calcV = k => `${esc(L.S.calc.v[k] || '—')}${L.SA(k)}`;
+function dataHTML(){ const v = PA().val, sr = slotReads(), w = PB().val, st = S().stamps, R1 = FE.rec();
+  const tA = `<table><tr><th>Tube</th><th>Contents</th><th>A.2 pH</th>${SLOTS.map(m => `<th>${m}</th>`).join('')}<th>A.4 Time to level 3</th></tr>${TUBES5.map(i => `<tr><td>${i + 1}</td><td>${esc(ACID[(v.acid || [])[i]] || '—')} + ${esc(ENZA[(v.enz || [])[i]] || '—')}</td><td>${calcV('aph_' + (i + 1))}</td>${SLOTS.map(m => `<td>${sr[m] ? sr[m].lv[i] : ''}</td>`).join('')}<td>${calcV('at3_' + (i + 1))}</td></tr>`).join('')}</table><p>Digestion level (0–3) at each time (min). Readings taken at: ${S().reads.map(r => fmtT(r.t) + (r.sw === 'sw' ? '' : ' (not swirled)')).join(', ') || 'none'}. Bath: ${BATHNAME[v.bath] || '—'}.</p>`;
+  const a5 = `<table><tr><th>Tube</th><th>A.5 Digested? By which enzyme?</th></tr>${TUBES5.map(i => `<tr><td>${i + 1}</td><td>${calcV('a5_' + (i + 1))}</td></tr>`).join('')}</table>`;
+  const b1 = `<table><tr><th>B.1</th><th>Right after shaking</th><th>After 2 minutes</th></tr><tr><td>Oil + water</td><td>${calcV('b1_w0')}</td><td>${calcV('b1_w2')}</td></tr><tr><td>Oil + bile salts</td><td>${calcV('b1_b0')}</td><td>${calcV('b1_b2')}</td></tr></table><p>Shaken for about ${Math.round(ESH())} s; second look at ${fmtT(R1.t.w2 || 0)}.</p>`;
+  const tBt = `<table><tr><th>Tube</th><th>Contents</th><th>B.3 Color at start</th><th>B.5 Pink gone at (min)</th><th>B.6 pH</th><th>Fat hydrolyzed?</th></tr>${TUBES4.map(i => `<tr><td>${i + 1}</td><td>${esc(BILE[(w.bile || [])[i]] || '—')} + ${esc(ENZB[(w.enz || [])[i]] || '—')}</td><td>Pink</td><td>${st[i] != null ? Math.round(st[i] / 60) : '&gt; 30'}</td><td>${calcV('bph_' + (i + 1))}</td><td>${calcV('bhy_' + (i + 1))}</td></tr>`).join('')}</table><p>Bath: ${BATHNAME[w.bath] || '—'}. Timer stopped at ${fmtT(PB().t.inc || 0)}.</p>`;
+  return L.reportHeader('Data') + sec('A. Digestion of protein', tA + a5) + sec('B. Digestion of fat', b1 + tBt) + sec('Starch check (amylase)', M.table()) + sec('C. Following a meal', CT.table())
+    + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'}</p>`) + sec('Notes', `<p>${esc(S().notes.join(' ')) || 'None.'}</p>`); }
+function calcHTML(){ return L.reportHeader('Questions') + sec('Where do the products go? (COR objective 5)', GO.table()) + L.answersHTML(QW, 'Written answers') + sec('Q.4 and Q.5', Q45.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+
+const allBench = () => aDone() && FE.done() && bDone() && mDone();
+L.start({id: 'digest', code: 'New lab', title: 'Digestion of Foods', key: 'chem3b.digest.v1', source: 'CHEM 3B Laboratory Manual (draft lab)',
+  blurb: 'Digest egg-white protein with pepsin and pancreatin, and milk fat with lipase and bile salts. Check starch with amylase. Then follow each product into its metabolic pathway.', fresh,
+  calc: trackFirst(Object.assign({}, SAF.calc, CALC_A, CALC_B1, CALC_B, M.calc, CT.calc, GO.calc, Q45.calc)),
+  stations: [
+    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'a', title: 'A. Protein set-up', short: 'A.1–A.3', done: () => FA.done(), open: () => SAF.done(), render: renderA},
+    {id: 'a4', title: 'A.4 Readings', short: 'Line card', done: aDone, open: () => FA.done(), render: renderA4},
+    {id: 'b1', title: 'B.1 Bile salts', short: 'Emulsify', done: () => FE.done(), open: () => SAF.done(), render: renderB1},
+    {id: 'b', title: 'B. Fat', short: 'Lipase', done: bDone, open: () => SAF.done(), render: renderB},
+    {id: 'm', title: 'Starch check', short: 'Amylase', done: mDone, open: () => SAF.done(), render: renderM},
+    {id: 'c', title: 'C. A meal', short: 'Cheeseburger', done: () => CT.done(), open: allBench, render: renderC},
+    {id: 'go', title: 'Where do the products go?', short: 'Pathways', done: () => GO.done(), open: () => CT.done(), render: renderGo},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: allBench, render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: allBench, render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && GO.done() && WST.done(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'a4', 'b1', 'b', 'm', 'c', 'go', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check. Start Part A first: it runs for 30 minutes. Do B.1 while it runs.</li><li>Waits use a live clock: ▶ Start, ⏸ Pause, 1× or 4×. You decide when to stop.</li><li>Your readings are your own data. Later answers follow what your tubes did.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Part A first level 3: ${TUBES5.map(i => firstThree(i)).join(', ')}; Part B pink gone: ${S().stamps.map(s => s != null ? Math.round(s / 60) : '>30').join(', ')}`,
+    payload: () => ({a: S().a, a2: S().a2, tb: S().tb, nb: S().nb, am: S().am, pa: PA(), reads: S().reads, pb: PB(), stamps: S().stamps, m: M.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
+  refs: `<div class="ref"><b>Table 1: where foods are digested</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Location</th><th>pH</th><th>Enzymes and helpers</th><th>What happens</th></tr>
+    <tr><td>Mouth</td><td>about 7</td><td>salivary amylase</td><td>Starch begins to be hydrolyzed to dextrins and maltose.</td></tr>
+    <tr><td>Stomach</td><td>about 2</td><td>HCl, pepsin</td><td>HCl denatures proteins and turns on pepsin. Pepsin cuts proteins into polypeptides. Amylase stops.</td></tr>
+    <tr><td>Small intestine</td><td>about 6–7.5</td><td>pancreatic enzymes (trypsin, chymotrypsin, lipase, amylase); bile salts; enzymes on the intestinal wall</td><td>Polypeptides → amino acids; fats → monoacylglycerols and fatty acids; starch → glucose. Bile salts emulsify fat.</td></tr></table></div></div>
+   <div class="ref"><b>Table 2: reading the line card</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Looking through the tube at the line card</th><th>Protein left as solid</th><th>Level</th></tr>
+    <tr><td>Milky; lines cannot be seen</td><td>all</td><td>0 (none)</td></tr><tr><td>Cloudy; lines are faint shadows</td><td>most</td><td>1 (low)</td></tr><tr><td>Hazy; lines can be seen but are blurry</td><td>some</td><td>2 (moderate)</td></tr><tr><td>Clear or nearly clear; lines are sharp</td><td>little or none</td><td>3 (complete)</td></tr></table></div></div>
+   <div class="ref"><b>Table 3: tubes for Part A</b> (4 mL egg-white suspension in each)<div class="tablewrap" tabindex="0" role="region" aria-label="Table 3 (scrolls sideways)"><table><tr><th>Tube</th><th>Add 2 mL of (A.2)</th><th>Then add 2 mL of (A.3)</th><th>Models</th></tr>
+    <tr><td>1</td><td>0.2 M HCl</td><td>1% pepsin</td><td>the stomach (pH about 2)</td></tr><tr><td>2</td><td>pH 8 buffer</td><td>1% pepsin</td><td>pepsin after it moves into the small intestine</td></tr><tr><td>3</td><td>0.2 M HCl</td><td>boiled pepsin (A.1)</td><td>control: denatured enzyme</td></tr><tr><td>4</td><td>0.2 M HCl</td><td>distilled water</td><td>control: stomach acid, no enzyme</td></tr><tr><td>5</td><td>pH 8 buffer</td><td>2% pancreatin (clear liquid)</td><td>the small intestine</td></tr></table></div></div>
+   <div class="ref"><b>Table 4: tubes for Part B</b> (3 mL whole milk, 4 mL 0.05 M Na₂CO₃, 3 drops phenolphthalein in each)<div class="tablewrap" tabindex="0" role="region" aria-label="Table 4 (scrolls sideways)"><table><tr><th>Tube</th><th>Add 1 mL of (B.3)</th><th>Then add 1 mL of (B.4)</th><th>Tests</th></tr>
+    <tr><td>1</td><td>5% bile salts</td><td>2% pancreatin</td><td>lipase with bile salts</td></tr><tr><td>2</td><td>distilled water</td><td>2% pancreatin</td><td>lipase without bile salts</td></tr><tr><td>3</td><td>5% bile salts</td><td>boiled pancreatin (B.2)</td><td>control: denatured enzyme</td></tr><tr><td>4</td><td>5% bile salts</td><td>distilled water</td><td>control: bile salts, no enzyme</td></tr></table></div></div>
+   <div class="ref"><b>Figure 1: hydrolysis of a peptide bond</b><br>Gly–Ala + H₂O → glycine + alanine<br>H₂N–CH₂–CO–NH–CH(CH₃)–COOH + H₂O → H₂N–CH₂–COOH + H₂N–CH(CH₃)–COOH</div>
+   <div class="ref"><b>Figure 2: a triacylglycerol and its hydrolysis</b><br>triacylglycerol + 3 H₂O → glycerol + 3 fatty acids (complete)<br>Pancreatic lipase usually stops at a monoacylglycerol + 2 fatty acids. Fatty acids are carboxylic acids: they lower the pH.</div>
+   <div class="ref"><b>Phenolphthalein</b><br>Pink above about pH 8; colorless below. Bile salts emulsify fat; they do not hydrolyze it.</div>
+   <div class="ref"><b>Waste</b><br>Aqueous waste: Part A tubes, enzyme solutions, starch tubes. Non-halogenated organic waste: Part B milk tubes and the B.1 oil tubes. Halogenated waste: the iodine spot plate. Solid waste: used pH paper. Trash: clean gloves. Down the drain: only the plain tap water from your boiling-water bath.</div>`,
+  media: [{t: 'Enzymes game', u: 'https://itsdrdan.github.io/enzymes/', k: 'game', d: 'Practice optimum pH, temperature and denaturation.'},
+    {t: 'Metabolism game', u: 'https://itsdrdan.github.io/metabolism/', k: 'game', d: 'Practice where glucose, fatty acids and amino acids go.'}],
+  sources: '<p>Procedure, tables and questions follow the draft experiment “Digestion of Foods” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0), draft lab, not yet run in a teaching lab. The starch check and “Where do the products go?” were added for this virtual lab. Reaction speeds are set so the draft’s times and its sample data come out; there is no class data yet.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m), lvAt = (k, t, lag = 0, s = 1) => levelOf(s * (1 - digest(k, t, lag)));
+  const firstAt = (k, lag = 0) => [5, 10, 15, 20, 25, 30].find(t => lvAt(k, t, lag) === 3) || 99;
+  if (firstAt(kProt('hcl', 'pep', 37, 0, 1, 1)) !== 15) bad('A: pepsin at pH 2 should reach level 3 at the 15-minute reading (a = 1)');
+  if (![10, 15, 20].includes(firstAt(kProt('hcl', 'pep', 37, 0, 1.6, 1))) || ![15, 20].includes(firstAt(kProt('hcl', 'pep', 37, 0, .75, 1)))) bad('A: pepsin range 10–20 min');
+  if (lvAt(kProt('buf', 'pep', 37, 0, 1.6, 1), 30) !== 0 || lvAt(kProt('hcl', 'wat', 37, 0, 1.6, 1), 30) !== 0 || lvAt(kProt('hcl', 'bpep', 37, 300, 1.6, 1), 30) !== 0) bad('A: pepsin pH 8, acid only and boiled pepsin stay at level 0');
+  if (lvAt(kProt('hcl', 'bpep', 37, 30, 1, 1), 30) < 2) bad('A: pepsin boiled only 30 s still digests');
+  if (![25, 30].includes(firstAt(kProt('buf', 'pan', 37, 0, 1, 1))) || firstAt(kProt('buf', 'pan', 37, 0, 1, .75)) <= 30) bad('A: pancreatin 25–30 min, slow students more than 30');
+  if (lvAt(kProt('hcl', 'pep', 100, 0, 1.6, 1), 30) !== 0 || firstAt(kProt('hcl', 'pep', 22, 0, 1, 1)) <= 30) bad('A: boiling bath kills pepsin; 22 °C is too slow for 30 min');
+  if (firstAt(kProt('hcl', 'pep', 37, 0, 1, 1), 3) <= 15) bad('A: no swirl adds a lag');
+  if (lvAt(kProt('hcl', 'pep', 37, 0, 1, 1), 0, 0, .5) === 0) bad('A: an unstirred (thin) tube does not start at level 0');
+  if (levelOf(.9) !== 0 || levelOf(.6) !== 1 || levelOf(.3) !== 2 || levelOf(.1) !== 3) bad('levelOf');
+  const gone = Tg => [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].find(t => pinkP(Tg, t, 0) < .06) || 99;
+  const t1 = gone(tGone('bile', 'pan', 37, 0, 1, 6.5, 2.3)), t2 = gone(tGone('wat', 'pan', 37, 0, 1, 6.5, 2.3));
+  if (t1 < 6 || t1 > 8 || t2 < 12 || t2 > 18) bad('B: bile ≈ 6–8 min, no bile ≈ 12–18 min (draft 6 and 15)');
+  if (pinkP(tGone('bile', 'bpan', 37, 300, 1, 5.5, 2), 30, 0) < .9 || pinkP(tGone('bile', 'wat', 37, 0, 1, 5.5, 2), 30, 0) !== 1) bad('B: boiled pancreatin and bile-only stay pink');
+  if (phB(1) !== 10 || phB(0) !== 7 || hydB(0) !== 'Yes' || hydB(1) !== 'No') bad('B: pH 10 when pink, 7 when white');
+  if (emState(true, 15, 0) !== 'milky' || emState(true, 15, 120) !== 'film' || emState(false, 15, 0) !== 'drops' || emState(false, 15, 120) !== 'layers' || emState(true, 1, 0) !== 'layers') bad('B.1 emulsion');
+  const am = (row, T, t) => iodLv(Math.exp(-kAmy(row, T, 1) * t));
+  if (am('n', 37, 2) === 'yellow-brown' || am('n', 37, 5) !== 'yellow-brown' || am('h', 37, 10) !== 'blue-black' || am('w', 37, 10) !== 'blue-black' || am('n', 100, 10) !== 'blue-black' || am('n', 22, 5) === 'yellow-brown') bad('starch check');
+  if (mix('#000000', '#ffffff', .5) !== '#808080') bad('mix');
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  return out.length ? out : 'OK'; };
+
+/* finishes every station through the page's own controls (used by tools/check.js; runs only on localhost) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms)), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const holdIt = async b => { b.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 0})); await sleep(2300); b.dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); };
+  const TP = {'pa|acid': T3.map(x => x[0]), 'pa|enz': T3.map(x => x[1]), 'pb|bile': T4.map(x => x[0]), 'pb|enz': T4.map(x => x[1])};
+  async function flow(st, key, every){ L.go(st); for (let k = 0; k < 300; k++){ const now = q('#station .steps li.now'); if (!now) break;
+    if (every && await every(now)) continue;
+    const g = now.querySelector('[data-tpid]'); if (g){ TP[key + '|' + g.dataset.tpid].forEach((v, i) => { const se = q(`[data-tp="${i}"]`); se.value = v; se.dispatchEvent(new Event('change')); }); q('[data-tpok]').click(); continue; }
+    const hb = now.querySelector('[id^="hold_"]'); if (hb){ await holdIt(hb); q('[data-hok]').click(); continue; }
+    if (now.querySelector('.crow')){ solve(); q('[data-cont]').click(); continue; }
+    const b = q('[data-rnext]') || q('[data-rdo]') || q('[data-rpick][data-v="0"]') || q('[data-rwait]'); if (!b) break; b.click(); } }
+  L.go('intro'); solve();
+  await flow('a', 'pa');
+  await flow('a4', 'p4', async () => { const t = tA4(); if (S().reads.length * 300 <= t && S().reads.length < 7){ q('[data-rdopen]').click(); q('[data-rsw][data-v="0"]').click(); TUBES5.forEach(i => q(`[data-lv="${i}|${lvTrue(i, t / 60)}"]`).click()); q('[data-rdsave]').click(); return true; } return false; });
+  L.go('a4'); solve(); solve();
+  await flow('b1', 'pe');
+  await flow('b', 'pb', async now => { if (!now.querySelector('[data-stamp]')) return false; const t = tB(); let did = false; TUBES4.forEach(i => { if (S().stamps[i] == null && pB(i, t) < .06){ q(`[data-stamp="${i}"]`).click(); did = true; } }); return did; });
+  L.go('b'); solve();
+  L.go('m'); for (let g = 0; g < 10; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
+    for (let j = 0; j < 90; j++){ const b = q('[data-bnext]') || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]'); if (!b) break; b.click(); }
+    const ta = q('#bobs'); if (ta) typeIn(ta, 'Well 1 red-brown, well 2 yellow-brown, well 3 blue-black color.'); solve(); }
+  L.go('c'); solve(); L.go('go'); solve();
+  L.go('clean'); [['pa', 'aq'], ['en', 'aq'], ['pb', 'non'], ['oi', 'non'], ['st', 'aq'], ['sp', 'hal'], ['ph', 'solid'], ['gl', 'trash'], ['bw', 'drain']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('qs'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Tube 1 pepsin optimum pH denatured charge R group shape active site; HCl denatures and activates pepsinogen; pepsin hydrolyzes peptide bonds; fatty acids neutralize the base, pH drops, phenolphthalein colorless; tube 4 stayed pink, bile salts emulsify, more surface area; secondary tertiary quaternary destroyed, primary stays; fat slower, bloating stool; slower, less activated.'));
+  L.go('det'); L.go('report'); };
+</script>
+</body></html>

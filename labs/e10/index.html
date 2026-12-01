@@ -4,7 +4,7 @@
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
 <meta name="description" content="Virtual Experiment 10: you make aspirin, find your percent yield, test its purity with FeCl₃, and find the pain relievers in a tablet by TLC.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 10 Aspirin and Analgesics (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Salicylic acid (138.12) + acetic anhydride → aspirin (180.16) + acetic acid, H3PO4 catalyst; 5 mL anhydride (53 mmol) is in excess.
      Physics of the batch (pure function batch()): conversion X = 1 − e^(−t/τ) in the boiling bath, τ = 2.2 min with H3PO4, 18 min without;
@@ -30,7 +30,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
@@ -431,7 +431,7 @@ function detC(){ const R = RUN(), its = tItems().filter(x => x.id !== 'f'), true
    ${TW(rows, '<tr><th>Spot</th><th>Really</th><th>True R<sub>f</sub> on your plate</th><th>Your R<sub>f</sub></th><th>Difference</th></tr>', 'TLC truth table')}
    ${out.length ? `<ul>${out.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>✅ Front marked right away, good spots: your R<sub>f</sub> values are close to the truth.</p>'}${S().tries ? `<p class="tip">You ran ${S().tries + 1} plates; these numbers are for the last one.</p>` : ''}`; }
 function detHTML(){ return `<h3>A. Your aspirin batch</h3>${detA()}<h3>B. Purity</h3>${detB()}<h3>C. Your TLC plate</h3>${detC()}`; }
-function techList(){ const a = A(), R = RUN(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {});
+function techList(){ const a = A(), R = RUN(), out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), n = S().notes, wm = Object.keys(((S().waste || {}).w || {}).miss || {});
   chk(!a.wetFlask, 'Dry flask for the salicylic acid', 'Washed the solid in with water (wet flask)');
   chk(a.cat, 'Added the H₃PO₄ catalyst', 'Left out the catalyst');
   chk(a.heat >= 8, `Heated ${a.heat} min (enough to dissolve everything)`, `Heated only ${a.heat} min`);

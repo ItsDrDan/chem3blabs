@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 5: you build carbonyl models, smell and dissolve aldehydes and ketones, run the iodoform and Tollens’ tests, and classify an unknown.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 5 Aldehydes and Ketones · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 5 Aldehydes and Ketones (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube:
@@ -28,7 +28,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -388,7 +388,7 @@ function detHTML(){ const s = S(), u = s.unk, cm = CMP[u.id], v = L.S.calc.v, k 
    <h3>Tube by tube</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Tube by tube (scrolls sideways)"><table style="min-width:640px"><tr><th scope="col">Tube</th><th scope="col">Really in it</th><th scope="col">A careful test shows</th><th scope="col">Your tube showed</th><th scope="col">Technique slips</th></tr>${rows}</table></div>
    <p class="tip">Cyclohexanone is not run in Part D (it gave a false-positive Tollens’ result in stockroom trials).</p>
    <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
-function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), I = r => IG.rec(r, {id: 'io'}), T = r => TG.rec(r, {id: 'to'});
+function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), I = r => IG.rec(r, {id: 'io'}), T = r => TG.rec(r, {id: 'to'});
   chk(ROWS5.every(r => B3.rec(r, {id: 'w'}).val.mx === 'flick'), 'Flicked every B.3 tube to mix', 'Left a B.3 tube unmixed');
   chk(ROWS5.every(r => +I(r).val.na === 10), 'Added 10 drops of NaOH to every iodoform tube', 'Only 1 drop of NaOH in an iodoform tube');
   chk(ROWS5.every(r => (I(r).t.wm || 0) >= 300), 'Warmed every iodoform tube at least 5 minutes', 'Warmed an iodoform tube less than 5 minutes');

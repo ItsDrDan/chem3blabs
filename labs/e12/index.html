@@ -4,7 +4,7 @@
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
 <meta name="description" content="Virtual Experiment 12: you build and break a class peptide, denature egg albumin, isolate casein from milk, and run the biuret and ninhydrin tests.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 12 Peptides and Proteins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A (class peptide): the class chain starts with Gly; 5–7 simulated groups each add one amino acid; the student's group is called
      at a random place in line. Condensation and hydrolysis are done piece by piece (which –OH / –H leaves, which bond breaks, where the
@@ -35,7 +35,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -437,7 +437,7 @@ function detHTML(){ const s = S(), C = s.C, T = casTruth(), m1 = numV('c1m'), m4
    <h3>Part D: what each sample really contains</h3>${twrap(`<tr><th>Sample</th><th>Biuret (2+ peptide bonds)</th><th>Ninhydrin (free –NH₂)</th></tr>${dRows}`)}
    <p class="tip">Gelatin and tyrosine give only weak ninhydrin colors, so they need the full 4–5 minutes in the boiling bath. Casein is a solid: look at the curds, not just the liquid.</p>
    <h3>Part A: the class peptide</h3>${aKeys.length || aNotes.length ? `<ul>${aKeys.map(k => { const d = L.cfg.calc[k], rt = typeof d.right === 'function' ? d.right() : d.right; return `<li><b>${esc(d.lab)}</b>: ${esc(L.answerFor(k))}.${rt ? ' ' + rt : ''}${firstTag(k)}</li>`; }).join('')}${aNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>Every Part A answer and model piece was right the first time.</p>'}`; }
-function techList(){ const s = S(), C = s.C, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
+function techList(){ const s = S(), C = s.C, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!s.notes.some(n => /^A\.1: first chose/.test(n)), 'Chose an amino acid that was not already on the board', 'First chose an amino acid that was already taken');
   chk(!s.notes.some(n => /^Part A: first tried/.test(n)), 'Removed and added back the right pieces (–OH, –H) the first time', 'Picked a wrong piece at least once in condensation or hydrolysis');
   chk((BG.rec({id: 'b1'}, {id: 't'}).t.heat || 0) >= 180, 'Heated tube B.1 until it coagulated', 'Took tube B.1 out of the bath before it coagulated');

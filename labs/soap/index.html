@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
+<meta name="description" content="Virtual lab: you make soap from coconut oil and sodium hydroxide, salt it out and filter it, then compare its pH, foam, hard-water and acid tests and emulsions with a commercial soap and a dish detergent.">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<title>Saponification: Making and Testing Soap · CHEM 3B Virtual Lab Hub</title>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<!-- Draft lab "Saponification: Making and Testing Soap" (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0; not yet run in a teaching lab,
+     so there is no class data: every number below is a modeled value from the draft's NOTES and is listed as a call for Dr. Dan).
+     Part A (custom flow, live clock: at 1× one real second is one simulated minute):
+       Coconut oil needs 0.182 g NaOH per g (saponification value about 255 mg KOH/g). 6 M NaOH gives 0.24 g NaOH per mL, so 5.0 mL (1.20 g)
+         covers up to 6.6 g of oil; with less NaOH or more oil the reaction stops at x_max = NaOH / (0.182 × oil) and oil is always left.
+       Extent x (fraction of ester bonds broken): dx/dt = k · stir · heat · (0.15 + x) · (1 − x / x_max)  (soap made early helps the oil and water mix).
+         k is set per student so steady stirring in a full boiling-water bath reaches x = 0.98 in T* = 27–40 min (draft: about 30, up to 45 min).
+         stir: steadily 1, now and then 0.35, not at all 0.06. heat: clamped 1, unclamped (floats, tips) 0.7; bath water below the beaker 0.45.
+         The bath loses 2.5% of its water per minute (low after about 18 min) until hot water is added. Past x = 0.5 the paste dries 1 unit per min;
+         past 9 units it is dry and crusty at the edges and stirring counts half, until 1 mL of water is stirred in. More than 3 mL of added water
+         slows the reaction (−8% per extra mL) and makes salting out harder.
+       Look: x < 0.08 two layers; < 0.5 milky with oily streaks; < 0.97 thick and creamy with an oily film; else smooth paste.
+       Done test (A.5): oil drops float on the hot water while x < 0.98 (about 60 × (1 − x) drops, at most 14).
+       Salting out and filtration: dry soap = 1.04 g per g of reacted oil (draft NOTES: about 5.2 g from 5.0 g) × recovery 0.80–0.88 (per student)
+         × salt (NaCl solution + 3 g solid 1, solution only 0.72, distilled water 0.08; +3 g more solid NaCl raises them to 1, 0.95, 0.6)
+         × ice time (0.75 + 0.025 per min, 1 at 10 min) × filter paper (wet with NaCl 1, wet with water 0.96, dry 0.88)
+         × rinse (ice-cold NaCl 1, cold distilled water 0.7: the soap redissolves). Wet mass = dry × (1.25 + 0.5 e^(−vacuum min / 2)
+         + 0.15 if not pressed) + 0.85 × unreacted oil. A careful run gives a wet soap of about 5–6 g.
+       pH of "Our soap" = 9.8 + 8 × (leftover NaOH fraction) × (0.5 with the NaCl rinse, 0.35 with water, 1 with no rinse), at most 12.6:
+         about 11 for a careful run (draft: 10–12). Commercial soap 9.3–9.7, detergent 6.8–7.3 (per student).
+     Part B: foam (cm) = base × shake (10 shakes 1, a gentle swirl 0.2) × decay; base commercial 3.2, detergent 3.8, our soap 2.8 (× 1 − 4 × oil left),
+       each ±10% per student. Clear foam decays e^(−t/300 s); scum tubes e^(−t/25 s). Soaps + 10 drops 1% CaCl₂ or MgSO₄: scum, 0.3–0.4 cm.
+       Detergent: clear, 92% of its foam. HCl: blue litmus turns red after 2 drops (commercial soap), 1 (detergent), 2–3 (our soap, more with
+       leftover NaOH); stopping early converts only part of the soap. A stirring rod that is not rinsed carries half the pH difference from the
+       last sample onto the paper.
+     Part C: oil layer fraction s(t) = (1 − E)(1 − e^(−t/15 s)) + 0.12 E (1 − e^(−t/900 s)); E = 0 water, 1 soaps and detergent, 0.8 bile salts;
+       a gentle swirl × 0.25, 2 mL of oil × 0.45. Emulsion if s < 0.35 at 5 min.
+     Shared candidates: the live clock for custom flows (clockHTML/clockWire), and the small pH-paper helper (same colors as LabKit.ph). -->
+<style>
+.soapbox{border:1px solid var(--line,#d0d7de);border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.stirs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.stirs .btn[aria-pressed="true"]{outline:3px solid #2f6690;outline-offset:1px;font-weight:700}
+.dtfig svg{display:block;width:100%;max-width:260px;height:auto;margin:6px auto}
+.phchart svg{display:block;max-width:100%;height:auto}
+.rlist{margin:4px 0 8px 18px;padding:0}
+</style>
+<script src="../../shared/tour.v1.js"></script>
+</head><body>
+<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/lab.js?v=8"></script>
+<script src="../../shared/bench.js?v=7"></script>
+<script>
+'use strict';
+const L = Lab, {$, esc, fb, rnd} = L;
+const S = () => L.S; const save = () => L.save();
+const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
+const note = t => { if (!S().notes.includes(t)){ S().notes.push(t); save(); } };
+const r1 = v => +(+v).toFixed(1);
+/* lab detective records: first wrong pick on each answer box, and technique slips (kept even after a redo) */
+const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
+const slip = (id, t) => { const d = DET(); if (!d.slip[id]){ d.slip[id] = t; save(); } };
+function trackFirst(calc){ Object.entries(calc).forEach(([k, d]) => { const w = d.why; d.why = () => { const v = L.S.calc.v[k]; if (v && !(k in DET().first)) DET().first[k] = v; return typeof w === 'function' ? w() : (w || null); }; }); return calc; }
+
+/* ======================= chemistry (pure) ======================= */
+const SAP = 0.182, A0 = 0.15;
+const naohG = mL => mL * 6 * 40 / 1000;
+const xMax = (oil, mL) => oil > 0 ? Math.min(1, naohG(mL) / (SAP * oil)) : 1;
+const kFor = T => Math.log((A0 + .98) / .02 / A0) / (1 + A0) / T;
+function sapStep(x, dt, k, f, xm){ for (let i = 0; i < 20; i++) x += k * f * (A0 + x) * Math.max(0, 1 - x / xm) * dt / 20; return Math.max(0, Math.min(xm, x)); }
+const STIRF = {steady: 1, some: .35, none: .06};
+const APP = ['Two layers: a clear oily layer on top of a cloudy liquid', 'One milky, cloudy liquid with oily streaks on top', 'Thick and creamy, with a thin oily film at the edges', 'Thick, smooth, opaque paste with no oily layer', 'Thick paste that is dry and crusty at the edges'];
+const appIdx = (x, crusty) => crusty ? 4 : x < .08 ? 0 : x < .5 ? 1 : x < .97 ? 2 : 3;
+const oilDrops = x => x < .98 ? Math.min(14, Math.max(1, Math.round((1 - x) * 60))) : 0;
+const DT = ['Dissolves and foams, with no oil drops on top', 'Oil drops float on top'];
+const MELT = ['Clear, colorless liquid', 'White solid lumps in a little clear liquid', 'Cloudy white liquid'];
+const meltIdx = t => t >= 2 ? 0 : 1;
+const MIX = ['Two layers: clear oil on top of a cloudy liquid', 'One clear layer', 'One thick, smooth paste'];
+const SALT = ['White curds float on top of a cloudy liquid', 'Only a few soft curds; most of it stays cloudy', 'No curds: one cloudy liquid'];
+const saltF = (salt, more) => more ? {full: 1, sat: .95, water: .6}[salt] : {full: 1, sat: .72, water: .08}[salt];
+const saltIdx = f => f >= .85 ? 0 : f >= .3 ? 1 : 2;
+const SOAPL = ['White, firm and waxy', 'White but soft and greasy, with an oily shine', 'Wet and mushy, like a thick paste'];
+/* the soap that comes off the filter. a = Part A state */
+function soapOut(a){ const x = a.xStop || 0, theo = 1.04 * a.oil * x;
+  const sf = saltF(a.salt || 'full', a.more) * (a.water > 3 ? Math.max(.7, 1 - .06 * (a.water - 3)) : 1);
+  const ice = Math.min(1, .75 + .025 * (a.tt.ice || 0)), wet = {nacl: 1, water: .96, dry: .88}[a.paper || 'nacl'], rin = {nacl: 1, water: .7, none: 1}[a.rinse || 'nacl'];
+  const dry = theo * sf * ice * wet * rin * (S().rec || .84), oil = a.oil * (1 - x) * .85, wf = 1.25 + .5 * Math.exp(-(a.tt.vac || 0) / 2) + (a.press === 'leave' ? .15 : 0);
+  return {theo, dry, oil, wf, wet: dry * wf + oil, sf}; }
+const soapLook = a => { const o = soapOut(a); return o.oil > .25 ? 1 : o.wf > 1.45 ? 2 : 0; };
+function ourPH(a){ const N = naohG(a.naoh || 5), used = SAP * a.oil * (a.xStop || 0), e = Math.max(0, (N - used) / N), carry = {nacl: .5, water: .35, none: 1}[a.rinse || 'nacl'];
+  return Math.min(12.6, 9.8 + 8 * e * carry); }
+/* pH paper (same chart as the hub's LabKit.ph) */
+const PHC = ['#d7263d', '#e8432b', '#f26b1d', '#f6a01a', '#f2c81f', '#cfd629', '#8cc63f', '#3fae49', '#1f9a8a', '#2477b8', '#2f4fa3', '#4b3b97', '#5e2f8a', '#6b2477'];
+const phRead = pH => Math.max(1, Math.min(14, Math.round(pH))), phColor = pH => PHC[phRead(pH) - 1];
+const PHNAME = ['red', 'red', 'orange-red', 'orange', 'yellow', 'yellow-green', 'green', 'green', 'teal', 'blue', 'dark blue', 'blue-violet', 'violet', 'purple'];
+const phChart = () => `<svg viewBox="0 0 294 46" role="img" aria-label="pH color chart from 1 (red) through 7 (green) to 14 (purple)">${PHC.map((c, i) => `<rect x="${i * 21}" y="2" width="20" height="24" rx="3" fill="${c}"/><text x="${i * 21 + 10}" y="40" font-size="11" font-weight="700" text-anchor="middle" fill="#1e293b">${i + 1}</text>`).join('')}</svg>`;
+const PHCH = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
+/* Part B foam (cm) and look */
+const CL = ['Clear', 'Cloudy, no solid', 'Cloudy, with a white solid, scum or oily layer'];
+const isSoap = ag => ag !== 'det';
+const HEND = ag => ag === 'com' ? 2 : ag === 'det' ? 1 : 2 + (ourPH(S().A) >= 11.5 ? 1 : 0);
+function foamH(ag, tube, shake, t, drops){ const a = S().A, base = {com: 3.2, det: 3.8, our: 2.8 * Math.max(.2, 1 - 4 * (1 - (a.xStop || 1)))}[ag] * (S().fj[ag] || 1);
+  let h0 = base, scum = false;
+  if (tube === 'ca' || tube === 'mg'){ if (isSoap(ag)){ h0 = tube === 'ca' ? .3 : .4; scum = true; } else h0 = base * .92; }
+  if (tube === 'h'){ const f = Math.min(1, (drops || 0) / HEND(ag)); if (isSoap(ag)){ h0 = f >= 1 ? .15 : base * (1 - .8 * f); scum = f >= 1; } else h0 = base * .95; }
+  return {h: h0 * (shake === 'swirl' ? .2 : shake === 'shake' ? 1 : 0) * Math.exp(-(t || 0) / (scum ? 25 : 300)), scum}; }
+function clarity(ag, tube, drops){ if (tube === 'ca' || tube === 'mg') return isSoap(ag) ? 2 : 0;
+  if (tube === 'h') return !isSoap(ag) ? 0 : (drops || 0) >= HEND(ag) ? 2 : (drops || 0) > 0 ? 1 : 0;
+  return ag === 'our' && (S().A.xStop || 1) < .98 ? 1 : 0; }
+/* Part C oil layer */
+const EM = ['Emulsion: stays milky, with no clear oil layer', 'No emulsion: a clear oil layer forms on top'];
+function oilSep(liq, t, shake, oil){ let E = {w: 0, com: 1, det: 1, bile: .8, our: (S().A.xStop || 1) >= .98 ? 1 : .9}[liq]; if (shake === 'swirl') E *= .25; if (oil === 'ml2') E *= .45;
+  return (1 - E) * (1 - Math.exp(-t / 15)) + .12 * E * (1 - Math.exp(-t / 900)); }
+const emCall = s5 => s5 < .35 ? EM[0] : EM[1];
+
+/* ======================= state ======================= */
+const freshA = () => ({ph: 0, oil: 0, oilRec: '', onPan: false, clamp: null, naoh: 0, naohRec: '', pour: null, x: 0, t: 0, stir: null, stirMin: {steady: 0, some: 0, none: 0}, water: 0, dry: 0, bath: 1, tops: 0, lowMin: 0,
+  recs: [], tests: [], open: null, xStop: null, stopT: null, tongs: null, salt: null, more: false, flask: null, paper: null, rinse: null, press: null, soapRec: '', soapOn: false, tt: {}, obs: {}});
+const fresh = () => ({tStar: r1(rnd(27, 40)), beak: +rnd(47.5, 50.5).toFixed(2), wg: +rnd(30.5, 33.5).toFixed(2), rec: +rnd(.80, .88).toFixed(3), phCom: +rnd(9.3, 9.7).toFixed(2), phDet: +rnd(6.8, 7.3).toFixed(2),
+  fj: {com: +rnd(.9, 1.1).toFixed(2), det: +rnd(.9, 1.1).toFixed(2), our: +rnd(.9, 1.1).toFixed(2)}, A: freshA(), rod: null});
+const A = () => S().A;
+const aDone = () => A().ph >= ASTEPS.length;
+const agPH = ag => ag === 'com' ? S().phCom : ag === 'det' ? S().phDet : ourPH(A());
+
+/* ======================= Before you start ======================= */
+const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'naoh', name: 'You heat 6 M sodium hydroxide (NaOH) with the oil. How do you work with it?'}, {id: 'fire', name: 'Many soap recipes add ethanol to help the oil and NaOH mix. How does this lab heat the mixture?'}, {id: 'soap', name: 'The soap you make still holds some NaOH. What do you do with it?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({naoh: ['Goggles on; pour slowly, stir gently, never lean over the beaker', 'Lean in close to watch the mixture while it heats', 'Stir hard and fast so it reacts sooner'],
+    fire: ['A boiling-water bath on a hot plate, with no ethanol', 'A Bunsen burner under the beaker, with ethanol added', 'The beaker right on the hot plate, with ethanol added'],
+    soap: ['Never touch it; it goes in solid waste at the end', 'Wash your hands with it to test it', 'Take it home to let it cure']})[r.id],
+    want: r => ({naoh: 'Goggles on; pour slowly, stir gently, never lean over the beaker', fire: 'A boiling-water bath on a hot plate, with no ethanol', soap: 'Never touch it; it goes in solid waste at the end'})[r.id],
+    hints: r => ({naoh: ['Read the corrosive base line in 📋 References.', 'Hot NaOH is the most dangerous liquid in this lab. What keeps it off your face?'], fire: ['Which liquid in a soap recipe is flammable?', 'This lab uses no ethanol at all. What heats the beaker gently?'], soap: ['Read the caustic soap line in 📋 References.', 'Is your soap safe for skin? Where do lab chemicals go?']})[r.id],
+    why: r => ({naoh: {'Lean in close to watch the mixture while it heats': 'Never lean over hot NaOH. A spatter can burn your skin and blind an eye.', 'Stir hard and fast so it reacts sooner': 'Hard stirring splashes hot NaOH. Steady, gentle stirring mixes it just as well.'},
+      fire: {'A Bunsen burner under the beaker, with ethanol added': 'Never bring ethanol near a flame. Its vapor catches fire easily.', 'The beaker right on the hot plate, with ethanol added': 'Ethanol vapor can catch fire on a hot plate. Direct heat can also scorch the mixture.'},
+      soap: {'Wash your hands with it to test it': 'Never put this soap on skin. The leftover NaOH can burn it.', 'Take it home to let it cure': 'Lab soap never leaves the lab. It is caustic and goes in solid waste.'}})[r.id],
+    right: r => ({naoh: 'Hot 6 M NaOH causes severe burns. If it gets in your eyes, use the eyewash for 15 minutes.', fire: 'Ethanol is flammable, so this lab leaves it out. Coconut oil reacts fast enough without it, and the water bath keeps the mixture below 100 °C.', soap: 'Homemade soap must be tested and cured before anyone uses it. Yours still holds NaOH.'})[r.id]}]});
+function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
+  <p>You make soap by heating coconut oil with sodium hydroxide (NaOH). Then you test it next to a commercial soap and a dish detergent.</p>
+  <p class="tip">Part A takes the longest. In a real lab one partner stirs while the other runs Parts B and C with the commercial soap and the detergent. You can do the same here: test your own soap when Part A is done.</p>
+  <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your bench has a hot plate, a 600-mL beaker for the water bath, a ring stand and a clamp.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
+
+/* ======================= small helpers: observation boxes and the live clock ======================= */
+const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+const obsMiss = (k, keys) => { const t = A().obs[k] || ''; if (words(t) < 4) return 'Write at least 4 words about what you see.'; const m = (keys || []).find(([re]) => !re.test(t)); return m ? m[1] : ''; };
+function obsHTML(k, ask, keys){ const m = obsMiss(k, keys); return `<div class="qbox"><label for="ob_${k}"><b>📝 Your observation.</b> ${ask}</label><textarea id="ob_${k}" data-ob="${k}" rows="3">${esc(A().obs[k] || '')}</textarea><p class="tip" id="obm_${k}">${m ? '👉 ' + m : '✅ Good observation.'}</p></div>
+  <div class="qbox" id="obc_${k}" ${m ? 'hidden' : ''}><b>Your call</b>${L.cInput('a_' + k, 'What does your beaker or tube show?')}</div>`; }
+function wireObs(el, keysOf){ el.querySelectorAll('[data-ob]').forEach(ta => { const k = ta.dataset.ob; ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you see in your own words.'); }; ta.ondrop = e => e.preventDefault();
+  ta.oninput = () => { A().obs[k] = ta.value; save(); const m = obsMiss(k, keysOf(k)), p = $('obm_' + k), c = $('obc_' + k); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (c) c.hidden = !!m; }; }); }
+const obsOK = (k, keys) => !obsMiss(k, keys) && L.cdone('a_' + k);
+/* live clock (a shared candidate): at 1× one real second adds one simulated minute; 4× is four times faster. The student stops it. */
+let CLK = null; const spd = () => (S().clockSpd === 4 ? 4 : 1);
+function clockStop(){ if (CLK){ clearInterval(CLK.id); CLK = null; } }
+const fmtM = t => `${r1(t)} min`;
+function clockHTML(key, need, say){ const run = CLK && CLK.key === key, t = A().tt[key] || 0;
+  return `<div class="btnrow clock"><button type="button" class="btn ${run ? '' : 'go'}" id="clk">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button><button type="button" class="btn" id="spd" aria-pressed="${spd() === 4}" aria-label="Clock speed ${spd()} times. Tap to change.">${spd() === 4 ? '⏩ 4×' : '▶ 1×'}</button>${L.TEST ? '<button type="button" hidden id="clk1">+1 min</button>' : ''}</div>
+   <p class="tip" style="margin:4px 0 0">⏱ <b id="clkT">${fmtM(t)}</b>${say ? ` (${say})` : ''}. You decide when to stop.</p>`; }
+function clockTick(key, dt){ const a = A(); a.tt[key] = (a.tt[key] || 0) + dt; if (key === 'heat') heatStep(dt); save(); }
+function clockWire(el, key, cap){ const c = $('clk'); if (!c) return;
+  c.onclick = () => { if (CLK && CLK.key === key){ clockStop(); L.announce('Clock paused at ' + fmtM(A().tt[key] || 0) + '.'); rer(); return; }
+    clockStop(); CLK = {key, id: setInterval(() => { const sc = $('aScene'), tt = $('clkT'); if (!sc || !tt || curStep().id !== stepOfClock(key)){ clockStop(); return; }
+      const dt = .25 * spd(); if ((A().tt[key] || 0) + dt > cap){ clockStop(); L.announce('The clock stopped at ' + fmtM(A().tt[key] || 0) + '.'); rer(); return; }
+      const before = A().tt[key] || 0; clockTick(key, dt); tt.textContent = fmtM(A().tt[key]); const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = aSVG();
+      const st = curStep(); if (st.need && before < st.need && A().tt[key] >= st.need) rer(); }, 250)}; L.announce('Clock running.'); rer(); };
+  $('spd').onclick = () => { S().clockSpd = spd() === 4 ? 1 : 4; save(); L.announce('Clock speed ' + spd() + ' times.'); rer(); };
+  const t1 = $('clk1'); if (t1) t1.onclick = () => { clockTick(key, 1); rer(); }; }
+const stepOfClock = key => ({heat: 'heat', melt: 'melt', sst: 'sst', ice: 'ice', vac: 'vac'})[key];
+
+/* ======================= Part A: the reaction while heating ======================= */
+function heatStep(dt){ const a = A(), xm = xMax(a.oil, a.naoh), k = kFor(S().tStar), crusty = a.dry > 9;
+  const heat = (a.clamp === 'clamp' ? 1 : .7) * (a.bath < .55 ? .45 : 1), st = STIRF[a.stir || 'none'] * (crusty ? .5 : 1) * (a.water > 3 ? Math.max(.6, 1 - .08 * (a.water - 3)) : 1);
+  a.x = sapStep(a.x, dt, k, st * heat, xm); a.t = a.tt.heat; a.stirMin[a.stir || 'none'] += dt; a.bath = Math.max(.3, a.bath - .025 * dt); if (a.bath < .55) a.lowMin += dt;
+  if (a.x > .5) a.dry += dt; }
+const crustyNow = () => A().dry > 9;
+
+/* ======================= Part A: pictures ======================= */
+const SOLN = '#eef4f9';
+function beakerFill(K, cx, yb, w, h, st){ /* 100-mL beaker contents: st = {stage, x, melt, crust, oilFilm, curds, salt} */
+  const B = `M${cx - w / 2} ${yb - h} V${yb - 4} Q${cx - w / 2} ${yb} ${cx - w / 2 + 4} ${yb} H${cx + w / 2 - 4} Q${cx + w / 2} ${yb} ${cx + w / 2} ${yb - 4} V${yb - h}`, cl = K.clip(B + 'Z'); let s = '';
+  const L0 = (y, c, op) => K.liquid({xL: cx - w / 2, xR: cx + w / 2, y, yb: yb + 1, c, op, d: 1.4, clip: cl});
+  if (st.stage === 'oil'){ const m = st.melt; if (m > 0) s += L0(yb - 18, '#f4ecc4', .62);
+    if (m < 1) for (let k = 0; k < 6; k++) s += `<ellipse cx="${cx - w / 2 + 9 + Bench.hr(k + 3) * (w - 18)}" cy="${yb - 6 - Bench.hr(k + 9) * 10}" rx="${4 + 3 * (1 - m)}" ry="${3 + 2 * (1 - m)}" fill="#fbf9f1" stroke="#c9c2a8" stroke-width=".6"/>`; }
+  else if (st.stage === 'mix'){ const x = st.x, idx = appIdx(x, st.crust), top = yb - 32 - Math.min(6, x * 6);
+    if (idx === 0){ s += L0(yb - 16, SOLN, .85) + `<rect x="${cx - w / 2}" y="${yb - 18}" width="${w}" height="16" fill="#f6f6f2" opacity=".55" clip-path="${cl}"/>` + K.liquid({xL: cx - w / 2, xR: cx + w / 2, y: top, yb: yb - 16, c: '#f4ecc4', op: .7, d: 1.4, clip: cl}); }
+    else { const c = idx === 1 ? '#f3f1ea' : '#f8f3e2'; s += L0(top, c, .97);
+      if (idx === 1) for (let k = 0; k < 5; k++) s += `<path d="M${cx - w / 2 + 6 + k * 9} ${top + 2} q4 2 8 0" stroke="#e5c85a" stroke-width="1.6" fill="none" clip-path="${cl}"/>`;
+      if (x < .97) s += `<rect x="${cx - w / 2}" y="${top - 1}" width="7" height="4" fill="#ecd77a" opacity=".85" clip-path="${cl}"/><rect x="${cx + w / 2 - 7}" y="${top - 1}" width="7" height="4" fill="#ecd77a" opacity=".85" clip-path="${cl}"/>`;
+      if (idx >= 2) for (let k = 0; k < 8; k++) s += `<circle cx="${cx - w / 2 + 6 + Bench.hr(k + 21) * (w - 12)}" cy="${top + 6 + Bench.hr(k + 4) * 14}" r=".9" fill="#d6cfb6" clip-path="${cl}"/>`;
+      if (idx === 4) s += `<path d="M${cx - w / 2} ${top - 4} q5 -3 9 2 v6 h-9 Z M${cx + w / 2} ${top - 4} q-5 -3 -9 2 v6 h9 Z" fill="#e8dcc0" stroke="#a8946a" stroke-width=".7" clip-path="${cl}"/>`; } }
+  else if (st.stage === 'salt'){ const top = yb - 40; s += L0(top, '#eef1ee', .9) + `<rect x="${cx - w / 2}" y="${top}" width="${w}" height="40" fill="#f6f7f4" opacity=".5" clip-path="${cl}"/>`;
+    const n = Math.round(st.curds * 9); for (let k = 0; k < n; k++) s += `<path d="M${cx - w / 2 + 5 + (k % 5) * (w - 10) / 5} ${top + 1} q3 -5 7 -1 q3 4 -1 5 q-5 2 -6 -4Z" fill="#fdfdfb" stroke="#b9b39d" stroke-width=".7" clip-path="${cl}"/>`; }
+  s += K.glass(`M${cx - w / 2 - 3} ${yb - h - 3} L${cx - w / 2} ${yb - h}` + B.slice(B.indexOf(' V')) + ` L${cx + w / 2 + 3} ${yb - h - 3}`, {sw: 1.5}) + K.hl(cx - w / 2 + 3, yb - h + 4, yb - 6, 2.2);
+  return s; }
+function bathSVG(K, W, by, o){ /* hot plate + 600-mL bath; o = {level, beaker: {clamp, st}, tube, rod} */
+  let s = K.shadow(200, by, 100, 3) + `<rect x="110" y="${by - 16}" width="180" height="16" rx="3" fill="${K.enamel()}" stroke="#94a3b1"/><circle cx="276" cy="${by - 8}" r="4" fill="#334155"/><circle cx="262" cy="${by - 8}" r="2.2" fill="#ef4444"/>`;
+  const bx0 = 125, bx1 = 275, bb = by - 17, bt = bb - 110, B = `M${bx0} ${bt} V${bb - 6} Q${bx0} ${bb} ${bx0 + 6} ${bb} H${bx1 - 6} Q${bx1} ${bb} ${bx1} ${bb - 6} V${bt}`, wl = bb - 100 * o.level;
+  s += K.liquid({xL: bx0, xR: bx1, y: wl, yb: bb + 1, c: '#bfdbfe', op: .65, d: 1.2, clip: K.clip(B + 'Z')});
+  for (let k = 0; k < 7; k++) s += `<circle class="bb" style="animation-delay:-${(Bench.hr(k) * 1.4).toFixed(2)}s" cx="${bx0 + 8 + Bench.hr(k + 5) * 134}" cy="${bb - 6 - Bench.hr(k + 9) * Math.max(4, bb - wl - 10)}" r="1.6" fill="#fff" fill-opacity=".6" stroke="#64748b" stroke-width=".5"/>`;
+  if (o.tube) s += Bench.tube(K, {x: 136, top: bt - 18, bot: bb - 4, w: 14, px: 6, layers: [{mL: 9, c: SOLN, op: .6}]});
+  s += K.glass(`M${bx0 - 4} ${bt - 4} L${bx0} ${bt}` + B.slice(B.indexOf(' V')) + ` L${bx1 + 4} ${bt - 4}`, {sw: 1.6}) + K.hl(bx0 + 4, bt + 4, bb - 8, 2.6);
+  s += `<rect x="327" y="40" width="7" height="${by - 40}" fill="${K.metal()}"/><rect x="300" y="${by - 6}" width="70" height="6" rx="2" fill="${K.iron()}"/>`;
+  if (o.beaker){ const cl = o.beaker.clamp !== 'loose', cx = 202, yb = cl ? bb - 8 : bb - 26, w = 58, h = 66; let g = beakerFill(K, cx, yb, w, h, o.beaker.st);
+    if (o.rod) g += `<line x1="${cx - 8}" y1="${yb - h - 26}" x2="${cx + 6}" y2="${yb - 6}" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round"/><line x1="${cx - 8}" y1="${yb - h - 26}" x2="${cx + 6}" y2="${yb - 6}" stroke="#7f95a8" stroke-width=".8"/>`;
+    s += cl ? g : `<g transform="rotate(-9 ${cx} ${yb})">${g}</g>`;
+    if (cl) s += `<rect x="${cx + w / 2 - 2}" y="${yb - h + 6}" width="${330 - cx - w / 2 + 2}" height="5" fill="${K.metal()}"/><rect x="${cx + w / 2 - 6}" y="${yb - h + 2}" width="8" height="13" rx="2" fill="#475569"/>`; }
+  return s; }
+function aSVG(){ const a = A(), id = curStep().id, K = Art.kit(), W = 380, H = 270, by = 248; let s = K.room(W, H, by), alt = '';
+  if (id === 'w' || id === 'm'){ const soapPh = id === 'm', on = !!(L.balanceState(soapPh ? 'wg' : 'tb') || {}).on, bal = L.balanceShown(soapPh ? 'wg' : 'tb') || '0.00';
+    s += K.balance({x: 120, y: by - 40, w: 180, h: 40, text: bal + ' g', lcd: {x: 210, y: by - 32, w: 80, h: 20, fs: 11}, pan: {cx: 210, y: by - 54, w: 120}});
+    const bx = on ? 210 : 62, byy = on ? by - 54 : by;
+    if (!soapPh){ s += `<path d="M${bx - 26} ${byy - 52} V${byy - 2} H${bx + 26} V${byy - 52}" fill="${K.glassFill()}" stroke="#5b7184" stroke-width="1.4"/>` + K.label(bx, byy - 58, '100-mL beaker', {fs: 9.5});
+      if (a.oil > 0) s += `<path d="M${bx - 24} ${byy - 2} V${byy - 4 - Math.min(16, a.oil * 2.2)} q12 -4 24 0 q12 4 24 0 V${byy - 2} Z" fill="#fbf9f1" stroke="#c9c2a8" stroke-width=".7"/>`;
+      s += K.jar(14, by - 60, 36, 60, 'Coconut oil');
+      alt = `Top-loading balance reading ${bal} g. ${on ? 'The 100-mL beaker is on the pan' : 'The 100-mL beaker is on the bench'}${a.oil > 0 ? ', with white solid coconut oil in it' : ', empty'}.`; }
+    else { s += `<ellipse cx="${bx}" cy="${byy - 3}" rx="34" ry="6" fill="${K.glassFlat()}" stroke="#5b7184" stroke-width="1.2"/>` + K.label(bx, byy - 22, 'watch glass', {fs: 9.5});
+      if (a.soapOn) for (let k = 0; k < 7; k++) s += `<path d="M${bx - 22 + k * 6.5} ${byy - 5} q3 -9 7 -2 q3 4 -1 3Z" fill="#fdfdf8" stroke="#b9b39d" stroke-width=".7"/>`;
+      alt = `Top-loading balance reading ${bal} g. ${on ? 'A watch glass is on the pan' : 'A watch glass is on the bench'}${a.soapOn ? ' with white soap curds on it' : ''}.`; } }
+  else if (id === 'cyl'){ const v = a.naoh, x0 = 182, w = 26, yb = by - 6, top = yb - 172, y = v2 => yb - 12 - v2 * 15;
+    s += K.shadow(x0 + w / 2, by, 28, 3) + `<rect x="${x0 - 12}" y="${yb - 6}" width="${w + 24}" height="8" rx="3" fill="${K.glassFill()}" stroke="#5b7184"/>`;
+    const C = `M${x0} ${top} V${yb - 8} H${x0 + w} V${top}`; s += K.liquid({xL: x0, xR: x0 + w, y: y(v), yb: yb - 8, c: SOLN, op: .9, d: 1.2, clip: K.clip(C + 'Z')});
+    for (let i = 0; i <= 100; i += 2){ const yy = y(i / 10); s += `<line x1="${x0}" x2="${x0 + (i % 10 ? 6 : 12)}" y1="${yy}" y2="${yy}" stroke="#334155" stroke-width="${i % 10 ? .5 : .9}"/>`; if (i % 20 === 0 && i) s += `<text x="${x0 + w + 4}" y="${yy + 3}" font-size="8.5" fill="#334155">${i / 10}</text>`; }
+    s += K.glass(C, {sw: 1.5}) + K.hl(x0 + 3, top + 6, yb - 12, 2) + K.label(x0 + w / 2, top - 8, '10-mL graduated cylinder', {fs: 9.5});
+    s += K.jar(48, by - 88, 56, 88, '6 M NaOH');
+    alt = `A 10-mL graduated cylinder with ${v > 0 ? 'clear, colorless NaOH solution in it' : 'nothing in it yet'}, next to the 6 M NaOH bottle.`; }
+  else if (['salt', 'sst', 'ice', 'so'].includes(id) || id === 'tong'){ const iceOn = ['ice', 'so'].includes(id), curds = id === 'tong' || id === 'salt' ? 0 : saltCurds(), cx = 200;
+    if (iceOn){ s += Bench.bath(K, cx, by, 0, {w: 150, h: 96}); s += beakerFill(K, cx - 10, by - 16, 58, 66, {stage: 'salt', curds}); }
+    else { s += `<rect x="140" y="${by - 6}" width="120" height="6" fill="#94a3b8"/><path d="M144 ${by - 6} h112" stroke="#334155" stroke-dasharray="2 3"/>` + beakerFill(K, cx, by - 6, 58, 66, id === 'tong' ? {stage: 'mix', x: a.xStop, crust: false} : {stage: 'salt', curds}); }
+    alt = `The 100-mL beaker ${iceOn ? 'in an ice bath' : 'on a wire mesh'}: ${id === 'tong' ? 'the hot soap paste' : curds > .85 ? 'many white curds float on top of a cloudy liquid' : curds > .3 ? 'a few soft white curds on a cloudy liquid' : 'a cloudy liquid with no curds'}.`; }
+  else if (['fl', 'fp', 'pour', 'rin', 'vac', 'pr', 'fil'].includes(id)){ const i = ASTEPS.findIndex(q => q.id === id), poured = i > ASTEPS.findIndex(q => q.id === 'pour'), cx = 190, fb0 = by - 4;
+    s += `<rect x="327" y="40" width="7" height="${by - 40}" fill="${K.metal()}"/><rect x="300" y="${by - 6}" width="70" height="6" rx="2" fill="${K.iron()}"/>`;
+    const F = `M${cx - 16} ${fb0 - 92} V${fb0 - 70} L${cx - 52} ${fb0 - 6} Q${cx - 54} ${fb0} ${cx - 46} ${fb0} H${cx + 46} Q${cx + 54} ${fb0} ${cx + 52} ${fb0 - 6} L${cx + 16} ${fb0 - 70} V${fb0 - 92}`;
+    if (poured) s += K.liquid({xL: cx - 52, xR: cx + 52, y: fb0 - 22, yb: fb0 + 1, c: '#eef1ee', op: .8, d: 1, clip: K.clip(F + 'Z')}) + (a.paper === 'dry' ? `<rect x="${cx - 50}" y="${fb0 - 22}" width="100" height="22" fill="#fbfbf7" opacity=".55" clip-path="${K.clip(F + 'Z')}"/>` : '');
+    s += K.glass(F, {sw: 1.6}) + `<path d="M${cx + 16} ${fb0 - 84} H${cx + 40} q10 0 14 -10 L${cx + 120} ${fb0 - 140}" stroke="#64748b" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="M${cx - 38} ${fb0 - 150} H${cx + 38} L${cx + 30} ${fb0 - 116} H${cx - 30} Z" fill="${K.porcelain()}" stroke="#8a8478" stroke-width="1.2"/><rect x="${cx - 7}" y="${fb0 - 116}" width="14" height="22" fill="${K.porcelain()}" stroke="#8a8478"/><rect x="${cx - 12}" y="${fb0 - 98}" width="24" height="8" rx="2" fill="${K.rubber()}"/>`;
+    if (a.paper) s += `<rect x="${cx - 33}" y="${fb0 - 124}" width="66" height="3" fill="${a.paper === 'dry' ? '#ffffff' : '#e6eef4'}" stroke="#94a3b8" stroke-width=".5"/>`;
+    if (poured) for (let k = 0; k < 9; k++) s += `<path d="M${cx - 30 + k * 7} ${fb0 - 125} q3 -${a.press === 'press' ? 3 : 7} 6 -1Z" fill="#fdfdf8" stroke="#b9b39d" stroke-width=".7"/>`;
+    if (a.flask === 'clamp') s += `<rect x="${cx + 14}" y="${fb0 - 92}" width="${330 - cx - 14}" height="5" fill="${K.metal()}"/><rect x="${cx + 10}" y="${fb0 - 96}" width="8" height="12" rx="2" fill="#475569"/>`;
+    alt = `Vacuum filtration: a Büchner funnel on a filter flask${a.flask === 'clamp' ? ' clamped to the ring stand' : a.flask ? ' standing on the bench, not clamped' : ''}. ${a.paper ? 'A filter paper is in the funnel. ' : ''}${poured ? 'White soap curds sit on the paper; a cloudy liquid is in the flask.' : ''}`; }
+  else if (id === 'sa' || id === 'sol' || id === 'end'){ s += `<ellipse cx="130" cy="${by - 3}" rx="40" ry="7" fill="${K.glassFlat()}" stroke="#5b7184" stroke-width="1.2"/>`;
+    const lk = soapLook(a); for (let k = 0; k < 9; k++) s += `<path d="M${102 + k * 6.5} ${by - 6} q3 -${lk === 2 ? 6 : 11} 7 -2 q3 4 -1 3Z" fill="${lk === 1 ? '#fbf6e2' : '#fdfdf8'}" stroke="${lk === 1 ? '#d8c27a' : '#b9b39d'}" stroke-width=".8"/>`;
+    if (id !== 'sa'){ const cx = 270, yb = by, B = `M${cx - 30} ${yb - 60} V${yb - 4} Q${cx - 30} ${yb} ${cx - 26} ${yb} H${cx + 26} Q${cx + 30} ${yb} ${cx + 30} ${yb - 4} V${yb - 60}`;
+      s += K.liquid({xL: cx - 30, xR: cx + 30, y: yb - 34, yb: yb + 1, c: '#f1efe6', op: .85, d: 1.2, clip: K.clip(B + 'Z')}) + K.glass(B, {sw: 1.5}) + K.label(cx, yb - 70, 'Our soap', {fs: 10, fw: 700}); }
+    alt = `Your soap on a watch glass: ${SOAPL[lk].toLowerCase()}.${id !== 'sa' ? ' A 50-mL beaker labeled Our soap holds a slightly cloudy solution.' : ''}`; }
+  else { const st = id === 'b1' || id === 'b2' ? null : ['cl', 'melt', 'mo'].includes(id) ? {stage: 'oil', melt: id === 'cl' ? 0 : Math.min(1, 1 - Math.exp(-(a.tt.melt || 0) / .9))} : id === 'add' ? {stage: 'oil', melt: 1} : {stage: 'mix', x: a.x, crust: crustyNow()};
+    s += bathSVG(K, W, by, {level: id === 'b1' ? (a.tt.b1 ? 1 : .0) : a.bath, tube: ASTEPS.findIndex(q => q.id === id) >= 2, beaker: st ? {clamp: id === 'cl' ? 'clamp' : a.clamp, st} : null, rod: ['heat', 'mx', 'add'].includes(id)});
+    const lev = a.bath < .55 ? 'The bath water is low, below most of the beaker.' : 'The beaker sits in boiling water.';
+    alt = st ? `Water bath on a hot plate with the 100-mL beaker${a.clamp === 'loose' ? ' floating and tipped, not clamped' : ''}. ${lev} In the beaker: ${st.stage === 'oil' ? (st.melt >= .89 ? 'a clear, colorless liquid' : 'white solid lumps') : APP[appIdx(st.x, st.crust)].toLowerCase()}.` : 'A hot plate with a 600-mL beaker for the water bath.'; }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${K.defs()}${s}</svg>`; }
+const saltCurds = () => { const a = A(); const f = saltF(a.salt || 'full', a.more) * (a.water > 3 ? Math.max(.7, 1 - .06 * (a.water - 3)) : 1) * Math.min(1, .6 + .04 * (a.tt.ice || 0)) * Math.min(1, (a.xStop || 0) + .02); return f; };
+function dtSVG(x){ const K = Art.kit(), n = oilDrops(x); const s = K.room(200, 210, 186) + Bench.tube(K, {x: 82, top: 30, bot: 168, w: 36, px: 9, layers: [{mL: 9, c: '#f1f3f1', op: .75, cloud: .2, cc: '#fafaf5'}], foam: .25});
+  let dr = ''; for (let k = 0; k < n; k++) dr += `<ellipse cx="${(88 + Bench.hr(k + 41) * 24).toFixed(1)}" cy="${(84 - Bench.hr(k + 13) * 6).toFixed(1)}" rx="${(2.6 + Bench.hr(k) * 2).toFixed(1)}" ry="2" fill="#e9c440" stroke="#9a7b12" stroke-width=".6"/>`;
+  return `<svg viewBox="0 0 200 210" role="img" aria-label="Done-test tube: a slightly cloudy liquid with foam on top${n ? `, and ${n > 6 ? 'many' : 'a few'} yellow oil drops floating on the surface` : ', and nothing floating on the surface'}.">${K.defs()}${s}${dr}</svg>`; }
+
+/* ======================= Part A: the steps ======================= */
+const ASTEPS = [
+  {id: 'b1', kind: 'do', label: '<b>A.1</b> Fill the 600-mL beaker about half full of tap water. Heat it on the hot plate to a gentle boil.', button: 'Heat the water bath'},
+  {id: 'b2', kind: 'do', label: '<b>A.1</b> Put a test tube with about 10 mL of distilled water in the bath (for the A.5 test).', button: 'Put the tube in the bath'},
+  {id: 'w', kind: 'bal', label: '<b>A.2</b> Tare a clean, dry 100-mL beaker. Weigh <b>5.0 g</b> of coconut oil into it, then record the mass.'},
+  {id: 'cl', kind: 'pick', label: '<b>A.2</b> Put the beaker in the boiling water.', choices: [['Clamp it to the ring stand, with its lower part in the boiling water', 'clamp'], ['Set it in the bath without a clamp', 'loose']]},
+  {id: 'melt', kind: 'clock', label: '<b>A.2</b> Let the oil melt in the water bath.', need: 1, say: 'the oil melts in a few minutes', done: 'Stop and look'},
+  {id: 'mo', kind: 'obs', label: '<b>A.2</b> Describe the oil.'},
+  {id: 'cyl', kind: 'cyl', label: '<b>A.3</b> Measure <b>5.0 mL of 6 M NaOH</b> in the 10-mL graduated cylinder, then read it.'},
+  {id: 'add', kind: 'pick', label: '<b>A.3</b> Add the NaOH to the melted oil.', choices: [['Pour it in slowly while you stir', 'slow'], ['Pour it all in quickly, then stir', 'fast']]},
+  {id: 'mx', kind: 'obs', label: '<b>A.3</b> Describe the mixture: one layer or two? Clear or cloudy?'},
+  {id: 'heat', kind: 'heat', label: '<b>A.4–A.5</b> Heat and stir. Record the look every 10 minutes. Run the done test when you think it is done.'},
+  {id: 'tong', kind: 'pick', label: '<b>A.6</b> Take the 100-mL beaker out of the water bath.', choices: [['Lift it with beaker tongs onto a wire mesh', 'tongs'], ['Grab it with a folded paper towel', 'towel']]},
+  {id: 'salt', kind: 'pick', label: '<b>A.6</b> Add the salt.', choices: [['25 mL of saturated NaCl and 3 g of solid NaCl', 'full'], ['25 mL of saturated NaCl only', 'sat'], ['25 mL of distilled water', 'water']]},
+  {id: 'sst', kind: 'clock', label: '<b>A.6</b> Stir for 2–3 minutes, breaking up any lumps.', need: 2, say: 'the procedure says 2–3 min', done: 'Stop stirring'},
+  {id: 'ice', kind: 'clock', label: '<b>A.6</b> Set the beaker in an ice bath, stirring now and then.', need: 1, say: 'the procedure says 10 min', done: 'Take it out of the ice'},
+  {id: 'so', kind: 'obs', label: '<b>A.6</b> Describe what you see after the salt and the ice.'},
+  {id: 'fl', kind: 'pick', label: '<b>A.7</b> Set up the filter flask for vacuum filtration.', choices: [['Clamp the filter flask to the ring stand', 'clamp'], ['Stand the flask on the bench', 'bench']]},
+  {id: 'fp', kind: 'pick', label: '<b>A.7</b> Put a filter paper in the Büchner funnel.', choices: [['Wet it with a few drops of saturated NaCl', 'nacl'], ['Wet it with distilled water', 'water'], ['Leave it dry', 'dry']]},
+  {id: 'pour', kind: 'do', label: '<b>A.7</b> Turn on the vacuum. Pour in the mixture and scrape the curds onto the filter with a spatula.', button: 'Pour and scrape'},
+  {id: 'rin', kind: 'pick', label: '<b>A.7</b> Rinse the soap on the filter.', choices: [['Two 5-mL portions of ice-cold saturated NaCl', 'nacl'], ['Two 5-mL portions of cold distilled water', 'water'], ['Skip the rinse', 'none']]},
+  {id: 'vac', kind: 'clock', label: '<b>A.7</b> Leave the vacuum on to pull out the liquid.', need: 1, say: 'the procedure says 5 min', done: 'Turn off the vacuum'},
+  {id: 'pr', kind: 'pick', label: '<b>A.7</b> Before you take the soap off the filter:', choices: [['Press it with a clean spatula to squeeze out more liquid', 'press'], ['Leave it as it is', 'leave']]},
+  {id: 'fil', kind: 'do', label: '<b>A.7</b> Pour the filtrate from the flask into a beaker. Keep it for clean-up.', button: 'Keep the filtrate'},
+  {id: 'm', kind: 'bal2', label: '<b>A.8</b> Tare a watch glass. Move your soap onto it and record the mass (look, but do not touch).'},
+  {id: 'sa', kind: 'obs', label: '<b>A.8</b> Describe your soap.'},
+  {id: 'sol', kind: 'do', label: '<b>A.8</b> Make "Our soap": put about 0.3 g of your soap in a 50-mL beaker with 30 mL of distilled water. Warm and stir until it dissolves. Let it cool.', button: 'Make the test solution'}];
+const curStep = () => ASTEPS[A().ph] || {id: 'end'};
+/* obs keys: what each observation must mention */
+const OBSK = {melt: [[/clear|liquid|solid|lump|color|melt/i, 'Is it a liquid or a solid? Is it clear?']], mix: [[/layer|clear|cloud|milky|one|two/i, 'How many layers? Clear or cloudy?']],
+  so: [[/curd|solid|float|cloud|white|clump|lump/i, 'Is there a solid? Where is it?']], sa: [[/white|soft|firm|hard|waxy|greasy|oily|wet|mushy|paste|solid/i, 'What does the soap look like?']],
+  rec: [[/layer|cloud|milky|cream|paste|thick|oil|crust|dry|smooth/i, 'Is there an oily layer? How thick is it?']], dt: [[/oil|drop|foam|dissolv|bubble|float/i, 'Do you see oil drops on top? Does it foam?']]};
+const obsKeys = k => /^r\d/.test(k) ? OBSK.rec : /^dt\d/.test(k) ? OBSK.dt : OBSK[k];
+/* checked calls in Part A (choice boxes) */
+const ACALC = {a_melt: {lab: 'A.2 Melted oil', choice: MELT, want: () => MELT[meltIdx(A().tt.melt || 0)], hints: () => ['Look at the beaker in the picture.', 'Is there any white solid left?'],
+    why: () => ({[MELT[0]]: 'There is still white solid in your beaker. Melted coconut oil is clear.', [MELT[1]]: 'Look again: no white lumps are left in your beaker.', [MELT[2]]: 'Coconut oil is not cloudy when it melts. Look at the color of the liquid.'})},
+  a_mix: {lab: 'A.3 Mixture', choice: MIX, want: () => MIX[0], hints: () => ['Oil and water do not mix.', 'Look at the top of the liquid in your beaker.'], why: () => ({[MIX[1]]: 'Your beaker shows a clear layer sitting on a cloudy one.', [MIX[2]]: 'No soap has formed yet. Your beaker shows two liquids.'}),
+    right: 'Oil and the NaOH solution do not mix. They react only where they touch, so steady stirring matters.'},
+  a_so: {lab: 'A.6 After salt and ice', choice: SALT, want: () => SALT[saltIdx(saltCurds())], hints: () => ['Look at the top of the liquid in your beaker.', 'Count the white curds. Many, a few, or none?'],
+    why: () => Object.fromEntries(SALT.map((c, i) => [c, i === 0 ? 'Look again: your beaker does not have that many curds.' : i === 1 ? 'Compare: is it many curds, a few, or none?' : 'Look again: there are curds on top of your liquid.'])),
+    right: () => saltCurds() > .85 ? 'Soap is much less soluble in very salty water, so it separates and floats. The glycerol and NaOH stay in the salt water.' : 'Most of your soap is still dissolved. Soap separates only from very salty water.'},
+  a_sa: {lab: 'A.8 Your soap', choice: SOAPL, want: () => SOAPL[soapLook(A())], hints: () => ['Look at the soap on the watch glass.', 'Is it shiny with oil? Wet? Firm?'],
+    why: () => Object.fromEntries(SOAPL.map((c, i) => [c, i === 0 ? 'Look again: your soap is not firm and dry.' : i === 1 ? 'Look again: there is no oily shine on your soap.' : 'Look again: your soap is not wet and mushy.'])),
+    right: () => ['A firm, waxy soap means the reaction finished and most of the water was pulled out.', 'Unreacted oil makes the soap soft and greasy. The reaction did not finish.', 'Water is still trapped in the soap. Longer vacuum time and pressing remove it.'][soapLook(A())]}};
+for (let i = 1; i <= 6; i++) ACALC['a_r' + i] = {lab: `A.4 Look, reading ${i}`, choice: APP, want: () => { const r = A().recs[i - 1]; return r ? APP[appIdx(r.x, r.crust)] : APP[0]; }, hints: () => ['Look at the beaker in the picture: the top and the edges.', 'An oily layer is clear and yellowish. A paste is thick and opaque.'],
+  why: () => { const r = A().recs[i - 1], w = r ? appIdx(r.x, r.crust) : 0; return Object.fromEntries(APP.map((c, j) => [c, j < w ? 'Your mixture has changed more than that. Look at how thick it is.' : j > w ? (j === 4 ? 'Look at the edges: they are not dry and crusty.' : 'Look at the top and the edges again: is there still oil?') : ''])); },
+  right: () => { const r = A().recs[i - 1], w = r ? appIdx(r.x, r.crust) : 0; return ['The oil and water have not mixed yet: little soap has formed.', 'Some soap has formed and starts to mix the oil into the water.', 'Most of the oil has reacted. The film shows some is still left.', 'No oily layer is left. The done test will tell you for sure.', 'The paste is drying out. Stir in 1 mL of distilled water so you can keep stirring.'][w]; }};
+for (let i = 1; i <= 4; i++) ACALC['a_dt' + i] = {lab: `A.5 Done test ${i}`, choice: DT, want: () => { const r = A().tests[i - 1]; return r && oilDrops(r.x) ? DT[1] : DT[0]; }, hints: () => ['Look only at the surface of the hot water in the tube.', 'Yellow drops floating on top are unreacted fat.'],
+  why: () => ({[DT[0]]: 'Look at the surface of your tube again. Something is floating there.', [DT[1]]: 'Look again: nothing floats on the surface of your tube.'}),
+  right: () => { const r = A().tests[i - 1]; return r && oilDrops(r.x) ? 'Oil drops mean unreacted fat. The draft says heat and stir 10 more minutes, then test again.' : 'No oil drops: the fat has reacted. The soap dissolves and foams in hot water.'; }};
+const recKey = i => 'r' + (i + 1), dtKey = i => 'dt' + (i + 1);
+/* balances */
+const BAL1 = {id: 'tb', type: 'top', tareWarn: false, label: 'Mass of coconut oil', onLabel: '100-mL beaker on the pan', putLabel: 'Put the beaker on the pan', item: () => S().beak + A().oil, onRecord: null};
+const BAL2 = {id: 'wg', type: 'top', tareWarn: false, label: 'Mass of soap', onLabel: 'Watch glass on the pan', putLabel: 'Put the watch glass on the pan', item: () => S().wg + (A().soapOn ? soapOut(A()).wet : 0), onRecord: null};
+function stepCtl(st){ const a = A();
+  if (st.kind === 'do') return `<div class="btnrow"><button type="button" class="btn go" id="sDo">${esc(st.button)}</button></div>`;
+  if (st.kind === 'pick') return `<div class="chips" role="group" aria-label="${esc(st.label.replace(/<[^>]+>/g, ''))}">${L.order(st.choices.length, 'A|' + st.id).map(j => `<button type="button" class="btn" data-ap="${j}">${esc(st.choices[j][0])}</button>`).join('')}</div>`;
+  if (st.kind === 'clock'){ const t = a.tt[st.id] || 0; return clockHTML(st.id, st.need, st.say) + (t >= st.need ? `<div class="btnrow"><button type="button" class="btn primary" id="clkDone">${esc(st.done)} →</button></div>` : ''); }
+  if (st.kind === 'bal') return L.balanceHTML(BAL1) + `<div class="btnrow"><button type="button" class="btn" id="oBig">Add a spatula of coconut oil</button><button type="button" class="btn" id="oSm">Add a little</button><button type="button" class="btn" id="oOut">Take a little out</button></div>`;
+  if (st.kind === 'bal2') return L.balanceHTML(BAL2) + (a.soapOn ? '' : `<div class="btnrow"><button type="button" class="btn" id="sOn">Scrape the soap onto the watch glass</button></div>`);
+  if (st.kind === 'cyl') return `<div class="btnrow"><button type="button" class="btn go" id="pourH">Hold to pour NaOH</button><button type="button" class="btn" id="pourOut">Pour a little out into a waste beaker</button></div>
+    <p class="tip">You cannot pour extra NaOH back into the bottle.</p>${a.naoh > 0 ? `<div class="btnrow"><button type="button" class="btn primary" id="cylRead">🔍 Read the cylinder</button></div>` : ''}`;
+  if (st.kind === 'obs'){ const k = {mo: 'melt', mx: 'mix', so: 'so', sa: 'sa'}[st.id], kk = k, ask = {mo: 'What does the oil look like now?', mx: 'One layer or two? Clear or cloudy?', so: 'What do you see in the beaker?', sa: 'What does your soap look like?'}[st.id];
+    return obsHTML(k, ask, OBSK[kk]) + (st.id === 'so' && !a.more ? `<div class="btnrow"><button type="button" class="btn" id="more">Stir in 3 g more solid NaCl and cool again</button></div>` : '')
+      + (obsOK(k, OBSK[kk]) ? `<div class="btnrow"><button type="button" class="btn primary" id="obNext">Next step →</button></div>` : ''); }
+  if (st.kind === 'heat') return heatCtl();
+  return ''; }
+function heatCtl(){ const a = A(), o = a.open;
+  if (o){ const k = o.kind === 'rec' ? recKey(o.i) : dtKey(o.i), r = o.kind === 'rec' ? a.recs[o.i] : a.tests[o.i];
+    const head = o.kind === 'rec' ? `<h3>📝 A.4 Look at ${fmtM(r.t)}</h3>` : `<h3>🧪 A.5 Done test at ${fmtM(r.t)}</h3><p class="tip">A pea-size sample of the paste is in the tube of hot distilled water. You stirred and swirled it.</p><div class="dtfig">${dtSVG(r.x)}</div>`;
+    const fin = obsOK(k, obsKeys(k));
+    return head + obsHTML(k, o.kind === 'rec' ? 'What does the mixture look like?' : 'What do you see in the tube?', obsKeys(k))
+      + (fin ? (o.kind === 'dt' ? fb('Instructor check: your done-test tube and your call are saved for your report.', 'info') : '') + `<div class="btnrow"><button type="button" class="btn primary" id="hBack">Back to the beaker →</button></div>` : ''); }
+  const nRec = a.recs.length, nT = a.tests.length, lastOK = nT && L.cdone('a_' + dtKey(nT - 1));
+  return `${clockHTML('heat', 0, 'the procedure says about 30 min')}
+   <p style="margin:8px 0 2px"><b>How do you stir?</b></p><div class="stirs" role="group" aria-label="How do you stir?">${L.order(3, 'A|stir').map(j => { const [lab, v] = [['Stir steadily the whole time (take turns)', 'steady'], ['Stir for a minute every few minutes', 'some'], ['Let it heat without stirring', 'none']][j];
+     return `<button type="button" class="btn" data-stir="${v}" data-v="${j}" aria-pressed="${a.stir === v}">${esc(lab)}</button>`; }).join('')}</div>
+   <div class="btnrow"><button type="button" class="btn" id="wat">Stir in 1 mL of distilled water</button><button type="button" class="btn" id="top">Add hot water to the bath</button></div>
+   <div class="btnrow"><button type="button" class="btn" id="rec" ${nRec >= 6 ? 'disabled' : ''}>📝 Record the look now</button><button type="button" class="btn" id="dt" ${nT >= 4 ? 'disabled' : ''}>🧪 A.5 Done test</button></div>
+   ${nRec ? `<ul class="rlist">${a.recs.map((r, i) => `<li>${fmtM(r.t)}: ${esc(L.S.calc.v['a_' + recKey(i)] || '…')}</li>`).join('')}</ul>` : ''}
+   ${nT ? `<ul class="rlist">${a.tests.map((r, i) => `<li>Done test at ${fmtM(r.t)}: ${esc(L.S.calc.v['a_' + dtKey(i)] || '…')}</li>`).join('')}</ul>` : ''}
+   <p class="tip">Water added: ${a.water} mL.${nRec < 3 ? ' Your report has rows for 10, 20 and 30 minutes: record the look at least 3 times.' : ''}</p>
+   ${lastOK && nRec >= 3 ? `<div class="btnrow"><button type="button" class="btn" id="goSalt">Stop heating; go to A.6 →</button></div>` : ''}`; }
+function renderA(el){ const a = A(), st = curStep(), i = a.ph;
+  const steps = ASTEPS.map((q, j) => { const cls = j < i ? 'ok' : j === i ? 'now' : ''; const v = q.kind === 'pick' && j < i ? ` <b>(${esc((q.choices.find(c => c[1] === a[pickVar(q.id)]) || [''])[0])})</b>` : q.kind === 'clock' && j < i ? ` <b>(${fmtM(a.tt[q.id] || 0)})</b>` : '';
+    return `<li class="${cls}">${q.label}${v}${j === i ? stepCtl(q) : ''}</li>`; }).join('');
+  el.innerHTML = `<h2>🧼 A. Making soap</h2><p class="tip">Goggles on the whole time. Hot 6 M NaOH: pour slowly, stir gently, never lean over the beaker.</p>
+   <div class="bench"><div class="scene" id="aScene">${aSVG()}</div><div class="ctl"><ol class="steps">${steps}</ol>${aDone() ? fb('✅ Part A is done. “Our soap” is ready for Parts B and C.', 'good') + L.nextBtn('b', 'Go to Part B') : ''}</div></div>`;
+  wireA(el); }
+const pickVar = id => ({cl: 'clamp', add: 'pour', tong: 'tongs', salt: 'salt', fl: 'flask', fp: 'paper', rin: 'rinse', pr: 'press'})[id];
+function adv(){ clockStop(); A().ph++; save(); rer(); }
+function wireA(el){ const a = A(), st = curStep(); L.wireCalc(el); wireObs(el, obsKeys);
+  const d = $('sDo'); if (d) d.onclick = () => { if (st.id === 'b1') a.tt.b1 = 1; if (st.id === 'pour' && a.flask === 'bench') slip('flask', 'A.7: the filter flask was not clamped, so it could tip over under vacuum.'); if (st.id === 'sol') a.solDone = true; L.announce(st.label.replace(/<[^>]+>/g, '') + ': done.'); adv(); };
+  el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { const v = st.choices[+b.dataset.ap][1]; a[pickVar(st.id)] = v; onPick(st.id, v); adv(); });
+  if (st.kind === 'clock'){ clockWire(el, st.id, st.id === 'ice' ? 30 : st.id === 'melt' ? 15 : 20); const cd = $('clkDone'); if (cd) cd.onclick = () => { onClockDone(st.id); adv(); }; }
+  if (st.kind === 'heat') wireHeat(el);
+  if (st.kind === 'obs'){ const nx = $('obNext'); if (nx) nx.onclick = adv; const m = $('more'); if (m) m.onclick = () => { a.more = true; a.tt.ice = (a.tt.ice || 0) + 5; note('A.6: stirred in 3 g more solid NaCl and cooled 5 more minutes.'); save(); rer(); }; }
+  if (st.kind === 'bal'){ BAL1.onRecord = (raw, v, info) => { if (a.oil < .5){ const f = $('bf_tb'); if (f) f.innerHTML = fb('There is no coconut oil in the beaker yet.', 'bad'); return; }
+      a.oilRec = raw; if (v > 20) slip('tare1', `A.2: the recorded mass (${raw} g) includes the beaker: it was not tared first.`); if (Math.abs(a.oil - 5) > .5) note(`A.2: about ${a.oil.toFixed(2)} g of coconut oil went in (the procedure says 5.0 g).`); adv(); };
+    L.wireBalance(BAL1, rer); const add = dv => { a.oil = Math.max(0, +(a.oil + dv).toFixed(3)); const b = L.balanceState('tb'); if (b) b.recent = []; save(); rer(); };
+    $('oBig').onclick = () => add(rnd(1.1, 1.6)); $('oSm').onclick = () => add(rnd(.04, .12)); $('oOut').onclick = () => add(-Math.min(a.oil, rnd(.04, .12))); }
+  if (st.kind === 'bal2'){ BAL2.onRecord = (raw, v) => { if (!a.soapOn){ const f = $('bf_wg'); if (f) f.innerHTML = fb('Put your soap on the watch glass first.', 'bad'); return; }
+      a.soapRec = raw; if (v > soapOut(a).wet + 5) slip('tare2', `A.8: the recorded soap mass (${raw} g) includes the watch glass: it was not tared first.`); adv(); };
+    L.wireBalance(BAL2, rer);
+    const so = $('sOn'); if (so) so.onclick = () => { a.soapOn = true; const b = L.balanceState('wg'); if (b) b.recent = []; save(); rer(); }; }
+  if (st.kind === 'cyl'){ const h = $('pourH'), sc = () => { const s = $('aScene'), sv = s && s.querySelector(':scope > svg'); if (sv) sv.outerHTML = aSVG(); };
+    L.hold(h, {tick: dt => { a.naoh = Math.min(10.4, +(a.naoh + dt * 1.6).toFixed(3)); if (a.naoh >= 10.4) slip('over', 'A.3: the 10-mL graduated cylinder was filled to the top.'); sc(); }, stop: () => { save(); rer(); }});
+    $('pourOut').onclick = () => { a.naoh = Math.max(0, +(a.naoh - .3).toFixed(3)); save(); rer(); };
+    const rd = $('cylRead'); if (rd) rd.onclick = () => L.readScale({title: 'Read the 10-mL graduated cylinder', value: a.naoh, minor: .1, dec: 2, unit: 'mL'}, (raw, v, info) => { a.naohRec = raw; if (info && info.parallax) note(`A.3: the cylinder was read with the eye ${L.eyeText(info.eye)} (${raw} mL).`);
+      if (Math.abs(a.naoh - 5) > .25) note(`A.3: ${r1(a.naoh)} mL of 6 M NaOH was measured (the procedure says 5.0 mL).`); adv(); }); } }
+function onPick(id, v){ if (id === 'cl' && v === 'loose') slip('loose', 'A.2: the beaker was not clamped, so it floated and tipped in the bath.');
+  if (id === 'add' && v === 'fast'){ slip('fast', 'A.3: the NaOH was poured in quickly, so the hot mixture spattered.'); L.toast('⚠️ The hot mixture spattered. Pour 6 M NaOH slowly. Rinse any splash with water for 15 minutes.'); }
+  if (id === 'tong' && v === 'towel'){ slip('towel', 'A.6: the hot beaker was grabbed with a paper towel instead of beaker tongs.'); L.toast('⚠️ A paper towel does not protect you from a boiling-hot beaker. Use beaker tongs.'); }
+  if (id === 'salt' && v !== 'full') note(`A.6: added ${v === 'sat' ? '25 mL of saturated NaCl with no solid NaCl' : '25 mL of distilled water instead of salt'}.`);
+  if (id === 'fl' && v === 'bench') L.toast('⚠️ Clamp the filter flask. Under vacuum an unclamped flask can tip over.');
+  if (id === 'fp' && v !== 'nacl') note(`A.7: the filter paper was ${v === 'dry' ? 'put in dry' : 'wet with distilled water'}.`);
+  if (id === 'rin' && v !== 'nacl') note(`A.7: ${v === 'water' ? 'the soap was rinsed with cold distilled water' : 'the soap was not rinsed'}.`);
+  if (id === 'pr' && v === 'leave') note('A.7: the soap was not pressed on the filter.'); }
+function onClockDone(id){ const a = A(); if (id === 'ice' && (a.tt.ice || 0) < 8) note(`A.6: the beaker was in the ice bath for ${fmtM(a.tt.ice || 0)} (the procedure says 10 min).`);
+  if (id === 'vac' && (a.tt.vac || 0) < 4) note(`A.7: the vacuum was on for ${fmtM(a.tt.vac || 0)} (the procedure says 5 min).`); if (id === 'sst' && (a.tt.sst || 0) < 2) note(`A.6: stirred for ${fmtM(a.tt.sst || 0)}.`); }
+function wireHeat(el){ const a = A();
+  if (a.open){ const b = $('hBack'); if (b) b.onclick = () => { a.open = null; save(); rer(); }; return; }
+  clockWire(el, 'heat', 90);
+  el.querySelectorAll('[data-stir]').forEach(b => b.onclick = () => { a.stir = b.dataset.stir; save(); L.announce('Stirring: ' + b.textContent + '.'); rer(); });
+  $('wat').onclick = () => { a.water++; a.dry = 0; save(); L.announce('1 mL of distilled water stirred in. ' + a.water + ' mL in all.'); rer(); };
+  $('top').onclick = () => { a.bath = 1; a.tops++; save(); L.announce('The bath is topped up with hot water.'); rer(); };
+  $('rec').onclick = () => { clockStop(); a.recs.push({t: r1(a.tt.heat || 0), x: a.x, crust: crustyNow()}); a.open = {kind: 'rec', i: a.recs.length - 1}; save(); rer(); };
+  $('dt').onclick = () => { clockStop(); a.tests.push({t: r1(a.tt.heat || 0), x: Math.min(a.x, xMax(a.oil, a.naoh))}); a.open = {kind: 'dt', i: a.tests.length - 1}; save(); rer(); };
+  const g = $('goSalt'); if (g) g.onclick = () => { const last = a.tests[a.tests.length - 1]; a.xStop = a.x; a.stopT = r1(a.tt.heat || 0);
+    if (oilDrops(last.x)) slip('early', `A.5: went on to salting out after a done test with oil drops (at ${fmtM(last.t)}).`);
+    if (a.x - last.x > .0001 && oilDrops(last.x) === 0) void 0;
+    if ((a.stirMin.none + a.stirMin.some) > (a.tt.heat || 0) * .3) slip('stir', `A.4: the mixture was stirred steadily for only ${fmtM(a.stirMin.steady)} of ${fmtM(a.tt.heat || 0)}.`);
+    if (a.lowMin > 3) slip('bath', `A.4: the water bath was low for about ${Math.round(a.lowMin)} min.`);
+    if (a.dry > 9) slip('crust', 'A.4: the paste dried and crusted at the edges.');
+    if (a.water > 3) note(`A.4: ${a.water} mL of water was stirred in.`); adv(); }; }
+
+/* ======================= Part B ======================= */
+const AGN = {our: 'Our soap', com: 'Commercial soap', det: 'Detergent'};
+const AGC = {our: '#f1efe6', com: '#f1ece0', det: '#e9f3f8'};
+const BCOLS = [{id: 'p', name: 'B.1 pH', short: 'pH'}, {id: 'w', name: 'B.2 Tube 1 (distilled water)', short: 'Tube 1 water'}, {id: 'ca', name: 'B.2 Tube 2 (CaCl₂)', short: 'Tube 2 CaCl₂'}, {id: 'mg', name: 'B.2 Tube 3 (MgSO₄)', short: 'Tube 3 MgSO₄'}, {id: 'h', name: 'B.3 Tube 1 + HCl', short: 'Tube 1 + HCl'}];
+const REAG = {w: 'distilled water', ca: '1% CaCl₂', mg: '1% MgSO₄'};
+const hDrops = R => Object.keys(R.val).filter(k => /^n\d+$/.test(k)).reduce((s, k) => s + (R.val[k] || 0), 0);
+const SHAKE = [['Stopper it, hold the stopper with your thumb, and shake 10 times', 'shake'], ['Swirl it gently a few times', 'swirl']];
+function bSteps(G, r, c){ const nm = AGN[r.id].toLowerCase();
+  if (c.id === 'p') return [{id: 'rin', kind: 'pick', label: 'Get the stirring rod ready', choices: [['Rinse it with distilled water and wipe it dry', 'rinse'], ['Use it as it is', 'asis']]}, {id: 'dip', kind: 'do', label: `Dip the rod into the ${nm} solution`}, {id: 'pp', kind: 'pick', label: 'Test it', choices: [['Touch the wet rod to a strip of pH paper', 'touch'], ['Dip the pH paper into the solution', 'dip']]}];
+  if (c.id === 'h'){ const R = G.rec ? G.rec(r, c) : {val: {}}, st = [{id: 's', kind: 'do', label: 'Take tube 1 from B.2 (2 mL of the solution + 10 drops of water)'}];
+    for (let k = 1; k <= 8; k++){ st.push({id: 'n' + k, kind: 'pick', label: 'Add 10% HCl, then touch a drop to blue litmus', choices: [['Add 1 drop, mix, test the litmus', 1], ['Stop adding HCl', 0]]}); if (R.val['n' + k] == null || R.val['n' + k] === 0) break; }
+    return st.concat([{id: 'sh', kind: 'pick', label: 'Mix it', choices: SHAKE}, {id: 'wt', kind: 'wait', label: 'Wait 30 seconds, then measure the foam with the ruler', secs: 5, need: 30, doneLabel: 'Measure now'}]); }
+  return [{id: 's', kind: 'do', label: `Put 2 mL of the ${nm} solution in tube ${({w: 1, ca: 2, mg: 3})[c.id]}`}, {id: 'r', kind: 'do', label: `Add 10 drops of ${REAG[c.id]}`}, {id: 'sh', kind: 'pick', label: 'Mix it', choices: SHAKE}, {id: 'wt', kind: 'wait', label: 'Wait 30 seconds, then measure the foam with the ruler', secs: 5, need: 30, doneLabel: 'Measure now'}]; }
+const pHeff = (ag, R) => { const p = agPH(ag); return R.val.rin === 'asis' && R.val.prev != null ? p + .5 * (R.val.prev - p) : p; };
+function foamExtra(o){ return (K, g) => { const x = g.xs[0], w = g.tw, yS = g.bot - 1 - o.mL * o.px, U = 20; let s = '';
+  if (o.h > .02){ const fy = yS - o.h * U; s += `<rect x="${x + 1}" y="${fy}" width="${w - 2}" height="${o.h * U}" fill="#fbfdff" opacity=".95"/><path d="M${x + 1} ${fy} h${w - 2}" stroke="#7b8a97" stroke-width=".8" stroke-dasharray="2 1.5"/>`; for (let k = 0; k < Math.max(4, Math.round(o.h * 9)); k++) s += `<circle cx="${x + 4 + Bench.hr(k + 61) * (w - 8)}" cy="${fy + 2 + Bench.hr(k + 71) * Math.max(2, o.h * U - 4)}" r="${1.6 + Bench.hr(k) * 2}" fill="none" stroke="#94a3b8" stroke-width=".6"/>`; }
+  if (o.scum) for (let k = 0; k < 10; k++) s += `<ellipse cx="${x + 5 + Bench.hr(k + 5) * (w - 10)}" cy="${yS + 2 + Bench.hr(k + 3) * 3}" rx="${2 + Bench.hr(k) * 2}" ry="1.2" fill="#e5e7eb" stroke="#8a96a3" stroke-width=".5"/>`;
+  if (o.ruler){ const rx = x + w + 14; s += `<rect x="${rx}" y="${yS - 5 * U - 6}" width="22" height="${5 * U + 12}" fill="#fdf6d8" stroke="#a8946a" stroke-width=".8"/>`;
+    for (let i = 0; i <= 10; i++){ const yy = yS - i * U / 2; s += `<line x1="${rx}" x2="${rx + (i % 2 ? 6 : 11)}" y1="${yy}" y2="${yy}" stroke="#1e293b" stroke-width="${i % 2 ? .6 : 1}"/>`; if (!(i % 2)) s += `<text x="${rx + 19}" y="${yy + 3}" font-size="8" text-anchor="end" fill="#1e293b">${i / 2}</text>`; }
+    s += K.label(rx + 11, yS - 5 * U - 12, 'cm', {fs: 8.5}); }
+  if (o.strip != null) s += `<rect x="${x + w + 70}" y="${g.top + 40}" width="16" height="64" rx="2" fill="#f7f3e8" stroke="#8a8478"/><rect x="${x + w + 71}" y="${g.top + 72}" width="14" height="28" fill="${o.strip}"/>` + K.label(x + w + 78, g.top + 30, 'pH paper', {fs: 9});
+  if (o.litmus) s += Bench.litmus(x + w + 70, g.top + 100, o.litmus) + K.label(x + w + 70, g.top + 122, 'blue litmus', {fs: 9});
+  return s; }; }
+function bLook(G, r, c, R){ const ag = r.id, px = 20;
+  if (c.id === 'p'){ if (R.done.dip && R.val.prev === undefined){ R.val.prev = S().rod == null ? null : S().rod; S().rod = agPH(ag); save(); } if (R.val.pp === 'dip') slip('dip', 'B.1: the pH paper was dipped into the solution instead of touched with the rod.'); if (R.val.rin === 'asis' && R.val.prev != null) slip('rod', 'B.1: the stirring rod was not rinsed between samples.');
+    const pv = R.done.pp ? pHeff(ag, R) : null; return {tubes: [{layers: [{mL: 4, c: AGC[ag], op: .7, cloud: ag === 'det' ? 0 : .12}], px, label: AGN[ag]}], extra: foamExtra({mL: 4, px, h: 0, strip: pv == null ? '#f2d27a' : phColor(pv)}), chips: [],
+      alt: `${AGN[ag]} in a tube. ${pv == null ? 'The pH paper is still yellow-orange (unused).' : `The pH paper turned ${PHNAME[phRead(pv) - 1]}.`}`}; }
+  const drops = c.id === 'h' ? hDrops(R) : 0, mL = R.done.s ? 2 + (c.id === 'h' || R.done.r ? .5 : 0) + drops * .05 : 0, cl = mL ? clarity(ag, c.id, drops) : 0, shaken = R.val.sh, f = shaken ? foamH(ag, c.id, shaken, R.t.wt || 0, drops) : {h: 0, scum: cl === 2};
+  if (shaken === 'swirl') slip('swirl', 'B: a foam tube was swirled instead of shaken 10 times.');
+  if (c.id === 'h' && R.val.sh && drops < HEND(ag)) slip('hshort', `B.3: HCl was stopped before the blue litmus turned red (${AGN[ag].toLowerCase()}).`);
+  if (R.done.wt && (R.t.wt || 0) > 60) slip('late', `B.2: a foam height was read after ${Math.round(R.t.wt)} s, not 30 s.`);
+  const show = R.done.r || c.id === 'h' && R.done.s, sc = show && cl === 2;
+  const layers = mL ? [{mL, c: AGC[ag], op: .7, cloud: !show ? (ag === 'det' ? 0 : .1) : cl === 0 ? (ag === 'det' ? 0 : .08) : cl === 1 ? .45 : .6, cc: '#f4f5f2'}] : [];
+  const litmus = c.id === 'h' && drops ? (drops >= HEND(ag) ? '#d9536f' : '#4c78d0') : null;
+  return {tubes: [{layers, px, label: AGN[ag], stopper: !!shaken && !R.done.wt, drops: sc && c.id === 'h' ? {c: '#f8fafc', n: 10} : null}], extra: foamExtra({mL, px, h: f.h, scum: sc && c.id !== 'h', ruler: !!shaken, litmus}),
+    chips: [shaken ? `${shaken === 'shake' ? 'shaken 10 times' : 'swirled'}` : '', R.t.wt ? `${Math.round(R.t.wt)} s after mixing` : ''].filter(Boolean),
+    alt: `${AGN[ag]}, ${c.name}. ${!mL ? 'Empty tube.' : `The liquid is ${cl === 0 ? 'clear' : cl === 1 ? 'cloudy' : 'cloudy with white specks and a grayish film'}.`}${shaken ? ` Foam about ${r1(f.h)} cm tall above the liquid, next to a centimeter ruler.` : ''}${litmus ? ` The litmus paper is ${drops >= HEND(ag) ? 'red' : 'blue'} after ${drops} drop${drops > 1 ? 's' : ''} of HCl.` : ''}`}; }
+const bWant = (r, c, R) => c.id === 'p' ? String(phRead(pHeff(r.id, R))) : CL[clarity(r.id, c.id, c.id === 'h' ? hDrops(R) : 0)];
+function bWhy(r, c, R){ const ag = r.id;
+  if (c.id === 'p'){ const p = agPH(ag); if (R.val.rin === 'asis' && R.val.prev != null && phRead(pHeff(ag, R)) !== phRead(p)) return `The rod still carried the last sample, so the paper read off. A clean rod gives pH ${phRead(p)}.`;
+    return ag === 'det' ? 'The sulfate head comes from a strong acid, so it does not take H⁺ from water: close to neutral.' : ag === 'com' ? 'The carboxylate ion is a weak base. It takes H⁺ from water and makes OH⁻: basic.' : 'Your soap is basic like any soap, and leftover NaOH can push it higher.'; }
+  const cl = clarity(ag, c.id, c.id === 'h' ? hDrops(R) : 0);
+  if (c.id === 'h') return !isSoap(ag) ? 'The sulfate head does not pick up H⁺, so the detergent stays dissolved and keeps foaming.' : cl === 2 ? 'H⁺ turned the soap into the free fatty acid, which does not dissolve: a white solid, little foam.' : 'You stopped before the litmus turned red, so only part of the soap became fatty acid.';
+  if (c.id === 'w') return cl === 1 ? 'Unreacted oil from your soap clouds the water.' : 'The soap or detergent is dissolved and forms micelles: it foams well.';
+  return isSoap(ag) ? `${c.id === 'ca' ? 'Ca²⁺' : 'Mg²⁺'} replaced Na⁺ and formed an insoluble salt of the fatty acid: scum, and little foam.` : 'The detergent’s calcium and magnesium salts stay dissolved, so it keeps foaming.'; }
+function bWrong(r, c, R){ const w = bWant(r, c, R);
+  if (c.id === 'p') return Object.fromEntries(PHCH.filter(x => x !== w).map(x => [x, `Compare the paper with the chart again. It is ${+x > +w ? 'less basic (lower)' : 'more basic (higher)'} than ${x}.`]));
+  return Object.fromEntries(CL.filter(x => x !== w).map(x => [x, x === CL[0] ? 'Look again: your liquid is not clear.' : x === CL[2] ? 'Look again: there is no solid, scum or oily layer in your tube.' : w === CL[0] ? 'Look again: your liquid is clear.' : 'Look at the top of the liquid: is there a solid or film?'])); }
+const bGridCfg = (key, rows) => ({key, rows, cols: BCOLS, steps: (r, c) => bSteps(key === 'b' ? B : B2, r, c), look: (r, c, R) => bLook(key === 'b' ? B : B2, r, c, R),
+  ask: (r, c) => c.id === 'p' ? 'What color is the pH paper? Which number on the chart matches?' : 'How tall is the foam (cm)? Is the liquid clear, cloudy, or does it have a solid?',
+  keys: (r, c) => c.id === 'p' ? [[/red|orange|yellow|green|teal|blue|purple|violet|color/i, 'What color did the paper turn?'], [/\d/, 'Which number on the chart matches?']] : [[/\d/, 'How tall is the foam, in cm?'], [/clear|cloud|milky|solid|scum|white|film|speck|oily/i, 'Is the liquid clear, cloudy, or does it have a solid?']],
+  choices: (r, c) => c.id === 'p' ? PHCH : CL, want: bWant, why: (r, c, R) => bWhy(r, c, R), wrong: bWrong,
+  hint: (r, c) => c.id === 'p' ? ['Hold the paper next to the chart in 📋 References.', 'Find the square on the chart closest to your paper’s color.'] : ['Look at the liquid under the foam.', 'Specks or a gray film on top mean a solid formed.']});
+const B = Bench.grid(bGridCfg('b', [{id: 'com', name: 'Commercial soap', short: 'Commercial'}, {id: 'det', name: 'Detergent', short: 'Detergent'}]));
+const B2 = Bench.grid(bGridCfg('b2', [{id: 'our', name: 'Our soap', short: 'Our soap'}]));
+const bCall = (ag, col) => { const G = ag === 'our' ? B2 : B; return L.S.calc.v[G.kid({id: ag}, {id: col})] || ''; };
+const SETN = ['None of the three', 'Our soap only', 'Commercial soap only', 'Detergent only', 'Our soap and commercial soap', 'Our soap and detergent', 'Commercial soap and detergent', 'All three'];
+const setName = f => { const k = ['our', 'com', 'det'].map(f).map(Boolean).join(''); return {falsefalsefalse: SETN[0], truefalsefalse: SETN[1], falsetruefalse: SETN[2], falsefalsetrue: SETN[3], truetruefalse: SETN[4], truefalsetrue: SETN[5], falsetruetrue: SETN[6], truetruetrue: SETN[7]}[k]; };
+const solid = v => v === CL[2];
+const B4F = {hard: ag => solid(bCall(ag, 'ca')) || solid(bCall(ag, 'mg')), acid: ag => solid(bCall(ag, 'h')), both: ag => !(solid(bCall(ag, 'ca')) || solid(bCall(ag, 'mg')) || solid(bCall(ag, 'h')))};
+const B4 = Bench.choiceTable({key: 'b4', rows: [{id: 'hard', name: 'B.4 Which formed a solid in hard water (tube 2 or 3)?'}, {id: 'acid', name: 'B.4 Which formed a solid in acid (B.3)?'}, {id: 'both', name: 'B.4 Which kept going (no solid) in both hard water and acid?'}],
+  cols: [{id: 'a', name: 'From your results', choice: SETN, want: r => setName(B4F[r.id]), hints: r => ['Use your own calls in the Part B tables.', r.id === 'both' ? 'Which one never showed a solid, scum or oily layer?' : 'Which rows say “white solid, scum or oily layer” in that column?'],
+    why: () => Object.fromEntries(SETN.map(s => [s, 'Check that set against your own Part B calls, one cleaning agent at a time.'])),
+    right: r => ({hard: 'Soaps form insoluble calcium and magnesium salts. Detergents do not.', acid: 'Acid turns a soap into its fatty acid, which does not dissolve.', both: 'The detergent’s sulfate head works in hard water and in acid.'})[r.id]}]});
+const bAll = () => B.allDone() && (aDone() ? B2.allDone() : false);
+function renderB(el){ B.render(el, `<h2>🫧 B. Properties of soap and detergent</h2><p class="tip">Test the commercial soap and the detergent while your soap is heating. Test your own soap when Part A is done. Use 2 mL of solution per tube.</p><div class="ref phchart">${phChart()}</div>`);
+  const d = document.createElement('div'); el.appendChild(d);
+  if (!aDone()) d.innerHTML = '<p class="tip">🔒 “Our soap” opens here when Part A is done.</p>'; else B2.render(d, '<h3>Our soap</h3>');
+  if (bAll()){ const e = document.createElement('div'); e.innerHTML = '<h3>B.4 Compare the three cleaning agents</h3>' + B4.html() + (B4.done() ? L.nextBtn('c', 'Go to Part C') : ''); el.appendChild(e); B4.wire(e); L.wireGo(e); } }
+const bDone = () => bAll() && B4.done();
+
+/* ======================= Part C ======================= */
+const CLIQ = {w: 'distilled water', com: 'commercial soap solution', det: 'detergent solution', bile: '1% bile salts solution', our: 'your soap solution'};
+const CNUM = {w: 1, com: 2, det: 3, our: 4, bile: 5};
+function cSteps(r){ return [{id: 's', kind: 'do', label: `Put 3 mL of ${CLIQ[r.id]} in tube ${CNUM[r.id]}`}, {id: 'o', kind: 'pick', label: 'Add vegetable oil', choices: [['10 drops', 'd10'], ['About 2 mL (two full droppers)', 'ml2']]},
+  {id: 'sh', kind: 'pick', label: 'Mix it', choices: [['Stopper it and shake it 15 times', 'shake'], ['Swirl it gently', 'swirl']]},
+  {id: 'h1', kind: 'wait', label: 'Watch it for 1 minute', secs: 15, need: 60, doneLabel: 'Record the 1-minute look'}, {id: 'h5', kind: 'wait', label: 'Keep watching until 5 minutes', secs: 60, need: 240, doneLabel: 'Record the 5-minute look'}]; }
+const cT = R => (R.t.h1 || 0) + (R.t.h5 || 0);
+function cTube(K, x, top, bot, w, r, R, t, lab){ const oil = R.val.o === 'ml2' ? 2 : .5, s = R.done.sh ? oilSep(r.id, t, R.val.sh, R.val.o) : 1, px = 26;
+  const layers = R.done.s ? [{mL: 3 + oil * (1 - (R.done.o ? s : 1)) * (R.done.o ? 1 : 0), c: r.id === 'w' ? SOLN : '#f3f1ea', op: .7, cloud: R.done.sh ? Math.min(.9, (1 - s) * 1.1) : r.id === 'w' ? 0 : .08, cc: '#fffdf2'}] : [];
+  if (R.done.o) layers.push({mL: oil * s, c: '#f2d36b', op: .85});
+  return Bench.tube(K, {x, top, bot, w, px: w < 30 ? px * .55 : px, layers, label: lab}); }
+const cSnap = (R, t) => R.done.sh ? oilSep(R.rid, t, R.val.sh, R.val.o) : 1;
+function cLook(G, r, c, R){ R.rid = r.id; const t = cT(R), s = R.done.sh ? oilSep(r.id, t, R.val.sh, R.val.o) : 1;
+  if (R.val.o === 'ml2') slip('oil2', 'C.2: about 2 mL of oil went into a tube instead of 10 drops.'); if (R.val.sh === 'swirl') slip('cswirl', 'C.2: an emulsion tube was swirled instead of shaken 15 times.');
+  const thumbs = [[0, R.done.sh, '0 min'], [R.t.h1 || 0, R.done.h1, '1 min'], [t, R.done.h5, '5 min']];
+  const desc = v => v > .6 ? 'a clear yellow oil layer on top of the liquid' : v > .35 ? 'a yellow oil layer on top of a cloudy liquid' : v > .08 ? 'milky all through, with a thin creamy band on top' : 'milky white all through, no clear layer';
+  return {tubes: [], chips: [R.done.sh ? (R.val.sh === 'shake' ? 'shaken 15 times' : 'swirled') : '', t ? `${r1(t / 60)} min after mixing` : ''].filter(Boolean),
+    extra: K => { let o = cTube(K, 60, 50, 224, 46, r, R, t, `Tube ${CNUM[r.id]}`); thumbs.forEach(([tt, ok, lab], i) => { if (ok) o += cTube(K, 196 + i * 58, 104, 212, 24, r, R, tt, lab); }); if (thumbs.some(z => z[1])) o += K.label(268, 92, 'what you saw at', {fs: 9}); return o; },
+    alt: `Tube ${CNUM[r.id]} with ${CLIQ[r.id]}. ${!R.done.o ? 'No oil yet.' : `Now: ${desc(s)}.`}${thumbs.filter(z => z[1]).map(([tt, , lab]) => ` At ${lab}: ${desc(cSnap(R, tt))}.`).join('')}`}; }
+const cGridCfg = (key, rows) => ({key, rows, cols: [{id: 'e', name: 'C.2–C.3 Oil and shake', short: 'Oil + shake'}], steps: r => cSteps(r), look: (r, c, R) => cLook(null, r, c, R),
+  ask: () => 'What did it look like right after shaking, at 1 minute and at 5 minutes?', keys: () => [[/1|one/i, 'What did it look like at 1 minute?'], [/5|five/i, 'What did it look like at 5 minutes?'], [/milk|cloud|layer|oil|clear|cream/i, 'Was it milky, or was there a clear oil layer?']],
+  choices: () => EM, want: (r, c, R) => emCall(oilSep(r.id, cT(R), R.val.sh, R.val.o)),
+  wrong: (r, c, R) => { const w = emCall(oilSep(r.id, cT(R), R.val.sh, R.val.o)); return {[EM[0]]: w === EM[0] ? '' : 'Look at the 5-minute tube: a clear oil layer sits on top.', [EM[1]]: w === EM[1] ? '' : 'Look at the 5-minute tube: there is no clear oil layer.'}; },
+  hint: () => ['Use the small tubes: they show what you saw at each time.', 'Stays milky with no clear layer = emulsion. A clear oil layer = no emulsion.'],
+  why: (r, c, R) => { const e = emCall(oilSep(r.id, cT(R), R.val.sh, R.val.o)) === EM[0]; if (r.id === 'w') return 'Water alone cannot hold oil: the droplets join and float back up.';
+    if (!e) return R.val.o === 'ml2' ? 'Too much oil for 3 mL of solution: there is not enough emulsifier to coat every droplet.' : 'A gentle swirl does not break the oil into small droplets, so it floats back up.';
+    return r.id === 'bile' ? 'Bile salts coat the oil droplets, as they do in your small intestine.' : 'Soap or detergent molecules coat each droplet: the tails in the oil, the charged heads in the water.'; }});
+const C = Bench.grid(cGridCfg('c', [{id: 'w', name: 'Tube 1: distilled water', short: '1 Water'}, {id: 'com', name: 'Tube 2: commercial soap', short: '2 Commercial'}, {id: 'det', name: 'Tube 3: detergent', short: '3 Detergent'}, {id: 'bile', name: 'Tube 5: bile salts', short: '5 Bile salts'}]));
+const C2 = Bench.grid(cGridCfg('c2', [{id: 'our', name: 'Tube 4: our soap', short: '4 Our soap'}]));
+const cAll = () => C.allDone() && aDone() && C2.allDone();
+function renderC(el){ C.render(el, `<h2>💧 C. Emulsions</h2><p class="tip">3 mL of liquid and 10 drops of vegetable oil per tube. Watch each tube right after shaking, at 1 minute and at 5 minutes.</p>`);
+  const d = document.createElement('div'); el.appendChild(d); if (!aDone()) d.innerHTML = '<p class="tip">🔒 Tube 4 (our soap) opens here when Part A is done.</p>'; else C2.render(d, '<h3>Tube 4: our soap</h3>');
+  if (cAll()){ const e = document.createElement('div'); e.innerHTML = L.discHTML(sub([0])) + (cDone() ? L.nextBtn('clean', 'Clean up') : ''); el.appendChild(e); L.wireDisc(e, QW, () => {}); L.wireGo(e); } }
+const cDone = () => cAll() && L.discDone(sub([0]));
+
+/* ======================= clean-up ======================= */
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
+  {id: 'fil', q: 'The salty filtrate from A.7 (salt water with leftover NaOH and glycerol)', want: 'aq', because: 'NaCl, NaOH and glycerol are dissolved in water.', why: {non: 'Glycerol is dissolved in the salt water, and there is no oil or solvent: aqueous waste.', drain: 'It still holds NaOH. Only plain water goes down the drain.'}},
+  {id: 'tb', q: 'Every test tube from Parts B and C (soap, detergent, fatty acid and oil mixtures)', want: 'non', because: 'they hold oil, fatty acid and soap scum, which are organic.', why: {aq: 'These tubes hold oil, fatty acid and soap scum. Those are organic and do not dissolve.', drain: 'Oil and soap scum clog drains, and they are organic waste.'}},
+  {id: 'so', q: 'Your soap, scraped off the watch glass, and any soap paste left in the beaker', want: 'solid', because: 'it is a solid that still holds NaOH.', why: {trash: 'The soap still holds NaOH. It is a chemical, not trash.', drain: 'Never put soap paste or curds down the sink. They harden and clog the drain.'}},
+  {id: 'fp', q: 'The used filter paper', want: 'solid', because: 'it has soap and NaOH on it.', why: {trash: 'The filter paper has soap and NaOH on it. It is not clean paper.'}},
+  {id: 'ph', q: 'Used pH paper and litmus paper', want: 'solid', because: 'used test strips have chemicals on them.', why: {trash: 'These strips touched soap, acid or base. Used test strips go in solid waste.'}},
+  {id: 'rg', q: 'Leftover 6 M NaOH, 10% HCl, 1% CaCl₂ and 1% MgSO₄', want: 'aq', because: 'acids, bases and salts dissolved in water.', why: {drain: 'These are dissolved chemicals. Only plain water goes down the drain.'}},
+  {id: 'bt', q: 'The water from your 600-mL water bath (only tap water)', want: 'drain', because: 'it is plain tap water with no chemicals in it.', why: {aq: 'It is plain tap water. Nothing was added to it.'}},
+  {id: 'gl', q: 'Clean gloves and dry paper towels', want: 'trash'}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Never pour coconut oil, soap paste or soap curds down the sink. They harden as they cool and clog the drain. Wipe up soap or oil spills right away: they make the floor slippery.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+
+/* ======================= questions ======================= */
+const QW = [
+  {t: 'C.3', q: 'Which tubes formed an emulsion? How could you tell?', hint: 'Name each tube. Did a clear oil layer form, or did it stay milky?', ideas: [['which tubes', /soap|detergent|bile|2|3|4|5/i], ['how you could tell', /milky|cloud|layer|clear|separat/i]], sample: 'Tubes 2–5 formed emulsions. They stayed milky, with no clear oil layer. Tube 1 (water) did not. A clear oil layer formed on top within a minute.'},
+  {t: 'Q.1a', q: 'Write the equation for the saponification of glyceryl tristearate (tristearin) with NaOH, using condensed structural formulas.', hint: 'Use Figure 1 in 📋 References, but with stearic acid chains, CH₃(CH₂)₁₆–.', ideas: [['3 NaOH', /3\s*NaOH/i], ['glycerol', /glycerol|CH2OH|CH₂OH/i], ['3 sodium stearate', /stearate|COO.?Na|COO⁻/i]], sample: 'Tristearin + 3 NaOH → glycerol + 3 CH₃(CH₂)₁₆COO⁻ Na⁺. Each of the three ester bonds breaks. Each fatty acid leaves as its sodium salt.'},
+  {t: 'Q.2', q: 'Explain why soap forms a scum in hard water.', hint: 'What do Ca²⁺ and Mg²⁺ ions do to the carboxylate heads? Use your tube 2 and 3 results.', ideas: [['Ca²⁺ or Mg²⁺ replaces Na⁺', /ca|mg|calcium|magnesium/i], ['the salt is insoluble', /insoluble|not dissolve|precipitat|solid|scum/i]], sample: 'Hard water has Ca²⁺ and Mg²⁺ ions. They replace Na⁺ on the soap. The calcium and magnesium salts do not dissolve. They come out as scum, so less soap is left to foam.'},
+  {t: 'Q.3', q: 'Sodium lauryl sulfate is CH₃(CH₂)₁₁OSO₃⁻ Na⁺. How is it like soap, and how is it different? Use your Part B results to explain why detergents work in hard water and in acid.', hint: 'Compare the tails and the heads.', ideas: [['same long nonpolar tail', /tail|nonpolar|chain|hydrocarbon/i], ['sulfate head, not carboxylate', /sulfate|head/i], ['your Part B results', /hard|acid|foam|solid|scum|clear/i]], sample: 'It has the same long nonpolar tail as soap. Its head is a sulfate, not a carboxylate. Sulfate does not pick up H⁺, so acid does not change it. Its calcium salts stay dissolved. My detergent stayed clear and kept foaming in both tests.'},
+  {t: 'Q.4', q: 'Picture a micelle of soap molecules around a droplet of oil in water. Use it to explain why the oil stayed mixed in tubes 2–4 of Part C but separated in tube 1.', hint: 'Where do the tails go? Where do the heads face?', ideas: [['tails in the oil', /tail/i], ['charged heads face the water', /head|charge|polar|ionic/i], ['water alone cannot hold oil', /water|tube 1|separat/i]], sample: 'The nonpolar tails stick into the oil droplet. The charged heads face the water. The coated droplets repel each other, so they stay spread out. Water alone has no emulsifier, so the oil drops join and float.'},
+  {t: 'Q.5b', q: () => `Compare the pH of your soap (${bCall('our', 'p') || '?'}) with the commercial soap (${bCall('com', 'p') || '?'}). If yours was higher, give a reason.`, hint: 'The draft used extra NaOH. Where can it end up?', ideas: [['compare your two numbers', /\d|higher|same|lower/i], ['leftover NaOH', /naoh|base|excess|leftover|hydroxide/i]], sample: 'My soap read pH 11. The commercial soap read 9. My soap still holds some unreacted NaOH. The recipe uses extra NaOH, and the rinse did not remove all of it.'},
+  {t: 'Q.5c', q: 'Why does soap not clean well in acidic water?', hint: 'What did HCl do to your soap tubes in B.3?', ideas: [['H⁺ makes the fatty acid', /fatty acid|COOH|H\+|H⁺|proton/i], ['it does not dissolve or foam', /insoluble|not dissolve|solid|foam|micelle/i]], sample: 'Acid adds H⁺ to the carboxylate head. That makes the free fatty acid. The fatty acid does not dissolve, so it cannot form micelles or foam.'},
+  {t: 'Q.6', q: 'In the small intestine, bile salts emulsify dietary fats before lipase hydrolyzes them. Using your Part C results, explain why breaking fat into tiny droplets makes digestion faster.', hint: 'Lipase is in the water. Where can it reach the fat?', ideas: [['tiny droplets', /droplet|small|tiny|emuls/i], ['more surface area', /surface|area/i], ['lipase works at the surface', /lipase|enzyme/i]], sample: 'Bile salts break the fat into tiny droplets, like my bile salts tube. Many small droplets have far more surface area than one big drop. Lipase works only at the surface, so it digests the fat faster.'},
+  {t: 'Q.7', q: 'In the hand lotion of Experiment 9, stearic acid reacts with triethanolamine, N(CH₂CH₂OH)₃. Explain why the product is a soap and what job it does in the lotion.', hint: 'An acid plus a base gives a salt. What kind of salt?', ideas: [['acid–base reaction', /acid|base|neutraliz/i], ['a fatty acid salt', /salt|carboxylate|stearate/i], ['emulsifier', /emulsif|micelle|mix|oil|water/i]], sample: 'Stearic acid gives H⁺ to the amine. The product is a salt of a fatty acid, so it is a soap. In the lotion it is the emulsifier. It holds the oil droplets in the water.'}];
+QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
+function sub(ids){ const a = new Array(QW.length); ids.forEach(i => { a[i] = QW[i]; }); return a; }
+const QCH = {q1b: ['Sodium stearate, CH₃(CH₂)₁₆COO⁻ Na⁺', 'Glycerol', 'Stearic acid, CH₃(CH₂)₁₆COOH', 'Sodium hydroxide'],
+  q1c: ['The three ester C–O bonds, between each C=O carbon and a glycerol oxygen', 'The three C=O double bonds', 'C–C bonds in the fatty acid chains', 'The O–H bonds of glycerol'],
+  q2: ['(CH₃(CH₂)₁₀COO⁻)₂Ca²⁺(s) + 2 Na⁺', '2 CH₃(CH₂)₁₀COOH + Ca(OH)₂', 'CH₃(CH₂)₁₀COOCa + NaCl'],
+  q4: ['Inward, into the oil droplet', 'Outward, into the water', 'In random directions'],
+  q5a: ['CH₃(CH₂)₁₀COO⁻ + H₂O ⇌ CH₃(CH₂)₁₀COOH + OH⁻', 'CH₃(CH₂)₁₀COO⁻ + H₂O ⇌ CH₃(CH₂)₁₀COO⁻H₂O + H⁺', 'Na⁺ + H₂O ⇌ NaOH + H⁺'],
+  q5c: ['CH₃(CH₂)₁₀COO⁻ Na⁺ + HCl → CH₃(CH₂)₁₀COOH(s) + NaCl', 'CH₃(CH₂)₁₀COO⁻ Na⁺ + HCl → CH₃(CH₂)₁₀COCl + NaOH', 'No reaction'],
+  q7: ['Acid–base (neutralization)', 'Esterification', 'Hydrolysis', 'Oxidation']};
+const QHINT = {q1b: 'Soap is the sodium salt of a fatty acid.', q1c: 'Saponification is the hydrolysis of an ester. Look at the red dashed lines in Figure 1.', q2: 'Ca²⁺ has a 2+ charge, so it pairs with two carboxylate ions.', q4: 'Like dissolves like: the tails are nonpolar.', q5a: 'A carboxylate ion is the conjugate base of a weak acid.', q5c: 'The carboxylate ion picks up H⁺.', q7: 'A carboxylic acid meets an amine (a base).'};
+const QWHY = {q1b: {Glycerol: 'Glycerol is the alcohol part of the fat. It is not a salt.', 'Stearic acid, CH₃(CH₂)₁₆COOH': 'In base the acid is neutralized as it forms. The product is the salt.', 'Sodium hydroxide': 'NaOH is a reactant, not a product.'},
+  q1c: {'The three C=O double bonds': 'The C=O stays in the carboxylate product.', 'C–C bonds in the fatty acid chains': 'The chains come out whole in the soap.', 'The O–H bonds of glycerol': 'Glycerol has no O–H bonds until the esters break.'},
+  q2: {'2 CH₃(CH₂)₁₀COOH + Ca(OH)₂': 'No H⁺ is added. Ca²⁺ only swaps places with Na⁺.', 'CH₃(CH₂)₁₀COOCa + NaCl': 'There is no chloride here, and Ca²⁺ needs two carboxylate ions.'},
+  q4: {'Outward, into the water': 'Nonpolar tails avoid water. The charged heads face the water.', 'In random directions': 'A micelle is ordered: all tails in, all heads out.'},
+  q5a: {'CH₃(CH₂)₁₀COO⁻ + H₂O ⇌ CH₃(CH₂)₁₀COO⁻H₂O + H⁺': 'Making H⁺ would make the solution acidic. Soap solutions are basic.', 'Na⁺ + H₂O ⇌ NaOH + H⁺': 'Na⁺ does not react with water.'},
+  q5c: {'CH₃(CH₂)₁₀COO⁻ Na⁺ + HCl → CH₃(CH₂)₁₀COCl + NaOH': 'HCl does not make an acid chloride. It only gives H⁺.', 'No reaction': 'Your B.3 tubes changed when HCl was added.'},
+  q7: {Esterification: 'An ester needs an alcohol O–H to join the acid. Here the amine N takes the H⁺.', Hydrolysis: 'Nothing is split by water here.', Oxidation: 'No oxygen is added and no electrons are lost.'}};
+const QRIGHT = {q1b: 'The sodium salt of a fatty acid is a soap.', q1c: 'Each ester bond breaks. The OH⁻ attacks the C=O carbon.', q2: 'The calcium salt does not dissolve: that is the scum.', q4: 'The tails dissolve in the oil. The charged heads keep the droplet in the water.', q5a: 'The OH⁻ made makes the solution basic.', q5c: 'The free fatty acid does not dissolve, so it separates.', q7: 'The amine takes H⁺ from the fatty acid. The product is a fatty acid salt: a soap.'};
+const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1b', name: 'Q.1b Which product is the soap?'}, {id: 'q1c', name: 'Q.1c Which three bonds break in the triacylglycerol?'}, {id: 'q2', name: 'Q.2 Complete: 2 CH₃(CH₂)₁₀COO⁻ Na⁺ + Ca²⁺ →'}, {id: 'q4', name: 'Q.4 In a micelle in water, where do the nonpolar tails point?'},
+  {id: 'q5a', name: 'Q.5a Why is a soap solution basic? The laurate ion reacts with water:'}, {id: 'q5c', name: 'Q.5c Sodium laurate + HCl →'}, {id: 'q7', name: 'Q.7 Stearic acid + triethanolamine is what type of reaction?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => QCH[r.id], want: r => QCH[r.id][0], hints: r => [QHINT[r.id]], why: r => QWHY[r.id], right: r => QRIGHT[r.id]}]});
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${QC.html()}${L.discHTML(sub([1, 2, 3, 4, 5, 6, 7, 8]))}${L.gameCard('soapgame', 'lipids', '?topic=lab&view=lab', 'Build and break more fats in the Lipid Lab, including a soap.')}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+  QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); }
+const qsDone = () => QC.done() && L.discDone(sub([1, 2, 3, 4, 5, 6, 7, 8]));
+
+/* ======================= lab detective ======================= */
+const TW = (cap, head, rows) => `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(cap)} (scrolls sideways)"><table class="t"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k];
+  if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
+  return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
+const firstNum = t => { const m = String(t || '').match(/\d+(\.\d+)?/); return m ? +m[0] : null; };
+function detHTML(){ const a = A(), o = soapOut(a), xm = xMax(a.oil, a.naoh);
+  const pa = `<p>You weighed <b>${a.oil.toFixed(2)} g</b> of coconut oil (recorded ${esc(a.oilRec || '—')} g) and measured <b>${r1(a.naoh)} mL</b> of 6 M NaOH (recorded ${esc(a.naohRec || '—')} mL). That is ${naohG(a.naoh).toFixed(2)} g of NaOH; the oil needs ${(SAP * a.oil).toFixed(2)} g. ${xm < 1 ? `<b>There was not enough NaOH: at most ${Math.round(xm * 100)}% of the fat could ever react, so oil drops could never go away.</b>` : `That is ${Math.round((naohG(a.naoh) / (SAP * a.oil) - 1) * 100)}% extra NaOH, as the recipe plans.`}</p>
+   <p>Your coconut oil lot needed about <b>${r1(S().tStar)} min</b> of steady stirring in a full boiling-water bath to finish. You heated ${fmtM(a.stopT || 0)}: stirring steadily ${fmtM(a.stirMin.steady)}, now and then ${fmtM(a.stirMin.some)}, not at all ${fmtM(a.stirMin.none)}. The bath was low for ${Math.round(a.lowMin)} min (topped up ${a.tops} time${a.tops === 1 ? '' : 's'}); ${a.water} mL of water stirred in. When you stopped, <b>${Math.round((a.xStop || 0) * 1000) / 10}%</b> of the ester bonds had broken.</p>`;
+  const dt = a.tests.map((r, i) => [`${fmtM(r.t)}`, `${Math.round(r.x * 1000) / 10}% reacted: ${oilDrops(r.x) ? oilDrops(r.x) + ' oil drops' : 'no oil drops'}`, callTxt('a_' + dtKey(i))]);
+  const yl = `<p>Soap that could form from your reacted oil (dry): ${o.theo.toFixed(2)} g. Kept after salting out, ice, filter and rinse: ${o.dry.toFixed(2)} g dry. It also held water and salt (×${o.wf.toFixed(2)})${o.oil > .05 ? ` and ${o.oil.toFixed(2)} g of unreacted oil` : ''}, so the wet soap weighed about <b>${o.wet.toFixed(2)} g</b> (you recorded ${esc(a.soapRec || '—')} g). The mass of wet soap is not a percent yield: it holds water and salt.</p>`;
+  const bRows = [['com', B], ['det', B], ['our', B2]].flatMap(([ag, G]) => BCOLS.map(c => { const R = G.rec({id: ag}, c), k = G.kid({id: ag}, c); if (!R.at) return null; const tr = c.id === 'p' ? `pH ${phRead(agPH(ag))} with a clean rod` : `${CL[clarity(ag, c.id, c.id === 'h' ? hDrops(R) : 0)]}; foam ${R.val.sh ? r1(foamH(ag, c.id, R.val.sh, R.t.wt || 0, hDrops(R)).h) : '—'} cm`;
+    const fn = c.id === 'p' ? null : firstNum(R.obs); return [`${AGN[ag]}: ${esc(c.name)}`, esc(tr), c.id === 'p' ? '—' : fn == null ? '—' : `${fn} cm`, callTxt(k)]; })).filter(Boolean);
+  const cRows = [['w', C], ['com', C], ['det', C], ['bile', C], ['our', C2]].map(([id, G]) => { const R = G.rec({id}, {id: 'e'}); return [`Tube ${CNUM[id]}`, R.at ? `oil layer ${Math.round(oilSep(id, cT(R), R.val.sh, R.val.o) * 100)}% of the oil at ${r1(cT(R) / 60)} min` : '—', callTxt(G.kid({id}, {id: 'e'}))]; });
+  const sl = Object.values(DET().slip);
+  return `<h3>Part A: your reaction</h3>${pa}${dt.length ? TW('Done tests', ['Time', 'What was really in the tube', 'Your call'], dt) : ''}${yl}
+   <h3>Part B: every tube</h3>${TW('Part B tubes', ['Tube', 'What your tube really showed', 'Foam you wrote', 'Your call'], bRows)}<p class="tip">Foam heights within about 0.3 cm of the picture are a good reading.</p>
+   <h3>Part C: emulsions</h3>${TW('Part C tubes', ['Tube', 'What really happened', 'Your call'], cRows)}
+   <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every step was done the way the procedure says.</p>'}`; }
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
+  chk(!d.tare1 && !d.tare2, 'Balance tared before each mass', 'A mass was recorded without taring');
+  chk(!d.loose, 'Beaker clamped in the water bath', 'Beaker not clamped');
+  chk(!d.fast && !d.towel, 'Hot NaOH handled safely (slow pour, beaker tongs)', 'Hot NaOH poured fast or the hot beaker grabbed by hand');
+  chk(!d.stir && !d.bath && !d.crust, 'Steady stirring in a full, boiling bath', 'Stirring, bath level or a dry paste slowed the reaction');
+  chk(!d.early, 'Done test showed no oil drops before salting out', 'Salted out while oil drops still showed');
+  chk(A().salt === 'full' && A().paper === 'nacl' && A().rinse === 'nacl', 'Salted out and rinsed with saturated NaCl', 'Salt, filter paper or rinse lost some soap');
+  chk(!d.rod && !d.dip, 'Clean rod touched to the pH paper', 'pH rod not rinsed, or the paper dipped in');
+  chk(!d.swirl && !d.cswirl && !d.oil2 && !d.hshort, 'Tubes shaken and filled as the procedure says', 'A tube was swirled, overfilled with oil, or short of HCl');
+  chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container');
+  return out; }
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+function renderDet(el){ S().detSeen = true; save();
+  el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your observations and answers are in, so here is what really happened in your beaker and tubes.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
+
+/* ======================= report ======================= */
+const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
+const ob = (k, ck) => `${esc(A().obs[k] || '—')}${L.S.calc.v[ck] ? `<br><b>${esc(L.S.calc.v[ck])}</b>${L.SA(ck)}` : ''}`;
+function dataHTML(){ const a = A(), rows = [['A.2 Mass of coconut oil (g); appearance when melted', `${esc(a.oilRec || '—')} g<br>${ob('melt', 'a_melt')}`], ['A.3 Volume of 6 M NaOH (mL); appearance after adding NaOH', `${esc(a.naohRec || '—')} mL<br>${ob('mix', 'a_mix')}`]];
+  a.recs.forEach((r, i) => rows.push([`A.4 Appearance after ${fmtM(r.t)}`, ob(recKey(i), 'a_' + recKey(i))]));
+  a.tests.forEach((r, i) => rows.push([`A.5 Done test at ${fmtM(r.t)}`, ob(dtKey(i), 'a_' + dtKey(i))]));
+  rows.push(['A.5 Total heating time (min)', a.stopT != null ? String(a.stopT) : '—'], ['A.6 Appearance after adding NaCl and cooling', ob('so', 'a_so')], ['A.8 Mass of soap (g); appearance', `${esc(a.soapRec || '—')} g<br>${ob('sa', 'a_sa')}`]);
+  const how = `<p>Choices: beaker ${a.clamp === 'clamp' ? 'clamped' : 'not clamped'}; NaOH poured ${a.pour === 'fast' ? 'quickly' : 'slowly'}; stirring steady ${fmtM(a.stirMin.steady)}, now and then ${fmtM(a.stirMin.some)}, none ${fmtM(a.stirMin.none)}; water added ${a.water} mL; bath topped up ${a.tops}×; salt: ${({full: 'saturated NaCl + 3 g solid', sat: 'saturated NaCl only', water: 'distilled water'})[a.salt] || '—'}${a.more ? ' + 3 g more solid NaCl' : ''}; ice ${fmtM(a.tt.ice || 0)}; filter paper ${({nacl: 'wet with NaCl', water: 'wet with water', dry: 'dry'})[a.paper] || '—'}; rinse ${({nacl: 'ice-cold NaCl', water: 'cold distilled water', none: 'none'})[a.rinse] || '—'}; vacuum ${fmtM(a.tt.vac || 0)}; ${a.press === 'press' ? 'pressed' : 'not pressed'}.</p><p>A.5 Instructor check: ${a.tests.length ? 'done-test tube and call recorded.' : 'not done.'}</p>`;
+  const bT = `<table><thead><tr><th>Test</th><th>Our soap</th><th>Commercial soap</th><th>Detergent</th></tr></thead><tbody>${BCOLS.map(c => `<tr><th>${esc(c.name)}</th>${['our', 'com', 'det'].map(ag => { const G = ag === 'our' ? B2 : B, R = G.rec({id: ag}, c), k = G.kid({id: ag}, c); return `<td>${esc(R.obs || '—')}${L.S.calc.v[k] ? `<br><b>${esc(L.S.calc.v[k])}</b>${L.SA(k)}` : ''}${c.id === 'h' && R.at ? `<br>${hDrops(R)} drop(s) HCl` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  return L.reportHeader('Data') + sec('A. Making soap', `<table><thead><tr><th>Step</th><th>Observations and data</th></tr></thead><tbody>${rows.map(([x, y]) => `<tr><th>${esc(x)}</th><td>${y}</td></tr>`).join('')}</tbody></table>${how}`)
+    + sec('B. Properties of soap and detergent', bT + B4.table()) + sec('C. Emulsions (3 mL + 10 drops oil)', C.table() + C2.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Short answers', QC.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+
+L.start({id: 'soap', code: 'New lab', title: 'Saponification: Making and Testing Soap', key: 'chem3b.soap.v1', source: 'CHEM 3B Laboratory Manual (draft lab)',
+  blurb: 'Make soap from coconut oil and NaOH, salt it out and filter it. Then compare its pH, foam, hard-water and acid tests and emulsions with a commercial soap and a detergent.', fresh,
+  calc: trackFirst(Object.assign({}, SAF.calc, ACALC, B.calc, B2.calc, B4.calc, C.calc, C2.calc, QC.calc)),
+  stations: [
+    {id: 'intro', title: 'Before you start', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
+    {id: 'a', title: 'A. Making soap', short: 'Heat, salt, filter', done: aDone, open: () => SAF.done(), render: renderA},
+    {id: 'b', title: 'B. Soap and detergent', short: 'pH, foam, hard water', done: bDone, open: () => SAF.done(), render: renderB},
+    {id: 'c', title: 'C. Emulsions', short: 'Oil and water', done: cDone, open: () => SAF.done(), render: renderC},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => aDone() && bDone() && cDone(), render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => aDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && bDone() && cDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'c', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then start Part A. While your soap heats, you can run Parts B and C on the commercial soap and the detergent.</li><li>The live clock runs only when you start it. You decide when to stop: watch your beaker.</li><li>Write what you see in your own words, then call the result from your own beaker or tube.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Heated ${A().stopT ?? '?'} min; soap ${A().soapRec || '?'} g; our soap pH ${bCall('our', 'p') || '?'}`,
+    payload: () => ({A: A(), b: B.payload(), b2: B2.payload(), c: C.payload(), c2: C2.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
+  refs: `<figure class="rfig"><a href="img/saponification.png" target="_blank" rel="noopener"><img src="img/saponification.png" alt="Glyceryl trilaurate, a triacylglycerol in coconut oil, plus 3 NaOH with heat gives glycerol plus 3 sodium laurate. Red dashed lines mark the three ester bonds that break, between each oxygen of glycerol and each C=O carbon." loading="lazy"></a><figcaption><b>Figure 1:</b> Saponification of glyceryl trilaurate gives glycerol and sodium laurate (soap). Tap to enlarge.</figcaption></figure>
+   <figure class="rfig"><a href="img/micelle.png" target="_blank" rel="noopener"><img src="img/micelle.png" alt="Left: sodium laurate, CH3(CH2)10COO− Na+, with a nonpolar tail that attracts oil and a polar ionic head that attracts water. Right: a micelle in water: soap tails point into a central droplet of oil, and the negative heads face the water, with Na+ ions around." loading="lazy"></a><figcaption><b>Figure 2:</b> A soap molecule and a micelle around an oil droplet. Tap to enlarge.</figcaption></figure>
+   <div class="ref"><b>Table 2: tests and what the results mean</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Test</th><th>How to do it</th><th>What the result means</th></tr>
+    <tr><td>pH paper</td><td>Touch a wet stirring rod to the paper; match the color to the chart.</td><td>Below 7 acidic; 7 neutral; above 7 basic.</td></tr>
+    <tr><td>Foam height</td><td>Stopper, shake 10 times, wait 30 seconds, measure the foam above the liquid with a ruler.</td><td>More foam: more cleaning agent still dissolved and forming micelles.</td></tr>
+    <tr><td>Hard water</td><td>Add 1% CaCl₂ or 1% MgSO₄, then shake.</td><td>Cloudy, with a white solid or scum, and less foam: insoluble calcium or magnesium salts formed.</td></tr>
+    <tr><td>Acid</td><td>Add 10% HCl until a drop turns blue litmus red.</td><td>White solid or oily layer, and little foam: the free fatty acid formed.</td></tr>
+    <tr><td>Emulsion</td><td>Shake oil with the liquid, then watch for layers.</td><td>A clear oil layer forms quickly: no emulsion. Stays milky and evenly cloudy: emulsion.</td></tr></table></div></div>
+   <div class="ref phchart"><b>pH chart</b>${phChart()}</div>
+   <div class="ref"><b>A.5 Done test</b><br>A pea-size sample of paste in hot distilled water. Dissolves and foams with no oil drops: done. Oil drops on top: unreacted fat, so heat and stir 10 more minutes and test again (up to 45 minutes in all).</div>
+   <div class="ref"><b>Reactions</b><br>Soap in water: RCOO⁻ + H₂O ⇌ RCOOH + OH⁻ (basic)<br>Hard water: 2 RCOO⁻ Na⁺ + Ca²⁺ → (RCOO⁻)₂Ca²⁺(s) + 2 Na⁺<br>Acid: RCOO⁻ + H⁺ → RCOOH (fatty acid, does not dissolve)</div>
+   <div class="ref"><b>Hazards</b><br>Corrosive base: 6 M NaOH causes severe burns and can blind, worse when hot. Pour slowly, stir gently, never lean over the beaker. Eyes: eyewash for 15 minutes.<br>Caustic soap: your soap holds NaOH. Never touch it, never take it home.<br>Corrosive acid: 10% HCl. Test with a drop on a rod; never dip the paper.<br>Heat: use beaker tongs and a test tube holder. Vacuum: clamp the filter flask. Stoppered tubes: thumb on the stopper, point it away from everyone.</div>
+   <div class="ref"><b>Waste (his rule)</b><br>Aqueous waste: the salty filtrate and leftover NaOH, HCl, CaCl₂, MgSO₄. Non-halogenated organic waste: every tube from Parts B and C. Solid waste: your soap, filter paper, used pH and litmus paper. Trash: clean gloves and dry paper towels. Down the drain: only the plain tap water from the bath.</div>`,
+  media: [{t: 'Lipids: saponification (making soap)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=saponification', k: 'lecture', d: 'How a soap holds oil in water.'},
+    {t: 'Unit 10 Lipids: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10', k: 'lecture', d: 'The whole lipids unit in the Demo Library.'},
+    {t: 'Lipid Lab: build and break fats', u: 'https://itsdrdan.github.io/lipids/?topic=lab&view=lab', k: 'game', d: 'Tap the bonds to build a fat, wax or soap, or hydrolyze one.'}],
+  sources: '<p>Procedure, tables and questions follow the draft lab “Saponification: Making and Testing Soap” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0), draft lab, not yet run in a teaching lab. Reaction times, yields, pH values and foam heights are modeled from the draft’s notes, not from class data.</p>'});
+
+/* ======================= self test ======================= */
+window.selfTest = () => { const out = [], bad = m => out.push(m);
+  const run = (f, T) => { let x = 0; for (let t = 0; t < T; t += .25) x = sapStep(x, .25, kFor(30), f, 1); return x; };
+  if (run(1, 30) < .975 || run(1, 26) >= .98) bad('steady stirring should finish at about T* = 30 min');
+  if (run(.35, 45) >= .98) bad('stirring now and then must not finish by 45 min');
+  if (xMax(5, 5) !== 1 || xMax(7.5, 5) >= .98 || xMax(5, 3) >= .98) bad('NaOH limit');
+  if (oilDrops(.99) !== 0 || oilDrops(.9) < 1) bad('done test drops');
+  if (appIdx(0, false) !== 0 || appIdx(.99, false) !== 3 || appIdx(.6, true) !== 4) bad('appearance');
+  const keep = JSON.stringify(S().A); Object.assign(S().A, {oil: 5, naoh: 5, xStop: .99, salt: 'full', more: false, water: 1, paper: 'nacl', rinse: 'nacl', press: 'press', tt: {ice: 10, vac: 5}});
+  const o = soapOut(S().A); if (o.wet < 4.3 || o.wet > 7) bad('careful soap mass ' + o.wet.toFixed(2)); const p = ourPH(S().A); if (phRead(p) < 10 || phRead(p) > 12) bad('our soap pH ' + p.toFixed(2));
+  Object.assign(S().A, {rinse: 'water'}); if (soapOut(S().A).dry >= o.dry) bad('water rinse must lose soap'); Object.assign(S().A, {rinse: 'nacl', salt: 'water'}); if (saltIdx(saltCurds()) !== 2) bad('water instead of salt: no curds');
+  Object.assign(S().A, {salt: 'full'}); if (foamH('com', 'ca', 'shake', 30).h > .5 || foamH('det', 'ca', 'shake', 30).h < 2 || foamH('com', 'w', 'swirl', 30).h > 1) bad('foam model');
+  if (clarity('com', 'ca') !== 2 || clarity('det', 'mg') !== 0 || clarity('com', 'h', 2) !== 2 || clarity('det', 'h', 3) !== 0 || clarity('com', 'h', 1) !== 1) bad('clarity model');
+  if (emCall(oilSep('w', 300, 'shake', 'd10')) !== EM[1] || emCall(oilSep('com', 300, 'shake', 'd10')) !== EM[0] || emCall(oilSep('bile', 300, 'shake', 'd10')) !== EM[0] || emCall(oilSep('com', 300, 'swirl', 'd10')) !== EM[1]) bad('emulsion model');
+  if (phRead(S().phDet) !== 7 || phRead(S().phCom) < 9 || phRead(S().phCom) > 10) bad('stock pH');
+  S().A = JSON.parse(keep);
+  [B, B2, C, C2].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
+  Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  return out.length ? out : 'OK'; };
+/* finishes every station through the page's own controls (test mode only) */
+window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); }, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const obs = 'Two layers clear cloudy milky oil drop foam white curds float solid firm waxy liquid at 1 minute and 5 minutes 2.5 cm red blue green color';
+  const typeObs = () => document.querySelectorAll('#station textarea[data-ob]').forEach(t => typeIn(t, obs));
+  const careful = id => { const st = ASTEPS.find(s => s.id === id); return st.choices.findIndex(c => c[1] === ({cl: 'clamp', add: 'slow', tong: 'tongs', salt: 'full', fl: 'clamp', fp: 'nacl', rin: 'nacl', pr: 'press'})[id]); };
+  const clk = n => { for (let i = 0; i < n; i++) q('#clk1').click(); };
+  L.go('intro'); solve(); L.go('a');
+  for (let g = 0; g < 80 && !aDone(); g++){ const st = curStep();
+    if (st.kind === 'do') q('#sDo').click();
+    else if (st.kind === 'pick') q(`[data-ap="${careful(st.id)}"]`).click();
+    else if (st.kind === 'clock'){ clk(st.id === 'ice' ? 10 : st.id === 'vac' ? 5 : st.id === 'sst' ? 2 : 2); q('#clkDone').click(); }
+    else if (st.kind === 'obs'){ typeObs(); solve(); q('#obNext').click(); }
+    else if (st.kind === 'bal'){ q('[data-bp="tb"]').click(); q('[data-bz="tb"]').click(); for (let i = 0; i < 80 && Math.abs(A().oil - 5) > .06; i++) (A().oil < 3.6 ? q('#oBig') : A().oil < 5 ? q('#oSm') : q('#oOut')).click();
+      await sleep(1400); q('#bi_tb').value = q('#br_tb').textContent.replace(' g', ''); q('[data-br="tb"]').click(); }
+    else if (st.kind === 'bal2'){ q('[data-bp="wg"]').click(); q('[data-bz="wg"]').click(); q('#sOn').click(); await sleep(1400); q('#bi_wg').value = q('#br_wg').textContent.replace(' g', ''); q('[data-br="wg"]').click(); }
+    else if (st.kind === 'cyl'){ A().naoh = 4.9; save(); L.render(); q('#cylRead').click(); await sleep(50); q('#rdIn').value = A().naoh.toFixed(2); q('#rdRec').click(); }
+    else if (st.kind === 'heat'){ q('[data-stir="steady"]').click();
+      for (let m = 0; m < 60; m++){ if (m && m % 10 === 0 && A().recs.length < 3){ q('#rec').click(); typeObs(); solve(); q('#hBack').click(); } if (m === 15 || m === 30 || m === 45) q('#top').click(); if (A().dry > 6) q('#wat').click(); if (A().x >= .985 && A().recs.length >= 3) break; clk(1); }
+      q('#dt').click(); typeObs(); solve(); q('#hBack').click(); q('#goSalt').click(); }
+    await sleep(0); }
+  const grid = (st, o) => { L.go(st); for (let g = 0; g < 40; g++){ const cell = [...document.querySelectorAll('#station [data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
+    for (let j = 0; j < 60; j++){ const now = q('.steps li.now'); if (!now) break; let b; const pk = q('[data-bpick]');
+      if (pk && /HCl/.test(now.textContent)){ const G = Lab.S.bench._active === 'b2' ? B2 : B, [rid, cid] = Lab.S.bench[Lab.S.bench._active].cur.split('|'), R = G.rec({id: rid}, {id: cid}); b = q(`[data-bpick][data-bv="${hDrops(R) >= HEND(rid) ? 1 : 0}"]`); }
+      else b = q('[data-bnext]') || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]');
+      if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, o); solve(); } };
+  grid('b', obs); L.go('b'); solve(); grid('c', obs); L.go('c'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Tubes 2 to 5 stayed milky with no clear oil layer; tube 1 water separated into a layer.'));
+  L.go('clean'); [['fil', 'aq'], ['tb', 'non'], ['so', 'solid'], ['fp', 'solid'], ['ph', 'solid'], ['rg', 'aq'], ['bt', 'drain'], ['gl', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('qs'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, '3 NaOH glycerol stearate; Ca Mg calcium insoluble scum; tail nonpolar sulfate head hard acid foam; heads charge water separate; 11 higher NaOH excess; fatty acid H+ insoluble micelle; droplet surface area lipase enzyme; acid base salt emulsifier oil water'));
+  L.go('det'); L.go('report'); };
+</script>
+</body></html>

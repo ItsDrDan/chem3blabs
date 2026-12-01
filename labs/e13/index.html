@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 13: you follow how amylase breaks down starch with the iodine test, and you test how enzyme amount, temperature, pH and inhibitors change its activity.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 13 Enzymes · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 13 Enzymes (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Starch left after t min: S = exp(−∫k dt), k = K0 · E · f(T) · A · g(pH) · i · a, with K0 = 4.6 /min, E = mL of amylase solution ÷ total mL,
      f(T) = Arrhenius with Ea = 40 kJ/mol (1 at 37 °C), A = fraction of enzyme still folded (dA/dt = −A · e^((T − 55)/3.5) per min: lost within
@@ -26,7 +26,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -342,7 +342,7 @@ function detHTML(){ const s = S(), A = s.A2, act = s.act;
    <h3>Part C: pH</h3>${twrap(`<tr><th>Buffer</th><th>Careful run</th><th>Your well</th><th>Your call</th></tr>${gridRows('C', CG, CR)}`)}
    <h3>Part D: inhibitors</h3>${twrap(`<tr><th>Added</th><th>Careful run</th><th>Your well</th><th>Your call</th></tr>${gridRows('D', DG, DR)}`)}
    <p class="tip">In this model NaCl speeds amylase up a little (Cl⁻ helps it), about 6 % ethanol in the mixture slows it to half, and Ag⁺ leaves only about 5 % of the enzyme working. The white cloudiness in the AgNO₃ well is AgCl (Ag⁺ with the buffer’s chloride) and Ag⁺ bound to protein; it does not change the iodine color.</p>`; }
-function techList(){ const s = S(), A = s.A2, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), all = (G, rows) => rows.map(r => G.rec(r, {id: 'm'}));
+function techList(){ const s = S(), A = s.A2, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), all = (G, rows) => rows.map(r => G.rec(r, {id: 'm'}));
   const B = all(BG, BR), Cc = all(CG, CR), D = all(DG, DR);
   chk(A.pip === 'clean', 'Used a clean pipette for each tube (Part A)', 'Sampled every tube with the amylase pipette');
   chk(A.warm >= 5, 'Warmed the Part A tubes 5 minutes before adding amylase', `Warmed the Part A tubes only ${A.warm} min`);

@@ -3,7 +3,7 @@
 <title>CHEM 3B Virtual Lab Hub · Fresno City College</title>
 <meta name="author" content="Daniel Kwasniewski"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="description" content="Interactive simulations and practice for every CHEM 3B lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
-<link rel="stylesheet" href="shared/lab.css?v=5"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="shared/lab.css?v=5"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=2"></script>
 <script src="shared/art.js?v=2"></script>
 <script src="shared/bench.js?v=7"></script>
 <style>
@@ -76,7 +76,7 @@
  <div class="sect"><div><h2>How a virtual lab works</h2><p>Same procedure, data tables and calculations as the lab manual.</p></div></div>
  <div class="how"><div><b>Do the procedure</b><span>Each station walks through the manual’s steps, one at a time.</span></div><div><b>Record your own data</b><span>Read the balance, scales and meniscus yourself. Mistakes change your data, like the real lab.</span></div><div><b>Calculate and explain</b><span>Checked step by step. 👀 Show answer opens after 3 tries.</span></div><div><b>Print your report</b><span>Two PDFs that match the manual’s Data and Results pages.</span></div></div>
 
- <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order: 15 experiments and 2 workshops.</p></div>
+ <div class="sect" id="labs"><div><h2>Labs</h2><p>In lab-manual order: 15 experiments, 3 new labs from the manual’s drafts, and 2 workshops.</p></div>
   <div class="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="org">Organic</button><button aria-pressed="false" data-f="bio">Biochemistry</button><button aria-pressed="false" data-f="ws">Workshops</button></div></div>
  <div class="grid" id="grid"></div>
 
@@ -86,7 +86,7 @@
  <section class="fac"><div><h2>For instructors</h2><p>Free for any CHEM 3B section. Assign a lab with one link and see where students used help. Virtual labs are make-ups and practice, not hands-on labs.</p></div><a href="faculty.html">Read the instructor guide →</a></section>
 </main>
 <script>document.getElementById('hubLogo').innerHTML = Badges.logo('3B');</script>
-<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · Procedures follow the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0) · <a href="credits.html">Credits</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
+<footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener">CC BY 4.0</a>, code MIT · Procedures follow the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0) · <a href="credits.html">Credits</a> · <a href="accessibility.html">Accessibility</a><br><span class="tm">The Fresno City College name, ram logo and colors belong to Fresno City College and are not covered.</span></footer>
 <script>
 'use strict';
 const G = 'https://itsdrdan.github.io/';
@@ -106,7 +106,10 @@ const LABS = [
  {c:'Exp 12', ic:'tubes', t:'Peptides and Proteins', ed:['bio'], sim:'labs/e12/', d:'Add your amino acid to a class peptide, then break it off. Denature egg albumin five ways. Isolate casein from milk at its isoelectric point. Run the biuret and ninhydrin tests.', p:[['Amino acids and proteins', G + 'aminoacids/']]},
  {c:'Exp 13', ic:'timer', t:'Enzymes', ed:['bio'], sim:'labs/e13/', d:'Follow how amylase breaks down starch with the iodine test. Find how enzyme amount, temperature, pH and inhibitors change its activity.', p:[['Enzyme bench', G + 'enzymes/?topic=bench']]},
  {c:'Exp 14', ic:'titration', t:'Vitamins', ed:['bio'], sim:'labs/e14/', d:'Test which vitamins dissolve in water or CH₂Cl₂. Standardize an iodine buret with a 100-mg vitamin C tablet. Titrate a juice and a drink mix. Measure how much vitamin C boiling destroys.', p:[['Acid-base and titration', G + 'acidbase/']]},
- {c:'Exp 15', ic:'beaker', t:'Nucleic Acids and DNA Extraction', ed:['bio'], sim:'labs/e15/', d:'Build nucleotide and base-pair models. Extract DNA from a strawberry and compare methods. Separate the nitrogen bases by TLC to identify an unknown.', p:[['Nucleic acids', G + 'nucleicacids/']]},
+ {c:'Exp 15', ic:'beaker', t:'Nucleic Acids and DNA Extraction', ed:['bio'], sim:'labs/e15/', d:'Build nucleotide and base-pair models. Extract DNA from a strawberry and compare methods. Separate the nitrogen bases by TLC to identify an unknown. Then follow a gene from DNA to protein.', p:[['Nucleic acids', G + 'nucleicacids/']]},
+ {c:'New lab', ic:'beaker', t:'Making and Testing Soap', ed:['bio'], sim:'labs/soap/', d:'Saponify a fat with NaOH and salt out your soap. Test its pH, foam and emulsifying power, and compare soap with a detergent in hard water. A draft lab from the manual.', p:[['Lipids lab', G + 'lipids/?topic=lab']]},
+ {c:'New lab', ic:'timer', t:'Digestion of Foods', ed:['bio'], sim:'labs/digest/', d:'Digest protein, fat and starch with enzymes at body temperature. Choose the pH and the controls, read the results on a live clock, and follow each product into metabolism. A draft lab from the manual.', p:[]},
+ {c:'New lab', ic:'tubes', t:'Urinalysis (simulated urine)', ed:['bio'], sim:'labs/urine/', d:'Read urine test strips at the right time. Confirm glucose, protein and chloride at the bench, weigh for specific gravity, and match each sample to a patient. Simulated urine only. A draft lab from the manual.', p:[]},
  {c:'Workshop', ic:'molecule', t:'Types of Carbohydrates', ed:['ws','bio'], sim:'labs/wcarb/', d:'Build glyceraldehyde and Fischer projections of glucose, galactose and fructose. Close them into α and β Haworth rings. Join disaccharides, then build amylose, amylopectin and cellulose.', p:[['Carbohydrates', G + 'carbohydrates/']]},
  {c:'Workshop', ic:'molecule', t:'Chirality Stations', ed:['ws','org'], sim:'labs/wchir/', d:'Twenty stations. Stack 3-D models to tell same molecules, enantiomers and diastereomers apart. Star the chiral carbons. Draw wedge-dash and Fischer structures, and label sugars D or L.', p:[['Stereochemistry', G + 'stereochemistry/']]}];
 const SKILLS = [

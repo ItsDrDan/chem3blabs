@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 6: you test the solubility and pH of two carboxylic acids, neutralize them, make five esters and smell them, and split an ester with NaOH.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 6 Carboxylic Acids and Esters · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 6 Carboxylic Acids and Esters (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab with real amounts behind every tube; the student's data are their own observations and calls (3-try rule, SA marked).
      Part A, by moles: 5 drops glacial acetic acid = 2.2 mmol (a drop of glacial acid is only ~0.026 mL; pKa 4.76, miscible); a spatula tip of benzoic acid = 0.41 mmol (pKa 4.20,
@@ -30,7 +30,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -368,7 +368,7 @@ function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), aa =
   return `<h3>Part A: your two acids</h3>${tA}<h3>Part B: your five esters</h3>${tB}<p class="tip">An ester can be named by odor once about half of it has formed. Without H₃PO₄ almost none forms in 20 minutes.</p><h3>Part C: saponification</h3>${tC}
    <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every tube was run the way the manual says.</p>'}
    <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(k => `<li>${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].want())}”.</li>`).join('')}</ul>` : '<p>Every other answer was right on the first try.</p>'}`; }
-function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!d.hood && !d.hoodB, 'Glacial acetic acid and the ester mixtures handled in the fume hood', 'Glacial acetic acid or an ester mixture was handled at the bench');
   chk(!d.dip, 'pH tested with a rod touched to the paper', 'pH paper dipped into a tube');
   chk(!d.a4, 'Benzoic acid heated until dissolved and cooled fully', 'A.4 heating or cooling cut short');

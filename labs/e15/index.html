@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 15: you build nucleotide and base-pair models, pull DNA out of a strawberry, and separate the nitrogen bases by TLC.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 15 Nucleic Acids and DNA Extraction · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 15 Nucleic Acids and DNA Extraction (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A: sugar, nucleotide (two condensations), base-pair faces (donor N-H / acceptor O or N: A-T 2, G-C 3, A-C clash: 0, no fit), antiparallel strands.
      Part B: DNA yield (0-1) = filtrate quality x alcohol x layering x mixing x watch time.
@@ -30,11 +30,15 @@
 .lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}
 .lanes .btn{padding:6px 4px;font-size:14px}
 .qbox textarea.short{min-height:60px}
+.seq{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;font-weight:700;overflow-wrap:anywhere}
+.seqrow{display:flex;align-items:center;gap:6px;margin:4px 0 6px}.seqrow input{flex:1;min-width:0;text-transform:uppercase}
+.bases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0}.bases .btn{min-height:46px;padding:4px;font-size:18px;font-weight:800}
+table.codon td{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:nowrap;vertical-align:top}
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -385,8 +389,116 @@ function renderRead(el){ const p = P();
    <div class="mrow"><div><img class="fig" src="fig16_2.png" alt="Figure 2 of the manual: structures of adenine, guanine, cytosine, thymine and uracil as free bases. The gray H is replaced by the sugar in a nucleotide." width="3450" height="1080"></div></div>
    <div class="calcsec"><h3>C.6 Groups from Figure 2</h3>${BASES.map(b => L.cInput('nh_' + b.id) + L.cInput('co_' + b.id)).join('')}</div>
    <h3>C.7 Unknown ${esc(S().unkLetter)}</h3>${C7.html()}
-   ${readDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
+   ${readDone() ? fb('✅ Part C done.', 'good') + ((!geneDone() && L.nextBtn('gene', 'From DNA to protein')) || L.nextBtn('clean', 'Clean up')) : ''}`;
   L.wireCalc(el); C7.wire(el); }
+
+/* ======================= from DNA to protein (COR objective 6) ======================= */
+/* A short made-up gene "from your strawberry DNA": 12 bases, start codon AUG, one stop codon. The template strand is written 3′→5′,
+   so the new DNA strand and the mRNA read 5′→3′ left to right. Each student gets one of 4 genes (seeded from the start time).
+   1 Replication: the student types or taps the new strand (3-try rule, specific wrong reasons). 2 Transcription, 3 translation,
+   4 three mutation calls and 5 three compare items are choice boxes. Pure functions are tested by selfTest(). */
+const NB = 'UCAG', AA1 = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+const AA3 = {F: 'Phe', L: 'Leu', S: 'Ser', Y: 'Tyr', '*': 'Stop', C: 'Cys', W: 'Trp', P: 'Pro', H: 'His', Q: 'Gln', R: 'Arg', I: 'Ile', M: 'Met', T: 'Thr', N: 'Asn', K: 'Lys', V: 'Val', A: 'Ala', D: 'Asp', E: 'Glu', G: 'Gly'};
+const codonAA = c => AA3[AA1[16 * NB.indexOf(c[0]) + 4 * NB.indexOf(c[1]) + NB.indexOf(c[2])]];
+const codons = m => m.match(/.{1,3}/g) || [];
+const spaced = m => codons(m).join(' ');
+function translate(m){ const aa = []; for (const c of codons(m)){ if (c.length < 3) break; const a = codonAA(c); if (a === 'Stop') return {aa, stop: true}; aa.push(a); } return {aa, stop: false}; }
+const allAA = m => codons(m).filter(c => c.length === 3).map(codonAA).join('-');
+const GENES = [
+  {m: 'AUGUUCGGCUAA', mu: [{t: 'sub', p: 6, to: 'U'}, {t: 'sub', p: 7, to: 'U'}, {t: 'del', p: 5}], want: ['Silent', 'Missense', 'Frameshift']},
+  {m: 'AUGAAAUGGUGA', mu: [{t: 'sub', p: 9, to: 'A'}, {t: 'sub', p: 6, to: 'G'}, {t: 'ins', p: 3, to: 'G'}], want: ['Nonsense', 'Silent', 'Frameshift']},
+  {m: 'AUGCCUGAAUAG', mu: [{t: 'sub', p: 6, to: 'C'}, {t: 'sub', p: 7, to: 'U'}, {t: 'del', p: 4}], want: ['Silent', 'Nonsense', 'Frameshift']},
+  {m: 'AUGGCAUACUAA', mu: [{t: 'sub', p: 9, to: 'A'}, {t: 'sub', p: 5, to: 'U'}, {t: 'ins', p: 6, to: 'A'}], want: ['Nonsense', 'Missense', 'Frameshift']}];
+const codingOf = m => m.replace(/U/g, 'T'), tplOf = m => compDNA(codingOf(m));
+function mutate(m, x){ return x.t === 'sub' ? m.slice(0, x.p - 1) + x.to + m.slice(x.p) : x.t === 'del' ? m.slice(0, x.p - 1) + m.slice(x.p) : m.slice(0, x.p) + x.to + m.slice(x.p); }
+function classify(m, x){ if (x.t !== 'sub') return 'Frameshift'; const k = Math.floor((x.p - 1) / 3), a = codonAA(codons(m)[k]), b = codonAA(codons(mutate(m, x))[k]); return b === 'Stop' && a !== 'Stop' ? 'Nonsense' : a === b ? 'Silent' : 'Missense'; }
+/* replication: '' if right, else the first specific reason */
+function repWhy(s, tpl){ const want = compDNA(tpl); if (s === want) return '';
+  if (/U/.test(s)) return 'U is an RNA base. DNA uses T, so A on the template pairs with T.';
+  if (/[^ATGC]/.test(s)) return 'Use only the DNA bases A, T, G and C.';
+  if (s.length !== tpl.length) return `The template has ${tpl.length} bases, so the new strand needs ${tpl.length}. Yours has ${s.length}.`;
+  if (s === tpl) return 'That copies the template. Pair each base instead: A with T, G with C.';
+  if (s === [...want].reverse().join('')) return 'Right partners, but written backward. Under the template’s 3′ end, the new strand starts with its 5′ end. Write it left to right.';
+  const bad = [...s].map((c, i) => c !== want[i] ? i : -1).filter(i => i >= 0), i = bad[0], t = tpl[i], more = bad.length > 1 ? ` (${bad.length} bases need a change in all.)` : '';
+  return (s[i] === t ? `Base ${i + 1}: you copied the template base ${t}. ${t} pairs with ${want[i]}.` : `Base ${i + 1}: you paired ${t} with ${s[i]}. ${t} pairs with ${want[i]} (A–T, G–C).`) + more; }
+const normSeq = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+const GENE = () => GENES[order(GENES.length, 'gene')[0]];
+const MUTS = () => { const g = GENE(); return order(3, 'mut').map(j => ({x: g.mu[j], want: g.want[j]})); };
+const GN = () => S().gn || (S().gn = {rep: '', ok: false, tries: 0, shown: false, fb: '', h: 0});
+const MOPT = ['Silent', 'Missense', 'Nonsense', 'Frameshift (insertion or deletion)'], mLab = w => w === 'Frameshift' ? MOPT[3] : w;
+function mutDesc(m, x){ return x.t === 'sub' ? `mRNA base ${x.p} changes from ${m[x.p - 1]} to ${x.to}.` : x.t === 'del' ? `mRNA base ${x.p} (${m[x.p - 1]}) is lost.` : `An extra ${x.to} is added after mRNA base ${x.p}.`; }
+function mutWhy(m, x){ const w = mLab(classify(m, x)), o = {};
+  if (x.t !== 'sub'){ MOPT.slice(0, 3).forEach(k => { o[k] = `One base was ${x.t === 'del' ? 'lost' : 'added'}, so every codon after it shifts. It is not a one-codon change.`; }); return o; }
+  const k = Math.floor((x.p - 1) / 3), c0 = codons(m)[k], c1 = codons(mutate(m, x))[k], a = codonAA(c0), b = codonAA(c1);
+  o[MOPT[3]] = 'One base was swapped, not added or lost. The reading frame stays the same, so only one codon changes.';
+  if (w !== 'Silent') o.Silent = `Look up both codons: ${c0} is ${a} and ${c1} is ${b === 'Stop' ? 'a stop codon' : b}. Silent means the same amino acid.`;
+  if (w !== 'Missense') o.Missense = w === 'Silent' ? `Look up both codons: ${c0} and ${c1} both code for ${a}.` : `${c1} is not an amino acid codon. Look it up in the codon table.`;
+  if (w !== 'Nonsense') o.Nonsense = `Nonsense means a new stop codon. ${c1} codes for ${b}.`;
+  return o; }
+function mutRight(m, x){ const w = classify(m, x); if (w === 'Frameshift') return 'Adding or losing one base shifts every codon after it, so the protein after that point is wrong.';
+  const k = Math.floor((x.p - 1) / 3), c0 = codons(m)[k], c1 = codons(mutate(m, x))[k];
+  return w === 'Silent' ? `${c0} and ${c1} both code for ${codonAA(c0)}. Most amino acids have more than one codon.` : w === 'Nonsense' ? `${c1} is a stop codon, so the protein ends early.` : `${codonAA(c0)} becomes ${codonAA(c1)}: one amino acid changes.`; }
+const CMP = {rep: 'DNA polymerase; template: both DNA strands; product: two DNA double helices; in the nucleus', tx: 'RNA polymerase; template: one DNA strand; product: mRNA; in the nucleus',
+  tl: 'Ribosome with tRNA; template: mRNA; product: a protein; in the cytoplasm', x: 'DNA polymerase; template: one DNA strand; product: mRNA; in the cytoplasm'};
+const CMPW = {rep: {tx: 'That is transcription: one DNA strand is copied into mRNA. Replication copies both strands into DNA.', tl: 'That is translation: a protein is made from mRNA.', x: 'DNA polymerase makes DNA, not mRNA. Replication happens in the nucleus.'},
+  tx: {rep: 'That is replication: both strands are copied into new DNA.', tl: 'That is translation: ribosomes read mRNA to make a protein.', x: 'RNA polymerase, not DNA polymerase, makes mRNA. It works in the nucleus.'},
+  tl: {rep: 'That is replication: it makes DNA.', tx: 'That is transcription: it makes mRNA in the nucleus.', x: 'Ribosomes make proteins by reading mRNA. DNA polymerase only makes DNA.'}};
+const CMPN = {rep: 'Replication (copying the DNA)', tx: 'Transcription (DNA → mRNA)', tl: 'Translation (mRNA → protein)'};
+const GNC = {gn_m: {lab: '2. mRNA made from the template strand', get choice(){ const m = GENE().m; return shuf([m, codingOf(m), tplOf(m).replace(/T/g, 'U'), [...m].reverse().join('')].map(x => `5′-${x}-3′`), 'gn_m'); },
+    want: () => `5′-${GENE().m}-3′`, hints: () => ['RNA polymerase pairs each template base: A–U, T–A, G–C, C–G.', 'The mRNA has the same bases as your new DNA strand, with U in place of T.'],
+    why: () => { const m = GENE().m; return {[`5′-${codingOf(m)}-3′`]: 'That has T. RNA uses U in place of T.', [`5′-${tplOf(m).replace(/T/g, 'U')}-3′`]: 'That is the template with T swapped for U. Pair each template base instead.', [`5′-${[...m].reverse().join('')}-3′`]: 'Right bases, wrong ends: the mRNA runs 5′→3′ opposite the template’s 3′→5′.'}; },
+    right: () => 'Same bases as the new DNA strand, with U for T.'},
+  gn_p: {lab: '3. Amino acid sequence', get choice(){ const m = GENE().m, p = translate(m).aa.join('-'); return shuf([p, p + '-Stop', allAA(tplOf(m).replace(/T/g, 'U')), allAA([...m].reverse().join(''))], 'gn_p'); },
+    want: () => translate(GENE().m).aa.join('-'), hints: () => ['Split the mRNA into codons of 3 bases, starting at AUG.', 'Look up each codon in the codon table in 📋 References. Stop at the stop codon.'],
+    why: () => { const m = GENE().m, p = translate(m).aa.join('-'); return {[p + '-Stop']: 'A stop codon codes for no amino acid. It tells the ribosome to let go of the chain.', [allAA(tplOf(m).replace(/T/g, 'U'))]: 'That reads the DNA template as codons. The ribosome reads the mRNA.', [allAA([...m].reverse().join(''))]: 'That reads the mRNA from its 3′ end. Codons are read 5′→3′, starting at AUG.'}; },
+    right: () => 'AUG (Met) starts the protein, and the stop codon ends it.'}};
+[0, 1, 2].forEach(i => { GNC['gn_x' + i] = {lab: `4. Change ${i + 1}`, choice: MOPT, want: () => mLab(MUTS()[i].want), why: () => mutWhy(GENE().m, MUTS()[i].x), right: () => mutRight(GENE().m, MUTS()[i].x),
+  hints: () => ['Split the new mRNA into codons. Compare each codon with the original in the codon table.', 'Same amino acid: silent. A different amino acid: missense. A new stop codon: nonsense. A base added or lost shifts every codon after it: frameshift.']}; });
+['rep', 'tx', 'tl'].forEach(r => { GNC['gn_c_' + r] = {lab: '5. ' + CMPN[r], get choice(){ return shuf(['rep', 'tx', 'tl', 'x'].map(k => CMP[k]), 'cmp' + r); }, want: () => CMP[r],
+  why: () => Object.fromEntries(Object.entries(CMPW[r]).map(([k, t]) => [CMP[k], t])), hints: () => ['Ask: what does it make, and what does it read?', 'DNA and RNA are made in the nucleus. Proteins are made on ribosomes in the cytoplasm.'], right: () => ({rep: 'Each new double helix keeps one old strand.', tx: 'Only the template strand is read.', tl: 'tRNA brings the amino acid for each codon.'})[r]}; });
+const GK = ['gn_m', 'gn_p', 'gn_x0', 'gn_x1', 'gn_x2', 'gn_c_rep', 'gn_c_tx', 'gn_c_tl'];
+const geneDone = () => GN().ok && L.calcAll(GK);
+function codonTable(){ let h = '<tr><th scope="col">1st, 2nd →</th>' + [...NB].map(b => `<th scope="col">${b}</th>`).join('') + '</tr>';
+  for (const a of NB) h += `<tr><th scope="row">${a}</th>` + [...NB].map(b => `<td>${[...NB].map(c => `${a}${b}${c} ${codonAA(a + b + c)}`).join('<br>')}</td>`).join('') + '</tr>';
+  return `<div class="tablewrap"><table class="t codon">${h}</table></div>`; }
+function renderGene(el){ const g = GN(), m = GENE().m, tpl = tplOf(m), ans = codingOf(m), ms = MUTS();
+  const rep = g.ok ? `<p class="seq">5′-${spaced(normSeq(g.rep))}-3′ <span class="ok-dot" aria-label="correct">✓</span>${g.shown ? ' <i>(shown)</i>' : ''}</p>${g.fb}`
+    : `<label for="gnRep"><b>New DNA strand, 5′→3′</b> (left to right, one partner under each template base)</label>
+     <div class="seqrow"><span aria-hidden="true">5′-</span><input id="gnRep" class="num seq" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" value="${esc(g.rep)}" aria-describedby="gnFb"><span aria-hidden="true">-3′</span></div>
+     <div class="bases">${['A', 'T', 'G', 'C', 'U'].map(b => `<button class="btn" data-gb="${b}" aria-label="Add base ${b}">${b}</button>`).join('')}<button class="btn" id="gnBk" aria-label="Delete the last base">⌫</button></div>
+     <div class="btnrow"><button class="btn primary" id="gnChk">✓ Check</button><button class="btn hint" id="gnHint">💡 Hint</button>${g.tries >= 3 ? '<button class="btn show" id="gnShow">👀 Show answer</button>' : ''}</div><div id="gnFb">${g.fb}</div>`;
+  const mut = ms.map(({x}, i) => { const nm = mutate(m, x); return `<p><b>Change ${i + 1}.</b> ${mutDesc(m, x)}<br>New mRNA: <span class="seq">5′-${spaced(nm)}-3′</span></p>${L.cInput('gn_x' + i, `Change ${i + 1} is`)}`; }).join('');
+  el.innerHTML = `<h2>🧬 From DNA to protein</h2><p>Your strawberry DNA from Part B holds thousands of genes. Here is a short, made-up gene so it fits on the screen (real genes are hundreds to thousands of bases long). Follow it from DNA to protein.</p>
+   <div class="calcsec"><h3>1. Replication</h3><p>DNA polymerase builds a new strand on each old one. Here is one strand of your gene (the <b>template</b>):</p><p class="seq">3′-${spaced(tpl)}-5′</p>${rep}</div>
+   ${g.ok ? `<div class="calcsec"><h3>2. Transcription</h3><p>RNA polymerase reads the same template strand, <span class="seq">3′-${spaced(tpl)}-5′</span>, and builds mRNA.</p>${L.cInput('gn_m', 'mRNA, 5′→3′')}</div>` : ''}
+   ${L.cdone('gn_m') ? `<div class="calcsec"><h3>3. Translation</h3><p>mRNA: <span class="seq">5′-${spaced(m)}-3′</span>. Read the codons with the codon table in 📋 References.</p>${L.cInput('gn_p', 'Amino acids (3-letter abbreviations)')}</div>` : ''}
+   ${L.cdone('gn_p') ? `<div class="calcsec"><h3>4. Mutations</h3><p>Original mRNA: <span class="seq">5′-${spaced(m)}-3′</span> (${translate(m).aa.join('-')}). Call each change.</p>${mut}</div>` : ''}
+   ${GK.slice(2, 5).every(L.cdone) ? `<div class="calcsec"><h3>5. Compare and contrast</h3><p class="tip">For each process: the enzyme, what it reads (the template), what it makes and where in the cell.</p>${['rep', 'tx', 'tl'].map(r => L.cInput('gn_c_' + r, CMPN[r])).join('')}</div>` : ''}
+   ${geneDone() ? fb('✅ You followed one gene from DNA to protein.', 'good') + (L.nextBtn('clean', 'Clean up') || L.nextBtn('qs', 'Go to the questions') || '<p class="tip">Clean-up opens after Parts B and C.</p>') : ''}`;
+  L.wireCalc(el); if (g.ok) return;
+  const inp = $('gnRep'), set = v => { g.rep = v; inp.value = v; save(); };
+  inp.oninput = () => { g.rep = inp.value; save(); }; inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); repCheck(); } };
+  el.querySelectorAll('[data-gb]').forEach(b => b.onclick = () => set(normSeq(inp.value) + b.dataset.gb));
+  on('gnBk', () => set(normSeq(inp.value).slice(0, -1))); on('gnChk', repCheck);
+  on('gnHint', () => { const H = ['A pairs with T and G pairs with C. DNA has no U.', 'Under the template’s 3′ end the new strand starts with its 5′ end. Write one partner base under each template base, left to right.', `The first codon: under ${tpl.slice(0, 3)} write ${ans.slice(0, 3)}.`];
+    g.h = Math.min(H.length, g.h + 1); g.fb = `<div class="hintbox">${H.slice(0, g.h).join('<br>')}${g.h < H.length ? '<br><small>Tap 💡 Hint again for the next step.</small>' : ''}</div>`; save(); $('gnFb').innerHTML = g.fb; L.announce(g.fb); });
+  on('gnShow', () => { Object.assign(g, {rep: ans, ok: true, shown: true, fb: fb(`👀 5′-${ans}-3′ (your report marks it “(shown)”).`, 'info')}); save(); rer(); }); }
+function repCheck(){ const g = GN(), tpl = tplOf(GENE().m), inp = $('gnRep'); if (inp) g.rep = inp.value; const s = normSeq(g.rep);
+  if (!s) g.fb = fb('Type or tap the bases first.', 'bad');
+  else { const w = repWhy(s, tpl); if (!w){ g.ok = true; g.fb = fb('✅ Each new base pairs with the template: A–T, G–C. The new strand runs 5′→3′, antiparallel to the template.', 'good'); }
+    else { g.tries++; g.fb = fb(w + (g.tries >= 3 ? '<br><small>Still stuck? Tap 👀 Show answer. Your report will say you used it.</small>' : ''), 'bad'); } }
+  save(); L.announce(g.fb); rer(); }
+const repTag = () => { const g = GN(); return g.shown ? ' <i>(shown)</i>' : g.tries ? ` <i>(${g.tries} wrong ${g.tries === 1 ? 'try' : 'tries'} first)</i>` : g.ok ? ' <i>(first try)</i>' : ''; };
+function geneReport(){ const m = GENE().m, g = GN(), c = k => `${L.cv(k) || '—'}${L.SA(k)}`;
+  return `<table><tr><th>Template strand</th><td>3′-${tplOf(m)}-5′</td></tr><tr><th>1. New DNA strand (replication)</th><td>${g.ok ? `5′-${esc(normSeq(g.rep))}-3′` : '—'}${repTag()}</td></tr>
+   <tr><th>2. mRNA (transcription)</th><td>${c('gn_m')}</td></tr><tr><th>3. Amino acids (translation)</th><td>${c('gn_p')}</td></tr></table>
+   <h3>4. Mutations</h3><table><tr><th>Change</th><th>New mRNA</th><th>Your call</th></tr>${MUTS().map(({x}, i) => `<tr><td>${i + 1}. ${mutDesc(m, x)}</td><td>5′-${spaced(mutate(m, x))}-3′</td><td>${c('gn_x' + i)}</td></tr>`).join('')}</table>
+   <h3>5. Compare and contrast</h3><table><tr><th>Process</th><th>Enzyme; template; product; where</th></tr>${['rep', 'tx', 'tl'].map(r => `<tr><td>${CMPN[r]}</td><td>${c('gn_c_' + r)}</td></tr>`).join('')}</table>`; }
+function geneDet(){ const m = GENE().m, g = GN(), miss = GK.filter(k => missN(k) || L.S.calc.as[k]);
+  const muts = MUTS().map(({x}, i) => { const k = Math.floor((x.p - 1) / 3), nm = mutate(m, x), t = translate(nm);
+    return `<li><b>Change ${i + 1}</b> (${esc(mutDesc(m, x))}): ${translate(m).aa.join('-')} → ${t.aa.join('-') || '(none)'}${t.stop ? '' : ' (no stop codon in frame)'}: ${mLab(classify(m, x)).toLowerCase()}. You called it ${esc(L.S.calc.v['gn_x' + i] || '—')}${firstTag('gn_x' + i)}.</li>`; }).join('');
+  return `<h3>From DNA to protein</h3><p>Your gene: template 3′-${tplOf(m)}-5′ → mRNA 5′-${m}-3′ → ${translate(m).aa.join('-')}. New DNA strand: ${g.ok ? 'right' : 'not finished'}${repTag()}.</p><ul>${muts}</ul>
+   ${miss.length ? `<p>Items to review:</p><ul>${miss.map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${esc(L.answerFor(k))}.${firstTag(k)}</li>`).join('')}</ul>` : '<p>Every choice in this station was right the first time.</p>'}`; }
 
 /* ======================= clean-up ======================= */
 Bench.BINS.glass = 'Broken glass box';
@@ -413,7 +525,7 @@ const QW = [
   {t: 'Q.5', q: 'The material you collected is “crude” DNA. Name two other kinds of molecules probably mixed with it and explain why they end up in the same place.', hint: 'Read the end of Introduction B.', ideas: [['RNA', /rna/i], ['pectin or proteins', /pectin|polysacch|protein|carbohydrate/i], ['also insoluble in alcohol', /alcohol|insolub|precipit/i]], sample: 'RNA and pectin are mixed in. RNA is a nucleic acid like DNA. Pectin is a large polysaccharide. Both are also insoluble in alcohol, so they come out at the interface with the DNA.'},
   {t: 'Q.6', q: 'Rank the four bases from highest to lowest Rf on your plate. Use polarity and the number of N–H and C=O groups to explain the order, and compare thymine with uracil.', hint: 'More groups that hydrogen bond with the silica = sticks more = lower Rf.', ideas: [['the order', /aden|thym|urac|cyto/i], ['hydrogen bonding with silica', /hydrogen|polar|silica|stick/i], ['CH₃ makes thymine travel farther', /ch3|methyl|nonpolar/i]], sample: 'Adenine had the highest Rf, then thymine, uracil and cytosine. Adenine has no C=O, so it hydrogen bonds least with the polar silica. It stays in the solvent. Thymine and uracil have the same N–H and C=O groups. But the nonpolar –CH₃ on thymine makes it less polar, so it travels farther than uracil.'},
   {t: 'Q.7', q: 'A plate showed no spots under UV, and its bottom edge had been dipped into solvent 2 cm deep. What went wrong, and how do you fix it? Give one other reason a spot might be too faint.', hint: 'Where must the solvent be compared with the origin line?', ideas: [['spots dissolved into the solvent', /dissolv|wash|pool|below|above|submerg/i], ['solvent below the origin line', /below|0\.5|origin|1\.5/i], ['another reason (too few applications)', /applic|touch|dilute|faint|little sample|more times/i]], sample: 'The solvent was deeper than the 1.5-cm origin line. So the spots dissolved into the solvent pool instead of climbing the plate. Use about 0.5 cm of solvent, below the origin. A spot can also be too faint if it was touched only once or twice. The bases are dilute.'}];
-const qNext = () => qsDone() ? L.nextBtn('det', 'See what really happened') : '';
+const qNext = () => qsDone() ? (L.nextBtn('det', 'See what really happened') || (geneDone() ? '' : L.nextBtn('gene', 'Finish From DNA to protein'))) : '';
 function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.cInput('q2a', 'Q.2(a) Complementary strand of 5′-ATGCCGTA-3′')}${L.cInput('q2b')}${L.discHTML(QW)}<div id="qnext">${qNext()}</div>`;
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); L.wireCalc(el); }
 const qsDone = () => L.discDone(QW) && L.calcAll(['q2a', 'q2b']);
@@ -453,8 +565,8 @@ function dnaDet(){ const b = BR(), rows = TUBES.map(r => { const R = DNA.rec(r, 
 function partADet(){ const keys = [A1, A2, A3, A4, A5].flatMap(t => Object.keys(t.calc)).concat(['q2a', 'q2b']).filter(k => missN(k) || L.S.calc.as[k]);
   if (!keys.length) return '<h3>Part A and Q.2: the models</h3><p>Every model answer was right the first time.</p>';
   return `<h3>Part A and Q.2: items to review</h3><ul>${keys.map(k => { const d = L.cfg.calc[k], rt = d.right ? (typeof d.right === 'function' ? d.right() : d.right) : ''; return `<li><b>${esc(d.lab)}</b>: ${esc(L.answerFor(k))}.${rt ? ' ' + rt : ''}${firstTag(k)}</li>`; }).join('')}</ul>`; }
-const detHTML = () => (tlcReady() ? tlcDet() : '') + dnaDet() + partADet();
-function techList(){ const s = S(), b = BR(), p = P(), out = [], chk = (ok, g, bd) => out.push([!!ok, ok ? g : bd]), mine = TUBES.filter(r => r.mine).map(r => DNA.rec(r, {id: 'sp'})), std = DNA.rec(TUBES[0], {id: 'sp'});
+const detHTML = () => (tlcReady() ? tlcDet() : '') + dnaDet() + partADet() + geneDet();
+function techList(){ const s = S(), b = BR(), p = P(), out = [], chk = (ok, g, bd) => out.push([!!ok, ok ? g : bd, g]), mine = TUBES.filter(r => r.mine).map(r => DNA.rec(r, {id: 'sp'})), std = DNA.rec(TUBES[0], {id: 'sp'});
   chk(b.mashT >= 120 && !b.hard, 'Mashed the strawberry gently for 2 minutes', b.hard ? 'Squeezed the bag hard (foam)' : `Mashed only ${b.mashT} s`);
   chk(b.filtT >= 120, 'Let the mixture drain 2–3 minutes', `Drained only ${b.filtT} s`);
   chk(b.squeezed !== 'hard', 'Squeezed the cheesecloth gently (or not at all)', 'Squeezed the cheesecloth hard (pulp in the filtrate)');
@@ -484,9 +596,9 @@ function dataHTML(){ const b = BR(), p = P();
 function calcHTML(){ return L.reportHeader('Calculations, Results and Questions')
   + sec('C.6 Measurements', `<p>Distance moved by solvent: ${cv('d_front')} cm</p><table><tr><th>Spot</th><th>Base</th><th>N–H bonds</th><th>C=O groups</th><th>Distance (cm)</th><th>R<sub>f</sub></th></tr>${BASES.map(b => `<tr><td>${b.id}</td><td>${b.name}</td><td>${cv('nh_' + b.id)}</td><td>${cv('co_' + b.id)}</td><td>${cv('d_' + b.id)}</td><td>${cv('rf_' + b.id)}</td></tr>`).join('')}
     <tr><td>X</td><td>Unknown, spot 1</td><td></td><td></td><td>${cv('d_X1')}</td><td>${cv('rf_X1')}</td></tr><tr><td>X</td><td>Unknown, spot 2</td><td></td><td></td><td>${cv('d_X2')}</td><td>${cv('rf_X2')}</td></tr></table>`)
-  + sec('C.7 Unknown ' + esc(S().unkLetter), C7.table()) + sec('Q.2', `<p>(a) ${cv('q2a')} (b) ${cv('q2b')} hydrogen bonds</p>`) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+  + sec('C.7 Unknown ' + esc(S().unkLetter), C7.table()) + sec('From DNA to protein (replication, transcription, translation, mutations)', geneReport()) + sec('Q.2', `<p>(a) ${cv('q2a')} (b) ${cv('q2b')} hydrogen bonds</p>`) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-const ALLC = Object.assign({}, SAF.calc, A1.calc, A2.calc, A3.calc, A4.calc, A5.calc, B1.calc, B6.calc, DNA.calc, RC, C7.calc, {q2a: Q2, q2b: Q2B});
+const ALLC = Object.assign({}, SAF.calc, A1.calc, A2.calc, A3.calc, A4.calc, A5.calc, B1.calc, B6.calc, DNA.calc, RC, C7.calc, {q2a: Q2, q2b: Q2B}, GNC);
 L.start({id: 'e15', code: 'Exp 15', title: 'Nucleic Acids and DNA Extraction', key: 'chem3b.e15.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build nucleotide and base-pair models, extract DNA from a strawberry and compare the class variations, and separate the nitrogen bases by TLC.', fresh, calc: ALLC,
   stations: [
@@ -495,10 +607,11 @@ L.start({id: 'e15', code: 'Exp 15', title: 'Nucleic Acids and DNA Extraction', k
     {id: 'dna', title: 'B. DNA', short: 'Strawberry', done: bDone, open: () => SAF.done(), render: renderDna},
     {id: 'tlc', title: 'C. Run TLC', short: 'Spot and develop', done: tlcReady, open: () => SAF.done(), render: renderTlc},
     {id: 'read', title: 'C. Read plate', short: 'Rf values', done: readDone, open: tlcReady, render: renderRead},
+    {id: 'gene', title: 'From DNA to protein', short: 'Replication to mutations', done: geneDone, open: aDone, render: renderGene},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => bDone() && readDone(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.7', done: qsDone, open: () => aDone() && bDone() && readDone(), render: renderQs},
-    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => aDone() && bDone() && readDone() && qsDone(), render: renderDet},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'mod', 'dna', 'tlc', 'read', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && geneDone() && !!S().detSeen, open: () => aDone() && bDone() && readDone() && qsDone() && geneDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'mod', 'dna', 'tlc', 'read', 'gene', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
   howto: '<li>Do the safety check, then Parts A, B and C in any order (in the real lab, start the TLC plate first).</li><li>Your tubes and your plate respond to how you do each step. Write what you see in your own words, then call the result.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `unknown ${S().unkLetter} = ${P().unk.join('+')}; ids ${L.S.calc.v.c7_X1_b || '?'}, ${L.S.calc.v.c7_X2_b || '?'}`, payload: () => ({berry: BR(), dna: DNA.payload(), tlc: P(), notes: S().notes, as: L.S.calc.as, technique: techList()})},
   refs: `<div class="ref"><b>Table 1: the bases</b><br>A, G purines (2 rings); C, T, U pyrimidines (1 ring). DNA: A, G, C, T. RNA: A, G, C, U. A–T (A–U) 2 H bonds; G–C 3.</div>
@@ -507,6 +620,7 @@ L.start({id: 'e15', code: 'Exp 15', title: 'Nucleic Acids and DNA Extraction', k
    <div class="ref"><b>Figure 1: the two five-carbon sugars</b><br><img class="fig" src="../../img/ref/e15_sugars_neutral.png" alt="Ribose and deoxyribose drawn as five-membered rings with one ring O. The carbons are numbered 1′ to 5′. Compare the groups on each numbered carbon." width="1200" height="600" loading="lazy"></div>
    <div class="ref"><b>Figure 2: the five nitrogen bases</b><br><img class="fig" src="fig16_2.png" alt="Structures of the free bases. Purines (two fused rings): adenine and guanine. Pyrimidines (one ring): cytosine, thymine (with a CH3) and uracil. A gray H on a ring nitrogen marks where the sugar bonds in a nucleotide." width="3450" height="1080" loading="lazy"><small>Use this figure for C.6: count the N–H bonds and C=O groups in each base.</small></div>
    <div class="ref"><b>Figure 3: the base pairs of DNA</b><figure class="rfig"><img src="../../img/ref/e15_basepairs.png" alt="Adenine pairs with thymine through two hydrogen bonds: an N–H of adenine to an O of thymine, and an N–H of thymine to a ring N of adenine. Guanine pairs with cytosine through three hydrogen bonds. Each base is bonded to a sugar." loading="lazy"><figcaption>Dashed lines are hydrogen bonds.</figcaption></figure></div>
+   <div class="ref"><b>Codon table (mRNA, read 5′→3′)</b><br>${codonTable()}<small>AUG = Met is also the start codon. UAA, UAG and UGA are stop codons.</small></div>
    <div class="ref"><b>Waste</b><br>Non-halogenated organic waste: DNA tubes, leftover filtrate and buffer, TLC solvent, base solutions. Solid waste: pulp, cheesecloth, bag, sticks, TLC plates. Broken glass box: capillary tubes.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 15 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0); Figures 1, 2, 3 and 6 are from the manual. The DNA yields and the R<sub>f</sub> values are a model built from the manual’s explanations (detergent, salt, cold alcohol; hydrogen bonding with silica), not measured data.</p>',
   media: [{t: 'Ribose or Deoxyribose?', u: 'https://itsdrdan.github.io/nucleicacids/?topic=sugars', k: 'sim', d: 'Tell the two sugars apart, like A.1.'},
@@ -534,6 +648,12 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !DNA.calc[k] && !C7.calc[k] && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   ['A', 'C', 'T', 'U'].forEach(a => ['A', 'C', 'T', 'U'].forEach(b => { if (a !== b && !C7.calc.c7_X1_b.choice.includes(IDB[a])) bad('C7 choices'); }));
   const R0 = {done: {s: 1, al: 1, how: 1, mx: 1, w: 1, sp: 1}, val: {al: 'cold', how: 'layer', mx: 'still'}, t: {w: 30}}; TUBES.forEach(r => { if (!['A lot', 'A little', 'None'].includes(amount(yOf(r, R0)))) bad('dna want'); });
+  GENES.forEach((g, i) => { const t = translate(g.m); if (g.m.length < 12 || g.m.length > 15 || !g.m.startsWith('AUG') || !t.stop || t.aa.length * 3 + 3 !== g.m.length) bad('gene ' + i + ': start, one stop at the end');
+    if (compRNA(tplOf(g.m)) !== g.m || repWhy(codingOf(g.m), tplOf(g.m))) bad('gene ' + i + ': template, replication');
+    g.mu.forEach((x, j) => { if (x.t === 'sub' && g.m[x.p - 1] === x.to) bad('gene ' + i + ': no change'); if (classify(g.m, x) !== g.want[j]) bad(`gene ${i} mutation ${j}: ${classify(g.m, x)} not ${g.want[j]}`); }); });
+  if (translate('AUGUUCGGCUAA').aa.join('-') !== 'Met-Phe-Gly' || codonAA('UGG') !== 'Trp' || codonAA('UGA') !== 'Stop' || codonAA('GCA') !== 'Ala') bad('codon table');
+  if (!/U is an RNA base/.test(repWhy('ATGUUCGGCUAA', tplOf('AUGUUCGGCUAA'))) || !/paired A with G/.test(repWhy('AGGTTCGGCTAA', tplOf('AUGUUCGGCUAA'))) || !/backward/.test(repWhy('AATCGGCTTGTA', tplOf('AUGUUCGGCUAA')))) bad('replication reasons');
+  GK.forEach(k => { const d = L.cfg.calc[k]; if (new Set(d.choice).size !== d.choice.length) bad('duplicate choices ' + k); Object.keys(d.why() || {}).forEach(w => { if (!d.choice.includes(w) || w === d.want()) bad('why key ' + k + ': ' + w); }); });
   return out.length ? out : 'OK'; };
 
 /* finishes every station through the page's own controls (used by tools/check.js) */
@@ -552,6 +672,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
   L.go('tlc'); click('#ch'); click('[data-cv="cover"]'); click('[data-tl="pencil"]'); click('[data-og="1.5"]'); for (let i = 0; i < 5; i++){ LANES.forEach(l => click(`[data-ap="${l}"]`)); click('#dry'); } click('[data-pl="mid"]');
   for (let i = 0; i < 9; i++) click('#wt'); click('[data-ot="now"]'); click('#uv'); click('#cir');
   L.go('read'); solve();
+  L.go('gene'); [...codingOf(GENE().m)].forEach(b => click(`[data-gb="${b}"]`)); click('#gnChk'); solve();
   L.go('clean'); [['tu', 'non'], ['fi', 'non'], ['so', 'non'], ['bs', 'non'], ['pu', 'solid'], ['pl', 'solid'], ['ca', 'glass']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Phosphate on C5 and base on C1, RNA ribose OH on 2′; 2 and 3 three H bonds energy; detergent membrane salt charge cold alcohol; RNA pectin protein insoluble in alcohol; adenine thymine hydrogen silica methyl CH3; dissolved below origin 1.5 applications faint.')); solve(); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
 </script>

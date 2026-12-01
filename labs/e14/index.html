@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 14: you test which vitamins dissolve in water or methylene chloride, then titrate vitamin C in a tablet, a juice, a drink powder and boiled juice with iodine.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 14 Vitamins · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 14 Vitamins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A (qualitative): oil-filled softgels (A, D, E) float as oil on water and dissolve in CH2Cl2; vitamin C and B-complex tablets dissolve
      when mixed (filler leaves a little white solid; riboflavin colors the water yellow); folic acid dissolves only slightly and not in CH2Cl2.
@@ -36,7 +36,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/buret.js?v=1"></script>
 <script>
@@ -495,7 +495,7 @@ function detHTML(){ const e = E(), b = bur(), keys = ['B', 'Cj', 'Cp', 'D10', 'D
    <p class="tip">One drop is about ${e.drop.toFixed(3)} mL. The first blue-black that lasts is one drop or less past the exact endpoint; every extra drop makes the mg of vitamin C too high. The juice and drink use less than 1 mL, so even one drop past the endpoint is a large percent of the volume.</p>
    <h3>Your results vs. the samples on your bench</h3>${twrap(`<tr><th><span class="sr">Result</span></th><th>Yours</th><th>True</th><th>Difference</th></tr>${res.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3] || ''}</td></tr>`).join('')}`)}
    <h3>Your buret</h3><ul>${st.map(x => `<li>${x}</li>`).join('')}</ul>`; }
-function techList(){ const s = S(), b = bur(), N = trialNotes(), has = re => N.some(n => re.test(n)), out = [], chk = (ok, g, bd) => out.push([!!ok, ok ? g : bd]);
+function techList(){ const s = S(), b = bur(), N = trialNotes(), has = re => N.some(n => re.test(n)), out = [], chk = (ok, g, bd) => out.push([!!ok, ok ? g : bd, g]);
   chk(b.primes >= 2, 'Primed the buret twice before filling', `Primed the buret ${b.primes} time${b.primes === 1 ? '' : 's'}`);
   chk(!has(/above eye level/), 'Lowered the buret before filling', 'Tried to fill the buret above eye level');
   chk(!has(/funnel was left|funnel left in|funnel was left in after/), 'Removed the funnel after filling', 'Left the funnel in the buret');

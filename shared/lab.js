@@ -111,7 +111,7 @@ function chrome(){
      ${CFG.videos && CFG.videos.length ? `<details id="vidBox"><summary>🎬 Video help</summary><div class="body" id="vids"></div></details>` : ''}
      <details id="licBox"><summary>📜 Credits &amp; license</summary><div class="body">${CFG.sources || ''}<p class="tip">${LIC_TEXT}</p><p class="tip"><a href="${HUB}credits.html">Full credits</a> · Part of the <a href="${HUB}">CHEM 3B Virtual Lab Hub</a>.</p></div></details></aside></div>
    <div id="report"></div></main>
-  <footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT · <a href="${HUB}credits.html">Credits</a></footer>
+  <footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT · <a href="${HUB}credits.html">Credits</a> · <a href="${HUB}accessibility.html">Accessibility</a></footer>
   <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" aria-hidden="true"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
   if (CFG.videos && CFG.videos.length) $('vids').innerHTML = CFG.videos.map(v => `<p style="margin:0 0 8px"><a href="https://www.youtube.com/watch?v=${v.id}${v.t ? '&t=' + v.t + 's' : ''}" target="_blank" rel="noopener">▶ ${esc(v.title)}</a></p>`).join('');
   window.addEventListener('beforeprint', () => { if (!$('report').innerHTML) $('report').innerHTML = '<p>Use the last station to print your report.</p>'; });
@@ -200,7 +200,7 @@ function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el
    1 right after a miss, 3 answer shown. No names, emails or typed answers are sent. */
 function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof window.ddTrack !== 'function') return; c.st[k] = 1; save();
   const m = CFG.stations.find(x => x.id === S.station) || {}, shown = !!c.as[k], miss = (c.tries[k] || 0) > 0;
-  try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code} · ${String(m.title || m.id || '').replace(/<[^>]+>/g, '')}`, correct: !shown && !miss,
+  try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code === 'New lab' ? CFG.title : CFG.code} · ${String(m.title || m.id || '').replace(/<[^>]+>/g, '')}`, correct: !shown && !miss,
     item: (CFG.id + '.' + k).slice(0, 40), key: 0, ver: 'out1', pick: shown ? (miss ? 1 : 3) : (miss ? 1 : 0)}); } catch (e) {} }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
@@ -522,7 +522,14 @@ function practiceReport(el){
     const r = await checkMakeup(v); if (r.ok){ useMakeup(r); toast(`✅ Make-up approved for ${MU.n}.`); render(); } else f.innerHTML = fb(muWhy(r), 'bad'); };
   $('reset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); }; }
 
-function reportStation(el){ const R = CFG.report, to = reportTo();
+/* anonymous stats for the technique summary: one record per row (the lab's techList() → [ok, text, row name]) the first time the
+   report station opens on this device. item <lab>.tech.<n>, topic "<code> · Technique: <row name>". No names or typed text. */
+function techStats(){ if (typeof window.techList !== 'function' || typeof window.ddTrack !== 'function') return; const c = S.calc; c.tst = c.tst || {}; let rows = [];
+  try { rows = window.techList() || []; } catch (e) { return; }
+  rows.forEach((r, i) => { if (!Array.isArray(r) || c.tst[i]) return; c.tst[i] = 1; const name = String(r[2] || r[1] || '').replace(/<[^>]+>/g, '').trim().slice(0, 90);
+    try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code === 'New lab' ? CFG.title : CFG.code} · Technique: ${name}`, correct: !!r[0], item: (CFG.id + '.tech.' + i).slice(0, 40), key: 0, ver: 'out1', pick: r[0] ? 0 : 1}); } catch (e) {} });
+  save(); }
+function reportStation(el){ const R = CFG.report, to = reportTo(); setTimeout(techStats, 0);
   if (MAKEUP_REQUIRED && !MU) return practiceReport(el);
   el.innerHTML = `<h2>📄 Report</h2><p class="tip">Save both PDFs and turn them in the way your instructor asks (for example, upload them to Canvas).</p>
   <div class="qbox"><div class="two"><div><label class="f" for="nm">Your name</label><input class="num" id="nm" autocomplete="name" value="${esc(MU ? MU.n : S.name)}"${MU ? ' readonly aria-describedby="mkNote"' : ''}></div>

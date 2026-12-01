@@ -10,8 +10,10 @@ identify their unknowns, sort their waste, answer the manual's questions, and pr
 - CHEM 3B test-tube bench: `shared/bench.js` (test tubes, water baths, dropper bottles, the samples × tests station,
   report-sheet choice tables, and waste sorting with the manual's four containers)
 - Shared lab parts: `shared/modelkit.js` (virtual model kit, `Kit`: Exp 1, Exp 2, Chirality), `shared/labkit.js` (`LabKit`: step runner, pH paper, TLC engine with ruler: Exp 9–11), `shared/buret.js` (`Buret`: 25-mL buret physics and picture: Exp 14)
-- Labs: `labs/<id>/index.html` (e01–e15, wcarb, wchir). Each has `selfTest()` and `autoPlay()` in the console; `?reset=1` starts over.
+- Labs: `labs/<id>/index.html` (e01–e15; new draft labs soap, digest, urine; workshops wcarb, wchir). Each has `selfTest()` and `autoPlay()` in the console; `?reset=1` starts over.
 - Structures: `img/mol/` (from the lab manual's figures)
+- Instructor handouts: `handouts/<id>.md` (CC BY 4.0), built into `handouts/index.html` by `node tools/build-handouts.js`.
+- Accessibility statement: `accessibility.html`.
 - Checks: `~/.local/node/bin/node chem3blabs/tools/check.js [ids]` from the github folder (selfTest, axe, phone width, autoPlay). `autoPlay()` runs only on localhost (127.0.0.1); a report it fills says so.
 - After changing a `shared/` file, raise its `?v=` number on every page that loads it.
 

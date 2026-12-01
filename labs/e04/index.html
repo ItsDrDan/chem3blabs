@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 4: you build and classify alcohols, test odor, solubility and pH, run the Lucas and iron(III) chloride tests, and identify an unknown alcohol.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 4 Alcohols and Phenols · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 4 Alcohols and Phenols (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube:
@@ -28,7 +28,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -400,7 +400,7 @@ function detHTML(){ const s = S(), u = s.unk, cm = CMP[u.id], v = L.S.calc.v, kU
    <h3>Tube by tube</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Tube by tube (scrolls sideways)"><table style="min-width:640px"><tr><th scope="col">Tube</th><th scope="col">Really in it</th><th scope="col">A careful test shows</th><th scope="col">Your tube showed</th><th scope="col">Technique slips</th></tr>${rows}</table></div>
    <p class="tip">Lucas times are first cloudiness at room temperature in a dry tube with 2 mL of reagent, tapped. Times in your tube change with a wet tube, too little reagent, or no tapping.</p>
    <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
-function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]), r6 = ROWS6, r7 = ROWS7, LU = r => LG.rec(r, {id: 'lu'});
+function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), r6 = ROWS6, r7 = ROWS7, LU = r => LG.rec(r, {id: 'lu'});
   chk(r6.every(r => B1.rec(r, {id: 'od'}).val.sm === 'waft'), 'Wafted every odor (no sniffing)', 'Sniffed over a tube at least once');
   chk(r6.every(r => B2.rec(r, {id: 'w'}).val.mx === 'tap'), 'Tapped every B.2 tube to mix', 'Left a B.2 tube unmixed');
   chk(r6.every(r => rodOf(B3.rec(r, {id: 'ph'}).val.rod)[0] === 'clean'), 'Rinsed the rod for every pH reading', 'Used an unrinsed rod or dipped the pH paper');
@@ -457,7 +457,7 @@ L.start({id: 'e04', code: 'Exp 4', title: 'Alcohols and Phenols', key: 'chem3b.e
    <div class="ref"><b>FeCl₃ test</b><br>phenol + Fe³⁺ (yellow) → violet complex. Alcohols do not form it: the tube stays the yellow of FeCl₃.
      <figure class="rfig"><a href="../../img/ref/e04_fecl3.png" target="_blank" rel="noopener"><img src="../../img/ref/e04_fecl3.png" alt="Two test tubes: a yellow one labeled negative, alcohols, and a violet one labeled positive, phenols." loading="lazy" style="max-width:240px"></a><figcaption>Negative: stays yellow. Positive: violet or purple.</figcaption></figure></div>
    <div class="ref"><b>Possible unknowns</b><br>ethanol, 2-propanol, t-butyl alcohol, cyclohexanol, salicylic acid</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: every Part C tube (alkyl chlorides). Non-halogenated organic waste: the Part B and Part D tubes. Solid waste: gloves and towels with chemicals on them. Trash: used pH paper.</div>`,
+   <div class="ref"><b>Waste</b><br>Halogenated waste: every Part C tube (alkyl chlorides). Non-halogenated organic waste: the Part B and Part D tubes. Solid waste: used pH paper, and gloves and towels with chemicals on them.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 4 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Lucas times are typical classroom values: a 3° alcohol clouds within a minute, 2° alcohols in several minutes or on warming, 1° alcohols not at all.</p>'});
 
 /* ======================= self test ======================= */

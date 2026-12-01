@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 7: you build and classify amines, test their odor, solubility and pH, turn them into salts with HCl, and hydrolyze two amides.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 7 Amines and Amides · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=1"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=5"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 7 Amines and Amides (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube (5 drops of amine, 2 mL water):
@@ -32,7 +32,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=7"></script>
+<script src="../../shared/lab.js?v=8"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -421,7 +421,7 @@ function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid});
   return `<h3>Parts B and C: your three amines</h3>${tB}<p class="tip">Each amine was 5 drops in 2 mL of water. 10% HCl is 2.9 M, so one drop is 0.145 mmol of H⁺.</p><h3>Part D: your two amides</h3>${tD}
    <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every tube was run the way the manual says.</p>'}
    <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p>Every other answer and model was right on the first try.</p>'}`; }
-function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b]);
+function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!d.sniff && !d.dsniff, 'Odors wafted, never sniffed', 'Sniffed a tube directly at least once');
   chk(!d.stir, 'Amine tubes stirred before reading solubility', 'An amine tube was read without stirring');
   chk(!d.rod, 'Rod rinsed and dried between pH tests', 'Rod not rinsed between pH tests');
