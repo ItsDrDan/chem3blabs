@@ -35,7 +35,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=6"></script>
+<script src="../../shared/lab.js?v=7"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -379,7 +379,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'drain', 'trash'],
   {id: 'd1', q: 'The biuret tubes (D.1)', want: 'aq', because: 'they hold copper sulfate and NaOH in water.', why: {drain: 'Copper is a heavy metal: never down the drain.', non: 'There is no organic solvent: copper sulfate and NaOH in water go to aqueous waste.'}},
   {id: 'b4', q: 'Tube B.4 (ethanol)', want: 'non', because: 'ethanol is an organic solvent.'},
   {id: 'd2', q: 'The ninhydrin tubes (D.2)', want: 'non', because: 'ninhydrin is an organic reagent.'},
-  {id: 'dr', q: 'Leftover egg albumin, the Control tube, the liquid from the heated tube (B.1), and the whey from Part C', want: 'drain', because: 'no added chemicals. Run water for at least 30 seconds.', why: {aq: 'These hold only food protein in water, nothing added. The manual says drain, with plenty of water.', non: 'There is no organic solvent here, just egg white or milk liquid.'}},
+  {id: 'dr', q: 'Leftover egg albumin, the Control tube, the liquid from the heated tube (B.1), and the whey from Part C', want: 'aq', because: 'protein (and, in the whey, acetic acid) is dissolved in water, and only plain water goes down the drain.', why: {drain: 'Only plain water goes down the drain. These hold dissolved protein, and the whey also holds acetic acid.', non: 'There is no organic solvent here, just egg white or milk liquid in water.'}},
   {id: 'tr', q: 'The cooked egg clump, solid casein, filter paper, cheesecloth, egg shells, pH paper and masking tape', want: 'trash'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Model kit pieces go back in the kit (done in A.4).</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
@@ -501,7 +501,7 @@ L.start({id: 'e12', code: 'Exp 12', title: 'Peptides and Proteins', key: 'chem3b
    <div class="ref"><b>Isoelectric point (pI)</b><br>The pH at which a protein has a net charge of zero. At its pI the protein molecules no longer repel each other, so they clump together and precipitate. Casein’s pI is in the acidic range.</div>
    <div class="ref"><b>Table 2: color tests</b><table><tr><th>Test</th><th>Detects</th><th>Positive</th><th>Negative</th></tr><tr><td>Biuret</td><td>2+ peptide bonds</td><td>violet</td><td>blue stays</td></tr><tr><td>Ninhydrin</td><td>free –NH₂</td><td>blue-violet (yellow for proline)</td><td>no blue-violet</td></tr></table></div>
    <div class="ref"><b>% casein</b> = mass of casein (g) ÷ mass of milk (g) × 100%</div>
-   <div class="ref"><b>Waste</b><br>Aqueous waste: B.2, B.3, B.5, D.1. Non-halogenated organic waste: B.4, D.2. Down the drain with running water: plain albumin, milk, B.1 liquid, whey. Trash: egg clump, casein, papers, tape.</div>`,
+   <div class="ref"><b>Waste</b><br>Aqueous waste: B.2, B.3, B.5, D.1, plus plain albumin, milk, the B.1 liquid and the whey (dissolved protein; only plain water goes down the drain). Non-halogenated organic waste: B.4, D.2. Trash: egg clump, casein, papers, tape.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 12 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The other groups in Part A are simulated. Heat coagulates egg albumin over a few minutes; NaOH denatures it without a visible precipitate; casein comes out at its isoelectric point.</p>',
   media: [{t: 'Unit 11 lectures: amino acids and proteins', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=11', k: 'lecture', d: 'Zwitterions and the four levels of protein structure (Dr. Dan).'},
     {t: 'Condense & Hydrolyze', u: 'https://itsdrdan.github.io/aminoacids/?mode=build&view=lab', k: 'sim', d: 'Make and break peptide bonds, like Part A.'},
@@ -549,7 +549,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     if (st.kind === 'bal') await weigh(); else if (st.kind === 'do') click('#cdo'); else if (st.kind === 'pick') click(`[data-cpk="${st.choices.find(x => x[2])[1]}"]`);
     else if (st.kind === 'heat'){ click('#cht'); click('#cht'); click('#cht'); click('#coff'); } else if (st.kind === 'acid'){ for (let k = 0; k < 7; k++) click('#ca10'); click('#cstop'); } else if (st.kind === 'dry'){ click('#cdry'); click('#cdry'); click('#cdn'); } }
   solve();
-  L.go('col'); solve(); grid('col', 'the color is violet purple or blue, blue-violet after heating'); L.go('clean'); [['b235', 'aq'], ['d1', 'aq'], ['b4', 'non'], ['d2', 'non'], ['dr', 'drain'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('col'); solve(); grid('col', 'the color is violet purple or blue, blue-violet after heating'); L.go('clean'); [['b235', 'aq'], ['d1', 'aq'], ['b4', 'non'], ['d2', 'non'], ['dr', 'aq'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
   L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Heat and alcohol denature proteins of bacteria; milk casein protein binds the metal; pH 6.6 vs 4.5 isoelectric point net charge zero so they clump; salt bridges hydrogen bonds secondary tertiary but primary is not affected; nitric acid reacts with benzene rings in tyrosine skin protein; glycine and tyrosine have no peptide bonds; the biuret test turns violet for protein and stays blue for an amino acid.')); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
 </script>
 </body></html>

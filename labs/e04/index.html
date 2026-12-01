@@ -28,7 +28,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=6"></script>
+<script src="../../shared/lab.js?v=7"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -329,7 +329,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'c', q: 'Every Part C tube (Lucas reagent with each sample), even the ones that stayed clear, and their first rinse', want: 'hal', because: 'they hold alkyl chlorides (organic halides).', why: {non: 'They hold alkyl chlorides now: organic compounds with a halogen.', aq: 'Alkyl chlorides are organic halides, not aqueous waste.'}},
   {id: 'b', q: 'The Part B tubes (alcohols, salicylic acid, water)', want: 'non', because: 'organic compounds with no halogen.'},
   {id: 'd', q: 'The Part D tubes (FeCl₃ with the samples)', want: 'non', because: 'they hold the alcohols and salicylic acid; the iron is mixed in with organic compounds.', why: {aq: 'The tubes still hold alcohols and salicylic acid, so they are organic waste.'}},
-  {id: 'p', q: 'Used pH paper', want: 'trash', because: 'it is only paper with a drop of test liquid on it.', why: {solid: 'Used pH paper holds only a drop of test liquid. It goes in the trash.'}},
+  {id: 'p', q: 'Used pH paper', want: 'solid', because: 'it has test liquid on it (alcohols, salicylic acid). The manual sends it to solid waste.', why: {trash: 'This pH paper has drops of the test liquids on it. In this lab the manual sends it to solid waste, not the trash.'}},
   {id: 'g', q: 'Gloves or paper towels with Lucas reagent or salicylic acid on them', want: 'solid', because: 'they have chemicals on them.', why: {trash: 'These have chemicals on them, so they do not go in the trash. They go in solid waste.'}},
   {id: 'bw', q: 'The tap water from your warm-water bath', want: 'drain', because: 'it is only tap water that never touched a chemical.', why: {aq: 'It is plain tap water heated in a beaker: no chemical was in it.'}}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${WST.done() ? fb('✅ Bench clean. Models taken apart and returned to the kit.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
@@ -496,7 +496,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('lucas'); q('[data-where="hood"]').click(); for (let i = 0; i < 4; i++) q('#hup').click(); q('#hok').click();
   grid('lucas', LG, 'lu', 'stayed clear or turned cloudy, two layers; time 5 min, warmed'); L.go('lucas'); solve();
   grid('fecl', DG, 'fe', 'the color is yellow or violet purple'); L.go('unk'); solve();
-  L.go('clean'); ['c|hal', 'b|non', 'd|non', 'p|trash', 'g|solid', 'bw|drain'].forEach(x => q(`[data-wst="${x}"]`).click());
+  L.go('clean'); ['c|hal', 'b|non', 'd|non', 'p|solid', 'g|solid', 'bw|drain'].forEach(x => q(`[data-wst="${x}"]`).click());
   L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The Lucas test turned cloudy, a carbocation is stable; FeCl3 stayed yellow, not violet; it dissolves in water at once, 1° primary does not.')); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

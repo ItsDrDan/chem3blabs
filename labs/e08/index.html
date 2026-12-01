@@ -31,7 +31,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=6"></script>
+<script src="../../shared/lab.js?v=7"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script>
 'use strict';
@@ -310,7 +310,7 @@ const fDone = () => F.allDone() && FC.done() && L.discDone(sub([1]));
 
 /* ======================= clean-up ======================= */
 const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
-  {id: 'fe', q: 'The contents of your fermentation tube (yeast and sugar solution)', want: 'drain', because: 'with plenty of water, as the manual says.', why: {aq: 'The manual sends the yeast and sugar solution down the drain with plenty of water.', non: 'Yeast and sugar water go down the drain with plenty of water.'}},
+  {id: 'fe', q: 'The contents of your fermentation tube (yeast and sugar solution)', want: 'aq', because: 'sugar and yeast are dissolved in water, and only plain water goes down the drain.', why: {drain: 'Only plain water goes down the drain. This tube has sugar and yeast dissolved in it.', non: 'There is no organic solvent here: sugar and yeast in water go to aqueous waste.'}},
   {id: 'sp', q: 'The spot plates from every iodine test (D, E.3, F.4) and their acetone rinse', want: 'hal', because: 'they hold iodine (I₂).'},
   {id: 'be', q: 'All Benedict’s tubes (B, E.4, F.2) and their water rinses', want: 'aq', because: 'copper and sugars dissolved in water; never down the drain.', why: {non: 'The manual sends Benedict’s tubes to aqueous waste (dissolved copper and sugars in water).', drain: 'Copper is toxic to aquatic life: never down the drain.'}},
   {id: 'se', q: 'All Seliwanoff’s tubes (C, F.3) and their water rinses', want: 'non', because: 'resorcinol is an organic reagent (with HCl).', why: {aq: 'Resorcinol is organic, so these go in non-halogenated organic waste.'}},
@@ -417,7 +417,7 @@ L.start({id: 'e08', code: 'Exp 8', title: 'Tests for Carbohydrates', key: 'chem3
    <div class="ref"><b>Benedict’s reaction (B)</b><br>R–CHO + 2 Cu²⁺ + 5 OH⁻ → R–COO⁻ + Cu₂O(s) + 3 H₂O<br>sugar (aldehyde) + blue copper(II) ions → oxidized sugar + brick-red solid. More reducing sugar: green → yellow → orange → brick-red.</div>
    <figure class="rfig"><a href="../../img/ref/e08_maltose_sucrose.png" target="_blank" rel="noopener"><img src="../../img/ref/e08_maltose_sucrose.png" alt="Haworth structures of two disaccharides. Maltose: two glucose rings joined by an oxygen bridge from carbon 1 of the first ring to carbon 4 of the second; the second ring has an OH on its carbon 1. Sucrose: a glucose ring joined by an oxygen bridge from its carbon 1 to carbon 2 of a five-membered fructose ring." loading="lazy"></a><figcaption><b>Figure 2:</b> Haworth structures of maltose, α(1→4), and sucrose, α,β(1→2). Tap to enlarge.</figcaption></figure>
    <div class="ref"><b>Hydrolysis (E)</b><br>sucrose + H₂O → glucose + fructose (H⁺, heat)<br>starch → dextrins (shorter chains) → maltose → glucose<br>Neutralize the HCl with NaOH before Benedict’s test: stop when red litmus turns blue.</div>
-   <div class="ref"><b>Waste</b><br>Drain: fermentation tubes. Halogenated: iodine spot plates and their acetone rinse. Aqueous: Benedict’s tubes. Non-halogenated organic: Seliwanoff’s tubes. Trash: litmus, leftover solid food.</div>`,
+   <div class="ref"><b>Waste</b><br>Halogenated waste: iodine spot plates and their acetone rinse. Aqueous waste: Benedict’s tubes and the fermentation tubes (only plain water goes down the drain). Non-halogenated organic: Seliwanoff’s tubes. Trash: litmus, leftover solid food.</div>`,
   media: [{t: 'Carbohydrate basics: aldoses and ketoses', u: 'https://www.youtube.com/watch?v=417CUTR3H1E', k: 'video', d: 'Dr. Dan: tell an aldose from a ketose.'},
     {t: 'Oxidation and reduction of carbohydrates', u: 'https://www.youtube.com/watch?v=pwyW-X99GI8', k: 'video', d: 'Dr. Dan: why some sugars reduce Cu²⁺.'},
     {t: 'Unit 9 lectures: carbohydrates', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=9', k: 'lecture', d: 'Every lecture video for this unit in the Demo Library.'},
@@ -451,7 +451,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('u'); solve(); ans(); L.go('u'); solve();
   grid('e', obs); grid('e', obs); grid('e', obs); L.go('e'); solve();
   grid('f', obs); L.go('f'); solve(); ans();
-  L.go('clean'); [['fe', 'drain'], ['sp', 'hal'], ['be', 'aq'], ['se', 'non'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('clean'); [['fe', 'aq'], ['sp', 'hal'], ['be', 'aq'], ['se', 'non'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
   L.go('qs'); solve(); ans(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

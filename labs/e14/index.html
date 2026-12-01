@@ -36,7 +36,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=6"></script>
+<script src="../../shared/lab.js?v=7"></script>
 <script src="../../shared/bench.js?v=7"></script>
 <script src="../../shared/buret.js?v=1"></script>
 <script>
@@ -441,11 +441,11 @@ function renderHeat(el){ const h = S().heat, F = h.fl, ready = !!kept('Cj');
 Bench.BINS.drain = Bench.BINS.drain || 'Down the drain';
 const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
   {id: 'dcm', q: 'The test tubes with methylene chloride (A.3)', want: 'hal', because: 'CH₂Cl₂ is an organic halide.'},
-  {id: 'vw', q: 'Test tubes with only vitamins and water (A.2)', want: 'drain', because: 'no CH₂Cl₂ and no iodine: down the drain with plenty of running water.', why: {non: 'The manual sends tubes with only vitamins and water to the drain with plenty of water.', aq: 'The manual sends these to the drain with plenty of water.'}},
+  {id: 'vw', q: 'Test tubes with only vitamins and water (A.2)', want: 'aq', because: 'no CH₂Cl₂ and no iodine, but vitamins are dissolved in the water. Only plain water goes down the drain.', why: {non: 'There is no CH₂Cl₂ in these tubes: vitamins in water go to aqueous waste.', drain: 'Only plain water goes down the drain. These tubes have vitamins dissolved in them.'}},
   {id: 'fl', q: 'All titration flasks (Parts B, C and D)', want: 'hal', because: 'they contain iodine.', why: {aq: 'They hold iodine, and iodine solutions go in the halogenated container.', non: 'Iodine makes these halogenated waste.', drain: 'They hold iodine: never down the drain.'}},
   {id: 'wb', q: 'The waste beaker you used to fill the tip (and prime the buret)', want: 'hal', because: 'it holds iodine solution.', why: {aq: 'Iodine solutions go in the halogenated container.'}},
   {id: 'bu', q: 'The iodine left in your buret at the end (then rinse the buret with water)', want: 'hal', because: 'never pour leftover iodine back into the stock bottle.', why: {aq: 'Iodine solutions go in the halogenated container.'}},
-  {id: 'ju', q: 'Leftover juice and drink that never had iodine in it', want: 'drain', because: 'plain food liquid, with plenty of running water.', why: {non: 'The manual sends leftover juice with no iodine to the drain.', aq: 'The manual sends leftover juice with no iodine to the drain.'}},
+  {id: 'ju', q: 'Leftover juice and drink that never had iodine in it', want: 'aq', because: 'it has sugar, acids and vitamin C dissolved in it. Only plain water goes down the drain.', why: {non: 'There is no organic solvent here: juice and drink go to aqueous waste.', drain: 'Only plain water goes down the drain. Juice has sugar, acids and vitamin C dissolved in it.'}},
   {id: 'tr', q: 'Cheesecloth, empty vitamin capsules, and weighing paper', want: 'trash'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Drain the buret only now, when all of your titrations are done.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
@@ -557,7 +557,7 @@ L.start({id: 'e14', code: 'Exp 14', title: 'Vitamins', key: 'chem3b.e14.v1', sou
    <div class="ref"><b>Table 1: coenzyme functions and deficiency symptoms</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Vitamin</th><th>Coenzyme function</th><th>Deficiency</th></tr><tr><td>B₁ thiamine</td><td>Decarboxylation of α-keto acids</td><td>Beriberi (fatigue, nerve damage, heart failure)</td></tr><tr><td>B₂ riboflavin</td><td>Biological oxidation</td><td>Cracked lips, sore tongue and throat, dermatitis, anemia</td></tr><tr><td>B₃ niacin</td><td>Biological oxidation</td><td>Pellagra (scaly skin, diarrhea, mouth sores, mental disorders)</td></tr><tr><td>B₆ pyridoxine</td><td>Transamination</td><td>Dermatitis, fatigue, anemia, irritability</td></tr><tr><td>B₁₂ cobalamin</td><td>Methyl-group transfer (red blood cells, choline, purines)</td><td>Megaloblastic anemia, nerve damage</td></tr><tr><td>C ascorbic acid</td><td>Collagen synthesis, protein metabolism, iron absorption, wound healing</td><td>Scurvy (bleeding gums, slow-healing wounds)</td></tr><tr><td>Biotin</td><td>Carboxylation of pyruvate to oxaloacetate; fat and amino acid metabolism</td><td>Dermatitis, hair loss, fatigue, depression</td></tr></table></div></div>
    <div class="ref"><b>Other vitamins in Part A</b> (Introduction and textbook)<br>Folic acid: making DNA bases and new red blood cells (low levels: anemia) · A: vision in dim light (too little: night blindness) · D: calcium absorption, bones (too little: rickets) · E: antioxidant that protects cell membranes</div>
    <div class="ref"><b>Buret rules</b><br>Never drain between titrations. Keep 5 mL more than you need; refill before, never during, a titration. Read the bottom of the meniscus (or the top, the same way every time) to 0.01 mL with a white card behind it.</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: CH₂Cl₂ tubes, every titration flask, the waste beaker, leftover buret iodine. Down the drain (with plenty of water): vitamins in water only, leftover juice with no iodine. Trash: cheesecloth, capsules, weighing paper.</div>`,
+   <div class="ref"><b>Waste</b><br>Halogenated waste: CH₂Cl₂ tubes, every titration flask, the waste beaker, leftover buret iodine. Aqueous waste: tubes with vitamins in water only, and leftover juice or drink with no iodine (only plain water goes down the drain). Trash: cheesecloth, capsules, weighing paper.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 14 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The iodine strength, juice and powder vitamin C content and the rate of heat destruction are set per student within realistic ranges; the endpoint model counts drops of excess iodine.</p>',
   media: [{t: 'Read the Glassware', u: 'https://itsdrdan.github.io/sigfig/?topic=glass', k: 'sim', d: 'Practice reading a buret to 0.01 mL.'},
     {t: 'Titrate the Soda', u: 'https://itsdrdan.github.io/labpractical/?mode=vlab&labs=12b', k: 'sim', d: 'Another one-buret titration from CHEM 3A.'},
@@ -611,7 +611,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
   L.go('anal'); await titrate('Cj'); L.go('anal'); click('#sP'); await titrate('Cp'); solve();
   L.go('heat'); click('#dSet'); click('#eN'); click('#hOn'); for (let i = 0; i < 22; i++){ click('#b2'); if (S().heat.fl.D10.m >= 10) click('#off_D10'); if (S().heat.fl.D30.m >= 30) click('#off_D30'); click('[data-cl="D10|mesh"]'); click('[data-cl="D30|mesh"]'); }
   await titrate('D10'); L.go('heat'); await titrate('D30'); L.go('heat'); solve();
-  L.go('clean'); [['dcm', 'hal'], ['vw', 'drain'], ['fl', 'hal'], ['wb', 'hal'], ['bu', 'hal'], ['ju', 'drain'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('clean'); [['dcm', 'hal'], ['vw', 'aq'], ['fl', 'hal'], ['wb', 'hal'], ['bu', 'hal'], ['ju', 'aq'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Vitamin B C folic acid A D E polar OH hydrogen bond nonpolar hydrocarbon urine stored fat known 100 factor iodine evaporates light air volume ml high more juice powder label expect destroyed less 30 longer oxidized heat moist raw steam briefly water.')); solve(); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
 </script>
 </body></html>
