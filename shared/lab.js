@@ -241,7 +241,14 @@ function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if
 
 /* ---------------- discussion questions ---------------- */
 const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
-const discDone = (Q, min = 15) => Q.every((_, i) => (S.ans[i] || '').trim().length >= min);
+/* an answer counts as done only when it covers at least half its key ideas (his call 2026-12-02: not just 15 characters).
+   No one gets stuck: once 💡 Hint has named every idea the answer still lacks, length alone accepts it. */
+const ideaNeed = q => Math.ceil(((q && q.ideas) || []).length / 2);
+const ideaShort = (q, i) => { const a = S.ans[i] || '', ids = (q && q.ideas) || []; if (!ids.length) return 0;
+  const rev = ideaRevealed(i), miss = ids.map(([, re], j) => re.test(a) ? -1 : j).filter(j => j >= 0);
+  if (miss.every(j => rev.includes(j))) return 0; return Math.max(0, ideaNeed(q) - (ids.length - miss.length)); };
+const ansDone = (q, i, min = 15) => (S.ans[i] || '').trim().length >= min && !ideaShort(q, i);
+const discDone = (Q, min = 15) => Q.every((q, i) => ansDone(q, i, min));
 function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9.]+/g, ' ').trim().split(' ').filter(Boolean);
   const tri = a => { const o = new Set(); for (let k = 0; k + 2 < a.length; k++) o.add(a[k] + ' ' + a[k + 1] + ' ' + a[k + 2]); return o; };
   const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
@@ -265,7 +272,7 @@ function ideaHintBox(q, i, last){ const rev = ideaRevealed(i); if (!rev.length &
   return `<div class="hintbox">${q.hint ? q.hint + '<br>' : ''}${say}${left ? '<br><small>Tap 💡 Hint again to name one more idea.</small>' : ''}</div>`; }
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
-const sampleNote = (i, q, hits) => { const a = String(S.ans[i] || '').trim(); return (a && a.length < 15 ? '✍️ Write a little more to finish this answer. ' : '') + (sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`); };
+const sampleNote = (i, q, hits) => { const a = String(S.ans[i] || '').trim(); return (a && a.length < 15 ? '✍️ Write a little more to finish this answer. ' : a && ideaShort(q, i) ? `✍️ Cover at least ${ideaNeed(q)} key idea${ideaNeed(q) === 1 ? '' : 's'} to finish this answer. 💡 Hint can help. ` : '') + (sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`); };
 function wireDisc(root, Q, onChange){
   Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
@@ -274,7 +281,7 @@ function wireDisc(root, Q, onChange){
   root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, q = Q[i], a = S.ans[i] || ''; S.ideaHint = S.ideaHint || []; const rev = S.ideaHint[i] = S.ideaHint[i] || [];
     const j = q.ideas.findIndex(([l, re], k) => !re.test(a) && !rev.includes(k)); if (j >= 0) rev.push(j); save();
     $('ideas' + i).innerHTML = ideasHTML(q, a, i); $('qhb' + i).innerHTML = ideaHintBox(q, i, j);
-    announce('Hint: ' + (j >= 0 ? 'Think about: ' + String(q.ideas[j][0]).replace(/<[^>]+>/g, '') : 'Every key idea is already in your answer or named in the list.')); });
+    const ta = $('ans' + i); if (ta && ta.value.trim()) ta.oninput(); announce('Hint: ' + (j >= 0 ? 'Think about: ' + String(q.ideas[j][0]).replace(/<[^>]+>/g, '') : 'Every key idea is already in your answer or named in the list.')); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; announce('Sample answer shown below your answer box.'); }); }
   wireSample(); }

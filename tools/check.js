@@ -91,6 +91,12 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     if (await pg.evaluate(() => (Lab.S.ideaHint[0] || []).length) !== Math.min(2, labels.length)) bad.push('idea checklist: hint reveals are not saved');
     await pg.evaluate(() => Lab.go('qs')); if (await named() !== Math.min(2, labels.length)) bad.push('idea checklist: revealed ideas are lost after a re-render');
     if (!/idea hint/.test(await pg.evaluate(() => Lab.answersHTML(QW)))) bad.push('idea checklist: the report does not note hint use');
+    /* 2026-12-02 gate: 15 characters alone is not enough; half the key ideas (rounded up) or every missing idea hinted */
+    { const g = await pg.evaluate(() => { const Q = []; Q[40] = {ideas: [['a', /zebra/i], ['b', /quokka/i], ['c', /narwhal/i]]}; const S = Lab.S; S.ideaHint = S.ideaHint || []; const o = [];
+        S.ans[40] = 'zzzz zzzz zzzz zzzz'; S.ideaHint[40] = []; o.push(Lab.discDone(Q)); S.ans[40] = 'zebra and quokka here'; o.push(Lab.discDone(Q));
+        S.ans[40] = 'zebra is my idea here'; o.push(Lab.discDone(Q)); S.ans[40] = 'zzzz zzzz zzzz zzzz'; S.ideaHint[40] = [0, 1, 2]; o.push(Lab.discDone(Q));
+        S.ans[40] = ''; S.ideaHint[40] = []; return o.join(); });
+      if (g !== 'false,true,false,true') bad.push(`ideas gate: want no-idea/2-of-3/1-of-3/all-hinted = false,true,false,true, got ${g}`); }
     /* technique summary line is practice feedback, never "score x/y" */
     if (/Technique score/.test(await pg.evaluate(() => document.documentElement.outerHTML + Lab.techLine([[1], [0]]))) || !/not your grade/.test(await pg.evaluate(() => Lab.techLine([[1], [0]]) + Lab.techLine([[1]])))) bad.push('technique line still reads like a grade');
     for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (fs.existsSync(p) && /Technique score/.test(fs.readFileSync(p, 'utf8'))) bad.push('Technique score text left in ' + f); }
