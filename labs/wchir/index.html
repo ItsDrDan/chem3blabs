@@ -34,9 +34,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
-<script src="../../shared/modelkit.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/modelkit.js?v=3"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L, V3 = K.V3;
@@ -181,7 +181,7 @@ function regTap(k, want, o = {}){ K.HINTS[k] = () => o.hints || ['A chiral carbo
     K.failK(k, (o.why && o.why(extra, miss)) || (extra.length ? `${extra.length} of your starred carbon${extra.length > 1 ? 's do' : ' does'} not hold four different groups (look for two H atoms, two identical groups, or a double bond).` : '') + (miss.length ? ` You missed ${miss.length} chiral carbon${miss.length > 1 ? 's' : ''}.` : '')); };
   K.SHOWS[k] = () => { S().star[k] = want().slice(); K.showK(k, 'The answer is marked.'); }; }
 const pk = (o, k) => o.pts.map(p => p[2]);
-regTap('st_15', () => SK.s15.chiral); regTap('st_16', () => SK.s16.chiral); regTap('st_19', () => SK.s19.chiral, {hints: ['Ring carbons count too. Walk around the ring both ways from the carbon. If the two paths are different, and the carbon also holds two other different groups, it is chiral.', 'In menthol, the carbons holding OH, the isopropyl group and the CH₃ are chiral; the isopropyl CH holds two identical CH₃ groups.']});
+regTap('st_15', () => SK.s15.chiral); regTap('st_16', () => SK.s16.chiral); regTap('st_19', () => SK.s19.chiral, {hints: ['Ring carbons count too. Walk around the ring both ways from the carbon. If the two paths are different, and the carbon also holds two other different groups, it is chiral.', 'The isopropyl CH holds two groups that are the same. Check each ring carbon that holds something other than H.']});
 regTap('st_20', () => SK.s20.chiral, {why: (ex, miss) => (ex.some(x => x < 6) ? 'Benzene ring carbons have only three groups (they are in double bonds): never chiral. ' : '') + (ex.includes(12) ? 'The CH on the left holds two identical CH₃ groups: not chiral. ' : '') + (ex.some(x => ![12].includes(x) && x >= 6) ? 'CH₂, CH₃ and C=O carbons are never chiral. ' : '') + (miss.length ? 'You missed the chiral carbon.' : '')});
 regTap('st_9', () => ['C1', 'C2', 'C3', 'C4', 'C5'], {hints: ['Every ring carbon that holds an H and an –OH (or CH₂OH) is chiral here; C6 (the CH₂OH) is not.'], why: (ex, miss) => `You missed ${miss.length}: every ring carbon of this sugar holds four different groups.`});
 regTap('an_9', () => ['C1'], {ok: 'C1 holds two O atoms: the ring O and the –OH.', why: () => 'The anomeric carbon is the one bonded to two oxygen atoms (the ring O and another O). Tap only that one.', hints: ['Find the ring carbon right next to the ring O that also holds an –OH or –OR.']});
@@ -249,7 +249,7 @@ const HAW = {
 [9, 10, 11, 12].forEach(n => { const D = HAW[n], pic = () => haworth(D.rings, D.W, D.aria, D.extra || ''), nm = id => (id[0] === 'a' ? 'Left ring ' : id[0] === 'b' ? 'Right ring ' : '') + id.replace(/^[ab]/, '');
   WS[n] = {title: n === 12 ? 'A disaccharide' : n === 11 ? 'A sugar ring joined to an alcohol' : 'A sugar ring', what: () => D.name, task: n === 9 ? 'Star every chiral carbon, find the anomeric carbon, and name the group on it.' : 'Find the anomeric carbon (bonded to two O atoms) and name the group on it.',
     html: () => { let h = ''; if (n === 9){ h += tapHTML('st_9', pic(), null, 'Star every chiral carbon', {name: nm, minW: 290}); if (!ckok('st_9')) return h; }
-      h += tapHTML('an_' + n, pic(), null, n === 12 ? 'Tap the anomeric carbon of each ring' : 'Tap the anomeric carbon', {name: nm, minW: D.W > 300 ? 540 : 290, tip: 'Tap a ring carbon to mark it, then check.'});
+      h += tapHTML('an_' + n, pic(), null, n === 12 ? 'Tap the anomeric carbon of each ring' : 'Tap the anomeric carbon', {name: nm, minW: D.W > 300 ? 540 : 290, tip: D.W > 300 ? 'Tap a ring carbon to mark it, then check. 👉 On a phone, swipe the picture sideways to see the second ring.' : 'Tap a ring carbon to mark it, then check.'});
       if (ckok('an_' + n)) h += n === 12 ? `<p class="tip">Carbon a = C1 of the left ring (joined to the other ring). Carbon b = C1 of the right ring.</p>` + ci('cls_12a') + (cdo('cls_12a') ? ci('cls_12b') : '') : ci('cls_' + n);
       return h; }, done: () => (n !== 9 || ckok('st_9')) && ckok('an_' + n) && (n === 12 ? cdo('cls_12a') && cdo('cls_12b') : cdo('cls_' + n))}; });
 [13, 14].forEach(n => WS[n] = {title: 'An open-chain sugar', what: () => n === 13 ? 'a sugar with 4–6 carbons' : 'a sugar with 4–6 carbons', task: 'Star the chiral carbons, label it D or L, then draw its enantiomer.',

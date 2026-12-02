@@ -36,8 +36,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/buret.js?v=1"></script>
 <script>
 'use strict';
@@ -237,15 +237,17 @@ let BT = null;
 const BAL = {id: 'bal', type: 'top', label: 'Mass', tareWarn: false, onLabel: 'Boat on the pan', putLabel: 'Put the weighing boat on the pan',
   item: () => !BT ? 0 : E().boat + (BT.key === 'B' ? (BT.onPan ? E().tabMass : 0) : BT.pw),
   onRecord: (raw, v, info) => { const t = BT, want = t.key === 'B' ? E().tabMass : t.pw;
-    if (Math.abs(v - want) > 0.015){ return bmsg(Math.abs(v - want - E().boat) < 0.03 ? 'That number includes the weighing boat. Take the sample off, press Tare (zero) with the empty boat on the pan, then weigh again.' : 'Put the sample in the boat first.', 'bad'); }
+    if (Math.abs(v - want) > 0.015){ const tab = t.key === 'B';
+      return bmsg(Math.abs(v - want - E().boat) < 0.03 ? `That number includes the weighing boat. ${tab ? 'Take the tablet out' : 'Pour the powder back'}, press Tare (zero) with the empty boat on the pan, then ${tab ? 'put the tablet back in' : 'weigh the powder again'}.`
+        : tab && t.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the tablet in the boat. Take the tablet out, press Tare (zero) with the empty boat on the pan, then put the tablet back in.' : 'Put the sample in the boat first.', 'bad'); }
     if (t.key === 'Cp' && (v < 0.95 || v > 1.05)) return bmsg('Weigh about 1.00 g (0.95–1.05 g). Tap powder in or take a little out.', 'bad');
     t.wRec = raw; if (t.key === 'Cp') t.pwRec = raw; else S().tabRec = raw; advance(t); } };
 const bmsg = (h, k) => { const el = $('bf_bal'); if (el) el.innerHTML = fb(h, k); };
 function balCtl(t){ if (BT !== t){ const B0 = L.balanceState('bal'); if (B0){ B0.on = false; B0.tare = 0; B0.recent = []; } } BT = t; BAL.label = t.key === 'B' ? 'Mass of the whole tablet' : 'Mass of powder'; const B = L.balanceState('bal');
-  return `${L.balanceHTML(BAL)}<div class="btnrow">${t.key === 'B' ? `<button class="btn" id="tabIn" ${t.onPan ? 'disabled' : ''}>Put the tablet in the boat</button>`
+  return `${L.balanceHTML(BAL)}<div class="btnrow">${t.key === 'B' ? `<button class="btn" id="tabIn">${t.onPan ? 'Take the tablet out of the boat' : 'Put the tablet in the boat'}</button>`
     : `<button class="btn" id="pS">Scoop powder in</button><button class="btn" id="pT">Tap in a little</button><button class="btn" id="pR" ${t.pw > 0 ? '' : 'disabled'}>Take a little out</button>`}</div>
     <p class="tip">Press Tare (zero) with the empty boat on the pan. Add the sample. Then record exactly what the display shows.</p>`; }
-function wireBal(t){ L.wireBalance(BAL, rer); on('tabIn', () => { t.onPan = true; save(); rer(); });
+function wireBal(t){ L.wireBalance(BAL, rer); on('tabIn', () => { t.onPan = !t.onPan; save(); rer(); });
   on('pS', () => { t.pw = +(t.pw + rnd(0.3, 0.5)).toFixed(3); save(); rer(); }); on('pT', () => { t.pw = +(t.pw + rnd(0.02, 0.06)).toFixed(3); save(); rer(); }); on('pR', () => { t.pw = Math.max(0, +(t.pw - rnd(0.03, 0.12)).toFixed(3)); save(); rer(); }); }
 
 /* ======================= one titration ======================= */

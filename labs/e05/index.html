@@ -28,8 +28,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, pick, fb} = L;
@@ -43,7 +43,7 @@ const CMP = {
   mek:  {name: '2-Butanone', type: 'Ketone', sol: true, mk: true, ald: false, dens: .81, odor: 'Sweet, like nail polish remover', size: 'Small (few carbons)'},
   bz:   {name: 'Benzaldehyde', type: 'Aldehyde', sol: false, mk: false, ald: true, ag: 1, dens: 1.04, odor: 'Almond (cherry)', size: 'Large (benzene ring)'},
   anis: {name: 'Anisaldehyde', type: 'Aldehyde', sol: false, mk: false, ald: true, ag: 1.5, dens: 1.12, odor: 'Sweet, like licorice (anise)', size: 'Large (benzene ring)'},
-  chx:  {name: 'Cyclohexanone', type: 'Ketone', sol: false, mk: false, ald: false, dens: .95, odor: 'Sharp, like peppermint or acetone', size: 'Large (6-carbon ring)'}};
+  chx:  {name: 'Cyclohexanone', type: 'Ketone', sol: false, mk: false, ald: false, dens: .95, odor: 'Sharp, like peppermint', size: 'Large (6-carbon ring)'}};
 const UNKS = ['ace', 'mek', 'bz', 'anis'];
 const idOf = id => id === 'unk' ? S().unk.id : id;
 const C = id => CMP[idOf(id)];
@@ -160,7 +160,7 @@ const VIALS = [{id: 'ace', name: 'Acetone', odor: 'Sweet, like nail polish remov
   {id: 'van', name: 'Vanillin', odor: 'Vanilla', t: 'Aldehyde', f: 'HO–C₆H₃(OCH₃)–CHO', c: '#fbf6e6', solid: 1}, {id: 'cin', name: 'Cinnamaldehyde', odor: 'Cinnamon', t: 'Aldehyde', f: 'C₆H₅–CH=CH–CHO', c: '#f2d98a'},
   {id: 'dk', name: '2,3-Butanedione', odor: 'Butter (movie popcorn)', t: 'Ketone', f: 'CH₃–CO–CO–CH₃', c: '#e9e36a'}, {id: 'unk', name: 'Unknown', c: '#eef3f7'}];
 const vOdor = v => v.id === 'unk' ? C('unk').odor : v.odor;
-const ODORS = [...new Set(VIALS.filter(v => v.odor).map(v => v.odor)), 'Sharp, like peppermint or acetone'];
+const ODORS = [...new Set(VIALS.filter(v => v.odor).map(v => v.odor)), 'Sharp, like peppermint'];
 const B12 = Bench.choiceTable({key: 'b12', rows: VIALS, cols: [
   {id: 'od', name: 'B.1 Odor', choice: ODORS, want: r => vOdor(r), open: r => !!S().waft[r.id], why: r => Object.fromEntries(ODORS.filter(o => o !== vOdor(r)).map(o => { const v = VIALS.find(x => x.odor === o); return [o, `That is not what you smelled when you wafted this vial.${v && r.id !== 'unk' ? ` “${o}” is ${v.name.toLowerCase()}.` : ''}`]; })), hints: () => ['Use what you noted when you wafted.']},
   {id: 'f', name: 'B.2 Condensed formula', skip: r => r.id === 'unk', choice: VIALS.filter(v => v.f).map(v => v.f), want: r => r.f, why: r => Object.fromEntries(VIALS.filter(v => v.f && v.id !== r.id).map(v => [v.f, `${v.f} is ${v.name.toLowerCase()}, not ${r.name.toLowerCase()}.`])), hints: r => ['Look it up (📋 References, or PubChem).', r.id === 'dk' ? 'Butane with C=O on carbons 2 and 3.' : 'Find the C=O first.']},
@@ -339,7 +339,7 @@ const Q3R = [{id: 'a', name: 'CH₃–CO–CH₂CH₃ (2-butanone)', io: 'Positi
 const Q3 = Bench.choiceTable({key: 'q3', rows: Q3R, cols: [
   {id: 'io', name: 'Iodoform test', choice: ['Positive: CHI₃ + propanoate', 'Positive: CHI₃ + formate', 'Positive: CHI₃ + acetate', 'NR'], want: r => r.io, why: r => ({'Positive: CHI₃ + propanoate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', 'Positive: CHI₃ + formate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', 'Positive: CHI₃ + acetate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', NR: 'This compound has a CH₃–CO– group (or is acetaldehyde), so it gives iodoform.'}), hints: () => ['Positive only with CH₃–CO– (and acetaldehyde). The rest of the molecule becomes a carboxylate with one carbon fewer.']},
   {id: 'to', name: 'Tollens’ test', choice: ['Positive: acetic acid (acetate) + silver', 'Positive: propanoic acid (propanoate) + silver', 'Positive: butanoic acid (butanoate) + silver', 'NR'], want: r => r.to, why: r => { const ox = 'This is a ketone: it is not oxidized by Tollens’ reagent, so NR.', cnt = 'The acid keeps every carbon of the aldehyde. Count the carbons again.'; return {'Positive: acetic acid (acetate) + silver': r.to === 'NR' ? ox : cnt, 'Positive: propanoic acid (propanoate) + silver': r.to === 'NR' ? ox : cnt, 'Positive: butanoic acid (butanoate) + silver': r.to === 'NR' ? ox : cnt, NR: 'This is an aldehyde: Tollens’ oxidizes –CHO to –COOH and makes silver.'}; }, hints: () => ['Only aldehydes are oxidized: –CHO becomes –COOH (–COO⁻ in base).']}]});
-const Q4 = Bench.choiceTable({key: 'q4', rows: [{id: 'A', name: 'Q.4 Compound A (silver mirror, no iodoform)'}, {id: 'B', name: 'Q.4 Compound B (iodoform, no Tollens’)'}], cols: [{id: 'a', name: 'Name', choice: ['butanal', '2-butanone', '2-methylpropanal', 'butanoic acid'], want: r => r.id === 'A' ? 'butanal' : '2-butanone',
+const Q4 = Bench.choiceTable({key: 'q4', rows: [{id: 'A', name: 'Q.4 Compound A: C₄H₈O, straight chain; silver mirror, no iodoform'}, {id: 'B', name: 'Q.4 Compound B: C₄H₈O, straight chain; iodoform, no Tollens’'}], cols: [{id: 'a', name: 'Name', choice: ['butanal', '2-butanone', '2-methylpropanal', 'butanoic acid'], want: r => r.id === 'A' ? 'butanal' : '2-butanone',
   why: r => r.id === 'A' ? {'2-methylpropanal': 'The chain is unbranched.', '2-butanone': 'A ketone gives no silver mirror.', 'butanoic acid': 'Not C₄H₈O, and not oxidized further.'} : {butanal: 'An aldehyde (other than acetaldehyde) gives no iodoform.', '2-methylpropanal': 'An aldehyde would react with Tollens’.', 'butanoic acid': 'Not C₄H₈O.'}, hints: r => ['C₄H₈O, unbranched. Mirror = aldehyde; iodoform = methyl ketone.']}]});
 const QW = [
   {t: 'E.2 Conclusion', q: () => `Is Unknown ${S().unk.letter} an aldehyde or a ketone? A methyl ketone? Small or large? Explain using your evidence.`, hint: 'Use each test: Tollens’ for aldehyde, iodoform for methyl ketone, solubility for size.', ideas: [['Tollens’ result', /tollen|silver|mirror/i], ['iodoform result', /iodoform|yellow solid|chi/i], ['solubility', /solub|dissolv|layer|water/i]],

@@ -37,8 +37,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
 'use strict';
@@ -104,7 +104,7 @@ function Flow(cfg){
   const running = () => !!(CLK && CLK.k === cfg.key);
   function clockHTML(s, R){ const run = running(), sp = spd(), t = R.t[s.id] || 0;
     return `<div class="btnrow"><button type="button" class="btn ${run ? '' : 'go'}" data-rclk="1">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button><button type="button" class="btn" data-rspd="1" aria-pressed="${sp === 4}" aria-label="Clock speed ${sp} times. Tap to change.">${sp === 4 ? '⏩ 4×' : '▶ 1×'}</button>${t >= s.need ? `<button type="button" class="btn primary" data-rnext="1">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? '<button type="button" hidden data-rwait="1">wait</button>' : ''}</div>
-      <p class="tip" style="margin:4px 0 0">⏱ <b data-rclkt="1">${fmtT(t)}</b> (the procedure says ${fmtT(s.need)}). You decide when to stop.</p>`; }
+      <p class="tip" style="margin:4px 0 0">⏱ <b data-rclkt="1">${fmtT(t)}</b> (the procedure says ${fmtT(s.need)}). ${t >= s.need ? 'You decide when to stop.' : `The “${esc(String(s.doneLabel || 'Done waiting').replace(/\s*→$/, ''))}” button opens at ${fmtT(s.need)}.`} <small>(The lab clock runs fast.)</small></p>`; }
   function stepHTML(s, i, R){ const cls = i < R.at ? 'ok' : i === R.at ? 'now' : ''; let ctl = '';
     if (i === R.at){
       if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(s.label)}">${L.order(s.choices.length, cfg.key + '|' + s.id).map(j => `<button type="button" class="btn" data-rpick="${j}" data-v="${j}">${esc(s.choices[j][0])}</button>`).join('')}</div>`;
@@ -132,10 +132,14 @@ function Flow(cfg){
   return {rec, done, html, wire, list, key: cfg.key}; }
 
 /* one row of choices per tube (Table 3 / Table 4): the student's own set-up, not checked; the tube follows what they chose */
-const tubePick = (id, n, opts, label, btn) => ({id, kind: 'custom', label,
-  html: R => { const v = R.val[id] || []; return `<div data-tpid="${id}">${[...Array(n).keys()].map(i => `<div class="trow"><label for="tp_${id}_${i}"><b>Tube ${i + 1}</b></label><select class="num" id="tp_${id}_${i}" data-tp="${i}"><option value="">choose…</option>${opts.map(([t, k]) => `<option value="${k}" ${v[i] === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}</div>
-    <div class="btnrow"><button type="button" class="btn go" data-tpok="1" ${[...Array(n).keys()].every(i => v[i]) ? '' : 'disabled'}>${esc(btn)}</button></div>`; },
-  wire: (el, adv, R) => { el.querySelectorAll('[data-tp]').forEach(b => b.onchange = () => { R.val[id] = (R.val[id] || []).slice(); R.val[id][+b.dataset.tp] = b.value || null; save(); const ok = el.querySelector('[data-tpok]'); if (ok) ok.disabled = ![...Array(n).keys()].every(i => R.val[id][i]); });
+/* tab = [table name, expected key per tube]: the table's column is shown right in the step (no scrolling to 📋 References on a phone),
+   and once every tube is chosen, one line asks the student to look again if any tube differs. It never says which tube; the set-up stays theirs. */
+const tpOff = (v, n, tab) => tab && [...Array(n).keys()].every(i => v[i]) && [...Array(n).keys()].some(i => v[i] !== tab[1][i]);
+const tpWarn = (v, n, tab) => tpOff(v, n, tab) ? `👉 One or more tubes do not match 📋 ${tab[0]}. Check the table, or go on with your own set-up.` : '';
+const tubePick = (id, n, opts, label, btn, tab) => ({id, kind: 'custom', label,
+  html: R => { const v = R.val[id] || []; return `${tab ? `<details class="panel" style="margin:4px 0"><summary><b>📋 ${tab[0]}</b> for this step</summary><ul class="tip" style="margin:4px 0;padding-left:18px">${tab[1].map((k, i) => `<li>Tube ${i + 1}: ${esc((opts.find(o => o[1] === k) || [''])[0])}</li>`).join('')}</ul></details>` : ''}<div data-tpid="${id}">${[...Array(n).keys()].map(i => `<div class="trow"><label for="tp_${id}_${i}"><b>Tube ${i + 1}</b></label><select class="num" id="tp_${id}_${i}" data-tp="${i}"><option value="">choose…</option>${opts.map(([t, k]) => `<option value="${k}" ${v[i] === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}</div>
+    <p class="tip" data-tpw="1" aria-live="polite">${tpWarn(v, n, tab)}</p><div class="btnrow"><button type="button" class="btn go" data-tpok="1" ${[...Array(n).keys()].every(i => v[i]) ? '' : 'disabled'}>${esc(btn)}</button></div>`; },
+  wire: (el, adv, R) => { el.querySelectorAll('[data-tp]').forEach(b => b.onchange = () => { R.val[id] = (R.val[id] || []).slice(); R.val[id][+b.dataset.tp] = b.value || null; save(); const ok = el.querySelector('[data-tpok]'); if (ok) ok.disabled = ![...Array(n).keys()].every(i => R.val[id][i]); const w = el.querySelector('[data-tpw]'); if (w) w.textContent = tpWarn(R.val[id], n, tab); });
     const ok = el.querySelector('[data-tpok]'); if (ok) ok.onclick = () => adv(); },
   shown: R => (R.val[id] || []).map((k, i) => `${i + 1}: ${(opts.find(o => o[1] === k) || [''])[0]}`).join('; ')});
 /* press and hold (Lab.hold): swirling and shaking. Real seconds × rate = simulated seconds */
@@ -206,12 +210,12 @@ const FA = Flow({key: 'pa', scene: sceneA,
     {id: 'boil', kind: 'wait', label: 'A.1 Heat it in the boiling-water bath', secs: 15, need: 300, doneLabel: 'Take it out with the holder'},
     {id: 'cool', kind: 'do', label: 'A.1 Cool it under cold running tap water (outside of the tube only) for 1 minute'},
     {id: 'stir', kind: 'pick', label: 'A.2 Measure 4 mL of egg-white suspension into each of tubes 1–5', choices: [['Stir the suspension first, then measure', 'stir'], ['Measure from the top of the bottle without stirring', 'top']]},
-    tubePick('acid', 5, [['0.2 M HCl', 'hcl'], ['pH 8 buffer', 'buf']], 'A.2 Add 2 mL of 0.2 M HCl or pH 8 buffer to each tube (📋 Table 3). Then mix.', 'Mix the tubes'),
+    tubePick('acid', 5, [['0.2 M HCl', 'hcl'], ['pH 8 buffer', 'buf']], 'A.2 Add 2 mL of 0.2 M HCl or pH 8 buffer to each tube (📋 Table 3). Then mix.', 'Mix the tubes', ['Table 3', T3.map(x => x[0])]),
     {id: 'ph', kind: 'pick', label: 'A.2 Test the pH of each tube', choices: [['Touch a drop to pH paper with a stirring rod', 'rod'], ['Dip a strip of pH paper into each tube', 'dip']]},
     {id: 'phr', kind: 'custom', label: 'A.2 Compare each strip with the pH chart. Record the pH.', html: () => `<div class="small">${LabKit.ph.chart()}</div>${TUBES5.map(i => L.cInput('aph_' + (i + 1), `Tube ${i + 1} pH`)).join('')}${contBtn(TUBES5.every(i => L.cdone('aph_' + (i + 1))), 'Next step')}`, wire: (el, adv) => wireCont(el, adv)},
     {id: 'bath', kind: 'pick', label: 'A.2 Put all five tubes in', choices: BATHS},
     {id: 'warm', kind: 'wait', label: 'A.2 Let them warm', secs: 15, need: 300, doneLabel: 'Done warming'},
-    tubePick('enz', 5, [['1% pepsin', 'pep'], ['Boiled pepsin', 'bpep'], ['Distilled water', 'wat'], ['2% pancreatin', 'pan']], 'A.3 Add 2 mL of the solution in 📋 Table 3 to each tube, one right after the other', 'All five are added'),
+    tubePick('enz', 5, [['1% pepsin', 'pep'], ['Boiled pepsin', 'bpep'], ['Distilled water', 'wat'], ['2% pancreatin', 'pan']], 'A.3 Add 2 mL of the solution in 📋 Table 3 to each tube, one right after the other', 'All five are added', ['Table 3', T3.map(x => x[1])]),
     ...((R.val.enz || []).includes('pan') ? [{id: 'panc', kind: 'pick', label: 'A.3 The pancreatin bottle has a little solid settled at the bottom. How do you take 2 mL?', choices: [['Take only the clear liquid from the top', 'clear'], ['Shake the bottle, then measure', 'shake']]}] : []),
     holdStep('sw', 'A.3 Swirl each tube to mix. Put it back in the bath right away.', 'Hold to swirl the tubes', 'Swirled', 5, 'Back in the bath: start the timer')],
   on: (id, v, R) => { if (id === 'boil' && (R.t.boil || 0) < 240) slip('aboil', `A.1: the pepsin was boiled only ${fmtT(R.t.boil || 0)} (the procedure says 5 minutes).`);
@@ -237,7 +241,7 @@ function readsTable(){ const rs = S().reads; if (!rs.length) return '<p class="t
   return `<div class="tablewrap" tabindex="0" role="region" aria-label="Your readings (scrolls sideways)"><table><tr><th>Time</th>${TUBES5.map(i => `<th>Tube ${i + 1}</th>`).join('')}</tr>${rs.map(r => `<tr><td>${fmtT(r.t)}</td>${r.lv.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></div>`; }
 function readPanel(){ const rd = S().rd; if (!rd) return '';
   if (!rd.sw) return `<p><b>${fmtT(rd.t)}: the five tubes are out of the bath.</b></p><div class="chips" role="group" aria-label="How do you look at each tube?">${L.order(2, 'rdsw' + S().reads.length).map(j => `<button type="button" class="btn" data-rsw="${j}" data-v="${j}">${esc(RSW[j][0])}</button>`).join('')}</div>`;
-  return `<p><b>Record each tube’s digestion level</b> (📋 Table 2).</p>${TUBES5.map(i => `<div class="lvrow" role="group" aria-label="Tube ${i + 1} digestion level"><b>Tube ${i + 1}</b>${[0, 1, 2, 3].map(v => `<button type="button" class="btn ${rd.lv[i] === v ? 'on' : ''}" aria-pressed="${rd.lv[i] === v}" data-lv="${i}|${v}">${v}</button>`).join('')}</div>`).join('')}
+  return `<p><b>Record each tube’s digestion level</b> (📋 Table 2).</p><p class="tip" style="margin-top:0">0 = milky, lines hidden · 1 = cloudy, faint lines · 2 = hazy, blurry lines · 3 = clear, sharp lines</p>${TUBES5.map(i => `<div class="lvrow" role="group" aria-label="Tube ${i + 1} digestion level"><b>Tube ${i + 1}</b>${[0, 1, 2, 3].map(v => `<button type="button" class="btn ${rd.lv[i] === v ? 'on' : ''}" aria-pressed="${rd.lv[i] === v}" data-lv="${i}|${v}">${v}</button>`).join('')}</div>`).join('')}
     <div class="btnrow"><button type="button" class="btn primary" data-rdsave="1" ${rd.lv.every(v => v != null) ? '' : 'disabled'}>Record and put them back</button></div>`; }
 const FA4 = Flow({key: 'p4', scene: sceneA4,
   steps: () => [{id: 'inc', kind: 'wait', label: 'A.4 Read the tubes every 5 minutes for 30 minutes. Take them out, swirl, read each one at the line card, then put them back right away.', secs: 30, step: 300, need: 1800, max: 2700, doneLabel: 'Stop: Part A is over',
@@ -341,10 +345,10 @@ const FB = Flow({key: 'pb', scene: sceneB,
     {id: 'milk', kind: 'do', label: 'B.3 Label four large tubes 1–4. Add 3 mL of whole milk to each tube.'},
     {id: 'meas', kind: 'pick', label: 'B.3 Add 4 mL of 0.05 M sodium carbonate (Na₂CO₃) to each tube', choices: [['Measure 4 mL in the 10-mL graduated cylinder for each tube', 'cyl'], ['Pour about 4 mL straight from the beaker into each tube', 'eye']]},
     {id: 'php', kind: 'do', label: 'B.3 Gloves on: add 3 drops of phenolphthalein to each tube and mix'},
-    tubePick('bile', 4, [['5% bile salts', 'bile'], ['Distilled water', 'wat']], 'B.3 Add 1 mL of 5% bile salts or 1 mL of distilled water to each tube (📋 Table 4). Then mix.', 'Mix the tubes'),
+    tubePick('bile', 4, [['5% bile salts', 'bile'], ['Distilled water', 'wat']], 'B.3 Add 1 mL of 5% bile salts or 1 mL of distilled water to each tube (📋 Table 4). Then mix.', 'Mix the tubes', ['Table 4', T4.map(x => x[0])]),
     {id: 'bath', kind: 'pick', label: 'B.3 Put all four tubes in', choices: BATHS},
     {id: 'warm', kind: 'wait', label: 'B.3 Let them warm', secs: 15, need: 300, doneLabel: 'Done warming'},
-    tubePick('enz', 4, [['2% pancreatin', 'pan'], ['Boiled pancreatin', 'bpan'], ['Distilled water', 'wat']], 'B.4 Add 1 mL of the solution in 📋 Table 4 to each tube, one right after the other', 'All four are added'),
+    tubePick('enz', 4, [['2% pancreatin', 'pan'], ['Boiled pancreatin', 'bpan'], ['Distilled water', 'wat']], 'B.4 Add 1 mL of the solution in 📋 Table 4 to each tube, one right after the other', 'All four are added', ['Table 4', T4.map(x => x[1])]),
     holdStep('sw', 'B.4 Swirl each tube to mix. Put it back in the bath right away.', 'Hold to swirl the tubes', 'Swirled', 5, 'Back in the bath: start the timer'),
     {id: 'inc', kind: 'wait', label: 'B.5 Check the tubes every 2 minutes for 30 minutes. Compare each one with tube 4.', secs: 20, step: 120, need: 1800, max: 2700, doneLabel: 'Stop: Part B is over', extra: stampHTML,
       wirePanel: el => el.querySelectorAll('[data-stamp]').forEach(b => b.onclick = () => { S().stamps[+b.dataset.stamp] = PB().t.inc || 0; save(); L.announce(`Tube ${+b.dataset.stamp + 1}: recorded at ${Math.round((PB().t.inc || 0) / 60)} min.`); rer(); })},
@@ -415,8 +419,8 @@ const CT = Bench.choiceTable({key: 'c', rows: [{id: 'sta', name: 'Starch (bun)'}
     {id: 'e', name: 'Enzyme(s)', choice: ['Salivary amylase, then pancreatic amylase', 'Pepsin, then trypsin and chymotrypsin', 'Pancreatic lipase, helped by bile salts', 'Bile salts alone'], want: r => ({sta: 'Salivary amylase, then pancreatic amylase', pro: 'Pepsin, then trypsin and chymotrypsin', fat: 'Pancreatic lipase, helped by bile salts'})[r.id],
       hints: () => ['Use 📋 Table 1 and your Parts A and B.'], right: () => 'Each enzyme is a hydrolase for one kind of bond.',
       why: () => ({'Bile salts alone': 'Bile salts are not enzymes. Your B.1 and tube 4 show they emulsify fat but do not hydrolyze it.', 'Salivary amylase, then pancreatic amylase': 'Amylase hydrolyzes glycosidic bonds in starch only.', 'Pepsin, then trypsin and chymotrypsin': 'These are proteases. They hydrolyze peptide bonds.', 'Pancreatic lipase, helped by bile salts': 'Lipase hydrolyzes ester bonds in fats.'})},
-    {id: 'p', name: 'pH there', choice: ['About 7', 'About 2', 'About 6–7.5'], want: r => ({sta: 'About 7', pro: 'About 2', fat: 'About 6–7.5'})[r.id], hints: () => ['Give the pH where this food’s digestion begins (📋 Table 1).'],
-      right: () => 'Each enzyme works near the pH of its own part of the gut.', why: () => ({'About 7': 'pH about 7 is the mouth.', 'About 2': 'pH about 2 is the stomach.', 'About 6–7.5': 'pH 6–7.5 is the small intestine.'})},
+    {id: 'p', name: 'pH there', choice: ['About 7 (mouth)', 'About 2 (stomach)', 'About 6–7.5 (small intestine)'], want: r => ({sta: 'About 7 (mouth)', pro: 'About 2 (stomach)', fat: 'About 6–7.5 (small intestine)'})[r.id], hints: () => ['Give the pH where this food’s digestion begins (📋 Table 1).'],
+      right: () => 'Each enzyme works near the pH of its own part of the gut.', why: () => ({'About 7 (mouth)': 'Check where this food’s digestion begins.', 'About 2 (stomach)': 'Check where this food’s digestion begins.', 'About 6–7.5 (small intestine)': 'Check where this food’s digestion begins.'})},   /* each range names its place, so 7 inside 6–7.5 is never ambiguous */
     {id: 'a', name: 'Small molecules absorbed', choice: ['Glucose', 'Amino acids', 'Monoacylglycerols and fatty acids', 'Maltose and dextrins', 'Polypeptides'], want: r => ({sta: 'Glucose', pro: 'Amino acids', fat: 'Monoacylglycerols and fatty acids'})[r.id],
       hints: () => ['Only the smallest units pass into the blood.'], right: r => ({sta: 'All the glycosidic bonds are hydrolyzed. Glucose is absorbed.', pro: 'All the peptide bonds are hydrolyzed. Amino acids are absorbed.', fat: 'Lipase removes the fatty acids on carbons 1 and 3 of glycerol.'})[r.id],
       why: () => ({'Maltose and dextrins': 'These are only partly digested starch. Enzymes on the intestinal wall finish the job.', Polypeptides: 'Polypeptides are too big. They are hydrolyzed further first.', Glucose: 'Glucose comes from starch.', 'Amino acids': 'Amino acids come from protein.', 'Monoacylglycerols and fatty acids': 'These come from fat.'})}]});
@@ -562,7 +566,7 @@ L.start({id: 'digest', code: 'New lab', title: 'Digestion of Foods', key: 'chem3
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: allBench, render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && GO.done() && WST.done(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'a4', 'b1', 'b', 'm', 'c', 'go', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check. Start Part A first: it runs for 30 minutes. Do B.1 while it runs.</li><li>Waits use a live clock: ▶ Start, ⏸ Pause, 1× or 4×. You decide when to stop.</li><li>Your readings are your own data. Later answers follow what your tubes did.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check. Start Part A first: it runs for 30 minutes. Do B.1 while it runs.</li><li>Waits use a live clock that runs fast: ▶ Start, ⏸ Pause, 1× or 4×. The Done button opens at the time the procedure says.</li><li>Your readings are your own data. Later answers follow what your tubes did.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Part A first level 3: ${TUBES5.map(i => firstThree(i)).join(', ')}; Part B pink gone: ${S().stamps.map(s => s != null ? Math.round(s / 60) : '>30').join(', ')}`,
     payload: () => ({a: S().a, a2: S().a2, tb: S().tb, nb: S().nb, am: S().am, pa: PA(), reads: S().reads, pb: PB(), stamps: S().stamps, m: M.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
   refs: `<div class="ref"><b>Table 1: where foods are digested</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Location</th><th>pH</th><th>Enzymes and helpers</th><th>What happens</th></tr>

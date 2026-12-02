@@ -152,7 +152,7 @@ function opAdd(g, el, lim, sel){ const have = counts(g)[el] || 0, max = lim[el] 
   if (have >= max) return {msg: `No more ${E.color} balls: this kit has ${max} ${E.name.toLowerCase()}.`, note: `Ran out of ${E.color} balls (the kit has ${max}).`};
   const h = cp(g); h.a.push({el}); const i = h.a.length - 1;
   if (sel != null && sel < g.a.length){ const r = opBond(h, sel, i);
-    if (r.g) return {g: r.g, msg: `Added ${nm(r.g, i)}, bonded to ${nm(r.g, sel)}.`, keepSel: true};
+    if (r.g) return {g: r.g, msg: `Added ${nm(r.g, i)}, bonded to ${nm(r.g, sel)}. ${nm(r.g, i)} is selected now.`, selNew: i};   /* the new ball becomes the selected one, so C, C, C builds a chain */
     return {g: h, msg: `Added ${nm(h, i)} on its own: ${r.msg}`, note: r.note, selNew: i}; }
   return {g: h, msg: `Added ${nm(h, i)}. It is selected: tap a ball in the kit to bond a new atom to it.`, selNew: i}; }
 function opBond(g, i, j){ if (i === j) return {msg: ''};
@@ -424,7 +424,7 @@ function regCond(k, target, o = {}){ const tg = () => typeof target === 'functio
 const molOf = key => { const s = S(); s.mol = s.mol || {}; return s.mol[key] || (s.mol[key] = {g: G0(), notes: []}); };
 const noteOf = (key, t) => { const n = molOf(key).notes; if (t && !n.includes(t) && n.length < 10) n.push(t); };
 const UIS = {}; const ui = key => UIS[key] || (UIS[key] = {sel: null, tool: 'bond', hist: [], msg: '', cls: ''});
-const TIPS = {bond: 'Tap a ball in the kit to add it. The selected atom (orange ring) gets each new ball you tap; tap a different atom to select it instead. Tap two atoms to bond them. Tap a bond again for double, then triple.',
+const TIPS = {bond: 'Tap a ball in the kit to add it: it bonds to the selected atom (orange ring), and the new ball becomes the selected one, so C, C, C makes a chain. To build on a different atom, tap the selected atom to let go, then tap the atom you want. With an atom selected, tapping another atom bonds the two. Tap a bond again for double, then triple.',
   rm: 'Tap an atom or a bond to remove it.'};
 function holesText(g){ const L2 = g.a.map((_, i) => [i, holesLeft(g, i)]).filter(x => x[1] > 0), tot = L2.reduce((s, x) => s + x[1], 0);
   return {tot, txt: L2.slice(0, 5).map(([i, h]) => h + ' on ' + nm(g, i)).join(', ') + (L2.length > 5 ? ', …' : '')}; }

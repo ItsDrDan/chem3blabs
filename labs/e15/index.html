@@ -38,8 +38,8 @@ table.codon td{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, clamp} = L;
@@ -204,7 +204,7 @@ const filtV = () => { const b = BR(); return Math.min(13, 5 + 6 * Math.min(1, b.
 let BT = 0;
 const BAL = {id: 'bal', type: 'top', label: 'Mass of the strawberry', tareWarn: false, onLabel: 'Boat on the pan', putLabel: 'Put the weighing boat on the pan',
   item: () => BR().boat + (BR().onPan ? BR().mass : 0),
-  onRecord: (raw, v) => { const b = BR(); if (Math.abs(v - b.mass) > 0.015){ const el = $('bf_bal'); if (el) el.innerHTML = fb(Math.abs(v - b.mass - b.boat) < 0.03 ? 'That includes the weighing boat. Press Tare (zero) with the empty boat on the pan first.' : 'Put the strawberry in the boat first.', 'bad'); return; } b.wRec = raw; save(); rer(); }};
+  onRecord: (raw, v) => { const b = BR(); if (Math.abs(v - b.mass) > 0.015){ const el = $('bf_bal'); if (el) el.innerHTML = fb(Math.abs(v - b.mass - b.boat) < 0.03 ? 'That includes the weighing boat. Take the strawberry out, press Tare (zero) with the empty boat on the pan, then put the strawberry back in.' : b.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the strawberry in the boat. Take the strawberry out, press Tare (zero) with the empty boat on the pan, then put it back in.' : 'Put the strawberry in the boat first.', 'bad'); return; } b.wRec = raw; save(); rer(); }};
 const B1 = Bench.choiceTable({key: 'b1', rows: [{id: 'ff', name: 'B.1 Fresh or frozen?'}], cols: [{id: 'a', name: 'Your answer', choice: ['Fresh', 'Frozen and thawed'], want: () => BR().frozen ? 'Frozen and thawed' : 'Fresh', why: () => BR().frozen ? {Fresh: 'The label next to your strawberry says it was frozen and thawed.'} : {'Frozen and thawed': 'The label next to your strawberry says fresh.'}, hints: () => ['Look at the label next to the strawberry.']}]});
 const B6 = Bench.choiceTable({key: 'b6', rows: [{id: 'al', name: 'B.6 Alcohol used'}, {id: 'v', name: 'Volume of alcohol per tube'}], cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'al' ? ['91% isopropyl alcohol', '95% ethanol'] : ['about 1 mL', 'about 3 mL (an equal volume)', 'about 10 mL'], want: r => r.id === 'al' ? S().alc : 'about 3 mL (an equal volume)', why: r => r.id === 'al' ? Object.fromEntries(['91% isopropyl alcohol', '95% ethanol'].filter(x => x !== S().alc).map(x => [x, `The bottle in your ice bath is ${S().alc}.`])) : {'about 1 mL': 'Too little: B.6 adds an equal volume of alcohol to the 3 mL of filtrate.', 'about 10 mL': 'Too much: B.6 adds an equal volume, about 3 mL, to match the 3 mL of filtrate.'}, hints: r => [r.id === 'al' ? 'Read the bottle in the ice bath.' : 'B.6: an equal volume to the 3 mL of filtrate.']}]});
 const OBSK = {obs3: [[/piece|lump|chunk|smooth|mush|slurr|liquid|pulp|seed/i, 'Are there large pieces left, or is it smooth?'], [/red|pink|color|colou|foam|bubbl/i, 'What color is it? Any foam?']], obs4: [[/red|pink|color|colou/i, 'What color is the filtrate?'], [/clear|cloud|thick|thin|foam|pulp|bit|transluc|opaque|syrup/i, 'Is it clear or cloudy, thick or thin?']]};
@@ -259,7 +259,7 @@ function tubeLook(r, R){ const tubes = [], o = condOf(r, R), y = yOf(r, R), lab 
   tubes.push({layers: ly, px: 20, label: lab, tag, w: 40});
   return {tubes, chips: R.done.al ? [o.al === 'warm' ? '🌡 room-temperature alcohol' : '🧊 ice-cold alcohol'] : [], bottles: [[S().alc.split(' ')[1] || 'alcohol', ALC]], extra, alt: `Tube ${lab}: ${desc || (R.done.s ? 'red filtrate' : 'empty')}.`}; }
 function renderDna(el){ const b = BR(), wt = !!b.wRec; let ctl = '';
-  if (!wt) ctl = `<p>B.1 Remove the leaves and weigh the strawberry in a weighing boat. Press Tare (zero) with the empty boat on the pan first.</p>${L.balanceHTML(BAL)}<div class="btnrow"><button class="btn" id="inBoat" ${b.onPan ? 'disabled' : ''}>Put the strawberry in the boat</button></div>`;
+  if (!wt) ctl = `<p>B.1 Remove the leaves. 1. Put the empty weighing boat on the pan. 2. Press Tare (zero). 3. Put the strawberry in the boat and record the mass.</p>${L.balanceHTML(BAL)}<div class="btnrow"><button class="btn" id="inBoat">${b.onPan ? 'Take the strawberry out of the boat' : 'Put the strawberry in the boat'}</button></div>`;
   else if (!b.buf) ctl = `<div class="btnrow"><button class="btn go" id="buf">B.2 Put it in a zip-top bag and add 10 mL of extraction buffer</button></div>`;
   else if (!b.sealed) ctl = `<div class="btnrow"><button class="btn go" id="seal">Press out most of the air and seal the bag</button></div>`;
   else if (!b.mashed) ctl = `<p>B.3 Mash through the bag for 2 minutes until no large pieces are left (mashed: <b>${b.mashT} s</b>).</p><div class="btnrow">${shuf(['<button class="btn" id="mG">Mash gently 30 s</button>', '<button class="btn" id="mH">Squeeze hard and fast 30 s</button>'], 'mash').join('')}${b.mashT >= 30 ? '<button class="btn primary" id="mD">Done mashing</button>' : ''}</div>`;
@@ -272,7 +272,7 @@ function renderDna(el){ const b = BR(), wt = !!b.wRec; let ctl = '';
     DNA.render(d, `<h3>B.5–B.7 Layer the alcohol and spool the DNA</h3><p class="tip">Your filtrate goes into the standard tube and variations 3 and 4. Other groups made filtrates without detergent (1) and without salt (2) and share 3 mL of each with you, so you can fill in the whole class table.</p>`);
     if (DNA.allDone()){ const e = document.createElement('div'); e.innerHTML = `<h3>B.6 Alcohol</h3>${B6.html()}${bDone() ? fb('✅ Part B done.', 'good') + L.nextBtn('tlc', 'Go to Part C') : ''}`; d.appendChild(e); B6.wire(e); L.wireGo(e); } }
   B1.wire(el); wireObs('obs3'); wireObs('obs4');
-  if (!wt){ L.wireBalance(BAL, rer); on('inBoat', () => { b.onPan = true; save(); rer(); }); }
+  if (!wt){ L.wireBalance(BAL, rer); on('inBoat', () => { b.onPan = !b.onPan; save(); rer(); }); }
   on('buf', () => { b.buf = true; L.say('Strawberry and 10 mL of buffer in the bag.', ''); save(); rer(); }); on('seal', () => { b.sealed = true; save(); rer(); });
   on('mG', () => { b.mashT += 30; L.say(b.mashT >= 120 ? 'Smooth red slurry, no large pieces left.' : 'Still some lumps of strawberry.', b.mashT >= 120 ? 'ok' : ''); save(); rer(); });
   on('mH', () => { b.mashT += 30; b.hard++; S().notes.push('Part B: squeezed the bag hard and fast (foam).'); L.say('Pink foam builds up on top of the buffer: the detergent is foaming.', 'warn'); save(); rer(); });
@@ -281,7 +281,7 @@ function renderDna(el){ const b = BR(), wt = !!b.wRec; let ctl = '';
   el.querySelectorAll('[data-sq]').forEach(x => x.onclick = () => { b.squeezed = x.dataset.sq; if (b.squeezed === 'hard'){ S().notes.push('Part B: squeezed the cheesecloth hard (pulp went into the filtrate).'); L.say('More red liquid runs through, with small bits of pulp in it.', ''); } else L.say('A little more red liquid runs through.', ''); save(); rer(); });
   on('fD', () => { b.filtered = true; save(); rer(); });
   /* hands-on picture: tap the strawberry, the bag or the funnel to do the step in front of you (same buttons as the list) */
-  const sc = el.querySelector('.scene'); if (sc && L.scene) L.scene(sc, [{box: [70, 146, 82, 86], label: 'Strawberry', tap: ['#inBoat', '#buf'], verb: 'tap for the next step'},
+  const sc = el.querySelector('.scene'); if (sc && L.scene) L.scene(sc, [{box: [70, 146, 82, 86], label: 'Strawberry', tap: b.onPan ? ['#buf'] : ['#inBoat', '#buf'], verb: 'tap for the next step'},
     {box: [56, 104, 168, 126], label: 'Bag', tap: ['#seal', '#mG', '#pour'], verb: 'tap for the next step'}, {box: [146, 64, 90, 100], label: 'Funnel', tap: '#fW', verb: 'tap to let it drain 30 s'}]); }
 const bDone = () => prepDone() && DNA.allDone() && B6.done();
 

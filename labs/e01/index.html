@@ -21,9 +21,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
-<script src="../../shared/modelkit.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/modelkit.js?v=3"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L;
@@ -113,7 +113,7 @@ const kitTable = () => `<div class="tablewrap"><table class="kt"><tr><th>Ball</t
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Organic compounds sort into <b>families</b>. Each family has a <b>functional group</b>: a specific atom or group of atoms bonded in a specific way. In this lab you build twelve molecules with a model kit, name the functional group of each, and predict its shape, polarity, strongest intermolecular force, formula and molar mass.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? `<h3>Your model kit (Table 3)</h3>${kitTable()}<p class="tip">Tap a ball to add it; the new ball stays selected, so the next ball you tap bonds to it. Tap two atoms to bond them, and tap a bond again for a double or triple bond. <b>+H Fill holes</b> puts an H in every open hole. A model is done when every hole is filled.</p>` + fb('✅ No chemicals today. Keep the pieces out of your mouth and off the floor.', 'good') + L.nextBtn('pa', 'Go to Part A') : ''}`;
+  ${SAF.done() ? `<h3>Your model kit (Table 3)</h3>${kitTable()}<p class="tip">Tap a ball to add it; the new ball becomes the selected one (orange ring), so the next ball you tap bonds to it. To build on another atom, tap the selected atom to let go, then tap the atom you want. With an atom selected, tapping another atom bonds the two; tap a bond again for a double or triple bond. <b>+H Fill holes</b> puts an H in every open hole. A model is done when every hole is filled.</p>` + fb('✅ No chemicals today. Keep the pieces out of your mouth and off the floor.', 'good') + L.nextBtn('pa', 'Go to Part A') : ''}`;
   SAF.wire(el); }
 
 /* ======================= Parts A and B: build, then name and predict ======================= */

@@ -38,8 +38,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
 'use strict';
@@ -55,7 +55,7 @@ const LIP = [
   {id: 'ste', name: 'Stearic acid', solid: 1, kind: 'powder', c: '#fbfbf7', cls: 'Fatty acid', hyd: 'Non-hydrolyzable', app: 'White solid', odor: 'Little or no odor', smell: 'Almost nothing; maybe a faint waxy smell.', water: 'Solid floats on top', unsat: false},
   {id: 'ole', name: 'Oleic acid', c: '#f3ebc2', cls: 'Fatty acid', hyd: 'Non-hydrolyzable', app: 'Colorless to pale yellow oily liquid', odor: 'Mild fatty odor', smell: 'A mild fatty smell, a little like lard.', water: 'Separate oily layer on top', unsat: true},
   {id: 'olv', name: 'Olive oil', c: '#c7c060', cls: TAG, hyd: 'Hydrolyzable', app: 'Yellow-green oily liquid', odor: 'Fruity, olive odor', smell: 'A fruity smell, like olives.', water: 'Separate oily layer on top', unsat: true},
-  {id: 'saf', name: 'Safflower oil', c: '#f1e39c', cls: TAG, hyd: 'Hydrolyzable', app: 'Colorless to pale yellow oily liquid', odor: 'Mild fatty odor', smell: 'A mild, faintly nutty, oily smell.', water: 'Separate oily layer on top', unsat: true},
+  {id: 'saf', name: 'Safflower oil', c: '#f1e39c', cls: TAG, hyd: 'Hydrolyzable', app: 'Colorless to pale yellow oily liquid', odor: 'Mild fatty odor', smell: 'A mild, oily smell.', water: 'Separate oily layer on top', unsat: true},
   {id: 'lec', name: 'Lecithin', solid: 1, kind: 'chunks', c: '#c08a3e', cls: 'Phospholipid', hyd: 'Hydrolyzable', app: 'Yellow-brown sticky solid', odor: 'Nutty, bean-like odor', smell: 'A nutty smell, like soybeans.', water: 'Cloudy mixture', unsat: true},
   {id: 'cho', name: 'Cholesterol', solid: 1, kind: 'powder', c: '#fbfbf7', cls: 'Steroid', hyd: 'Non-hydrolyzable', app: 'White solid', odor: 'Little or no odor', smell: 'You smell nothing.', water: 'Solid floats on top', unsat: true},
   {id: 'vit', name: 'Vitamin A', solid: 1, kind: 'powder', c: '#f6f2e6', cls: 'Fat-soluble vitamin', hyd: 'Non-hydrolyzable', app: 'White solid', odor: 'Little or no odor', smell: 'Almost nothing; maybe a faint vitamin-pill smell.', water: 'Cloudy mixture', unsat: true}];
@@ -99,7 +99,7 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
 const A1 = Bench.choiceTable({key: 'a1', rows: LIP, cols: [
   {id: 'c', name: 'A.1 Class', choice: CLS, want: r => r.cls, right: r => ({ste: 'A long-chain carboxylic acid (18 C, saturated).', ole: 'A long-chain carboxylic acid with one cis C=C.', olv: 'Olive oil is a mixture of triacylglycerols, mostly of oleic acid.', saf: 'Safflower oil is triacylglycerols, mostly of linoleic acid.', lec: 'Lecithin has glycerol, two fatty acids, phosphate and an amino alcohol (choline).', cho: 'Four fused rings: three six-membered and one five-membered.', vit: 'Retinol: one of the fat-soluble vitamins (A, D, E, K).'})[r.id],
     why: r => ({[TAG]: 'Triacylglycerols are glycerol + three fatty acids (fats and oils).', 'Fatty acid': 'A fatty acid is a single long chain with a –COOH group.', Steroid: 'Steroids have four fused rings.', Phospholipid: 'Phospholipids contain a phosphate group.', 'Fat-soluble vitamin': 'The fat-soluble vitamins are A, D, E and K.'}), hints: () => ['Use Table 1 in References and the structures in your textbook.']},
-  {id: 'h', name: 'Hydrolyzable?', choice: ['Hydrolyzable', 'Non-hydrolyzable'], want: r => r.hyd, why: r => r.hyd === 'Hydrolyzable' ? {'Non-hydrolyzable': 'This lipid contains ester bonds, which water (with acid, base or an enzyme) can split.'} : {Hydrolyzable: 'There is no ester or amide bond to split. A free fatty acid is already the product of hydrolysis.'}, right: r => r.hyd === 'Hydrolyzable' ? 'It has ester bonds.' : 'No ester or amide bonds.', hints: () => ['Hydrolyzable lipids have ester or amide bonds.']}]});
+  {id: 'h', name: 'Hydrolyzable?', choice: ['Hydrolyzable', 'Non-hydrolyzable'], want: r => r.hyd, why: r => r.hyd === 'Hydrolyzable' ? {'Non-hydrolyzable': 'This lipid contains ester bonds, which water (with acid, base or an enzyme) can split.'} : {Hydrolyzable: 'There is no ester or amide bond to split. ' + ({cho: 'The rings are joined by C–C bonds, and water cannot break those.', vit: 'It is a carbon chain and ring with one –OH.'}[r.id] || 'A free fatty acid is already the product of hydrolysis.')}, right: r => r.hyd === 'Hydrolyzable' ? 'It has ester bonds.' : 'No ester or amide bonds.', hints: () => ['Hydrolyzable lipids have ester or amide bonds.']}]});
 function renderCls(el){ el.innerHTML = `<h2>📚 A.1 Classify the lipids</h2><div class="molrow"><div class="mol"><img src="../../img/mol/cholesterol.svg" alt="Cholesterol: four fused rings with an OH group and a hydrocarbon tail"><b>Cholesterol</b></div></div>${A1.html()}${A1.done() ? L.nextBtn('look', 'Look and smell (A.2–A.3)') : ''}`; A1.wire(el); }
 
 /* ======================= A.2–A.3 appearance and odor ======================= */
@@ -212,6 +212,7 @@ const solidStep = id => ({id, kind: 'custom', label: `Weigh about ${SOL[id].g} g
     BALW.onRecord = (raw, v) => { const want = SOL[id].g, prev = ['ste', 'cet', 'lan'].slice(0, ['ste', 'cet', 'lan'].indexOf(id)).reduce((a, k) => a + lo[k], 0);
       if (v > 20) return balMsg('That reading includes the beaker. Tare (0) with Beaker 1 on the pan, then add the solid.', 'bad');
       if (prev && Math.abs(v - (prev + lo[id])) < .02) return balMsg(`That reading still includes the ${['ste', 'cet'].filter(k => lo[k] && k !== id).map(k => SOL[k].name).join(' and ')}. Tare again before adding the next solid.`, 'bad');
+      if (v - lo[id] > .05) return balMsg(`That reading includes what was already in Beaker 1. Tare (zero) with Beaker 1 on the pan, then add the ${SOL[id].name}.`, 'bad');
       if (Math.abs(v - want) > want * .05 + .03) return balMsg(`Aim for about ${want} g (within 0.1 g). ${v < want ? 'Add a little more.' : 'Take a little off.'}`, 'warn');
       lo['rec_' + id] = raw; adv(); };
     L.wireBalance(BALW, rer); const add = d => { lo[id] = Math.max(0, +(lo[id] + d).toFixed(3)); const b = L.balanceState('top'); if (b) b.recent = []; save(); rer(); };
@@ -268,7 +269,7 @@ function renderLot(el){ const s = S(), done = LO.done();
   el.innerHTML = `<h2>🧴 C. Hand lotion</h2><p class="tip">Make C.1 with every ingredient. Then make C.2 and C.3 the same way, each with one ingredient left out, and test a commercial lotion (C.4). Do not put the lotion on your skin.</p>
    <div class="bench"><div class="scene">${lotScene()}</div><div class="ctl">${LO.html()}</div></div>
    ${done ? `<h3>Your lotions</h3><div class="vials">${LOTS.map(r => `<div class="vial">${s.made[r.id] ? lotSVG(lotKind(r.id)) : '<div style="height:90px;display:grid;place-items:center" class="tip">(not made yet)</div>'}<b>${esc(r.name)}</b>
-     <div class="btnrow">${s.made[r.id] ? (s.phd[r.id] ? `<svg viewBox="0 0 44 14" width="88" height="28" role="img" aria-label="pH paper with lotion on it">${PH.strip(null, 2, 1, lotPH(r.id))}</svg>` : `<button class="btn go" data-ph="${r.id}">Spread a thin layer on pH paper</button>`) + (LEFT_OK[r.id] && !L.cdone('lot_' + r.id + '_d') ? `<button class="btn" data-rm="${r.id}">↺ Make it again</button>` : '')
+     <div class="btnrow">${s.made[r.id] ? (s.phd[r.id] ? `<svg viewBox="0 0 44 14" width="88" height="28" role="img" aria-label="pH paper with lotion on it">${PH.strip(null, 2, 1, lotPH(r.id))}</svg>` : `<button class="btn go" data-ph="${r.id}">Spread a thin layer on pH paper</button>`) + (LEFT_OK[r.id] && lf()[r.id] && lf()[r.id] !== LEFT_OK[r.id] ? `<p class="tip" style="flex-basis:100%;margin:2px 0">👉 Check the card title: which ingredient does ${esc(r.name.split(' ')[0])} leave out?</p>` : '') + (LEFT_OK[r.id] && (!L.cdone('lot_' + r.id + '_d') || lf()[r.id] !== LEFT_OK[r.id]) ? `<button class="btn" data-rm="${r.id}">↺ Make it again</button>` : '')
        : r.id === 'c4' ? `<button class="btn go" data-mk="${r.id}">Get a commercial lotion</button>` : `<span class="tip">Make it the same way, but leave out:</span>${seedOrder('lv', 3).map(i => LEAVE[i]).map(([v, nm]) => `<button class="btn" data-lv="${r.id}|${v}">${nm}</button>`).join('')}`}</div></div>`).join('')}</div>
      <div class="ref">${PH.chart()}</div>${LOT.html()}` : ''}
    ${lotDone() ? fb('✅ Part C recorded.', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
@@ -278,7 +279,8 @@ function renderLot(el){ const s = S(), done = LO.done();
     lf()[id] = v; s.made[id] = leftKind(v); s.phd[id] = 0;
     if (v !== LEFT_OK[id]) note(`${row.name.split(' ')[0]}: left out the ${LEAVE.find(x => x[0] === v)[1]}, not the ${LEAVE.find(x => x[0] === LEFT_OK[id])[1]}.`);
     L.announce(`${row.name.split(' ')[0]} made without the ${LEAVE.find(x => x[0] === v)[1]}.`); save(); rer(); });
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm; delete s.made[id]; delete lf()[id]; s.phd[id] = 0; save(); rer(); });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm; delete s.made[id]; delete lf()[id]; s.phd[id] = 0;
+    ['d', 'p'].forEach(x => { const k = 'lot_' + id + '_' + x, C = L.S.calc; ['ok', 'v', 'fb', 'tried'].forEach(f => delete C[f][k]); });   /* a remade lotion is described and tested again */ save(); rer(); });
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { s.phd[b.dataset.ph] = 1; save(); rer(); }); }
 /* hands-on: drag Beaker 1 onto the balance, tap the balance to tare, tap the water bath or the beaker to wait or stir */
 function lotHands(el){ const at = LO.rec().at, on = L.balanceState('top') && L.balanceState('top').on, items = [];

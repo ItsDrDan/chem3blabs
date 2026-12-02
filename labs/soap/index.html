@@ -44,8 +44,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, rnd} = L;
@@ -294,7 +294,7 @@ for (let i = 1; i <= 6; i++) ACALC['a_r' + i] = {lab: `A.4 Look, reading ${i}`, 
   right: () => { const r = A().recs[i - 1], w = r ? appIdx(r.x, r.crust) : 0; return ['The oil and water have not mixed yet: little soap has formed.', 'Some soap has formed and starts to mix the oil into the water.', 'Most of the oil has reacted. The film shows some is still left.', 'No oily layer is left. The done test will tell you for sure.', 'The paste is drying out. Stir in 1 mL of distilled water so you can keep stirring.'][w]; }};
 for (let i = 1; i <= 4; i++) ACALC['a_dt' + i] = {lab: `A.5 Done test ${i}`, choice: DT, want: () => { const r = A().tests[i - 1]; return r && oilDrops(r.x) ? DT[1] : DT[0]; }, hints: () => ['Look only at the surface of the hot water in the tube.', 'Yellow drops floating on top are unreacted fat.'],
   why: () => ({[DT[0]]: 'Look at the surface of your tube again. Something is floating there.', [DT[1]]: 'Look again: nothing floats on the surface of your tube.'}),
-  right: () => { const r = A().tests[i - 1]; return r && oilDrops(r.x) ? 'Oil drops mean unreacted fat. The draft says heat and stir 10 more minutes, then test again.' : 'No oil drops: the fat has reacted. The soap dissolves and foams in hot water.'; }};
+  right: () => { const r = A().tests[i - 1]; return r && oilDrops(r.x) ? 'Oil drops mean unreacted fat. The procedure says heat and stir 10 more minutes, then test again.' : 'No oil drops: the fat has reacted. The soap dissolves and foams in hot water.'; }};
 const recKey = i => 'r' + (i + 1), dtKey = i => 'dt' + (i + 1);
 /* balances */
 const BAL1 = {id: 'tb', type: 'top', tareWarn: false, label: 'Mass of coconut oil', onLabel: '100-mL beaker on the pan', putLabel: 'Put the beaker on the pan', item: () => S().beak + A().oil, onRecord: null};
@@ -314,7 +314,7 @@ function stepCtl(st){ const a = A();
   return ''; }
 function heatCtl(){ const a = A(), o = a.open;
   if (o){ const k = o.kind === 'rec' ? recKey(o.i) : dtKey(o.i), r = o.kind === 'rec' ? a.recs[o.i] : a.tests[o.i];
-    const head = o.kind === 'rec' ? `<h3>📝 A.4 Look at ${fmtM(r.t)}</h3>` : `<h3>🧪 A.5 Done test at ${fmtM(r.t)}</h3><p class="tip">A pea-size sample of the paste is in the tube of hot distilled water. You stirred and swirled it.</p><div class="dtfig">${dtSVG(r.x)}</div>`;
+    const head = o.kind === 'rec' ? `<h3>📝 A.4 Look at ${fmtM(r.t)}</h3>` : `<h3>🧪 A.5 Done test at ${fmtM(r.t)}</h3><p class="tip">A pea-size sample of the mixture is in the tube of hot distilled water. You stirred and swirled it.</p><div class="dtfig">${dtSVG(r.x)}</div>`;
     const fin = obsOK(k, obsKeys(k));
     return head + obsHTML(k, o.kind === 'rec' ? 'What does the mixture look like?' : 'What do you see in the tube?', obsKeys(k))
       + (fin ? (o.kind === 'dt' ? fb('Instructor check: your done-test tube and your call are saved for your report.', 'info') : '') + `<div class="btnrow"><button type="button" class="btn primary" id="hBack">Back to the beaker →</button></div>` : ''); }
@@ -326,7 +326,7 @@ function heatCtl(){ const a = A(), o = a.open;
    <div class="btnrow"><button type="button" class="btn" id="rec" ${nRec >= 6 ? 'disabled' : ''}>📝 Record the look now</button><button type="button" class="btn" id="dt" ${nT >= 4 ? 'disabled' : ''}>🧪 A.5 Done test</button></div>
    ${nRec ? `<ul class="rlist">${a.recs.map((r, i) => `<li>${fmtM(r.t)}: ${esc(L.S.calc.v['a_' + recKey(i)] || '…')}</li>`).join('')}</ul>` : ''}
    ${nT ? `<ul class="rlist">${a.tests.map((r, i) => `<li>Done test at ${fmtM(r.t)}: ${esc(L.S.calc.v['a_' + dtKey(i)] || '…')}</li>`).join('')}</ul>` : ''}
-   <p class="tip">Water added: ${a.water} mL.${nRec < 3 ? ' Your report has rows for 10, 20 and 30 minutes: record the look at least 3 times.' : ''}</p>
+   <p class="tip">Water added: ${a.water} mL.${nRec < 3 ? ' Your report has rows for 10, 20 and 30 minutes: record the look at least 3 times.' : ''}${!(lastOK && nRec >= 3) ? ' The “Stop heating” button opens after you record the look 3 times and call a done test.' : ''}</p>
    ${lastOK && nRec >= 3 ? `<div class="btnrow"><button type="button" class="btn" id="goSalt">Stop heating; go to A.6 →</button></div>` : ''}`; }
 function renderA(el){ const a = A(), st = curStep(), i = a.ph;
   const steps = ASTEPS.map((q, j) => { const cls = j < i ? 'ok' : j === i ? 'now' : ''; const v = q.kind === 'pick' && j < i ? ` <b>(${esc((q.choices.find(c => c[1] === a[pickVar(q.id)]) || [''])[0])})</b>` : q.kind === 'clock' && j < i ? ` <b>(${fmtM(a.tt[q.id] || 0)})</b>` : '';
@@ -353,7 +353,7 @@ function wireA(el){ const a = A(), st = curStep(); L.wireCalc(el); wireObs(el, o
   if (st.kind === 'cyl'){ const h = $('pourH'), sc = () => { const s = $('aScene'), sv = s && s.querySelector(':scope > svg'); if (sv) sv.outerHTML = aSVG(); };
     L.hold(h, {tick: dt => { a.naoh = Math.min(10.4, +(a.naoh + dt * 1.6).toFixed(3)); if (a.naoh >= 10.4) slip('over', 'A.3: the 10-mL graduated cylinder was filled to the top.'); sc(); }, stop: () => { save(); rer(); }});
     $('pourOut').onclick = () => { a.naoh = Math.max(0, +(a.naoh - .3).toFixed(3)); save(); rer(); };
-    const rd = $('cylRead'); if (rd) rd.onclick = () => L.readScale({title: 'Read the 10-mL graduated cylinder', value: a.naoh, minor: .1, dec: 2, unit: 'mL'}, (raw, v, info) => { a.naohRec = raw; if (info && info.parallax) note(`A.3: the cylinder was read with the eye ${L.eyeText(info.eye)} (${raw} mL).`);
+    const rd = $('cylRead'); if (rd) rd.onclick = () => L.readScale({title: 'Read the 10-mL graduated cylinder', value: a.naoh, minor: .1, every: 1, dec: 2, unit: 'mL'}, (raw, v, info) => { a.naohRec = raw; if (info && info.parallax) note(`A.3: the cylinder was read with the eye ${L.eyeText(info.eye)} (${raw} mL).`);
       if (Math.abs(a.naoh - 5) > .25) note(`A.3: ${r1(a.naoh)} mL of 6 M NaOH was measured (the procedure says 5.0 mL).`); adv(); }); } }
 function onPick(id, v){ if (id === 'cl' && v === 'loose') slip('loose', 'A.2: the beaker was not clamped, so it floated and tipped in the bath.');
   if (id === 'add' && v === 'fast'){ slip('fast', 'A.3: the NaOH was poured in quickly, so the hot mixture spattered.'); L.toast('⚠️ The hot mixture spattered. Pour 6 M NaOH slowly. Rinse any splash with water for 15 minutes.'); }
@@ -443,8 +443,10 @@ const solid = v => v === CL[2];
 const B4F = {hard: ag => solid(bCall(ag, 'ca')) || solid(bCall(ag, 'mg')), acid: ag => solid(bCall(ag, 'h')), both: ag => !(solid(bCall(ag, 'ca')) || solid(bCall(ag, 'mg')) || solid(bCall(ag, 'h')))};
 const B4 = Bench.choiceTable({key: 'b4', rows: [{id: 'hard', name: 'B.4 Which formed a solid in hard water (tube 2 or 3)?'}, {id: 'acid', name: 'B.4 Which formed a solid in acid (B.3)?'}, {id: 'both', name: 'B.4 Which kept going (no solid) in both hard water and acid?'}],
   cols: [{id: 'a', name: 'From your results', choice: SETN, want: r => setName(B4F[r.id]), hints: r => ['Use your own calls in the Part B tables.', r.id === 'both' ? 'Which one never showed a solid, scum or oily layer?' : 'Which rows say “white solid, scum or oily layer” in that column?'],
-    why: () => Object.fromEntries(SETN.map(s => [s, 'Check that set against your own Part B calls, one cleaning agent at a time.'])),
-    right: r => ({hard: 'Soaps form insoluble calcium and magnesium salts. Detergents do not.', acid: 'Acid turns a soap into its fatty acid, which does not dissolve.', both: 'The detergent’s sulfate head works in hard water and in acid.'})[r.id]}]});
+    why: r => Object.fromEntries(SETN.map(s => [s, 'Check that set against your own Part B calls, one cleaning agent at a time.' + (r.id !== 'hard' ? acidNote() : '')])),
+    right: r => ({hard: 'Soaps form insoluble calcium and magnesium salts. Detergents do not.', acid: 'Acid turns a soap into its fatty acid, which does not dissolve.', both: 'The detergent’s sulfate head works in hard water and in acid.'})[r.id] + (r.id !== 'hard' ? acidNote() : '')}]});
+/* a soap tube stopped before the litmus turned red never got enough acid to show its fatty acid: say so where B.4 asks about acid */
+function acidNote(){ const short = [['our', 'own soap'], ['com', 'commercial soap']].filter(([ag]) => bCall(ag, 'h') && !solid(bCall(ag, 'h'))); return short.length ? ` Your ${short.map(x => x[1]).join(' and ')} tube${short.length > 1 ? 's' : ''} in B.3 never got enough acid to turn the litmus red. You can tap that square in B.3, tap ↺ Redo this tube, and add HCl until the litmus turns red.` : ''; }
 const bAll = () => B.allDone() && (aDone() ? B2.allDone() : false);
 function renderB(el){ B.render(el, `<h2>🫧 B. Properties of soap and detergent</h2><p class="tip">Test the commercial soap and the detergent while your soap is heating. Test your own soap when Part A is done. Use 2 mL of solution per tube.</p><div class="ref phchart">${phChart()}</div>`);
   const d = document.createElement('div'); el.appendChild(d);

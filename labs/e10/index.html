@@ -30,8 +30,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
 'use strict';
@@ -310,12 +310,14 @@ const CD = LabKit.Flow({key: 'cd', steps: () => [
 function frontWord(R){ const h = T.hv(R); if (h > R.H + 1e-9) return 'The front reached the top edge: it ran off.'; const d = R.H - h; return d > 2.5 ? 'The front is well below the top.' : d > 1.4 ? 'The front is getting close: about ' + d.toFixed(0) + ' cm from the top.' : d > .6 ? 'The front is about 1 cm from the top.' : 'The front is almost at the top edge.'; }
 function plateProblem(){ const R = RUN(); if (T.sub(R)) return 'The origin was below the solvent surface: the samples dissolved into the solvent pool. No usable spots.'; if (R.ink) return 'The ink line dissolved and ran up the plate; the spots are lost in the ink streaks.';
   for (let i = 0; i < 6; i++) if (!T.seen(R, i).length) return `Lane ${i + 1} shows no spot.`; return ''; }
+/* the OTC sample's brand name stays hidden until Lab detective, so C.7 is answered from the Rf values, not the label */
+const otcCode = () => `OTC tablet ${'ABCDEFGH'[S().otc] || 'X'} (label hidden)`;
 function redo(){ const s = S(); s.tries++; s.run = makeRun(s.otc); CP.reset(); CD.reset(); s.lab = false; Object.keys(s.calc.ok).filter(k => /^(tf|td|trf)/.test(k)).forEach(k => ['ok', 'v', 'as', 'fb', 'tries', 'tried'].forEach(f => delete s.calc[f][k])); save(); L.go('tprep'); }
 const tlcDevDone = () => CD.done() && !plateProblem();
 function renderTprep(el){ const R = CP.rec(), s = S();
   const sc = R.at < 2 ? T.chamber([RUN()], {cover: R.val.cov === 'cover', empty: !R.done.sol, bw: 120, bh: 150, alt: `400-mL beaker${R.done.sol ? ` with about ${RUN().p} cm of TLC solvent` : ''}.`, label: R.done.sol ? '75% ethyl acetate / 25% hexane' : '400-mL beaker'}) : T.bench([RUN()], {U: 22, names: ['TLC plate'], alt: `Silica TLC plate${RUN().marked ? ', origin line drawn' : ''}${RUN().spotted ? ', six samples spotted' : ''}.`});
   el.innerHTML = `<h2>🧫 C.1–C.3 Prepare and spot the TLC plate</h2><p class="tip">Silica gel is very polar. Less polar compounds travel farther.</p>
-   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${esc(OTC[s.otc].name)}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el);
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${CP.html()}${s.lab ? `<p>OTC pain reliever (lane 6): <b>${otcCode()}</b></p>` : ''}</div></div>${CP.done() ? L.nextBtn('tdev', 'Develop the plate') : ''}`; CP.wire(el);
   L.scene(el.querySelector('.scene'), [{box: R.at < 2 ? [126, 86, 128, 156] : [120, 44, 140, 228], label: R.at < 2 ? 'Beaker' : 'TLC plate', tap: '[data-fdo="cp"]', verb: 'tap to do this step'}]); }
 function renderTdev(el){ const R = CD.rec(), P = RUN(), prob = CD.done() ? plateProblem() : '';
   const sc = R.at === 0 ? T.chamber([P], {cover: true, bw: 120, bh: 150, alt: 'Covered chamber, ready.'}) : R.at === 1 ? T.chamber([P], {inside: true, cover: true, bw: 120, bh: 150, alt: `The plate in the chamber${P.wall ? ', leaning on the beaker wall' : ''}. ${frontWord(P)}`, chips: [LabKit.fmt(P.t, 'min')]})
@@ -345,7 +347,7 @@ function renderTmeas(el){ const s = S(), m = s.meas, R = RUN(), its = tItems(), 
     <div class="picks">${its.map(x => `<button class="btn" data-it="${x.id}" aria-pressed="${x.id === it.id}">${esc(x.label)}${(x.id === 'f' ? L.cdone('tf') : L.cdone('trf' + x.id)) ? ' ✓' : ''}</button>`).join('')}</div>
     <div class="btnrow"><button class="btn" id="zero">${m.zero === 'edge' ? 'Slide the ruler: 0 on the origin line' : 'Slide the ruler: 0 at the bottom edge'}</button></div>${zoom}
     ${it.id === 'f' ? L.cInput('tf', 'Distance from origin to solvent front (cm)') : L.cInput('td' + it.id, 'Distance from origin to spot center (cm)') + (L.cdone('td' + it.id) && L.cdone('tf') ? L.cInput('trf' + it.id, 'R<sub>f</sub> = spot ÷ solvent') : L.cdone('td' + it.id) ? '<p class="tip">Measure the solvent front first.</p>' : '')}</div></div>
-   ${tKeys().every(L.cdone) ? `<h3>C.7 What is in ${esc(OTC[s.otc].name)}?</h3>${ID.html()}` : ''}${tMeasDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
+   ${tKeys().every(L.cdone) ? `<h3>C.7 What is in ${otcCode()}?</h3>${ID.html()}` : ''}${tMeasDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
   L.wireCalc(el); ID.wire(el);
   el.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { m.it = b.dataset.it; save(); rer(); });
   $('zero').onclick = () => { m.zero = m.zero === 'edge' ? 'origin' : 'edge'; save(); rer(); }; }

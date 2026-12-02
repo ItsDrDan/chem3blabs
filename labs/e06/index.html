@@ -30,8 +30,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -230,7 +230,7 @@ function bState(m, R){ const cat = +(R.val.cat || 0) > 0, t = (R.t.bh || 0) / 60
 const BG = Bench.grid({key: 'b3', rows: MROWS, cols: [{id: 'od', name: 'B.3 Odor', short: 'B.3 Ester'}],
   steps: r => { const m = mixOf(r.id); return [{id: 'mx', kind: 'pick', label: `B.2 Mix 3 mL of ${m.alc.toLowerCase()} with ${m.id === 'm1' ? 'a spatula tip of salicylic acid' : '1 mL of glacial acetic acid'}. Where?`, choices: [['In the fume hood', 'hood'], ['At my bench', 'bench']]},
     {id: 'cat', kind: 'pick', label: 'Catalyst', choices: [['Cautiously add 15 drops of 85% H₃PO₄ and stir', 15], ['Skip the catalyst', 0]]},
-    {id: 'bh', kind: 'wait', label: `In the boiling-water bath (${m.time} min for mixture ${m.n})`, secs: 300, doneLabel: 'Take it out'},
+    {id: 'bh', kind: 'wait', label: `In the boiling-water bath (${m.time} min for mixture ${m.n})`, secs: 300, says: m.time * 60, max: Math.max(1800, m.time * 90), doneLabel: 'Take it out'},
     {id: 'sm', kind: 'pick', label: 'Smell it', choices: [['Breath of fresh air, then waft from the tube', 'tube'], ['Pour into about 15 mL of hot water in a small beaker, then waft', 'beaker']]}]; },
   look: (r, c, R) => { const m = mixOf(r.id), s = bState(m, R), inBath = R.done.cat && !R.done.bh; if (R.val.mx === 'bench') slip('hoodB', `B.2: mixture ${m.n} (glacial acetic acid or salicylic acid with an alcohol) was mixed at the bench, not in the fume hood.`); if (R.done.cat && !s.cat) slip('nocat', `B.3: mixture ${m.n} was heated without the H₃PO₄ catalyst.`); if (R.done.bh && s.t < m.time) slip('bshort', `B.3: mixture ${m.n} came out of the bath after ${Math.round(s.t)} min (the manual says ${m.time}).`);
     const ly = R.done.mx ? [{mL: 4 + (R.done.cat ? .75 : 0), c: m.id === 'm1' ? '#e9e2cf' : '#dde7ef', op: .6}] : [];
@@ -276,7 +276,7 @@ const GC2 = Bench.grid({key: 'c2', rows: ROWC, cols: [{id: 'ap', name: 'C.2 In w
   hint: () => ['Look at the bottom of your tube.'], why: (r, c, R) => (R.val.sm === 'sniff' ? '⚠️ Waft, never sniff over the tube. ' : '') + 'The ester is nonpolar enough not to dissolve, and denser than water, so it sinks.'});
 const C3_CH = ['Oily layer gone; wintergreen odor gone', 'Oily drops still there; still smells of wintergreen'];
 const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH and heat', short: 'C.3 NaOH, heat'}],
-  steps: () => [{id: 'na', kind: 'pick', label: 'Add 10% NaOH', choices: [['1 mL (about 20 drops)', 20], ['5 drops', 5]]}, {id: 'bh', kind: 'wait', label: 'In the boiling-water bath (up to 30 min, until the oily layer is gone)', secs: 300, doneLabel: 'Take it out'},
+  steps: () => [{id: 'na', kind: 'pick', label: 'Add 10% NaOH', choices: [['1 mL (about 20 drops)', 20], ['5 drops', 5]]}, {id: 'bh', kind: 'wait', label: 'In the boiling-water bath (up to 30 min, until the oily layer is gone)', secs: 300, says: 1800, saysText: 'up to 30 min', max: 2400, doneLabel: 'Take it out'},
     {id: 'cl', kind: 'do', label: 'Cool it in cold water, then waft'}],
   look: (r, c, R) => { const s = cState(), inBath = R.done.na && !R.done.bh; if (R.done.bh && s.oily) slip('c3', s.nb < MS ? 'C.3: only 5 drops of NaOH were used, not enough base to split all the ester.' : `C.3: the tube came out of the bath after ${Math.round(s.t)} min with oily drops still left.`);
     const tag = !R.done.na ? 'oily drops' : s.oily ? (s.pheno ? 'white solid + oily drops' : R.t.bh ? 'oily drops left' : 'oily drops') : 'one clear layer';

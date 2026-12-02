@@ -32,7 +32,7 @@
 .chart .sw{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 0;padding:0;list-style:none}
 .chart .sw li{display:flex;flex-direction:column;align-items:center;min-width:42px;font-size:12px;font-weight:700;color:#1e293b}
 .chart .sw li span.c{display:block;width:34px;height:18px;border-radius:4px;border:1px solid #64748b}
-.padchip{display:inline-block;width:30px;height:16px;border-radius:4px;border:1px solid #475569;vertical-align:middle;margin:0 4px}
+.padchip{display:inline-block;width:34px;height:18px;border-radius:4px;border:1px solid #475569;vertical-align:middle;margin:0 4px}
 .rdbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .timer{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:800;background:#0d1b24;color:#7ef0b0;border-radius:10px;padding:4px 12px;display:inline-block}
 .pt5 td,.pt5 th{text-align:center}
@@ -40,8 +40,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -128,6 +128,8 @@ function stripSVG(l){ const st = AS(l), K = Art.kit(), W = 380, H = 236, by = H 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">${K.defs()}${s}</svg>`; }
 
 /* the color chart on the strip bottle: every block has its label (and its color name for screen readers), so it is not color-only */
+/* the pad's own chart row, repeated inside its reading box so the chip and the blocks are on one phone screen (the full chart, with color names for screen readers, is below) */
+const rowChart = p => `<div class="chart" aria-hidden="true" style="margin:4px 0"><ul class="sw">${p.blocks.map(b => `<li><span class="c" style="background:${b[1]}"></span>${esc(b[0])}</li>`).join('')}</ul></div>`;
 const chartHTML = () => `<div class="chart" role="group" aria-label="Color chart on the strip bottle">${PADS.map(p => `<div class="crw"><b>${p.name}</b>${p.unit ? ' (' + p.unit + ')' : ''} · <span class="tip">read at ${rtLabel(p.t)}</span><ul class="sw">${p.blocks.map(b => `<li title="${esc(b[2])}"><span class="c" style="background:${b[1]}" aria-hidden="true"></span>${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></li>`).join('')}</ul></div>`).join('')}
   <div class="crw tip">${UNUSED.map(u => `${u[1]} (read at ${rtLabel(u[2])})`).join(', ')}: not used in this experiment.</div></div>`;
 
@@ -140,7 +142,7 @@ const RT = Bench.choiceTable({key: 'rt', rows: PADS.map(p => ({id: p.id, name: p
 const ACALC = {}; LET.forEach(l => PADS.forEach(p => { const k = akey(l, p.id);
   ACALC[k] = {lab: `A.5 Sample ${l}: ${p.name}`, choice: p.blocks.map(b => b[0]),
     want: () => { const r = AS(l).reads[p.id]; return p.blocks[Math.round(r ? r.x : pat(l).pads[p.id])][0]; },
-    hints: () => ['Compare the color chip of your pad with each block in the pad’s row of the chart.', 'Pick the block that matches best. Each block also has a color name, and so does your pad (in its description).'],
+    hints: () => ['Compare the color chip of your pad with each block in the pad’s row of the chart.', 'Look at the two blocks on each side of your first pick. Is your pad lighter or darker than each?'],
     why: () => { const r = AS(l).reads[p.id], w = Math.round(r ? r.x : 0); return Object.fromEntries(p.blocks.map((b, i) => [b[0], i === w ? '' : `The ${b[0]} block is ${b[2]}. Your pad matches a block ${i > w ? 'to the left of' : 'to the right of'} it on the chart.`])); },
     right: () => p.why}; }));
 function aDoneStrip(l){ const st = AS(l); return st.at >= 4 && PADS.every(p => L.cdone(akey(l, p.id))); }
@@ -168,7 +170,7 @@ function renderA(el){ const A = S().A, l = curL(), st = AS(l), allRead = PADS.ev
         <div class="rdbtns" role="group" aria-label="Read a pad now">${PADS.map(p => st.reads[p.id] ? `<span class="pill">${p.name}: read at ${fmtT(st.reads[p.id].t)}</span>` : `<button type="button" class="btn" data-ard="${p.id}">Read ${p.id === 'ph' ? 'pH' : p.name.toLowerCase()}</button>`).join('')}</div>
         ${allRead ? '<div class="btnrow"><button type="button" class="btn primary" id="aDone">Put the strip down</button></div>' : ''}`; }
     return `<li class="${cls}">${esc(lab)}${val}${ctl}</li>`; }).join('');
-  const boxes = PADS.filter(p => st.reads[p.id]).map(p => { const r = st.reads[p.id]; return `<div class="qbox"><b>${p.name}</b>: your pad at ${fmtT(r.t)} <span class="padchip" role="img" aria-label="${esc(padWord(p.id, r.x))}" style="background:${padCol(p.id, r.x)}"></span>${L.cInput(akey(l, p.id), 'Closest block' + (p.unit ? ' (' + p.unit + ')' : ''))}</div>`; }).join('');
+  const boxes = PADS.filter(p => st.reads[p.id]).map(p => { const r = st.reads[p.id]; return `<div class="qbox"><b>${p.name}</b>: your pad at ${fmtT(r.t)} <span class="padchip" role="img" aria-label="${esc(padWord(p.id, r.x))}" style="background:${padCol(p.id, r.x)}"></span>${rowChart(p)}${L.cInput(akey(l, p.id), 'Closest block' + (p.unit ? ' (' + p.unit + ')' : ''))}</div>`; }).join('');
   const more = aDoneStrip(l) ? (A.i < 3 ? `<div class="btnrow"><button type="button" class="btn primary" id="aNext">A.6 Go to sample ${LET[A.i + 1]} →</button></div>` : aDone() ? fb('✅ Part A done. Your readings are in the table.', 'good') + L.nextBtn('b', 'Go to Part B') : '') : '';
   el.innerHTML = `<h2>🧻 A. Reading the urine test strips</h2><p class="tip">Simulated urine only. A.1: four large tubes hold samples W, X, Y and Z. Use a new strip for each sample. Each pad has its own read time on the bottle chart.</p>
    ${RT.done() ? '' : '<p class="tip">A.2: copy each pad’s read time from the bottle chart into the A.2 boxes below the chart.</p>'}
@@ -299,7 +301,8 @@ function renderSG(el){ const g = G(), k = sgCur(), fin = sgAllRec(), st = fin ? 
       else ctl = '<p class="tip" style="margin:4px 0">Copy the balance display into the box below and tap Record.</p>'; }
     return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; }).join('');
   const tbl = `<div class="tablewrap" tabindex="0" role="region" aria-label="B.4 masses (scrolls sideways)"><table><tr><th>Liquid</th><th>Mass of 10.00 mL (g)</th><th></th></tr>${SGL.map(x => `<tr><th>${x === 'wat' ? 'Water' : x}</th><td>${g.rec[x] != null ? esc(g.rec[x]) : '—'}</td><td>${g.rec[x] != null && !g.redo ? `<button type="button" class="btn" data-gre="${x}" aria-label="Weigh ${esc(sgName(x))} again">↺ Weigh again</button>` : ''}</td></tr>`).join('')}</table></div>`;
-  let calcs = ''; if (fin){ if (recV('wat') < 1) calcs = fb('You need the mass of 10.00 mL of water to divide by. Weigh the water again.', 'info'); else calcs = '<h3>B.4 Specific gravity</h3>' + LET.map(l => L.cInput('sg_' + l, `Sample ${l}`)).join(''); }
+  let calcs = ''; if (fin){ if (recV('wat') < 1) calcs = fb('You need the mass of 10.00 mL of water to divide by. Weigh the water again.', 'info'); else { calcs = '<h3>B.4 Specific gravity</h3>' + LET.map(l => L.cInput('sg_' + l, `Sample ${l}`)).join('');
+    if (LET.some(l => { const v = L.typedV('sg_' + l); return L.cdone('sg_' + l) && v != null && (v < .95 || v > 1.1); })) calcs += fb('Your math is right: sample mass ÷ water mass. Check the result, though: urine is a little denser than water, so a specific gravity should be a little above 1. Look at your masses. ↺ Weigh again fixes one.', 'warn'); } }
   const b5 = fin && LET.every(l => L.cdone('sg_' + l)) ? (aDone() ? `<h3>B.5 Compare with the strip</h3><div class="tablewrap" tabindex="0" role="region" aria-label="B.5 comparison (scrolls sideways)"><table><tr><th></th>${LET.map(l => `<th>${l}</th>`).join('')}</tr><tr><th>Measured (B.4)</th>${LET.map(l => `<td>${measSG(l).toFixed(3)}</td>`).join('')}</tr><tr><th>Strip (Part A)</th>${LET.map(l => `<td>${stripSG(l).toFixed(3)}</td>`).join('')}</tr></table></div>${B5.html()}${B5.done() ? B5W.html() : ''}` : fb('Finish Part A first: B.5 compares these numbers with your strip readings.', 'info')) : '';
   el.innerHTML = `<h2>⚖️ B.4 Specific gravity by weighing</h2><p class="tip">Option 2 (weighing). Weigh 10.00 mL of distilled water first, then 10.00 mL of each sample, using the same pipette.</p>
    ${fin ? fb('✅ All five liquids weighed.', 'good') : `<div class="bench"><div class="scene">${sgSVG()}</div><div class="ctl"><h3 style="margin-top:0">${esc(sgName(k)[0].toUpperCase() + sgName(k).slice(1))}</h3><ol class="steps">${li}</ol></div></div>${L.balanceHTML(BAL)}`}
@@ -323,7 +326,7 @@ function renderSG(el){ const g = G(), k = sgCur(), fin = sgAllRec(), st = fin ? 
     const vf = g.fill === 'above' ? 1 + (Math.random() < .5 ? -1 : 1) * L.rnd(.002, .004) : 1 + L.gauss() * .0003;
     g.m[k] = +(9.978 * sg * vf + L.gauss() * .001).toFixed(4); g.added = true; g.last = k; g.at++; L.announce('The pipette drained into the beaker.'); });
   el.querySelectorAll('[data-gre]').forEach(b => b.onclick = () => { const x = b.dataset.gre; if (!confirm(`Weigh 10.00 mL of ${sgName(x)} again? Your old mass for it is replaced.`)) return;
-    g.redo = x; g.at = 0; g.added = false; offPan(); (x === 'wat' ? LET : [x]).forEach(l => { const kk = 'sg_' + l; ['v', 'ok', 'fb', 'tried'].forEach(f => delete L.S.calc[f][kk]); }); save(); rer(); }); }
+    g.redo = x; g.at = 0; g.added = false; offPan(); (x === 'wat' ? LET : [x]).forEach(l => ['sg_' + l, 'b5_' + l + '_d'].forEach(kk => ['v', 'ok', 'fb', 'tried', 'tries'].forEach(f => delete L.S.calc[f][kk]))); save(); rer(); }); }   /* B.5 opens again too: it compares the new number */
 function sgSVG(){ const g = G(), k = sgCur(), K = Art.kit(), W = 380, H = 230, by = H - 30, bx = 150, bw = 86; let s = K.room(W, H, by);
   const on = balOn(), disp = L.balanceShown('ana') || '0.0000';
   s += `<rect x="${bx - 40}" y="${by - 34}" width="170" height="34" rx="5" fill="${K.enamel()}" stroke="#94a3b1"/><rect x="${bx + 70}" y="${by - 28}" width="54" height="16" rx="2" fill="#0d1b24"/>` + `<text x="${bx + 97}" y="${by - 16}" font-size="10" font-weight="700" text-anchor="middle" fill="#7ef0b0" font-family="monospace">${esc(disp)}</text>`;
@@ -398,12 +401,12 @@ function renderMet(el){ el.innerHTML = `<h2>🔥 What the results say about meta
 
 /* ======================= clean-up ======================= */
 const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
-  {id: 'st', q: 'The four used test strips', want: 'solid', because: 'the pads hold small amounts of chemicals.', why: {trash: 'The pads still hold chemicals (dyes, enzymes, nitroprusside). Used strips go in Solid waste.'}},
+  {id: 'st', q: 'The four used test strips', want: 'solid', because: 'the pads hold small amounts of chemicals.', why: {trash: 'The pads still hold chemicals (dyes, enzymes, nitroprusside), so they are not trash.'}},
   {id: 'pt', q: 'The paper towel you touched the wet strips to', want: 'solid', because: 'it is wet with sample and pad chemicals.', why: {trash: 'Only clean paper goes in the trash. This towel has sample and pad chemicals on it.'}},
   {id: 'be', q: 'The Benedict’s tubes (B.1) and their water rinses', want: 'aq', because: 'copper(II) and sugar dissolved in water. Never down the drain.', why: {drain: 'Copper is toxic to aquatic life. Never down the drain.', non: 'Benedict’s tubes hold copper salts and sugar in water, with no organic solvent.'}},
-  {id: 'ss', q: 'The sulfosalicylic acid tubes (B.2)', want: 'non', because: 'sulfosalicylic acid is an organic compound.', why: {aq: 'Sulfosalicylic acid is an organic compound, so these tubes go in Non-halogenated organic waste.'}},
-  {id: 'ag', q: 'The silver nitrate tubes (B.3), with their HNO₃', want: 'aq', because: 'silver ions and nitric acid in water. The chloride comes from salt, not from an organic halide.', why: {hal: 'The chloride is from NaCl, a salt. Halogenated waste is only for organic halides and Br₂ or I₂.', drain: 'Silver is toxic. Never down the drain.', solid: 'The bit of AgCl is in water, so the whole tube goes in Aqueous waste.'}},
-  {id: 'sm', q: 'The samples from the strip tubes, the samples weighed in B.4, and any leftover simulated urine', want: 'aq', because: 'water with dissolved salts, urea, glucose and protein. Never down the drain.', why: {drain: 'Only plain water goes down the drain. These samples have chemicals dissolved in them.', non: 'Urea, glucose and protein dissolved in water go to Aqueous waste.'}},
+  {id: 'ss', q: 'The sulfosalicylic acid tubes (B.2)', want: 'non', because: 'sulfosalicylic acid is an organic compound.', why: {aq: 'Sulfosalicylic acid is an organic compound. Which container takes organic compounds with no halogen?'}},
+  {id: 'ag', q: 'The silver nitrate tubes (B.3), with their HNO₃', want: 'aq', because: 'silver ions and nitric acid in water. The chloride comes from salt, not from an organic halide.', why: {hal: 'The chloride is from NaCl, a salt. Halogenated waste is only for organic halides and Br₂ or I₂.', drain: 'Silver is toxic. Never down the drain.', solid: 'The bit of AgCl is sitting in water with dissolved silver ions, so the tube holds a liquid.'}},
+  {id: 'sm', q: 'The samples from the strip tubes, the samples weighed in B.4, and any leftover simulated urine', want: 'aq', because: 'water with dissolved salts, urea, glucose and protein. Never down the drain.', why: {drain: 'Only plain water goes down the drain. These samples have chemicals dissolved in them.', non: 'These samples hold no organic solvent: urea, glucose and protein are dissolved in water.'}},
   {id: 'wb', q: 'The water from the boiling-water bath, once it is cool', want: 'drain', because: 'it is plain tap water with no chemicals.', why: {aq: 'The bath water never touched a chemical. It is plain water.'}},
   {id: 'gl', q: 'Your gloves, with nothing spilled on them', want: 'trash', because: 'nothing hazardous is on them.'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Do not pour any of the mixtures down the sink.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }

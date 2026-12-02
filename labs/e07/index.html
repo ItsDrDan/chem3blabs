@@ -32,8 +32,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -215,7 +215,7 @@ const B4 = Bench.grid({key: 'b4', rows: AMR, cols: [{id: 'ph', name: 'B.4 pH', s
     return Object.assign(amTube(r.id, {water: 1, stir: 1}, ph ? ['pH paper color: see the chart'] : []), {extra: ph ? (K, g) => phExtra(K, g, ph, R.val.p === 'dip') : null, alt: `Tube ${amOf(r.id).n}${ph ? (R.val.p === 'dip' ? ': the pH paper is soaking in the tube' : `, with pH paper that is ${PHW[ph]}`) : ''}. A pH color chart is beside it.`}); },
   ask: () => 'What color was the pH paper, and which pH on the chart did it match?', keys: () => [[/color|colou|blue|green|purple|violet|teal|dark|ph|\d/i, 'What color did the paper turn?']],
   choices: () => [...[7, 8, 9, 10, 11, 12].map(p => 'pH ' + p), NO_PH], want: (r, c, R) => R.val.p === 'dip' ? NO_PH : 'pH ' + phRead(r.id, R.val.p),
-  wrong: (r, c, R) => R.val.p === 'dip' ? Object.fromEntries([7, 8, 9, 10, 11, 12].map(p => ['pH ' + p, 'The paper went into the tube. Its dye leaked into the sample, so this reading does not count. Redo the tube with the rod.'])) : {[NO_PH]: 'You touched the paper with the rod, so the reading counts.'}, hint: () => ['Match the paper color to the chart in the picture.'],
+  wrong: (r, c, R) => R.val.p === 'dip' ? Object.fromEntries([7, 8, 9, 10, 11, 12].map(p => ['pH ' + p, 'The paper went into the tube. Its dye leaked into the sample, so this reading does not count. Redo the tube with the rod.'])) : Object.assign(Object.fromEntries([7, 8, 9, 10, 11, 12].map(p => { const w = phRead(r.id, R.val.p); return ['pH ' + p, `Hold the paper beside the chart again: your paper is a ${p < w ? 'higher' : 'lower'} pH than pH ${p}.`]; })), {[NO_PH]: 'You touched the paper with the rod, so the reading counts.'}), hint: () => ['Match the paper color to the chart in the picture.'],
   why: (r, c, R) => R.val.p === 'dirty' && r.id !== 'tea' ? 'Your rod carried triethylamine from tube 3, so this reading is too high. Rinse and dry the rod, then redo this tube.' : (R.val.p === 'dip' ? 'Never drop the paper into the tube. Its dye leaks into your sample, and the tube is used again in Part C. Redo it with the rod. ' : '') + (r.id === 'tea' ? 'An alkyl amine is a stronger base: pH 11–12.' : 'The lone pair is partly shared with the ring, so an aromatic amine is a weaker base: pH 8–9.')});
 function phExtra(K, g, ph, dip){ const x = g.xs[0] + g.tw + 30, y = g.top + 30; let o = dip ? '' : `<rect x="${x}" y="${y}" width="14" height="46" rx="2" fill="${PHC[ph]}" stroke="#334155" stroke-width=".8"/>` + K.label(x + 7, y + 62, 'pH paper', {fs: 9.5});
   o += K.label(g.W - 46, 22, 'chart', {fs: 9.5}) + [7, 8, 9, 10, 11, 12].map((p, i) => `<rect x="${g.W - 52}" y="${34 + i * 22}" width="26" height="18" fill="${PHC[p]}" stroke="#334155" stroke-width=".6"/>` + `<text x="${g.W - 58}" y="${47 + i * 22}" font-size="11" font-weight="700" text-anchor="end" fill="#1e293b">${p}</text>`).join('');
@@ -235,7 +235,7 @@ const hclStopped = R => Object.keys(R.val).some(k => /^h\d+$/.test(k) && R.val[k
 function cWant(id, drops){ const f = fracH(id, drops); if (id === 'tea') return f >= 1 ? CCH[2] : CCH[3]; return f >= 1 ? CCH[0] : f >= .9 ? CCH[1] : CCH[4]; }
 const C1 = Bench.grid({key: 'c1', rows: AMR, cols: [{id: 'hcl', name: 'C.1 After HCl', short: '+ HCl', reagent: '10% HCl, dropwise; blue litmus paper'}],
   steps: (r, c) => { const R = C1.rec ? C1.rec(r, c) : {val: {}}, st = []; let k = 1;
-    for (; k <= 14; k++){ st.push({id: 'h' + k, kind: 'pick', label: `Add 10% HCl one drop at a time, stirring after each drop, then touch the rod to blue litmus`, choices: [['+5 drops (one at a time, stirring after each), then test', 5], ['+1 drop, stir, test', 1], ['Stop adding HCl', 0]]}); if (R.val['h' + k] == null || R.val['h' + k] === 0) break; }
+    for (; k <= 14; k++){ st.push({id: 'h' + k, kind: 'pick', label: `Add 10% HCl one drop at a time, stirring after each drop, then touch the rod to blue litmus`, choices: [['+5 drops (one at a time, stirring after each), then test', 5], ['+1 drop, stir, test', 1], ['Stop adding HCl', 0]], fixed: true}); if (R.val['h' + k] == null || R.val['h' + k] === 0) break; }
     st.push({id: 'wf', kind: 'do', label: 'Breath of fresh air, then waft: any odor now?'}); return st; },
   look: (r, c, R) => { const d = hclDrops(R), f = fracH(r.id, d), red = litmusRed(r.id, d), tested = d > 0; if (R.done.wf && !red) slip('hcl', `C.1: HCl was stopped at ${d} drops for ${r.name.toLowerCase()}, before blue litmus turned red.`);
     const chips = [`${d} drop${d === 1 ? '' : 's'} of HCl added`]; if (R.done.wf) chips.push('👃 ' + (f >= 1 ? 'no amine smell' : 'amine smell still there'));

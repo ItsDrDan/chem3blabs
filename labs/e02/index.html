@@ -23,9 +23,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
-<script src="../../shared/modelkit.js?v=2"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/modelkit.js?v=3"></script>
 <script>
 'use strict';
 const L = Lab, K = Kit, {$, esc, fb} = L;
@@ -74,7 +74,7 @@ const kitTable = () => `<div class="tablewrap"><table class="kt"><tr><th>Ball</t
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p><b>Alkanes</b> are saturated hydrocarbons: every carbon makes four single bonds, pointed to the corners of a tetrahedron (109.5°). In this lab you build alkanes, their isomers, cycloalkanes and haloalkanes with a model kit, draw them in several formats and name them.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? `<h3>Your model kit</h3>${kitTable()}<p class="tip">Tap a ball to add it; the new ball stays selected, so the next ball you tap bonds to it. Tap two atoms to bond them (that is how you close a ring). <b>+H Fill holes</b> puts an H in every open hole. A model is done when every hole is filled.</p>` + fb('✅ Model kits only today. Pieces stay out of your mouth and off the floor.', 'good') + L.nextBtn('pa', 'Go to Part A') : ''}`;
+  ${SAF.done() ? `<h3>Your model kit</h3>${kitTable()}<p class="tip">Tap a ball to add it; the new ball becomes the selected one (orange ring), so the next ball you tap bonds to it. To build on another atom, tap the selected atom to let go, then tap the atom you want. With an atom selected, tapping another atom bonds the two (that is how you close a ring). <b>+H Fill holes</b> puts an H in every open hole. A model is done when every hole is filled.</p>` + fb('✅ Model kits only today. Pieces stay out of your mouth and off the floor.', 'good') + L.nextBtn('pa', 'Go to Part A') : ''}`;
   SAF.wire(el); }
 
 /* ======================= shared: a molecule card (build → formulas) ======================= */
@@ -173,7 +173,7 @@ function renderB(el){ const g2 = K.molOf('b2').g; if (S().cur.B === 'b2' && !g2.
   cardStation(el, 'B', ['b1', 'b2'], `<h2>🔀 B. Constitutional isomers of C₄H₁₀</h2><p class="tip">Same formula, different order of bonded atoms. Build butane, rebuild it into its isomer, then look up their properties.</p>`,
     {ids: ['b3'], lab: () => 'B.3', done: b3Done, html: () => `<div class="rowcard" id="mw"><h3>B.3 Physical properties of the isomers of C₄H₁₀</h3><p class="tip">Use the Handbook table in 📋 References. Include the state and temperature of each density.</p>${propsHTML('bu', 'Butane')}${propsHTML('ib', '2-Methylpropane (isobutane)')}${b3Done() ? fb('✅ Same molar mass, but the branched isomer boils lower.', 'good') : ''}</div>`,
       after: () => bDone() ? fb('✅ B.1–B.3 done.', 'good') + L.nextBtn('pb4', 'Go to B.4: isomers of C₅H₁₂') : ''}); }
-function renderC(el){ cardStation(el, 'C', ['c3', 'c4', 'c5'], `<h2>⭕ C. Cycloalkanes</h2><p class="tip">Use the flexible bonds. Close each ring by tapping the last carbon, then the first.</p>`,
+function renderC(el){ cardStation(el, 'C', ['c3', 'c4', 'c5'], `<h2>⭕ C. Cycloalkanes</h2><p class="tip">Use the flexible bonds. Build the chain; the last carbon you added stays selected, so just tap the first carbon to close the ring.</p>`,
   {ids: [], after: () => cDone() ? fb('✅ Part C done: CₙH₂ₙ, two fewer H than the open chain.', 'good') + L.nextBtn('pd', 'Go to Part D') : ''}); }
 function renderD(el){ cardStation(el, 'D', ['d1', 'd2', 'd3'], `<h2>🟢 D. Haloalkanes</h2><p class="tip">Use the green (Cl), orange (Br) and purple (I) balls (these are this virtual kit’s colors; a real kit has its own color key). Each halogen makes one bond, like H.</p>`,
   {ids: [], after: () => dDone() ? fb('✅ D.1–D.3 done.', 'good') + L.nextBtn('pd4', 'Go to D.4: dichloropropanes') : ''}); }
@@ -215,7 +215,7 @@ function slotHTML(id){ const s = id[0], g = K.molOf(id).g, st = [{t: `Build a ne
   h += '</div></div>';
   if (slotBuilt(id)) h += `<div class="fld"><div class="lab2">Complete structural formula (drawn from your model)</div>${fullSVG(g, 'isomer ' + id.slice(1))}</div><div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('nm_' + id)}</div></div>`
     + (L.cdone('nm_' + id) ? K.textHTML('cf_' + id, 'Condensed structural formula', {ph: 'e.g. CH3CH(CH3)…'}) : '');
-  const nx = slots(s).find(x => !slotDone(x)); if (slotDone(id)) h += fb(`✅ Isomer ${id.slice(1)} done.`, 'good') + (nx ? `<div class="btnrow"><button type="button" class="btn go" data-pick="${nx}">Next: isomer ${nx.slice(1)} →</button></div>` : '');
+  const nx = slots(s).find(x => !slotDone(x)); if (slotDone(id)) h += fb(`✅ Isomer ${id.slice(1)} done.`, 'good') + (nx ? `<div class="btnrow"><button type="button" class="btn go" data-pick="${nx}">Next: isomer ${nx.slice(1)} →</button></div>` : s === 'p' && !b5Done() ? `<div class="btnrow"><button type="button" class="btn go" data-pick="b5">Next: B.5 properties →</button></div>` : '');
   return h + '</div>'; }
 function renderSet(el, s){ const P = s === 'p' ? 'B4' : 'D4', ids = slots(s), xs = s === 'p' ? ['b5'] : [];
   let cur = S().cur[P]; if (![...ids, ...xs].includes(cur)) cur = S().cur[P] = ids[0];

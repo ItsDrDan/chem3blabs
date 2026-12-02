@@ -31,8 +31,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, pick} = L;
@@ -130,6 +130,7 @@ const A = Bench.grid({key: 'a', rows: AROWS, cols: [{id: 'f', name: 'A.3 Ferment
   why: (r, c, R) => { const id = cid(r.id), F = fermState(r.id, R);
     if (F.air) return 'Careful: the bubble you left in the arm looks just like CO₂, so this tube cannot be trusted. Redo it and tilt the tube until the arm is completely full.';
     if (F.boiled) return 'The boiling bath killed the yeast, so nothing can ferment in this tube. Redo it in the 37 °C classroom bath.';
+    if (r.id === 'unk') return CARB[id].ferm ? 'Gas collected: something in your unknown was fermented by the yeast. Which known sugars did the same?' : 'No gas collected. Which known sugars gave no gas?';   /* the unknown's note never names its sugar */
     return CARB[id].ferm ? (id === 'suc' ? 'Yeast splits sucrose with invertase, then ferments the glucose and fructose: CO₂ collects.' : 'Yeast ferments this sugar to ethanol and CO₂; the CO₂ collects at the top.') : id === 'lac' ? 'Yeast has no enzyme to split lactose, so no CO₂.' : 'Yeast cannot break down starch, so no CO₂.'; }});
 function fermExtra(setup, pocket, full, label, bubbling){ return (K, g) => { const ax = g.W / 2 - 40, aw = 22, top = 46, bot = g.by - 30, cx = g.W / 2 + 52, cy = g.by - 50, rx = 44, ry = 32, armL = bot - top;
   let o = K.shadow(g.W / 2, g.by, 90, 4); const liq = '#efe3c4';
@@ -159,6 +160,7 @@ const B = Bench.grid({key: 'b', rows: BROWS, cols: [{id: 'ben', name: 'B.3 Bened
   wrong: (r, c, R) => { const w = benCall(benE(CARB[cid(r.id)].red, R.t.h || 0)); return Object.fromEntries(BEN_CH.filter(x => x !== w).map(x => [x, x === BEN_CH[0] ? 'Your tube is no longer clear blue.' : w === BEN_CH[0] ? 'Your tube is still clear blue: compare it with the water tube.' : 'Look at the color again and compare with 📋 References.'])); },
   hint: () => ['Compare with the water tube: that is what negative (clear blue) looks like.', 'Green, yellow, orange or brick-red all mean Cu₂O formed: positive.'],
   why: (r, c, R) => { const id = cid(r.id), t = R.t.h || 0; if (t < 180 && CARB[id].red > .5) return `Positive, but you heated only ${t / 60} min. Heat for 3–4 minutes to see the full color.`;
+    if (r.id === 'unk') return CARB[id].red > .5 ? 'Something in this tube reduced blue Cu²⁺ to Cu₂O. Which known sugars did the same?' : 'No Cu₂O formed. Which known sugars stayed blue?';
     return id === 'suc' ? 'Sucrose’s glycosidic bond ties up both anomeric carbons: no ring can open, so it is not a reducing sugar.' : id === 'sta' ? 'Starch has only one free end per long chain, so almost no Cu₂O forms.' : id === 'wat' ? 'Water is the negative control: clear blue.' : id === 'fru' ? 'In base, fructose rearranges to an aldose (enediol), so it reduces Cu²⁺ to red Cu₂O.' : 'Its ring can open to a free aldehyde, which reduces blue Cu²⁺ to Cu₂O.'; }});
 
 /* ======================= C. Seliwanoff's ======================= */
@@ -171,11 +173,11 @@ const C = Bench.grid({key: 'c', rows: BROWS, cols: [{id: 'sel', name: 'C.2–C.3
     const ly = R.done.s ? [{mL: R.done.b ? 2.5 : .5, c: R.done.b ? SELHEX[selColor(v)] : SOLN, op: .75}] : [];
     return {tubes: [{layers: ly, px: 26, label: r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short, inBath: R.done.in && !R.done.out, bubbles: R.done.in && !R.done.out ? 5 : 0}], bath: {T: 100}, bottles: [['Seliw.', '#f4f6f8']], chips,
       alt: `Seliwanoff’s tube, ${nm(r.id)}: ${chips.join('; ') || 'not heated yet'}.`}; },
-  ask: () => 'What color was it at 1 minute and at 5 minutes?', keys: () => [[/1|one/i, 'What color was it at 1 minute?'], [/5|five/i, 'What color was it at 5 minutes?']],
+  ask: () => 'What color was it at 1 minute and at 5 minutes?', keys: () => [[/colou?rless|clear|pink|red|orange|yellow|no colou?r/i, 'Which colors did you see?'], [/\b(1|one)\b|first|start|begin|before|early/i, 'What color was it at the first reading (1 minute)?'], [/\b(5|five)\b|then|later|after|end|second|last/i, 'What color was it at the later reading (5 minutes)?']],
   choices: () => SEL_CH, want: (r, c, R) => selCall(cid(r.id), R.t.h1 || 0, (R.t.h1 || 0) + (R.t.h5 || 0)),
   wrong: () => ({[SEL_CH[0]]: 'Fast means deep red already at the 1-minute reading. Check your 1-minute color.', [SEL_CH[1]]: 'Check both readings in the chips above the tube.', [SEL_CH[2]]: 'Your tube had some color by 5 minutes.'}),
   hint: () => ['Use your two readings: deep red at 1 minute = fast; colorless at 1 minute but pink or red by 5 = slow; colorless at 5 = none.'],
-  why: (r, c, R) => { const id = cid(r.id); return id === 'fru' ? 'A ketose dehydrates fast in hot acid: deep red within a minute.' : id === 'suc' ? 'Hot HCl splits sucrose into glucose and fructose; the fructose gives the fast red color.' : id === 'glu' || id === 'lac' ? 'Aldoses (and lactose, made of two aldoses) react slowly: only pink after several minutes.' : id === 'sta' ? 'Starch has no ketose, but the hot HCl in the reagent slowly splits a little of it into glucose, an aldose: only a light pink by 5 minutes, like glucose.' : 'Water is the control: colorless.'; }});
+  why: (r, c, R) => { const id = cid(r.id); if (r.id === 'unk') return 'Compare your two readings with the known tubes.'; return id === 'fru' ? 'A ketose dehydrates fast in hot acid: deep red within a minute.' : id === 'suc' ? 'Hot HCl splits sucrose into glucose and fructose; the fructose gives the fast red color.' : id === 'glu' || id === 'lac' ? 'Aldoses (and lactose, made of two aldoses) react slowly: only pink after several minutes.' : id === 'sta' ? 'Starch has no ketose, but the hot HCl in the reagent slowly splits a little of it into glucose, an aldose: only a light pink by 5 minutes, like glucose.' : 'Water is the control: colorless.'; }});
 
 /* ======================= D. iodine ======================= */
 const DROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : CARB[id].name}));
@@ -268,7 +270,8 @@ const HY = ['No: no acid catalyst, no change', 'Yes: glucose and fructose', 'Yes
 function hyWant(id){ const r = erow(id); if (!r.acid) return HY[0]; const b = /\(\+\)/.test(L.S.calc.v[E4.kid(r, {id: 'b'})] || benCall(eBen(id, 210))), i = !/Blue-black/.test(L.S.calc.v[E3.kid(r, {id: 'i'})] || 'x');
   if (r.s === 'suc') return b ? HY[1] : HY[3]; return b || i ? HY[2] : HY[3]; }
 const E5 = Bench.choiceTable({key: 'e5', rows: EROWS, cols: [{id: 'h', name: 'Did hydrolysis occur? Products?', choice: HY, want: r => hyWant(r.id), hints: r => ['Use your E.3 and E.4 results for this tube.', r.s === 'suc' ? 'sucrose + H₂O → glucose + fructose (H⁺, heat)' : 'starch → dextrins → maltose → glucose'],
-  why: r => r.acid ? {[HY[0]]: 'This tube had HCl, the catalyst.', [HY[1]]: r.s === 'sta' ? 'Starch is all glucose: no fructose.' : '', [HY[2]]: r.s === 'suc' ? 'Sucrose is a disaccharide: glucose + fructose.' : ''} : {[HY[1]]: 'Without a catalyst nothing happened in this control.', [HY[2]]: 'Without a catalyst nothing happened in this control.', [HY[3]]: 'This is the control: no catalyst, no change.'}}]});
+  why: r => r.acid ? (hyWant(r.id) === HY[3] ? {[HY[0]]: 'This tube had HCl, the catalyst.', [HY[1]]: r.s === 'suc' ? 'That is what should happen. Your Benedict’s tube could not show it, so answer from your own tests, or ↺ redo the tube in E.1–E.4.' : 'Starch is all glucose: no fructose.', [HY[2]]: r.s === 'sta' ? 'That is what should happen. Your E.3 and E.4 tubes could not show it, so answer from your own tests, or ↺ redo the tube in E.1–E.4.' : 'Sucrose is a disaccharide: glucose + fructose.'}   /* the book answer, when the student's own tubes cannot show it */
+    : {[HY[0]]: 'This tube had HCl, the catalyst.', [HY[1]]: r.s === 'sta' ? 'Starch is all glucose: no fructose.' : '', [HY[2]]: r.s === 'suc' ? 'Sucrose is a disaccharide: glucose + fructose.' : ''}) : {[HY[1]]: 'Without a catalyst nothing happened in this control.', [HY[2]]: 'Without a catalyst nothing happened in this control.', [HY[3]]: 'This is the control: no catalyst, no change.'}}]});
 function stackGrids(el, list, after){
   let host = el; for (let i = 0; i < list.length; i++){ const [G, head] = list[i], d = document.createElement('div'); if (i === 0){ G.render(el, head); } else { host.appendChild(d); G.render(d, head); host = d; } if (!G.allDone()) return; if (i === 0) host = el; }
   const e = document.createElement('div'); host.appendChild(e); after(e); }
@@ -319,7 +322,7 @@ function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p cla
 
 /* ======================= questions ======================= */
 const QW = [
-  {t: 'D.3', q: () => `Explain how your results identify Unknown ${S().unk.num} as ${CARB[S().unk.id].name.toLowerCase()} and rule out the other carbohydrates.`, hint: 'Go test by test: which carbohydrates does each result leave?', ideas: [['fermentation', /ferment|gas|yeast/i], ['Benedict’s', /benedict/i], ['Seliwanoff’s', /seliwanoff/i], ['iodine', /iodine/i]],
+  {t: 'D.3', q: () => `Explain how your results identify Unknown ${S().unk.num} and rule out the other carbohydrates.`, hint: 'Go test by test: which carbohydrates does each result leave?', ideas: [['fermentation', /ferment|gas|yeast/i], ['Benedict’s', /benedict/i], ['Seliwanoff’s', /seliwanoff/i], ['iodine', /iodine/i]],
     sample: 'Fermentation was positive, so it is glucose, fructose or sucrose. Benedict’s was positive, so it is not sucrose. Seliwanoff’s was slow pink, so it is not a ketose. That rules out fructose. The iodine test was negative, so it is not starch. Only glucose fits all four results.'},
   {t: 'F', q: 'Explain which carbohydrate(s) your food may contain, using your three results.', hint: 'Name each test, your result, and what it means.', ideas: [['Benedict’s result', /benedict|reduc/i], ['Seliwanoff’s result', /seliwanoff|ketose|fructose|red|pink/i], ['iodine result', /iodine|starch/i]], sample: 'Benedict’s turned brick red, so the food has reducing sugars. Seliwanoff’s turned deep red within 1 minute. So it has fructose or sucrose. The iodine stayed yellow-brown, so there is no starch.'},
   {t: 'Q.1', q: 'From your results in Part A, which sugars give a positive fermentation test? Explain why lactose does not.', hint: 'Which tubes had gas? What enzyme does yeast lack?', ideas: [['glucose, fructose, sucrose', /glucose|fructose|sucrose/i], ['yeast lacks the enzyme for lactose', /enzyme|lactase|cannot|can't|split|break/i]], sample: 'Glucose, fructose and sucrose gave gas. Lactose did not. Yeast does not have the enzyme that splits lactose into galactose and glucose. Yeast also ferments galactose very slowly.'},

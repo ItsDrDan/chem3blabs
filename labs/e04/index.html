@@ -28,8 +28,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, pick, fb} = L;
@@ -228,14 +228,14 @@ function lucasSteps(r){ const R = LG.rec(r, {id: 'lu'}), s = lucasState(idOf(r.i
   {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Tap the bottom of the tube', 'tap'], ['Leave it standing', 'none']]},
   {id: 'w', kind: 'wait', label: 'C.1 Watch at room temperature for 10 min. Write down when it first turns cloudy.', secs: 30, need: 600},
   {id: 'c2', kind: 'pick', label: 'C.2 Only tubes still clear after 10 min go in the warm-water bath', choices: [['Still clear: warm it in the warm-water bath (50–60 °C)', 'warm'], ['Not needed (it turned cloudy) or skip it', 'none']]}];
-  if (R.val.c2 === 'warm') st.push({id: 'bw', kind: 'wait', label: 'In the warm-water bath for 5 minutes (test tube holder)', secs: 30, doneLabel: 'Take it out'});
+  if (R.val.c2 === 'warm') st.push({id: 'bw', kind: 'wait', label: 'In the warm-water bath for 5 minutes (test tube holder)', secs: 30, says: 300, doneLabel: 'Take it out'});
   return st; }
 function lucasLook(r, R){ const id = idOf(r.id), s = lucasState(id, R), ly = [];
   if (R.done.a && !R.done.rg) ly.push({mL: .25, c: id === 'sal' ? WATER : ALC, op: .5});
   if (R.done.rg){ const v = R.val.rg >= 40 ? 2 : .25;
     if (!R.done.mx || s.unmixed) ly.push({mL: v, c: LUC, op: .55}, {mL: .25, c: ALC, op: .45});
     else if (s.two) ly.push({mL: v, c: LUC, op: .55, cloud: .15}, {mL: .3, c: RCL, op: .7});
-    else ly.push({mL: v + .25, c: LUC, op: .55, cloud: s.cloud, cc: '#dfe4e8'}); }
+    else ly.push({mL: v + .25, c: LUC, op: .55, cloud: s.cloud > .08 ? .28 + .72 * s.cloud : s.cloud, cc: '#dfe4e8'}); }   /* a faint cloud is drawn as a haze a phone can show */
   const inBath = R.val.c2 === 'warm' && !R.done.bw && R.at >= 6;
   const tag = !R.done.mx ? (R.done.rg ? 'clear' : '') : s.unmixed ? 'two layers' : s.two ? 'two layers' : s.cloud > .5 ? 'cloudy' : s.cloud > .08 ? 'slightly cloudy' : 'clear';
   const chips = []; if (R.done.mx) chips.push(`⏱ ${+(Math.floor(s.tRT * 2) / 2).toFixed(1)} min at 25 °C`);
@@ -247,7 +247,7 @@ const LG = Bench.grid({key: 'lu', rows: ROWS7, cols: [{id: 'lu', name: 'C.1–C.
   ask: () => 'Clear, cloudy or two layers? When did it first change? Did warming change it?', keys: () => [[/clear|cloud|layer|milky|change|no change/i, 'Say whether it stayed clear, turned cloudy, or formed two layers.'], [/min|time|second|at once|immediate|right away|warm|10/i, 'Say when (the time) it changed, or that it did not change in 10 min.']],
   choices: () => LU_CH, want: (r, c, R) => lucasWant(idOf(r.id), R),
   wrong: (r, c, R) => { const w = lucasWant(idOf(r.id), R), s = lucasState(idOf(r.id), R);
-    return Object.fromEntries(LU_CH.filter(x => x !== w).map(x => [x, w === LU_CH[0] ? 'Your tube showed its change in the first minute.' : w === LU_CH[1] ? 'Your tube turned cloudy after the first minute, but before 10 min.' : w === LU_CH[4] ? 'Your tube was clear at 10 min and you did not warm it.' : w === LU_CH[2] ? 'Your tube was clear at 10 min, then clouded in the bath.' : 'Your tube stayed clear at room temperature and in the bath.'])); },
+    return Object.fromEntries(LU_CH.filter(x => x !== w).map(x => [x, w === LU_CH[0] ? 'Your tube showed its change in the first minute.' : w === LU_CH[1] ? 'Look closely at your tube: a faint haze started after the first minute, before 10 min. Compare it with a clear tube.' : w === LU_CH[4] ? 'Your tube was clear at 10 min and you did not warm it.' : w === LU_CH[2] ? 'Your tube was clear at 10 min, then clouded in the bath.' : 'Your tube stayed clear at room temperature and in the bath.'])); },
   hint: () => ['Use your own tube. When did it first turn cloudy? Check the time you wrote down.', 'Only tubes still clear at 10 min go in the warm-water bath (C.2).'],
   why: (r, c, R) => { const id = idOf(r.id), s = lucasState(id, R);
     if (s.unmixed) return 'Careful: these two layers are just the alcohol floating on the reagent because the tube was never tapped. They are not alkyl chloride. Redo it and tap the tube.';
@@ -259,11 +259,11 @@ const C34 = Bench.choiceTable({key: 'c34', rows: ROWS7.map(r => ({id: r.id, name
   {id: 't', name: 'C.3 Type', choice: ['1° alcohol', '2° alcohol', '3° alcohol', 'Phenol'], want: r => ({'1°': '1° alcohol', '2°': '2° alcohol', '3°': '3° alcohol', Phenol: 'Phenol'})[C(r.id).cls],
     why: r => ({'1° alcohol': 'A 1° alcohol shows no change at all, even warm. Look at when your tube turned cloudy.', '2° alcohol': 'A 2° alcohol turns cloudy in minutes, or only in the warm bath. Look at when your tube turned cloudy.', '3° alcohol': 'A 3° alcohol turns cloudy almost right away. Look at when your tube turned cloudy.',
       Phenol: r.id === 'unk' ? 'A phenol has its –OH on a benzene ring and turns FeCl₃ violet. The Lucas test alone cannot show that.' : `${C(r.id).name} has no benzene ring: it is an alcohol, not a phenol.`}),
-    right: r => C(r.id).cls === 'Phenol' ? 'The –OH is on a benzene ring, so it is not replaced by Cl: no change.' : clsWhy[C(r.id).cls],
+    right: r => r.id === 'unk' ? 'That class fits your own test results.' : C(r.id).cls === 'Phenol' ? 'The –OH is on a benzene ring, so it is not replaced by Cl: no change.' : clsWhy[C(r.id).cls],
     hints: r => ['Cloudy right away = 3°. Cloudy in minutes, or only when warm = 2°. No change = 1° (or a phenol: is there a benzene ring?).', r.id === 'unk' ? 'If your Lucas result looks wrong (wet tube, not tapped, too little reagent), redo the tube.' : 'Check the structure too.']},
   {id: 'p', name: 'C.4 Alkyl chloride formed (or NR)', choice: ['NR', '2-chloropropane', '2-chlorobutane', '2-chloro-2-methylpropane (t-butyl chloride)', 'chlorocyclohexane', 'chloroethane', '1-chloropropane'], want: r => C(r.id).rcl,
     why: r => { const W = {NR: 'This tube turned cloudy: an alkyl chloride formed, so it is not NR.', '2-chloropropane': '2-Chloropropane comes from 2-propanol.', '2-chlorobutane': '2-Chlorobutane comes from 2-butanol.', '2-chloro-2-methylpropane (t-butyl chloride)': 't-Butyl chloride comes from t-butyl alcohol.', chlorocyclohexane: 'Chlorocyclohexane comes from cyclohexanol.', chloroethane: 'Ethanol is 1°: it does not react with Lucas reagent, so no chloroethane forms (NR).', '1-chloropropane': 'None of these alcohols is 1-propanol, and 1° alcohols do not react anyway.'};
-      if (C(r.id).rcl === 'NR') Object.keys(W).forEach(k => { if (k !== 'NR') W[k] = `${C(r.id).name} gave no change in the Lucas test, so no alkyl chloride formed: write NR.`; }); return W; },
+      if (C(r.id).rcl === 'NR') Object.keys(W).forEach(k => { if (k !== 'NR') W[k] = `${r.id === 'unk' ? 'Your unknown' : C(r.id).name} gave no change in the Lucas test, so no alkyl chloride formed: write NR.`; }); return W; },
     hints: r => ['Replace the –OH with –Cl and keep everything else. If the tube never changed, write NR.']}]});
 function renderLucas(el){ const s = S();
   if (!s.where){ const W = [['In the fume hood', 'hood'], ['At my bench, with the window open', 'bench']];
@@ -316,7 +316,7 @@ const calls = () => { const r = {id: 'unk'}; const v = (g, c) => L.S.calc.v[g.ki
   return {od: v(B1, 'od'), sol: v(B2, 'w'), ph: v(B3, 'ph'), lu: v(LG, 'lu'), fe: v(DG, 'fe')}; };
 const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'n', name: 'E.2 Your unknown is'}], cols: [{id: 'a', name: 'Compound', choice: ['Ethanol', '2-Propanol', 't-Butyl alcohol', 'Cyclohexanol', 'Salicylic acid'], want: () => C('unk').name,
   why: () => ({Ethanol: 'Ethanol is 1°: no change in the Lucas test, and it dissolves in water.', '2-Propanol': '2-Propanol is 2° (cloudy in minutes or warm) and dissolves in water.', 't-Butyl alcohol': 't-Butyl alcohol is 3°: cloudy almost right away in the Lucas test.', Cyclohexanol: 'Cyclohexanol is 2° but does not dissolve in water (cloudy mixture).', 'Salicylic acid': 'Salicylic acid is a phenol: FeCl₃ turns violet. Check your FeCl₃ result.'}),
-  hints: () => ['FeCl₃ violet = salicylic acid. Otherwise use the Lucas speed. Right away = t-butyl alcohol. Minutes = 2-propanol or cyclohexanol. No change = ethanol.', 'Cyclohexanol does not dissolve in water; 2-propanol does. Odor helps too.']}]});
+  hints: () => ['Start with FeCl₃. Then compare your unknown’s Lucas time with the known tubes in Part C.', 'If two knowns match, use solubility in water and odor from Part B.']}]});
 function renderUnk(el){ const s = S(), u = calls();
   el.innerHTML = `<h2>🔎 E. Identify Unknown ${s.unk.letter}</h2><p class="tip">E.1: your results for the unknown. What does each one tell you?</p>
    <table><tr><th>B.1 Odor</th><td>${esc(u.od)}</td></tr><tr><th>B.2 Water</th><td>${esc(u.sol)}</td></tr><tr><th>B.3 pH</th><td>${esc(u.ph)}</td></tr><tr><th>C. Lucas</th><td>${esc(u.lu)}</td></tr><tr><th>D. FeCl₃</th><td>${esc(u.fe)}</td></tr></table>

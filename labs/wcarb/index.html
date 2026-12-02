@@ -32,8 +32,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -169,7 +169,7 @@ function fischerCheck(sg, f){ const t = SUG[sg];
   if (sg === 'gal' && wrong.length === 1 && wrong[0] === 4) return 'Galactose differs from glucose at C4 only. Which way does the C4 –OH point in galactose?';
   return `${wrong.length} of your –OH groups ${wrong.length === 1 ? 'is' : 'are'} on the wrong side. Compare carbon by carbon with Figure 1 (📋 References).`; }
 ['glc', 'gal', 'fru'].forEach(sg => { const t = SUG[sg], tgt = {carb: t.carb}; chiral(sg).forEach(i => { tgt['c' + i] = t['c' + i]; });
-  reg('fx_' + sg, tgt, f => fischerCheck(sg, f), () => [sg === 'fru' ? 'Fructose: a ketose (C=O at C2). C3 –OH left; C4 and C5 –OH right.' : 'Aldose: CHO at C1. For a D sugar the C5 –OH is on the right.', sg === 'glc' ? 'D-glucose from C2 down: right, left, right, right.' : sg === 'gal' ? 'Galactose is glucose with the C4 –OH flipped: right, left, left, right.' : 'Compare with Figure 1.'], `Fischer projection of ${t.name} built.`); });
+  reg('fx_' + sg, tgt, f => fischerCheck(sg, f), () => [sg === 'fru' ? 'Fructose: a ketose (C=O at C2). For a D sugar the C5 –OH is on the right.' : 'Aldose: CHO at C1. For a D sugar the C5 –OH is on the right.', sg === 'gal' ? 'Galactose differs from glucose at one carbon only, C4. Use Figure 1 in References, one carbon at a time.' : 'Use Figure 1 in References. Check C5 first, then compare one carbon at a time.'], `Fischer projection of ${t.name} built.`); });
 /* Haworth: pyranose fields c1..c5 'up'|'down' (c5 = the CH2OH); furanose fields c2 ('up' = the OH up), c3, c4, c5 */
 const HW = {aglc: {sg: 'glc', an: 'a', size: 6, name: 'α-D-glucose'}, bglc: {sg: 'glc', an: 'b', size: 6, name: 'β-D-glucose'}, agal: {sg: 'gal', an: 'a', size: 6, name: 'α-D-galactose'}, afru: {sg: 'fru', an: 'a', size: 5, name: 'α-D-fructose'}};
 const hwTarget = id => { const h = HW[id], t = SUG[h.sg], o = {}; const ud = s => s === 'R' ? 'down' : 'up';

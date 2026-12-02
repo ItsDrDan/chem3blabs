@@ -35,9 +35,15 @@ function readNum(raw){
   s = s.replace(/,(?=\d{3}(\D|$))/g, '').replace(/\s+/g, '').replace(/[−–]/g, '-');
   const sci = /[eE][+-]?\d|(×|x|X|\*)10/.test(s);
   s = s.replace(/(?:×|x|X|\*)10\^?\(?([-+]?\d+)\)?/, 'e$1');
-  s = s.replace(/(g\/cm3|g\/cm\^3|g\/mL|g\/mol|mol\/kg|mol\/L|cm3|cm\^3|mol|mL|cm|mm|kg|L|M|m|g|%)$/i, '');
-  const v = Number(s); return isFinite(v) && s !== '' ? {v, sci, mant: s.split(/e/i)[0]} : {v: NaN, msg: 'I could not read that number.'};
+  /* a unit the box already names is dropped ("0.1164 g", "21.6 °C", "100 mg", "9 min", "20 bonds"): the number is what counts */
+  s = s.replace(UNIT_RE, '');
+  const t = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)[a-zµμ°º%\/³²·'’.]+$/i); if (t) s = t[1];   /* any other trailing word */
+  const v = Number(s); if (!(isFinite(v) && s !== '' && /\d/.test(s))) return {v: NaN, unread: true, msg: /\d/.test(raw) ? 'Type only the number. The unit is already on the label.' : 'Type the number with digits (like 7).'};
+  const mant = s.split(/e/i)[0], ex = (s.split(/e/i)[1] || '').replace(/^\+/, '');
+  const txt = (sci && ex ? mant + '×10^' + ex : s).replace(/^([-+]?)\./, '$10.');   /* the clean number to store and print (never the typed unit) */
+  return {v, sci, mant, txt};
 }
+const UNIT_RE = /(g\/cm3|g\/cm\^3|g\/cm³|g\/mL|g\/mol|mg\/mL|mg\/g|mg\/L|mg\/serving|mol\/kg|mol\/L|mmol|cm3|cm\^3|cm³|µL|μL|uL|mL|mol|mmHg|atm|kPa|torr|nm|cm|mm|kg|mg|µg|μg|L|M|m|g|%|°C|ºC|°F|°|degC|C|min|mins|minutes?|sec|secs|seconds?|s|hrs?|hours?)$/i;
 function sigFigs(r){ if (!r || isNaN(r.v)) return 0; let m = r.mant.replace(/^[-+]/, ''); const dot = m.includes('.'); m = m.replace('.', '').replace(/^0+/, ''); if (!dot) m = m.replace(/0+$/, ''); return m.length; }
 const decs = r => { const m = (r.mant || '').split('.'); return m.length > 1 ? m[1].length : 0; };
 const close = (a, b, tol) => Math.abs(a - b) <= Math.abs(b) * tol;
@@ -103,7 +109,8 @@ function chrome(){
    <div class="labhead"><div>${typeof Badges !== 'undefined' && Badges.lab(CFG.id) ? `<span class="lbadge" aria-hidden="true">${Badges.lab(CFG.id)}</span>` : ''}<div class="kicker">${esc(CFG.code)} · ${esc(CFG.source || 'CHEM 3B Lab Manual')}</div><h1>${esc(CFG.title)}</h1><p>${CFG.blurb || ''}</p></div>
     <div class="labhow"><details class="panel" id="howBox" style="max-width:420px;margin:0"><summary><b>How this ${CFG.howto ? 'page' : 'virtual lab'} works</b></summary><ul class="tip" style="padding-left:18px;margin:6px 0">${CFG.howto || `
      <li>Work through the stations in order. Each one unlocks the next.</li><li>You read every instrument yourself, so your numbers are your own data. Your calculations use them.</li>
-     <li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}</ul></details><div id="tourSlot"></div></div></div>
+     <li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>`}${MKNOTE_LI}
+     <li>Want a fresh start? <button type="button" class="btn danger" id="howReset" style="min-height:36px;padding:4px 10px">↺ Start this lab over</button> (it erases your work in this lab on this device).</li></ul></details><div id="tourSlot"></div></div></div>
    <div class="progress" id="prog" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="${CFG.stations.length - 1}" aria-valuenow="0"><div id="progBar" style="width:0"></div></div>
    <nav class="stations" id="stations" aria-label="Lab stations"></nav>
    <div class="main"><section class="card" id="station" tabindex="-1" aria-label="Current station"></section>
@@ -114,9 +121,13 @@ function chrome(){
   <footer class="site">CHEM 3B Virtual Lab Hub · © 2026 Daniel Kwasniewski, Fresno City College · Text and pictures <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT · <a href="${HUB}credits.html">Credits</a> · <a href="${HUB}accessibility.html">Accessibility</a></footer>
   <dialog id="dlg" aria-label="Dialog"><div id="dlgBody"></div></dialog><div class="toast" id="toast" aria-hidden="true"></div><div class="sr" id="srSay" role="status" aria-live="polite"></div>`;
   if (CFG.videos && CFG.videos.length) $('vids').innerHTML = CFG.videos.map(v => `<p style="margin:0 0 8px"><a href="https://www.youtube.com/watch?v=${v.id}${v.t ? '&t=' + v.t + 's' : ''}" target="_blank" rel="noopener">▶ ${esc(v.title)}</a></p>`).join('');
+  $('howReset').onclick = () => { if (confirm('Erase all of your work in this lab on this device and start over with new numbers?')) fresh(); };
   window.addEventListener('beforeprint', () => { if (!$('report').innerHTML) $('report').innerHTML = '<p>Use the last station to print your report.</p>'; });
   window.addEventListener('afterprint', () => { $('report').innerHTML = ''; });
 }
+/* said up front (hub, How box, first station), so the make-up lock at the Report station is never a surprise */
+const MKNOTE = 'Anyone can practice every station. To print the report for credit you need a <b>make-up link</b> from your instructor. You can get the link before or after you do the lab; your work is saved in this browser.';
+const MKNOTE_LI = `<li>${MKNOTE}</li>`;
 const LIC_TEXT = `Written by Alexandra Aloia and Daniel Kwasniewski, Fresno City College, with AI assistance; reviewed by the authors. Text, questions and pictures: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>. Code: MIT. The Fresno City College name, ram logo and colors, the linked videos, and items marked with their own license are not covered.`;
 const LIC_LINE = `<p class="lic" style="font-size:9pt;color:#555;margin-top:10px;border-top:1px solid #bbb;padding-top:3px">CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0 · itsdrdan.github.io/chem3blabs/credits.html</p>`;
 const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg>`;
@@ -135,10 +146,21 @@ function tables(root){ root.querySelectorAll('.tablewrap:not([tabindex])').forEa
 /* keyboard focus survives a re-render: back to the same control (same id or data-*), or else to the highlighted next step */
 function focusKey(a){ if (!a || a === document.body || !$('station').contains(a)) return null; if (a.id) return '#' + CSS.escape(a.id);
   const d = [...a.attributes].filter(x => /^data-/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return d ? a.tagName.toLowerCase() + d : 'GO'; }
-function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el); wireGo(el); tables(document);
+function render(){ const fk = focusKey(document.activeElement); stationsNav(); const m = CFG.stations.find(x => x.id === S.station) || CFG.stations[0]; const el = $('station'); m.render(el);
+  if (MAKEUP_REQUIRED && !MU && m === CFG.stations[0]) el.insertAdjacentHTML('afterbegin', `<p class="tip mknote" style="margin-top:0">🔓 ${MKNOTE}</p>`);
+  tailNav(el); wireGo(el); tables(document);
   if (fk) requestAnimationFrame(() => { const now = document.activeElement; if (now && now !== document.body && document.contains(now)) return;
     let t = fk !== 'GO' && el.querySelector(fk); if (!t || t.disabled || t.hidden) t = el.querySelector('button.go:not([disabled]):not([hidden]), button.btn.primary:not([disabled]):not([hidden]), textarea, input:not([readonly])') || el;
     try { t.focus({preventScroll: true}); } catch (e) {} }); }
+/* a station that is finished always ends with a way forward: the next station, or (when that one is still locked) the earlier
+   station that holds it back. Drawn after the station's own render and again when typing finishes a station. */
+function tailNav(el){ el = el || $('station'); if (!el) return; const old = el.querySelector(':scope > .autonext'); if (old) old.remove();
+  const list = CFG.stations, i = list.findIndex(x => x.id === S.station), m = list[i]; if (!m || i >= list.length - 1) return;
+  let ok = false; try { ok = m.done(); } catch (e) { return; } if (!ok || el.querySelector('[data-go]')) return;
+  const nx = list[i + 1]; let html = '';
+  if (nx.open()) html = `<button class="btn primary" data-go="${nx.id}">Next: ${esc(String(nx.title).replace(/<[^>]+>/g, ''))} →</button>`;
+  else { const miss = list.slice(0, i + 1).find(x => { try { return !x.done(); } catch (e) { return false; } }); if (miss && miss.open()) html = `<span class="tip" style="align-self:center">Still to do before ${esc(nx.title)}:</span><button class="btn primary" data-go="${miss.id}">${esc(String(miss.title).replace(/<[^>]+>/g, ''))} →</button>`; }
+  if (!html) return; const d = document.createElement('div'); d.className = 'btnrow autonext'; d.innerHTML = html; el.appendChild(d); wireGo(d); }
 function nextBtn(id, label){ const m = CFG.stations.find(x => x.id === id); return m && m.open() ? `<div class="btnrow"><button class="btn primary" data-go="${id}">${label} →</button></div>` : ''; }
 function wireGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); wireGames(root); }
 
@@ -162,7 +184,8 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
   if (def.choice){ const want = def.want(); c.ok[k] = c.v[k] === want; c.fb[k] = c.ok[k] ? fb('✅ ' + esc(c.v[k]) + '.' + (def.right ? ' ' + (typeof def.right === 'function' ? def.right() : def.right) : ''), 'good') : fb((((typeof def.why === 'function' ? def.why() : def.why) || {})[c.v[k]] || def.choiceHint || 'Not quite. Tap 💡 for a hint.') + tryNote(k, !!c.v[k]), 'bad'); return; }
   const sp = sciParts(c.v[k]); if (sp && (!sp.e || sp.e === '-')){ c.fb[k] = fb('Type the exponent after ×10^ (tap ± for a negative exponent).', 'bad'); return; }
   const r = readNum(c.v[k]); if (isNaN(r.v)){ const two = /\d\.\d*\./.test(c.v[k]) || /\d-\d/.test(c.v[k]); /* e.g. 2.53.5: a new try typed after the old one */
-    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, String(c.v[k] || '').trim() !== '' && !/,/.test(c.v[k])), 'bad'); return; }
+    c.fb[k] = fb((two ? 'That looks like two numbers run together. Clear the box, then type one number.' : r.msg) + tryNote(k, false), 'bad'); return; }   /* an entry the lab cannot read never uses a try */
+  if (r.txt != null) c.v[k] = r.txt;   /* store the clean number, never the typed unit ("1.07 g" → 1.07) */
   const w = def.want(); let ok = false, msg = '';
   if (def.sf1){ ok = +sfmt(r.v, 1) === +sfmt(w, 1) && sigFigs(r) === 1; if (!ok && +sfmt(r.v, 1) === +sfmt(w, 1)) msg = 'Right value: round it to <b>1 significant figure</b>.'; }
   else if (def.dec != null){ const tol = def.tolAbs != null ? def.tolAbs : 0.5 * 10 ** -def.dec; ok = Math.abs(r.v - w) <= tol + 1e-12;
@@ -175,9 +198,12 @@ function checkKey(k){ const c = S.calc, def = CALC[k]; const el = $('c_' + k); i
   c.ok[k] = ok; c.fb[k] = ok ? fb('✅ Correct.', 'good') : fb(msg + tryNote(k, true), 'bad'); }
 function answerFor(k){ const def = CALC[k]; if (def.choice) return def.want(); const w = def.want();
   if (def.sf1) return sfmt(w, 1); if (def.dec != null) return w.toFixed(def.dec); const want = [].concat(sfOf(def) || []); return want.length ? sfmt(w, want[want.length - 1]) : String(+w.toPrecision(6)); }
+/* menus show their choices in a fixed shuffle per student, so the right one is not always first. Lists of numbers (pH, minutes,
+   counts) and two-choice menus keep their order; a lab can keep any list in order with keepOrder: true. */
+const optOrder = (k, def) => { const ch = def.choice; if (def.keepOrder || ch.length < 3 || ch.every(o => /\d/.test(o))) return ch.map((_, i) => i); return order(ch.length, 'c|' + k); };
 const SHORT = {}; /* the short label each box was first drawn with, so a re-drawn row keeps it */
 function cInput(k, short){ if (short) SHORT[k] = short; else short = SHORT[k]; const c = S.calc, def = CALC[k]; const ok = c.ok[k];
-  const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${def.choice.map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+  const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${optOrder(k, def).map(j => def.choice[j]).map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
   return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : signTool('c_' + k)) : ''}${field}</div>
   ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡 Hint</button>`}
@@ -226,12 +252,12 @@ function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const h
 const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' : '⬜'} ${l}</li>`).join('') + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : '');
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
-const sampleNote = (i, q, hits) => sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`;
+const sampleNote = (i, q, hits) => { const a = String(S.ans[i] || '').trim(); return (a && a.length < 15 ? '✍️ Write a little more to finish this answer. ' : '') + (sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`); };
 function wireDisc(root, Q, onChange){
   Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
     ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
-      $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); }; });
+      $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); tailNav(); }; });
   root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { $('qfb' + b.dataset.qh).innerHTML = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; announce('Hint: ' + Q[b.dataset.qh].hint); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; announce('Sample answer shown below your answer box.'); }); }
@@ -269,7 +295,7 @@ function wireBalance(b, rerender){ const B = balState(b); BALS.splice(0, BALS.le
     const lo = Math.min(...B.recent) - 0.00015, hi = Math.max(...B.recent) + 0.00015;
     if (!B.recent.length || r.v < lo || r.v > hi) return msg('That is not what the balance shows. Copy the display exactly.', 'bad');
     const z = B.zeroAtPut && +B.zeroAtPut !== 0 ? B.zeroAtPut : null; /* the empty pan read this (not 0) when the item went on: not zeroed first */
-    b.onRecord(raw, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
+    b.onRecord(r.txt, r.v, {doors: B.doors, tared: Math.abs(B.tare) < 1e-9 || B.tare !== 0, zero: z}); };
   const inp = $('bi_' + b.id); if (inp) inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rb.click(); } }; }
 setInterval(() => { BALS.forEach(b => { const el = $('br_' + b.id); if (!el) return; const t = balText(b); el.textContent = t + (t === 'OL' ? '' : ' g'); const B = balState(b); if (!B.on) B.lastEmpty = t; if (t !== 'OL'){ B.recent.push(+t); if (B.recent.length > 12) B.recent.shift(); } }); }, 600);
 const balanceState = id => BAL[id];
@@ -314,7 +340,7 @@ function wireEyeBtns(upd, get){ const u = $('eyeUp'), d = $('eyeDn'); if (u) u.o
 const SC = {px: 30, W: 320, rail: 272, ep: 70};
 function scaleGeom(o){ const span = o.minor * 12, lo = Math.floor((o.value - span / 2) / o.minor) * o.minor, hi = lo + span, top = 18, H = top * 2 + (hi - lo) / o.minor * SC.px;
   const y = v => o.down ? top + (v - lo) / o.minor * SC.px : top + (hi - v) / o.minor * SC.px; return {lo, hi, H, y}; }
-function scaleSVG(o, e){ e = e == null ? eye : e; const {lo, hi, H, y} = scaleGeom(o), px = SC.px, down = !!o.down;
+function scaleSVG(o, e){ e = e == null ? eye : e; if (!o.every) o = Object.assign({}, o, {every: +(o.minor * 10).toFixed(6)}); const {lo, hi, H, y} = scaleGeom(o), px = SC.px, down = !!o.down;
   const dS = -e * 0.35 * px;                              /* sag of a ring's front half at the middle (viewBox units) */
   const off = e * o.minor * 0.35 * (down ? 1 : -1);        /* = the apparent shift of the reading */
   const yt = y(o.value), ylF = y(o.value + off);           /* true level; flat scales draw the column where it appears */
@@ -339,11 +365,12 @@ function scaleSVG(o, e){ e = e == null ? eye : e; const {lo, hi, H, y} = scaleGe
   s += eyeRail(SC.rail, H) + sight(SC.rail - 16, yE, o.flat ? 152 : 190, o.flat ? ylF : yt) + eyeIcon(SC.rail, yE);
   return s + `<text x="198" y="16" font-size="13" font-weight="600" fill="#475569">${esc(o.unit || '')}</text>${A.defs()}</svg>`; }
 /* an eye-level scale view for any page (the reading trainer): host element, o as for readScale, onEye(e) */
-function eyeScale(host, o, onEye){ let e = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+function eyeScale(host, o, onEye){ if (!o.every) o = Object.assign({}, o, {every: +(o.minor * 10).toFixed(6)}); let e = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
   host.innerHTML = `<div class="eye"><span id="eyeSt" role="status">Your eye is <b>${eyeText(e, what)}</b>.</span></div>` + eyeBoxHTML(scaleSVG(o, e), e, what, (SC.W - SC.rail + 26) / SC.W * 100, SC.W / G.H) + `<div class="eye">${eyeBtns()}</div>`;
   const upd = wireEyeBox({get: () => e, set: v => { e = v; }, draw: () => scaleSVG(o, e), H: G.H, yc: G.y(o.value), ep: SC.ep, what, after: v => { $('eyeSt').innerHTML = `Your eye is <b>${eyeText(v, what)}</b>.`; if (onEye) onEye(v); }});
   wireEyeBtns(upd, () => e); return {get eye(){ return e; }}; }
-function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
+function readScale(o, done){ if (!o.every) o = Object.assign({}, o, {every: +(o.minor * 10).toFixed(6)});   /* no every: number every 10 small lines, so the close-up always has numbered lines */
+  eye = o.eye != null ? snapEye(o.eye) : pick(EYES); const what = o.flat ? 'the top of the column' : 'the liquid', G = scaleGeom(o);
   const row = () => `${eyeBtns()}${o.barOption ? `<button class="btn" id="bbar" aria-pressed="${!!o.blackBar}">${o.blackBar ? 'Remove' : 'Hold'} black card</button>` : ''}`;
   openDlg(`<h3 style="margin-top:0">🔍 ${esc(o.title || 'Read the scale')}</h3><p class="tip">${o.flat ? 'Drag the eye 👁 until it is <b>level with the top of the liquid column</b>. Read where the column ends.' : 'Drag the eye 👁 up or down until it is <b>level with the liquid</b>: the ring lines close into single flat lines. Read the <b>bottom of the curved surface</b>.'} Estimate one digit past the smallest line: record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>.</p>
    <div class="inline"><div><label class="f" for="rdIn">📝 Reading (${esc(o.unit)})</label><input id="rdIn" class="num" inputmode="decimal" enterkeyhint="done" autocomplete="off"></div><button class="btn primary" id="rdRec">Record</button></div><div id="rdMsg" aria-live="polite"></div>
@@ -354,11 +381,11 @@ function readScale(o, done){ eye = o.eye != null ? snapEye(o.eye) : pick(EYES); 
   const wire = () => { wireEyeBtns(upd, () => eye); const bb = $('bbar'); if (bb) bb.onclick = () => { o.blackBar = !o.blackBar; $('eyeSvg').innerHTML = scaleSVG(o); $('eyeRow').innerHTML = row(); wire(); $('bbar').focus(); }; }; wire();
   $('rdIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rdRec').click(); } };
   $('rdRec').onclick = () => { const raw = $('rdIn').value.trim(), m = t => $('rdMsg').innerHTML = fb(t, 'bad');
-    if (!/^-?\d*\.?\d+$/.test(raw)) return m('Type the reading as a number.'); const r = readNum(raw);
+    const r = readNum(raw); if (isNaN(r.v) || r.sci) return m(`Type only the number. The unit (${esc(o.unit || '')}) is already on the label.`);
     if (decs(r) !== o.dec) return m(`Record <b>${o.dec} decimal place${o.dec === 1 ? '' : 's'}</b>: one digit past the smallest line (${o.minor} ${esc(o.unit)}).`);
     const tol = o.tol != null ? o.tol : o.minor * 0.3, app = o.value + eye * o.minor * 0.35 * (o.down ? 1 : -1);
     if (Math.abs(r.v - o.value) > tol && Math.abs(r.v - app) > tol) return m('Look again. Find the last numbered line, count the small lines to the bottom of the curve, then estimate the next digit.');
-    const par = eye !== 0 && Math.abs(r.v - o.value) > tol * 0.45; closeDlg(); done(raw, r.v, {parallax: par, eye}); }; }
+    const par = eye !== 0 && Math.abs(r.v - o.value) > tol * 0.45; closeDlg(); done(r.txt, r.v, {parallax: par, eye}); }; }
 /* where a reading appears from eye height e (for checks and self-tests) */
 const apparent = (o, e) => o.value + e * o.minor * 0.35 * (o.down ? 1 : -1);
 
@@ -512,7 +539,7 @@ async function initMakeup(){ if (!MAKEUP_REQUIRED) return; let changed = false;
   if (changed) render(); }
 const mkLine = () => MU ? ` Make-up approved by the instructor for ${esc(MU.n)}${MU.x ? ' (link good through ' + esc(mkDate(MU.x)) + ')' : ''}.` : '';
 function practiceReport(el){
-  el.innerHTML = `<h2>📄 Report</h2><div class="qbox"><p style="margin-top:0"><b>🔒 Practice mode.</b> Every station in this lab is open for practice. The report PDFs open only with a <b>make-up link</b> from your instructor, for a lab you are approved to make up. Your work so far is saved on this device, so it will be here when you get a link.</p>
+  el.innerHTML = `<h2>📄 Report</h2><div class="qbox"><p style="margin-top:0"><b>🔒 Practice mode.</b> Every station in this lab is open for practice. The report PDFs open only with a <b>make-up link</b> from your instructor, for a lab you are approved to make up. Your work so far is saved in this browser, so it will be here when you get a link. <b>Open the link in this same browser</b> (easiest: copy the link and paste it in the box below). A link tapped inside the Canvas app or an email app may open a different browser with no saved work.</p>
    <label class="f" for="mkIn">Got a make-up link? Tap it, or paste it here.</label><input class="num" id="mkIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
    <div class="btnrow"><button class="btn primary" id="mkGo">🔓 Unlock my report</button></div><div id="mkFb" aria-live="polite">${MUmsg ? fb(MUmsg, 'bad') : ''}</div></div>
    <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>

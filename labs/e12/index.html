@@ -35,8 +35,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L;
@@ -146,9 +146,9 @@ const CP = [['the –OH of its –COOH', 'oh'], ['only the H of its –COOH', 'h
 const MP = [['one –H from its –NH₂', 'nh'], ['the –OH of its –COOH', 'oh'], ['its R group', 'r']];
 const HB = [['the C–N bond between the carbonyl carbon and your nitrogen', 'cn'], ['the bond between your nitrogen and your α carbon', 'na'], ['the C=O bond of the carbonyl', 'co']];
 const HW = [['–OH to the carbonyl carbon, –H to the nitrogen', 'ok'], ['–H to the carbonyl carbon, –OH to the nitrogen', 'sw']];
-const WRONG = {cp: {h: 'Taking only the H leaves –COO, and the water would be missing its O. The acid gives up its whole –OH.', cooh: 'The carbonyl carbon of –COOH is the atom that bonds to the nitrogen. Keep it; remove only the –OH.'},
+const WRONG = {cp: {h: 'Taking only the H leaves –COO, and the water would be missing its O. The acid gives up its whole –OH.', cooh: 'The carbonyl carbon must stay to make the new bond. Which smaller piece can leave?'},
   mp: {oh: 'Your –COOH stays: it becomes the new C-terminus. Your amine nitrogen is what bonds to the chain.', r: 'The R group stays. It is what makes your amino acid different from the others.'},
-  hb: {na: 'That bond is inside your own amino acid. Hydrolysis breaks the peptide (amide) bond you made.', co: 'The C=O stays. The bond to break is the one between the carbonyl carbon and N.'},
+  hb: {na: 'That bond is inside your own amino acid. Hydrolysis breaks the peptide (amide) bond you made.', co: 'The C=O stays. Look for the bond that the condensation made.'},
   hw: {sw: 'That would put –OH on nitrogen. The –OH goes back on the carbonyl carbon to remake –COOH; the H goes back on N to remake –NH₂.'}};
 function chainSVG(A){ const K = Art.kit(), ids = chainIds(A), W = 380, H = 150; let o = K.room(W, H, 128); const sp = Math.min(46, 340 / Math.max(1, ids.length)), x0 = (W - sp * (ids.length - 1)) / 2;
   ids.forEach((id, i) => { const x = x0 + i * sp, me = A.ord && i === A.si + 1 && id === A.mine;
@@ -235,7 +235,7 @@ const BG = Bench.grid({key: 'B', rows: BROWS, cols: [{id: 't', name: 'Observatio
     if (r.id === 'b3') return 'NaOH did denature the albumin. Its salt bridges and hydrogen bonds broke. But the unfolded chains carry many negative charges. They push each other away and stay dissolved, so no solid forms.';
     if (st === 2) return 'The reagent only reached the top of the albumin. Redo the tube and tap it to mix so all of the protein is treated.';
     return r.id === 'b2' ? 'Acid changed the charges on the R groups, broke salt bridges and hydrogen bonds, and the unfolded protein came out of solution.' : r.id === 'b4' ? 'Ethanol hydrogen-bonded to the protein and broke its own hydrogen bonds and hydrophobic interactions; the protein precipitated.' : 'Ag⁺ bonded to –SH and –COO⁻ groups, broke disulfide bonds and salt bridges, and the protein precipitated.'; }});
-const EX_CH = ['Hydrogen bonds and hydrophobic interactions (faster motion)', 'Salt bridges and hydrogen bonds (charges on R groups change)', 'Hydrogen bonds (ethanol bonds to the protein) and hydrophobic interactions', 'Disulfide bonds and salt bridges (Ag⁺ binds –SH and –COO⁻)', 'Peptide bonds (the primary structure)'];
+const EX_CH = ['Hydrogen bonds and hydrophobic interactions (faster motion)', 'Salt bridges and hydrogen bonds (charges on R groups change)', 'Hydrogen bonds and hydrophobic interactions (a solvent gets in between)', 'Disulfide bonds and salt bridges (a metal ion binds –SH and –COO⁻)', 'Peptide bonds (the primary structure)'];
 const EXW = {b1: EX_CH[0], b2: EX_CH[1], b3: EX_CH[1], b4: EX_CH[2], b5: EX_CH[3]};
 const EXP = Bench.choiceTable({key: 'ex', rows: BROWS.slice(1), cols: [{id: 'e', name: 'Explanation: which interactions were disrupted?', choice: EX_CH, want: r => EXW[r.id],
   why: r => Object.fromEntries(EX_CH.filter(t => t !== EXW[r.id]).map(t => [t, t === EX_CH[4] ? 'Denaturation never breaks peptide bonds: the primary structure stays. Only the folding is lost.' : ({b1: 'Heat works by motion, not by charges, solvents or metals.', b2: 'Acid works by changing charges (adding H⁺).', b3: 'Base works by changing charges (removing H⁺).', b4: 'Ethanol is a solvent that forms its own hydrogen bonds.', b5: 'A heavy metal ion bonds to sulfur and carboxylate groups.'})[r.id]])),
@@ -270,6 +270,10 @@ const CALC_C = {
   c4m: {lab: 'C.4 Mass of casein (g)', dec: 2, want: () => recV('wgc') - recV('wg'), hints: () => ['Mass of watch glass and casein − mass of watch glass.'], wrong: v => Math.abs(v - recV('wgc')) < .01 ? 'That is the watch glass and casein together. Subtract the empty watch glass.' : Math.abs(v + recV('wgc') - recV('wg')) < .01 ? 'Subtract the empty watch glass from the full one, not the other way.' : ''},
   c5p: {lab: 'C.5 Percent casein (%)', get sf(){ const m = Math.abs(L.use('c4m', recV('wgc') - recV('wg'))); return m >= 1 ? 3 : 2; }, want: () => 100 * L.use('c4m', recV('wgc') - recV('wg')) / L.use('c1m', recV('bm') - recV('beaker')),
     hints: () => ['% casein = mass of casein ÷ mass of milk × 100%.', 'Your casein mass sets the significant figures.']}};
+/* the pH paper (and the chart) stay in view until its pH box is answered, so the student never has to guess a strip that is gone */
+function phShown(at){ const C = S().C, past = id => at > cIdx(id);
+  if (past('ph2') && (at <= cIdx('wwg') || !L.cdone('c3ph'))) return C.phEnd;
+  if (past('ph1') && !past('ph2') && (at <= cIdx('warm') || !L.cdone('c2ph'))) return C.ph0; return null; }
 function caseinSVG(){ const C = S().C, K = Art.kit(), W = 380, H = 260, by = 226; let o = K.room(W, H, by); const at = C.at, onHeat = CST[at] && CST[at].id === 'warm';
   const bx = 70, bw = 100, bt = onHeat ? by - 16 : by, top = bt - 110, B = `M${bx} ${top} V${bt - 6} Q${bx} ${bt} ${bx + 6} ${bt} H${bx + bw - 6} Q${bx + bw} ${bt} ${bx + bw} ${bt - 6} V${top}`;
   if (onHeat) o += `<rect x="${bx - 12}" y="${by - 16}" width="${bw + 24}" height="16" rx="3" fill="${K.enamel()}" stroke="#94a3b1"/><rect x="${bx - 8}" y="${by - 17}" width="${bw + 16}" height="3" rx="1.5" fill="#b91c1c" opacity=".8"/>`;
@@ -280,7 +284,7 @@ function caseinSVG(){ const C = S().C, K = Art.kit(), W = 380, H = 260, by = 226
   o += K.glass(`M${bx - 4} ${top - 4} L${bx} ${top}` + B.slice(B.indexOf(' V')) + ` L${bx + bw + 4} ${top - 4}`, {sw: 1.6}) + K.hl(bx + 4, top + 4, bt - 8, 2.6);
   o += K.label(bx + 34, top - 12, '150-mL beaker', {fs: 9.5});
   if (milkIn && (onHeat || (CST[at] && CST[at].id === 'acid'))){ const tx = bx + bw - 18; o += `<rect x="${tx - 3}" y="${top - 30}" width="6" height="${bt - top + 18}" rx="3" fill="${K.glassFill()}" stroke="#5b7184" stroke-width=".8"/><rect x="${tx - 1}" y="${bt - 16 - (C.T - 10) * 1.1}" width="2" height="${(C.T - 10) * 1.1}" fill="#dc2626"/><circle cx="${tx}" cy="${bt - 14}" r="3.6" fill="#dc2626"/>` + K.label(tx + 10, top - 34, `${Math.round(C.T)} °C`, {fs: 10.5, fw: 750}); }
-  const showPh = past('ph1') && at <= cIdx('warm') ? C.ph0 : past('ph2') && at <= cIdx('wwg') ? C.phEnd : null;
+  const showPh = phShown(at);
   if (showPh != null) o += `<rect x="250" y="${by - 90}" width="16" height="60" rx="2" fill="#f8f6ee" stroke="#94a3b8"/><rect x="250" y="${by - 90}" width="16" height="22" rx="2" fill="${phColor(showPh)}"/>` + K.label(258, by - 98, 'pH paper', {fs: 9.5});
   if (past('wwg')){ const cx = 300, cy = by - 8; o += K.shadow(cx, by, 46, 3) + `<ellipse cx="${cx}" cy="${cy}" rx="44" ry="8" fill="${K.glassFill()}" stroke="#7b8a97"/>`;
     if (past('rinse')){ const wet = C.press === 'press' ? .5 : 1, d = Math.exp(-(C.dryMin || 0) / 120); o += `<ellipse cx="${cx}" cy="${cy - 5}" rx="22" ry="8" fill="${Art.mix('#fffdf4', '#e9ecdf', wet * d)}" stroke="#c9c5b2"/>`; if (wet * d > .3) o += `<ellipse cx="${cx - 6}" cy="${cy - 8}" rx="6" ry="2" fill="#fff" opacity=".8"/>`; }
@@ -309,7 +313,7 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
       ctl = `<p class="tip">${C.drops} drops added (${(C.drops / 20).toFixed(1)} mL). ${!C.drops ? 'Still smooth white milk.' : cg < .3 ? 'Still milky; a few fine specks.' : cg < .95 ? 'White curds forming; the liquid is still milky.' : 'White curds in a thin, pale yellow-green liquid.'}</p>
       <div class="btnrow"><button class="btn" id="ca1">💧 +1 drop, stir</button><button class="btn" id="ca10">💧 +10 drops, one at a time, stirring</button>${C.T < 40 && C.drops >= 40 ? '<button class="btn" id="cwm">🔥 Warm gently 2 more minutes</button>' : ''}<button class="btn" id="cstop" ${C.drops ? '' : 'disabled'}>No more solid forms: stop</button></div>`; }
     else if (st.kind === 'dry') ctl = `<div class="btnrow"><button class="btn" id="cdry">⏱ Let it dry 10 min</button><button class="btn" id="cdn">Weigh it now</button></div>`; }
-  const ph = (C.at === cIdx('ph1') + 1 || C.at === cIdx('ph2') + 1) ? swatchHTML() : '';
+  const ph = (C.at === cIdx('ph1') + 1 || C.at === cIdx('ph2') + 1 || phShown(C.at) != null) ? swatchHTML() : '';
   let calcs = '';
   if (past('wbm')) calcs += L.cInput('c1m'); if (past('ph1')) calcs += L.cInput('c2ph'); if (past('ph2')) calcs += L.cInput('c3ph'); if (past('wgc')) calcs += L.cInput('c4m') + L.cInput('c5p');
   el.innerHTML = `<h2>🥛 C. Isolation of casein from milk</h2><p class="tip">Acid lowers the pH of milk to casein’s isoelectric point, where casein has no net charge and comes out as white curds.</p>

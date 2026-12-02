@@ -33,8 +33,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=9"></script>
-<script src="../../shared/bench.js?v=7"></script>
+<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
 'use strict';
@@ -215,8 +215,8 @@ const MEAS = {};
     MEAS['d' + k] = T.distDef(`Plate ${p + 1}, ${nm}: distance (cm)`, () => spTrue(p, li, i), () => RUNS()[p].origin);
     MEAS['rf' + k] = T.rfDef(`Plate ${p + 1}, ${nm}: Rf`, 'd' + k, 'f' + p, () => spTrue(p, li, i), () => frTrue(p));
     MEAS['col' + k] = {lab: `Plate ${p + 1}, ${nm}: color`, choice: COLS, want: () => { const s = T.seen(RUNS()[p], li)[i]; return s ? AA[s.ids[0]].col : 'Purple'; },
-      why: () => ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Pale blue-violet': 'Compare with the aspartic acid spot on Plate 2: this one is a stronger, redder purple.', Purple: 'Look again: this spot is paler and bluer than the others (pale blue-violet).'}),
-      right: () => { const s = T.seen(RUNS()[p], li)[i], id = s && s.ids[0]; return id === 'asp' ? 'Aspartic acid gives a pale, faint spot, a little bluer than the rest.' : id === 'phe' ? 'Phenylalanine’s purple is often a little paler and pinker than the others.' : ''; },
+      why: () => li === 3 ? {Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Pale blue-violet': 'Look again. Compare it with the spots next to it: this one is a stronger purple.', Purple: 'Look again. Compare it with the spots next to it.'} : ({Yellow: 'Yellow is the ninhydrin color of proline, which is not in this lab. Look at the spot.', 'Pale blue-violet': 'Compare with the aspartic acid spot on Plate 2: this one is a stronger, redder purple.', Purple: 'Look again: this spot is paler and bluer than the others (pale blue-violet).'}),
+      right: () => { const s = T.seen(RUNS()[p], li)[i], id = s && s.ids[0]; if (li === 3) return 'Remember this color when you compare your unknown with the knowns.'; return id === 'asp' ? 'Aspartic acid gives a pale, faint spot, a little bluer than the rest.' : id === 'phe' ? 'Phenylalanine’s purple is often a little paler and pinker than the others.' : ''; },
       hints: () => ['Look at the spot in the picture and compare it with its neighbors.']}; } });
 const measKeys = p => itemsOf(p).flatMap(it => it.id === 'f' ? ['f' + p] : ['d', 'rf', 'col'].map(x => x + p + '_' + it.id));
 const measDone = () => [0, 1].every(p => measKeys(p).every(L.cdone));
