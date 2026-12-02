@@ -10,7 +10,7 @@ Students make soap from coconut oil and 6 M NaOH, salt it out and filter it. The
 2. **A. Making soap** (A.1–A.8): water bath, weigh 5.0 g coconut oil on a balance, clamp the beaker, melt, pour and read 5.0 mL NaOH in a 10-mL cylinder, add it, then heat and stir on a live clock. They record the look about every 10 minutes and run the A.5 done test when they choose. Then salting out, ice bath, vacuum filtration, mass of soap, and the "Our soap" test solution.
 3. **B. Soap and detergent**: pH (B.1), foam in water, CaCl₂ and MgSO₄ (B.2), HCl to the litmus endpoint (B.3), and B.4 comparison. Commercial soap and detergent can be done while Part A heats. "Our soap" opens when Part A is done.
 4. **C. Emulsions**: tubes 1–5 (water, commercial soap, detergent, our soap, bile salts), read right after shaking, at 1 minute and at 5 minutes. C.3 written answer.
-5. **Clean-up**: 8 waste items.
+5. **Clean-up**: 8 waste items. Used pH and litmus paper go in the trash (the same in every lab).
 6. **Questions**: Q.1–Q.7 (short choice items plus written answers).
 7. **Lab detective**: what really happened in each tube, plus a technique summary.
 8. **Report**: two PDFs.
@@ -40,10 +40,10 @@ There is **no class data yet**. All values are modeled from the draft's notes.
 - The report shows every shown answer and sample answer used.
 
 ## 7. Time
-About 60–80 minutes. Part A is about 25–35 minutes at 1× clock speed (less at 4×). Parts B and C are about 25 minutes. Questions are about 15 minutes.
+About 60–80 minutes. Part A is about 15–25 minutes (the clock runs at the shared lab speed, so the 30-minute heating takes about 18 s). Parts B and C are about 25 minutes. Questions are about 15 minutes.
 
 ## 8. Known limits
-- Real Part A takes about 75 minutes. Here the clock runs at 1 simulated minute per real second (4× available).
+- Real Part A takes about 75 minutes. Here the clock runs at the shared lab speed in every lab: 15 lab minutes in about 9 real seconds, with a round dial.
 - Soap mass is wet and salty, so there is no percent yield (as in the draft).
 - Coconut oil lots and stirring strength vary more in a real lab than the 27–40 minute range here.
 - The bile salts tube is always available here (the draft says "if available").

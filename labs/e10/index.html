@@ -30,9 +30,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
-<script src="../../shared/labkit.js?v=3"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/labkit.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, gauss, clamp, sfmt} = L, T = LabKit.TLC, PH = LabKit.ph;
@@ -374,7 +374,7 @@ const QW = [
   {t: 'Q.3', q: 'Explain the differences in the pH values in B.1. How does the buffered aspirin compare with the non-buffered aspirin, and why?', hint: 'Which samples are acids? What does the buffer contain?', ideas: [['aspirin is a weak acid', /acid/i], ['buffered is higher pH', /higher|less acidic|base|basic|neutraliz/i]], sample: 'Salicylic acid and aspirin are carboxylic acids. So their solutions were acidic, around pH 3. The buffered aspirin had a higher pH. It contains a mild base that neutralizes some of the acid.'},
   {t: 'Q.4', q: 'Which of samples 2–5 gave the darkest purple with FeCl₃? What causes the color, and what does it tell you about that sample?', hint: 'Purple = a phenol. Which molecule has one?', ideas: [['names the sample', /sample|tube|my aspirin|commercial|buffered|reagent|part a/i], ['salicylic acid / phenol', /salicyl|phenol/i]], sample: 'My aspirin from Part A gave the darkest purple. The color comes from salicylic acid. Its phenol group forms a purple complex with Fe³⁺. So my aspirin still has some unreacted or hydrolyzed salicylic acid.'},
   {t: 'Q.6', q: 'Which known analgesic traveled farthest on your plate, and which the shortest distance? Use polarity to explain.', hint: 'Silica is very polar; the solvent is much less polar.', ideas: [['farthest one', /ibuprofen/i], ['shortest one', /caffeine/i], ['polarity', /polar/i]], sample: 'Ibuprofen traveled farthest because it is the least polar. It stays dissolved in the solvent instead of sticking to the polar silica. Caffeine traveled the least because it is the most polar. It sticks strongly to the silica.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.cInput('tabs')}${L.discHTML(QW)}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el); L.wireCalc(el);
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html(['q1'])}${L.cInput('tabs')}${L.discHTML(QW, [0, 1])}${QC.html(['q5'])}${L.discHTML(QW, [2])}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el); L.wireCalc(el);
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.cdone('tabs') && L.discDone(QW);
 

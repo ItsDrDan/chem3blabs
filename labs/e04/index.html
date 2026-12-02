@@ -23,13 +23,13 @@
      Pure functions are tested by selfTest(). -->
 <style>
 .molrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.kit svg{width:100%;max-width:420px;height:auto}
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/gameframe.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, pick, fb} = L;
@@ -79,7 +79,7 @@ const feWant = col => /violet/.test(col) ? FE_CH[0] : FE_CH[1];
 
 /* ======================= state ======================= */
 const LETTERS = 'ABCDEFGH';
-const fresh = () => ({unk: {letter: pick(LETTERS.split('')), id: pick(UNKS)}, introSeen: false, kit: 0, bathT: 22, bathOK: false});
+const fresh = () => ({unk: {letter: pick(LETTERS.split('')), id: pick(UNKS)}, introSeen: false, bathT: 22, bathOK: false});
 const ROWS6 = [...['eth', 'ipa', 'tba', 'chx', 'sal'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 const ROWS7 = [...['eth', 'ipa', 'but2', 'tba', 'chx', 'sal'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 const rowName = r => r.id === 'unk' ? 'Unknown ' + S().unk.letter : r.name;
@@ -100,62 +100,49 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>An <b>alcohol</b> has an –OH on a carbon with only single bonds. It is <b>primary (1°)</b>, <b>secondary (2°)</b> or <b>tertiary (3°)</b> by how many carbons are bonded to the C–OH carbon. A <b>phenol</b> has the –OH on a benzene ring; here the phenol is <b>salicylic acid</b>.</p>
   <p class="tip">You will build models and test odor, solubility and pH. Then you classify alcohols with the <b>Lucas test</b>, find the phenol with <b>FeCl₃</b>, and identify <b>Unknown ${S().unk.letter}</b>.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles on. Wear gloves for the Lucas reagent, salicylic acid and FeCl₃. Salicylic acid can damage your eyes and may harm an unborn child. No open flames today: the alcohols are flammable.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
+  ${SAF.done() ? fb('✅ Goggles on. Wear gloves for the Lucas reagent, salicylic acid and FeCl₃. Salicylic acid can damage your eyes and may harm an unborn child. No open flames today: the alcohols are flammable.', 'good') + L.nextBtn('models', 'Go to the models') : ''}`;
   SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
 /* ======================= A. models ======================= */
+/* A.1 and A.3: each model is built in Lewis Structure Studio, pre-set to that molecule; A.4: the Lucas product is drawn in Bond Voyage!
+   (shared/gameframe.js). A row opens once its model is right; 2-methyl-2-propanol in A.3 is the t-butyl alcohol model from A.1. */
+const MOL = ([id, label]) => ({id, label});
+const GF1 = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [['ethanol', 'Ethanol'], ['2-propanol', '2-Propanol'], ['t-butyl-alcohol', 't-Butyl alcohol'], ['salicylic-acid', 'Salicylic acid']].map(MOL)});
+const GF3 = GameFrame.make({key: 'a3', game: 'lewisstructures', param: 'mol', items: [['1-butanol', '1-Butanol'], ['2-butanol', '2-Butanol'], ['2-methyl-1-propanol', '2-Methyl-1-propanol']].map(MOL)});
+const GF4 = GameFrame.make({key: 'a4', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'lucas', label: 'The Lucas reaction of t-butyl alcohol'}]});
+const A1M = {eth: 'ethanol', ipa: '2-propanol', tba: 't-butyl-alcohol', sal: 'salicylic-acid'}, A3M = {b1: [GF3, '1-butanol'], b2: [GF3, '2-butanol'], m1: [GF3, '2-methyl-1-propanol'], m2: [GF1, 't-butyl-alcohol']};
+const a1Built = r => GF1.done(A1M[r.id]), a3Built = r => A3M[r.id][0].done(A3M[r.id][1]);
 const CLS = ['1°', '2°', '3°', 'Phenol (not 1°, 2° or 3°)'];
 const clsWhy = {'1°': 'The C–OH carbon is bonded to only one other carbon.', '2°': 'The C–OH carbon is bonded to two other carbons.', '3°': 'The C–OH carbon is bonded to three other carbons.'};
 const A1 = Bench.choiceTable({key: 'a1', rows: [
   {id: 'eth', name: 'Ethanol', f: 'CH₃–CH₂–OH', c: '1°'}, {id: 'ipa', name: '2-Propanol', f: 'CH₃–CH(OH)–CH₃', c: '2°'}, {id: 'tba', name: 't-Butyl alcohol (2-methyl-2-propanol)', f: '(CH₃)₃C–OH', c: '3°'}, {id: 'sal', name: 'Salicylic acid', f: 'benzene ring with –OH and –COOH on neighboring carbons', c: 'Phenol (not 1°, 2° or 3°)'}],
-  cols: [{id: 'f', name: 'A.1 Structure', choice: ['CH₃–CH₂–OH', 'CH₃–CH(OH)–CH₃', '(CH₃)₃C–OH', 'CH₃–CH₂–CH₂–OH', 'benzene ring with –OH and –COOH on neighboring carbons', 'benzene ring with one –OH only'], want: r => r.f,
+  cols: [{id: 'f', name: 'A.1 Structure', open: a1Built, choice: ['CH₃–CH₂–OH', 'CH₃–CH(OH)–CH₃', '(CH₃)₃C–OH', 'CH₃–CH₂–CH₂–OH', 'benzene ring with –OH and –COOH on neighboring carbons', 'benzene ring with one –OH only'], want: r => r.f,
       why: r => ({'CH₃–CH₂–OH': 'CH₃–CH₂–OH is ethanol (2 carbons).', 'CH₃–CH(OH)–CH₃': 'CH₃–CH(OH)–CH₃ is 2-propanol (OH on the middle of 3 carbons).', '(CH₃)₃C–OH': '(CH₃)₃C–OH is t-butyl alcohol (one carbon holding three CH₃ groups and the OH).', 'CH₃–CH₂–CH₂–OH': 'CH₃–CH₂–CH₂–OH is 1-propanol, which is not one of these samples.', 'benzene ring with –OH and –COOH on neighboring carbons': 'That is salicylic acid: a ring with –OH and –COOH.', 'benzene ring with one –OH only': 'A ring with only an –OH is phenol itself, not one of these samples.'}),
       hints: r => ['Build the model first: count carbons and find where the –OH sits.', ({eth: 'eth = 2 carbons; the OH is on the end.', ipa: 'prop = 3 carbons; "2-" puts the OH on the middle carbon.', tba: 'A central carbon holding three CH₃ groups and the OH.', sal: 'A phenol (–OH on the ring) and a carboxylic acid (–COOH) side by side.'})[r.id]]},
-    {id: 'c', name: 'A.2 Classification', choice: CLS, want: r => r.c, right: r => r.id === 'sal' ? 'Its –OH is on a ring carbon, so it is a phenol and is not classified.' : clsWhy[r.c],
+    {id: 'c', name: 'A.2 Classification', open: a1Built, choice: CLS, want: r => r.c, right: r => r.id === 'sal' ? 'Its –OH is on a ring carbon, so it is a phenol and is not classified.' : clsWhy[r.c],
       why: r => r.id === 'sal' ? Object.fromEntries(['1°', '2°', '3°'].map(k => [k, 'The –OH is on a benzene-ring carbon: that makes it a phenol, which is not classified 1°, 2° or 3°.'])) : Object.fromEntries(CLS.filter(k => k !== r.c).map(k => [k, k.startsWith('Phenol') ? 'There is no benzene ring here.' : `Count again: the C–OH carbon is bonded to ${({'1°': 'one', '2°': 'two', '3°': 'three'})[r.c]} other carbon${r.c === '1°' ? '' : 's'}.`])),
       hints: () => ['Find the carbon that holds the –OH. Count the carbons bonded to it.']}]});
 const ISO = [{id: 'b1', name: '1-Butanol', f: 'CH₃–CH₂–CH₂–CH₂–OH', c: '1°'}, {id: 'b2', name: '2-Butanol', f: 'CH₃–CH(OH)–CH₂–CH₃', c: '2°'}, {id: 'm1', name: '2-Methyl-1-propanol', f: '(CH₃)₂CH–CH₂–OH', c: '1°'}, {id: 'm2', name: '2-Methyl-2-propanol', f: '(CH₃)₃C–OH', c: '3°'}];
 const A3 = Bench.choiceTable({key: 'a3', rows: ISO, cols: [
-  {id: 'f', name: 'A.3 Condensed formula', choice: ISO.map(x => x.f), want: r => r.f, why: r => Object.fromEntries(ISO.filter(x => x.id !== r.id).map(x => [x.f, `${x.f} is ${x.name}. Check where the OH sits and whether there is a CH₃ branch.`])), hints: r => ['The number before -ol is the carbon holding the OH; "2-methyl" puts a CH₃ branch on carbon 2.']},
-  {id: 'c', name: '1°, 2° or 3°?', choice: ['1°', '2°', '3°'], want: r => r.c, right: r => clsWhy[r.c], why: r => Object.fromEntries(['1°', '2°', '3°'].filter(k => k !== r.c).map(k => [k, `Look at the C–OH carbon in ${r.f}: it has ${({'1°': 'one', '2°': 'two', '3°': 'three'})[r.c]} carbon neighbor${r.c === '1°' ? '' : 's'}.`])), hints: () => ['Count the carbons bonded to the C–OH carbon.']}]});
+  {id: 'f', name: 'A.3 Condensed formula', open: a3Built, choice: ISO.map(x => x.f), want: r => r.f, why: r => Object.fromEntries(ISO.filter(x => x.id !== r.id).map(x => [x.f, `${x.f} is ${x.name}. Check where the OH sits and whether there is a CH₃ branch.`])), hints: r => ['The number before -ol is the carbon holding the OH; "2-methyl" puts a CH₃ branch on carbon 2.']},
+  {id: 'c', name: '1°, 2° or 3°?', open: a3Built, choice: ['1°', '2°', '3°'], want: r => r.c, right: r => clsWhy[r.c], why: r => Object.fromEntries(['1°', '2°', '3°'].filter(k => k !== r.c).map(k => [k, `Look at the C–OH carbon in ${r.f}: it has ${({'1°': 'one', '2°': 'two', '3°': 'three'})[r.c]} carbon neighbor${r.c === '1°' ? '' : 's'}.`])), hints: () => ['Count the carbons bonded to the C–OH carbon.']}]});
 const A45 = Bench.choiceTable({key: 'a45', rows: [{id: 'eq', name: 'A.4 Equation'}, {id: 'fast', name: 'A.5 Fastest to turn cloudy'}, {id: 'none', name: 'A.5 No change at room temperature'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'eq' ? ['(CH₃)₃C–OH + HCl → (CH₃)₃C–Cl + H₂O', '(CH₃)₃C–OH + HCl → (CH₃)₃C–H + HOCl', '(CH₃)₃C–OH + HCl → (CH₃)₂C=CH₂ + H₂O + HCl'] : r.id === 'fast' ? ['1-Butanol', '2-Butanol', '2-Methyl-1-propanol', '2-Methyl-2-propanol'] : ['1-Butanol and 2-methyl-1-propanol', '2-Butanol only', '2-Methyl-2-propanol only', 'None of them'],
+  cols: [{id: 'a', name: 'Your answer', open: r => r.id !== 'eq' || GF4.done('lucas'), choice: r => r.id === 'eq' ? ['(CH₃)₃C–OH + HCl → (CH₃)₃C–Cl + H₂O', '(CH₃)₃C–OH + HCl → (CH₃)₃C–H + HOCl', '(CH₃)₃C–OH + HCl → (CH₃)₂C=CH₂ + H₂O + HCl'] : r.id === 'fast' ? ['1-Butanol', '2-Butanol', '2-Methyl-1-propanol', '2-Methyl-2-propanol'] : ['1-Butanol and 2-methyl-1-propanol', '2-Butanol only', '2-Methyl-2-propanol only', 'None of them'],
     want: r => ({eq: '(CH₃)₃C–OH + HCl → (CH₃)₃C–Cl + H₂O', fast: '2-Methyl-2-propanol', none: '1-Butanol and 2-methyl-1-propanol'})[r.id],
     right: r => ({eq: 'The –OH and the H from HCl leave as water; Cl takes the –OH’s place.', fast: 'It is the only 3° alcohol of the four: the 3° carbocation forms fastest.', none: 'Both are 1°: a 1° carbocation hardly forms at room temperature.'})[r.id],
-    why: r => ({eq: {'(CH₃)₃C–OH + HCl → (CH₃)₃C–H + HOCl': 'In your model the Cl went onto the carbon, and the –OH joined the H of HCl to make water.', '(CH₃)₃C–OH + HCl → (CH₃)₂C=CH₂ + H₂O + HCl': 'That is an elimination. The Lucas reaction is a substitution: Cl replaces –OH.'},
+    why: r => ({eq: {'(CH₃)₃C–OH + HCl → (CH₃)₃C–H + HOCl': 'In your drawing the Cl went onto the carbon, and the –OH left with the H of HCl as water.', '(CH₃)₃C–OH + HCl → (CH₃)₂C=CH₂ + H₂O + HCl': 'That is an elimination. The Lucas reaction is a substitution: Cl replaces –OH.'},
       fast: {'1-Butanol': '1°: the slowest class.', '2-Butanol': '2°: it reacts, but in minutes.', '2-Methyl-1-propanol': 'Branched, but the –OH carbon has only one carbon neighbor: 1°.'},
       none: {'2-Butanol only': '2-Butanol is 2°; it turns cloudy in several minutes.', '2-Methyl-2-propanol only': '2-Methyl-2-propanol is 3°: it is the fastest, not the slowest.', 'None of them': 'Two of the four are 1° alcohols.'}})[r.id],
-    hints: r => [r.id === 'eq' ? 'Do the swap with the model first.' : 'Use your A.3 classes: 3° fastest, 2° in minutes, 1° no change.']}]});
-function kitSVG(stage){ const K = Art.kit(); let o = K.room(420, 220, 196);
-  const ball = (x, y, r, c, t, tc = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#0b1220" stroke-width="1"/><text x="${x}" y="${y + 4}" font-size="${r > 12 ? 11 : 9}" font-weight="750" text-anchor="middle" fill="${tc}">${t}</text>`;
-  const st = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>`;
-  const cx = 120, cy = 110;
-  o += st(cx, cy, 70, 70) + st(cx, cy, 70, 150) + st(cx, cy, 120, 52);
-  const oPos = stage >= 1 ? [250, 160] : [172, 110], clPos = stage >= 3 ? [172, 110] : [330, 70], hPos = stage >= 2 ? [282, 146] : [300, 70];
-  if (stage === 0 || stage === 3) o += st(cx, cy, stage === 3 ? clPos[0] : oPos[0], cy);
-  o += st(oPos[0], oPos[1], oPos[0] + 26, oPos[1] + 18);
-  o += st(hPos[0], hPos[1], stage >= 2 ? oPos[0] : clPos[0], stage >= 2 ? oPos[1] : clPos[1]);
-  o += ball(70, 70, 13, '#1f2937', 'CH₃') + ball(70, 150, 13, '#1f2937', 'CH₃') + ball(120, 52, 13, '#1f2937', 'CH₃') + ball(cx, cy, 15, '#1f2937', 'C');
-  o += ball(oPos[0], oPos[1], 13, '#dc2626', 'O') + ball(oPos[0] + 26, oPos[1] + 18, 9, '#f8fafc', 'H', '#111') + ball(hPos[0], hPos[1], 9, '#f8fafc', 'H', '#111') + ball(clPos[0], clPos[1], 14, '#16a34a', 'Cl');
-  o += K.label(210, 20, ['2-methyl-2-propanol + HCl', 'the –OH is off the carbon', 'water formed from –OH + H', 't-butyl chloride + water'][stage], {fs: 12, fw: 750});
-  return `<svg viewBox="0 0 420 220" role="img" aria-label="Model kit: ${['2-methyl-2-propanol beside a model of HCl', 'the OH group taken off the central carbon', 'the OH joined to the H of HCl as a water molecule, Cl still loose', 'Cl attached to the central carbon: t-butyl chloride, with water beside it'][stage]}.">${K.defs()}${o}</svg>`; }
-const KIT = ['➖ Remove the –OH from the carbon', '💧 Join –OH to the H of HCl', '🟢 Attach the Cl to the carbon'];
-function renderModels(el){ const s = S();
-  el.innerHTML = `<h2>🧩 A. Structures of alcohols and phenols</h2><p class="tip">A.1–A.2: build each model, pick its structure, classify it.</p>${A1.html()}
-   <h3>A.3 Isomers of C₄H₁₀O</h3><p class="tip">Build the four one at a time. Each has 4 C, 10 H and 1 O.</p>${A3.html()}
+    hints: r => [r.id === 'eq' ? 'Look at the product you drew in Bond Voyage, and at what left as water.' : 'Use your A.3 classes: 3° fastest, 2° in minutes, 1° no change.']}]});
+function renderModels(el){ const ids = (M, f) => Object.keys(M).filter(k => f({id: k}));
+  el.innerHTML = `<h2>🧩 A. Structures of alcohols and phenols</h2><p class="tip">A.1: build each model in Lewis Structure Studio (every atom, bond and lone pair). A.2: once a model is right, pick its structure and classify it.</p>${GF1.html()}${A1.html(ids(A1M, a1Built))}
+   <h3>A.3 Isomers of C₄H₁₀O</h3>${GF1.allDone() ? `<p class="tip">Build them one at a time. Each has 4 C, 10 H and 1 O. 2-Methyl-2-propanol is your t-butyl alcohol model from A.1.</p>${GF3.html()}${A3.html(ids(A3M, a3Built))}` : '<p class="tip">Opens when the four A.1 models are built.</p>'}
    ${A3.done() ? L.gameCard('classify', 'functionalgroups', '?mode=classify', 'Classify more alcohols as 1°, 2° or 3° in the game.') : ''}
-   <h3>A.4 The Lucas reaction with models</h3><div class="bench"><div class="scene kit">${kitSVG(s.kit)}</div><div class="ctl">
-   <p>Swap –OH for –Cl, one move at a time.</p><div class="btnrow">${s.kit < 3 ? `<button class="btn go" id="kit">${KIT[s.kit]}</button>` : '<button class="btn" id="kit0">↺ Start the swap again</button>'}</div>
-   ${s.kit >= 3 ? fb('✅ Before and after: the –OH left with an H as water, and Cl took its place (an alkyl chloride).', 'good') + L.gameCard('alcrx', 'organicreactions', '?mode=product&rx=hydration,dehydration,ox1Ald,ox1Acid,ox2', 'Draw the products of more alcohol reactions (making, dehydrating and oxidizing alcohols) in the game.') : ''}</div></div>
-   ${A45.html()}${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
-  A1.wire(el); A3.wire(el); A45.wire(el);
-  const b = id => $(id);
-  if (b('kit')) b('kit').onclick = () => { s.kit++; save(); rer(); }; if (b('kit0')) b('kit0').onclick = () => { s.kit = 0; save(); rer(); };
-  const KH = [{box: [142, 88, 52, 44], label: '–OH', drag: [{to: [215, 130, 100, 70], btn: '#kit', label: 'an open spot'}]},
-    {box: [224, 136, 64, 56], label: '–OH', drag: [{to: [272, 44, 58, 54], btn: '#kit', label: 'the H of HCl'}]},
-    {box: [306, 46, 48, 48], label: 'Cl', drag: [{to: [94, 84, 54, 54], btn: '#kit', label: 'the central carbon'}]}][s.kit];
-  if (KH) L.scene(el.querySelector('.scene.kit'), [KH]); }
-const modelsDone = () => A1.done() && A3.done() && A45.done();
+   <h3>A.4 The Lucas reaction</h3>${GF3.allDone() ? `<p class="tip">2-Methyl-2-propanol reacts with HCl (with ZnCl₂). Draw the organic product in Bond Voyage!</p>${GF4.html()}
+   ${GF4.allDone() ? fb('✅ Before and after: the –OH left with an H as water, and Cl took its place (an alkyl chloride).', 'good') + L.gameCard('alcrx', 'organicreactions', '?mode=product&rx=hydration,dehydration,ox1Ald,ox1Acid,ox2', 'Draw the products of more alcohol reactions (making, dehydrating and oxidizing alcohols) in the game.') : ''}` : '<p class="tip">Opens when the A.3 models are built.</p>'}
+   ${A45.html(GF4.done('lucas') ? null : ['fast', 'none'])}${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
+  GF1.wire(el, rer); GF3.wire(el, rer); GF4.wire(el, rer); A1.wire(el); A3.wire(el); A45.wire(el); }
+const modelsDone = () => GF1.allDone() && GF3.allDone() && GF4.allDone() && A1.done() && A3.done() && A45.done();
 
 /* ======================= B. properties ======================= */
 const sampleLayer = id => idOf(id) === 'sal' ? null : {mL: .25, c: ALC, op: .5};
@@ -329,7 +316,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'c', q: 'Every Part C tube (Lucas reagent with each sample), even the ones that stayed clear, and their first rinse', want: 'hal', because: 'they hold alkyl chlorides (organic halides).', why: {non: 'They hold alkyl chlorides now: organic compounds with a halogen.', aq: 'Alkyl chlorides are organic halides, not aqueous waste.'}},
   {id: 'b', q: 'The Part B tubes (alcohols, salicylic acid, water)', want: 'non', because: 'organic compounds with no halogen.'},
   {id: 'd', q: 'The Part D tubes (FeCl₃ with the samples)', want: 'non', because: 'they hold the alcohols and salicylic acid; the iron is mixed in with organic compounds.', why: {aq: 'The tubes still hold alcohols and salicylic acid, so they are organic waste.'}},
-  {id: 'p', q: 'Used pH paper', want: 'solid', because: 'it has test liquid on it (alcohols, salicylic acid). The manual sends it to solid waste.', why: {trash: 'This pH paper has drops of the test liquids on it. In this lab the manual sends it to solid waste, not the trash.'}},
+  {id: 'p', q: 'Used pH paper', want: 'trash', because: 'used pH paper goes in the trash in every lab.', why: {solid: 'Used pH paper goes in the trash, even with a drop of test liquid on it.'}},
   {id: 'g', q: 'Gloves or paper towels with Lucas reagent or salicylic acid on them', want: 'solid', because: 'they have chemicals on them.', why: {trash: 'These have chemicals on them, so they do not go in the trash. They go in solid waste.'}},
   {id: 'bw', q: 'The tap water from your warm-water bath', want: 'drain', because: 'it is only tap water that never touched a chemical.', why: {aq: 'It is plain tap water heated in a beaker: no chemical was in it.'}}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${WST.done() ? fb('✅ Bench clean. Models taken apart and returned to the kit.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
@@ -358,7 +345,7 @@ const E1S = {eth: 'The unknown stayed yellow with FeCl₃, so it is not a phenol
   tba: 'The unknown stayed yellow with FeCl₃, so it is not a phenol. In the Lucas test it turned cloudy right away, then formed two layers. So it is a 3° alcohol. That fits t-butyl alcohol.',
   chx: 'The unknown stayed yellow with FeCl₃, so it is not a phenol. In the Lucas test it turned cloudy at about 6 minutes. So it is a 2° alcohol. It made a cloudy mixture with water, so it has a large nonpolar part. That fits cyclohexanol.'};
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${Q1.html()}${Q2.html()}<h3>Q.3 Lucas predictions</h3>${Q3.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); Q1.wire(el); Q2.wire(el); Q3.wire(el); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}${Q1.html()}${Q2.html()}<h3>Q.3 Lucas predictions</h3>${Q3.html()}${L.discHTML(QW, [1, 2])}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); Q1.wire(el); Q2.wire(el); Q3.wire(el); }
 const qsDone = () => L.discDone(QW) && Q1.done() && Q2.done() && Q3.done();
 
 /* ======================= lab detective ======================= */
@@ -420,7 +407,7 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures', A1.table() + A3.table() + `<p>${L.gameLine('classify', 'functionalgroups')}; ${L.gameLine('alcrx', 'organicreactions')}</p>` + A45.table())
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures', `<p>A.1 ${GF1.line()} A.3 ${GF3.line()} A.4 ${GF4.line()}</p>` + A1.table() + A3.table() + `<p>${L.gameLine('classify', 'functionalgroups')}; ${L.gameLine('alcrx', 'organicreactions')}</p>` + A45.table())
   + sec('B. Properties (Unknown ' + s.unk.letter + ')', B1.table() + B2.table() + B3.table()) + sec(`C. Lucas test (bath ${Math.round(s.bathT)} °C)`, LG.table() + `<p>C.1 first change (min): ${ROWS7.filter(r => onsetOf(r) != null).map(r => `${esc(rowLab(r))} ${L.cv('on_' + r.id) || '—'}${L.SA('on_' + r.id)}`).join('; ') || 'no tube changed in 10 min'}${s.benchSlip ? '. Part C was first set up at the bench (HCl fumes).' : ''}</p>` + C34.table()) + sec('D. Iron(III) chloride test', DG.table())
   + sec('E. Unknown ' + s.unk.letter, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1–Q.3', Q1.table() + Q2.table() + Q3.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -457,7 +444,7 @@ L.start({id: 'e04', code: 'Exp 4', title: 'Alcohols and Phenols', key: 'chem3b.e
    <div class="ref"><b>FeCl₃ test</b><br>phenol + Fe³⁺ (yellow) → violet complex. Alcohols do not form it: the tube stays the yellow of FeCl₃.
      <figure class="rfig"><a href="../../img/ref/e04_fecl3.png" target="_blank" rel="noopener"><img src="../../img/ref/e04_fecl3.png" alt="Two test tubes: a yellow one labeled negative, alcohols, and a violet one labeled positive, phenols." loading="lazy" style="max-width:240px"></a><figcaption>Negative: stays yellow. Positive: violet or purple.</figcaption></figure></div>
    <div class="ref"><b>Possible unknowns</b><br>ethanol, 2-propanol, t-butyl alcohol, cyclohexanol, salicylic acid</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: every Part C tube (alkyl chlorides). Non-halogenated organic waste: the Part B and Part D tubes. Solid waste: used pH paper, and gloves and towels with chemicals on them.</div>`,
+   <div class="ref"><b>Waste</b><br>Halogenated waste: every Part C tube (alkyl chlorides). Non-halogenated organic waste: the Part B and Part D tubes. Solid waste: gloves and towels with chemicals on them. Trash: used pH paper.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 4 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Lucas times are typical classroom values: a 3° alcohol clouds within a minute, 2° alcohols in several minutes or on warming, 1° alcohols not at all.</p>'});
 
 /* ======================= self test ======================= */
@@ -491,12 +478,12 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const w = q('[data-bwait]'); if (!w) break; const lab = w.closest('li').textContent, id = /bath/.test(lab) ? 'bw' : /stand/.test(lab) ? 'st' : 'w';
       if ((R.t[id] || 0) < WAITS[id]) w.click(); else q('[data-bnext]').click(); }
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); solve(); for (let i = 0; i < 3; i++) q('#kit').click(); solve();
+  L.go('intro'); solve(); L.go('models'); [GF1, GF3, GF4].forEach(g => g.cfg.items.forEach(it => g.mark(it.id, 'y'))); solve();
   L.go('props'); grid('props', B1, 'od', 'sharp odor, like rubbing alcohol or nothing'); grid('props', B2, 'w', 'one clear layer or cloudy oily drops solid'); grid('props', B3, 'ph', 'paper turned green, pH 7 or orange 3');
   L.go('lucas'); q('[data-where="hood"]').click(); for (let i = 0; i < 4; i++) q('#hup').click(); q('#hok').click();
   grid('lucas', LG, 'lu', 'stayed clear or turned cloudy, two layers; time 5 min, warmed'); L.go('lucas'); solve();
   grid('fecl', DG, 'fe', 'the color is yellow or violet purple'); L.go('unk'); solve();
-  L.go('clean'); ['c|hal', 'b|non', 'd|non', 'p|solid', 'g|solid', 'bw|drain'].forEach(x => q(`[data-wst="${x}"]`).click());
+  L.go('clean'); ['c|hal', 'b|non', 'd|non', 'p|trash', 'g|solid', 'bw|drain'].forEach(x => q(`[data-wst="${x}"]`).click());
   L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The Lucas test turned cloudy, a carbocation is stable; FeCl3 stayed yellow, not violet; it dissolves in water at once, 1° primary does not.')); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

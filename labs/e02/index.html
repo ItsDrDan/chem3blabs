@@ -23,8 +23,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script src="../../shared/modelkit.js?v=3"></script>
 <script>
 'use strict';
@@ -299,9 +299,11 @@ function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => ou
   C4.forEach((x, i) => add('Q.5', x.name, mK('q5_' + i), 'its skeletal drawing', 'Same formula C₄H₉Cl: count the carbons in the longest chain, look for a branch, then find the Cl.', 'draw'));
   return out; }
 const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show answer` : wt(m.t);
+/* formulas reach the review as HTML (C<sub>2</sub>H<sub>6</sub>O); show them with real subscript digits, never as tags */
+const subTxt = t => String(t ?? '').replace(/<sub>([^<]*)<\/sub>/g, (m, d) => d.replace(/\d/g, x => '₀₁₂₃₄₅₆₇₈₉'[x])).replace(/<sup>([^<]*)<\/sup>/g, (m, d) => d.replace(/[0-9+−-]/g, x => ({'+': '⁺', '−': '⁻', '-': '⁻'})[x] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]));
 function detHTML(){ const all = detItems(), miss = all.filter(x => !firstTry(x.m)), n = all.length;
   if (!miss.length) return fb(`✅ All ${n} items right on the first try. Nothing to review.`, 'good');
-  return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(x.ans)} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
+  return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(subTxt(x.ans))} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
 function techList(){ const it = detItems(), out = [], frac = (tag, good, bad) => { const L0 = it.filter(x => x.tag === tag), k = L0.filter(x => firstTry(x.m)).length; out.push([k === L0.length, `${k === L0.length ? good : bad}: ${k}/${L0.length}`]); };
   frac('build', 'Every model built right on the first check', 'Models built right on the first check');
   frac('cond', 'Every condensed formula right on the first try', 'Condensed formulas right on the first try');

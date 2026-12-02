@@ -11,7 +11,7 @@ Students read a urine test strip at each pad's own read time. They confirm the s
    - takes a strip;
    - holds a button to dip it (the hold time is the dip time);
    - blots it;
-   - starts a live timer (1× real time or 4×);
+   - starts a live timer with a seconds dial (one fixed speed, 4 times real time: 1 minute in 15 s; the pads' 30–60 s read windows need a slower clock than the other labs' waits);
    - taps **Read** for each of 7 pads when they choose, then picks the closest block on the bottle chart.
    A.2 asks for each pad's read time from the chart.
 3. **B.1–B.3 Confirmations.** There are 15 tubes: 5 rows (W, X, Y, Z, water) × 3 tests (Benedict's, sulfosalicylic acid with a line card, silver nitrate). For each tube the student does the bench steps, writes an observation and calls the result.
@@ -52,10 +52,10 @@ Students read a urine test strip at each pad's own read time. They confirm the s
   | Water | about 9.978 | 1.000 |
   | Patient 1 | about 10.070 | about 1.009 |
   | Patient 2 | about 10.120 | about 1.014 |
-  | Patient 3 | about 10.190 | about 1.021 |
+  | Patient 3 | about 10.260 | about 1.028 |
   | Patient 4 | about 10.084 | about 1.011 |
 
-  Only Patient 2 differs from its strip value by 0.003 or more (B.5).
+  The two glucose samples sit above their strip values (B.5): Patient 2 by about +0.004 (1% glucose) and Patient 3 by about +0.008 (2% glucose); glucose adds about 0.004 per 1% to the measured value but nothing to the strip, which reads ions only. Patients 1 and 4 agree with the strip within 0.002.
 - **Sloppy technique:**
   - Reading early gives low blocks; for example, glucose read at 8 s shows about 1000 instead of ≥ 2000.
   - Reading much later than read time + 30 s drifts high; a negative glucose pad reads 100 by about 2 min.
@@ -76,7 +76,7 @@ Send the student a signed make-up link, `labs/urine/#makeup=…`, made with your
 
 ## 7. Time
 About 75–100 minutes:
-- Part A: 15–25 min at 1× (about 5 min at 4×).
+- Part A: about 5–10 min.
 - Part B: about 25 min.
 - B.4: about 15 min.
 - Part C, metabolism and questions: about 30 min.

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
 <!-- Draft lab "Saponification: Making and Testing Soap" (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0; not yet run in a teaching lab,
      so there is no class data: every number below is a modeled value from the draft's NOTES and is listed as a call for Dr. Dan).
-     Part A (custom flow, live clock: at 1× one real second is one simulated minute):
+     Part A (custom flow, live clock at the shared lab speed, Lab.CLOCK_RATE: 15 lab minutes in about 9 real seconds):
        Coconut oil needs 0.182 g NaOH per g (saponification value about 255 mg KOH/g). 6 M NaOH gives 0.24 g NaOH per mL, so 5.0 mL (1.20 g)
          covers up to 6.6 g of oil; with less NaOH or more oil the reaction stops at x_max = NaOH / (0.182 × oil) and oil is always left.
        Extent x (fraction of ester bonds broken): dx/dt = k · stir · heat · (0.15 + x) · (1 − x / x_max)  (soap made early helps the oil and water mix).
@@ -44,8 +44,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, rnd} = L;
@@ -142,21 +142,21 @@ function obsHTML(k, ask, keys){ const m = obsMiss(k, keys); return `<div class="
 function wireObs(el, keysOf){ el.querySelectorAll('[data-ob]').forEach(ta => { const k = ta.dataset.ob; ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you see in your own words.'); }; ta.ondrop = e => e.preventDefault();
   ta.oninput = () => { A().obs[k] = ta.value; save(); const m = obsMiss(k, keysOf(k)), p = $('obm_' + k), c = $('obc_' + k); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (c) c.hidden = !!m; }; }); }
 const obsOK = (k, keys) => !obsMiss(k, keys) && L.cdone('a_' + k);
-/* live clock (a shared candidate): at 1× one real second adds one simulated minute; 4× is four times faster. The student stops it. */
-let CLK = null; const spd = () => (S().clockSpd === 4 ? 4 : 1);
+/* live clock, one speed in every lab (his call 2026-12-02): each real second adds Lab.CLOCK_RATE lab seconds (15 lab minutes in about 9 s),
+   with a round dial whose hand turns while it runs. tt is in lab minutes. The student stops it. */
+let CLK = null; const TICK_MIN = () => L.CLOCK_RATE / 4 / 60;   /* lab minutes per 250-ms tick */
 function clockStop(){ if (CLK){ clearInterval(CLK.id); CLK = null; } }
 const fmtM = t => `${r1(t)} min`;
 function clockHTML(key, need, say){ const run = CLK && CLK.key === key, t = A().tt[key] || 0;
-  return `<div class="btnrow clock"><button type="button" class="btn ${run ? '' : 'go'}" id="clk">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button><button type="button" class="btn" id="spd" aria-pressed="${spd() === 4}" aria-label="Clock speed ${spd()} times. Tap to change.">${spd() === 4 ? '⏩ 4×' : '▶ 1×'}</button>${L.TEST ? '<button type="button" hidden id="clk1">+1 min</button>' : ''}</div>
-   <p class="tip" style="margin:4px 0 0">⏱ <b id="clkT">${fmtM(t)}</b>${say ? ` (${say})` : ''}. You decide when to stop.</p>`; }
+  return `<div class="btnrow clock"><button type="button" class="btn ${run ? '' : 'go'}" id="clk">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button>${L.TEST ? '<button type="button" hidden id="clk1">+1 min</button>' : ''}</div>
+   <p class="tip clockline" style="margin:4px 0 0;display:flex;gap:10px;align-items:center">${L.clockDial(t * 60)}<span>⏱ <b id="clkT">${fmtM(t)}</b>${say ? ` (${say})` : ''}. You decide when to stop. <small>(${L.clockNote()})</small></span></p>`; }
 function clockTick(key, dt){ const a = A(); a.tt[key] = (a.tt[key] || 0) + dt; if (key === 'heat') heatStep(dt); save(); }
 function clockWire(el, key, cap){ const c = $('clk'); if (!c) return;
   c.onclick = () => { if (CLK && CLK.key === key){ clockStop(); L.announce('Clock paused at ' + fmtM(A().tt[key] || 0) + '.'); rer(); return; }
     clockStop(); CLK = {key, id: setInterval(() => { const sc = $('aScene'), tt = $('clkT'); if (!sc || !tt || curStep().id !== stepOfClock(key)){ clockStop(); return; }
-      const dt = .25 * spd(); if ((A().tt[key] || 0) + dt > cap){ clockStop(); L.announce('The clock stopped at ' + fmtM(A().tt[key] || 0) + '.'); rer(); return; }
-      const before = A().tt[key] || 0; clockTick(key, dt); tt.textContent = fmtM(A().tt[key]); const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = aSVG();
+      const dt = TICK_MIN(); if ((A().tt[key] || 0) + dt > cap){ clockStop(); L.announce('The clock stopped at ' + fmtM(A().tt[key] || 0) + '.'); rer(); return; }
+      const before = A().tt[key] || 0; clockTick(key, dt); tt.textContent = fmtM(A().tt[key]); L.setDial(tt.closest('.clockline'), A().tt[key] * 60); const sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = aSVG();
       const st = curStep(); if (st.need && before < st.need && A().tt[key] >= st.need) rer(); }, 250)}; L.announce('Clock running.'); rer(); };
-  $('spd').onclick = () => { S().clockSpd = spd() === 4 ? 1 : 4; save(); L.announce('Clock speed ' + spd() + ' times.'); rer(); };
   const t1 = $('clk1'); if (t1) t1.onclick = () => { clockTick(key, 1); rer(); }; }
 const stepOfClock = key => ({heat: 'heat', melt: 'melt', sst: 'sst', ice: 'ice', vac: 'vac'})[key];
 
@@ -495,7 +495,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'tb', q: 'Every test tube from Parts B and C (soap, detergent, fatty acid and oil mixtures)', want: 'non', because: 'they hold oil, fatty acid and soap scum, which are organic.', why: {aq: 'These tubes hold oil, fatty acid and soap scum. Those are organic and do not dissolve.', drain: 'Oil and soap scum clog drains, and they are organic waste.'}},
   {id: 'so', q: 'Your soap, scraped off the watch glass, and any soap paste left in the beaker', want: 'solid', because: 'it is a solid that still holds NaOH.', why: {trash: 'The soap still holds NaOH. It is a chemical, not trash.', drain: 'Never put soap paste or curds down the sink. They harden and clog the drain.'}},
   {id: 'fp', q: 'The used filter paper', want: 'solid', because: 'it has soap and NaOH on it.', why: {trash: 'The filter paper has soap and NaOH on it. It is not clean paper.'}},
-  {id: 'ph', q: 'Used pH paper and litmus paper', want: 'solid', because: 'used test strips have chemicals on them.', why: {trash: 'These strips touched soap, acid or base. Used test strips go in solid waste.'}},
+  {id: 'ph', q: 'Used pH paper and litmus paper', want: 'trash', because: 'used test paper holds only a trace of the drop it touched, so it goes in the trash in every lab.', why: {solid: 'Used pH and litmus paper go in the trash in every lab: each holds only a trace of the drop it touched. Solid waste is for solid chemicals, like your soap.'}},
   {id: 'rg', q: 'Leftover 6 M NaOH, 10% HCl, 1% CaCl₂ and 1% MgSO₄', want: 'aq', because: 'acids, bases and salts dissolved in water.', why: {drain: 'These are dissolved chemicals. Only plain water goes down the drain.'}},
   {id: 'bt', q: 'The water from your 600-mL water bath (only tap water)', want: 'drain', because: 'it is plain tap water with no chemicals in it.', why: {aq: 'It is plain tap water. Nothing was added to it.'}},
   {id: 'gl', q: 'Clean gloves and dry paper towels', want: 'trash'}]});
@@ -533,7 +533,7 @@ const QRIGHT = {q1b: 'The sodium salt of a fatty acid is a soap.', q1c: 'Each es
 const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q1b', name: 'Q.1b Which product is the soap?'}, {id: 'q1c', name: 'Q.1c Which three bonds break in the triacylglycerol?'}, {id: 'q2', name: 'Q.2 Complete: 2 CH₃(CH₂)₁₀COO⁻ Na⁺ + Ca²⁺ →'}, {id: 'q4', name: 'Q.4 In a micelle in water, where do the nonpolar tails point?'},
   {id: 'q5a', name: 'Q.5a Why is a soap solution basic? The laurate ion reacts with water:'}, {id: 'q5c', name: 'Q.5c Sodium laurate + HCl →'}, {id: 'q7', name: 'Q.7 Stearic acid + triethanolamine is what type of reaction?'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => QCH[r.id], want: r => QCH[r.id][0], hints: r => [QHINT[r.id]], why: r => QWHY[r.id], right: r => QRIGHT[r.id]}]});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${QC.html()}${L.discHTML(sub([1, 2, 3, 4, 5, 6, 7, 8]))}${L.gameCard('soapgame', 'lipids', '?topic=lab&view=lab', 'Build and break more fats in the Lipid Lab, including a soap.')}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1]))}${QC.html(['q1b', 'q1c', 'q2'])}${L.discHTML(sub([2, 3]))}${QC.html(['q4'])}${L.discHTML(sub([4]))}${QC.html(['q5a'])}${L.discHTML(sub([5]))}${QC.html(['q5c'])}${L.discHTML(sub([6, 7]))}${QC.html(['q7'])}${L.discHTML(sub([8]))}${L.gameCard('soapgame', 'lipids', '?topic=lab&view=lab', 'Build and break more fats in the Lipid Lab, including a soap.')}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
   QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.discDone(sub([1, 2, 3, 4, 5, 6, 7, 8]));
 
@@ -611,7 +611,7 @@ L.start({id: 'soap', code: 'New lab', title: 'Saponification: Making and Testing
    <div class="ref"><b>A.5 Done test</b><br>A pea-size sample of paste in hot distilled water. Dissolves and foams with no oil drops: done. Oil drops on top: unreacted fat, so heat and stir 10 more minutes and test again (up to 45 minutes in all).</div>
    <div class="ref"><b>Reactions</b><br>Soap in water: RCOO⁻ + H₂O ⇌ RCOOH + OH⁻ (basic)<br>Hard water: 2 RCOO⁻ Na⁺ + Ca²⁺ → (RCOO⁻)₂Ca²⁺(s) + 2 Na⁺<br>Acid: RCOO⁻ + H⁺ → RCOOH (fatty acid, does not dissolve)</div>
    <div class="ref"><b>Hazards</b><br>Corrosive base: 6 M NaOH causes severe burns and can blind, worse when hot. Pour slowly, stir gently, never lean over the beaker. Eyes: eyewash for 15 minutes.<br>Caustic soap: your soap holds NaOH. Never touch it, never take it home.<br>Corrosive acid: 10% HCl. Test with a drop on a rod; never dip the paper.<br>Heat: use beaker tongs and a test tube holder. Vacuum: clamp the filter flask. Stoppered tubes: thumb on the stopper, point it away from everyone.</div>
-   <div class="ref"><b>Waste (his rule)</b><br>Aqueous waste: the salty filtrate and leftover NaOH, HCl, CaCl₂, MgSO₄. Non-halogenated organic waste: every tube from Parts B and C. Solid waste: your soap, filter paper, used pH and litmus paper. Trash: clean gloves and dry paper towels. Down the drain: only the plain tap water from the bath.</div>`,
+   <div class="ref"><b>Waste (his rule)</b><br>Aqueous waste: the salty filtrate and leftover NaOH, HCl, CaCl₂, MgSO₄. Non-halogenated organic waste: every tube from Parts B and C. Solid waste: your soap and filter paper. Trash: used pH and litmus paper, clean gloves and dry paper towels. Down the drain: only the plain tap water from the bath.</div>`,
   media: [{t: 'Lipids: saponification (making soap)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=saponification', k: 'lecture', d: 'How a soap holds oil in water.'},
     {t: 'Unit 10 Lipids: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10', k: 'lecture', d: 'The whole lipids unit in the Demo Library.'},
     {t: 'Lipid Lab: build and break fats', u: 'https://itsdrdan.github.io/lipids/?topic=lab&view=lab', k: 'game', d: 'Tap the bonds to build a fat, wax or soap, or hydrolyze one.'}],
@@ -663,7 +663,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       else b = q('[data-bnext]') || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]');
       if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, o); solve(); } };
   grid('b', obs); L.go('b'); solve(); grid('c', obs); L.go('c'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Tubes 2 to 5 stayed milky with no clear oil layer; tube 1 water separated into a layer.'));
-  L.go('clean'); [['fil', 'aq'], ['tb', 'non'], ['so', 'solid'], ['fp', 'solid'], ['ph', 'solid'], ['rg', 'aq'], ['bt', 'drain'], ['gl', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('clean'); [['fil', 'aq'], ['tb', 'non'], ['so', 'solid'], ['fp', 'solid'], ['ph', 'trash'], ['rg', 'aq'], ['bt', 'drain'], ['gl', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
   L.go('qs'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, '3 NaOH glycerol stearate; Ca Mg calcium insoluble scum; tail nonpolar sulfate head hard acid foam; heads charge water separate; 11 higher NaOH excess; fatty acid H+ insoluble micelle; droplet surface area lipase enzyme; acid base salt emulsifier oil water'));
   L.go('det'); L.go('report'); };
 </script>

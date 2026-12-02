@@ -26,8 +26,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L;
@@ -299,7 +299,7 @@ const QW = [
   {t: 'Q.6', q: 'In Part D, in which mixtures was starch hydrolyzed? Which added substances acted as inhibitors? How do heavy metal ions inhibit an enzyme, and how could ethanol affect it?', hint: 'Use your D.3 table.', ideas: [['NaCl hydrolyzed', /nacl|sodium chloride/i], ['silver inhibits', /silver|ag/i], ['–SH groups', /sh\b|sulfur|thiol|cysteine|irreversib/i], ['ethanol', /ethanol|alcohol/i]], sample: 'Starch was fully hydrolyzed with NaCl and with ethanol. Starch was still left with silver nitrate (red-brown). So only Ag⁺ acted as an inhibitor. Heavy metal ions are irreversible, noncompetitive inhibitors. They bond tightly to –SH groups away from the active site. Ethanol can break hydrogen bonds and denature an enzyme at higher amounts.'},
   {t: 'Q.8', q: 'Compare how heat, strong acid or base, and heavy metal ions stop an enzyme from working. How are they similar, and how are they different? Answer in at least three complete sentences.', hint: 'Similar: all change the shape. Different: what each one breaks.', ideas: [['similar: shape / active site', /shape|active site|denatur|unfold/i], ['heat: H bonds, motion', /heat|motion|hydrogen/i], ['acid/base: charges, salt bridges', /charge|salt bridge/i], ['metals: –SH', /sh\b|sulfur|metal|bond tightly|irreversib/i]], sample: 'All three change the shape of the enzyme. Then the active site no longer fits the substrate. Heat makes the molecule move so much that hydrogen bonds and hydrophobic interactions break. Strong acid or base changes the charges on R groups and breaks salt bridges. Heavy metal ions bond tightly to –SH groups away from the active site.'}];
 const qNext = () => qsDone() ? L.nextBtn('det', 'See what really happened') : '';
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}<h3>Q.7 Achromic-point data</h3><div class="tablewrap"><table><tr><th>Temperature (°C)</th><td>10</td><td>25</td><td>37</td><td>50</td><td>65</td></tr><tr><th>Time to achromic point (min)</th><td>24</td><td>9</td><td>4</td><td>7</td><td>no change after 30</td></tr></table></div>${Q7.html()}<div id="qnext">${qNext()}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0, 1, 2, 3, 4, 5])}<h3>Q.7 Achromic-point data</h3><div class="tablewrap"><table><tr><th>Temperature (°C)</th><td>10</td><td>25</td><td>37</td><td>50</td><td>65</td></tr><tr><th>Time to achromic point (min)</th><td>24</td><td>9</td><td>4</td><td>7</td><td>no change after 30</td></tr></table></div>${Q7.html()}${L.discHTML(QW, [6])}<div id="qnext">${qNext()}</div>`;
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); Q7.wire(el); }
 const qsDone = () => L.discDone(QW) && Q7.done();
 

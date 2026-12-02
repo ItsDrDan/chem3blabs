@@ -5,7 +5,7 @@
 <meta name="description" content="Interactive simulations and practice for every CHEM 3B lab at Fresno City College. Students collect their own data, do the calculations, and print a lab report. Free for instructors.">
 <link rel="stylesheet" href="shared/lab.css?v=6"><link rel="stylesheet" href="shared/fcc.css?v=4"><script src="shared/badges.js?v=2"></script>
 <script src="shared/art.js?v=2"></script>
-<script src="shared/bench.js?v=8"></script>
+<script src="shared/bench.js?v=9"></script>
 <style>
 .hero{background:linear-gradient(135deg,#12324a 0%,#1d4a6b 60%,#24597f 100%);color:#fff}
 .hero .in{max-width:1200px;margin:0 auto;padding:44px 18px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -58,6 +58,13 @@
 .fac h2{margin:0 0 4px}.fac p{margin:0;color:#3d4b57}
 .fac a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;background:#b3261e;color:#fff;font-weight:700;text-decoration:none}
 @media(max-width:640px){.fac{grid-template-columns:1fr}}
+.lab .more>*+*{margin-top:8px}
+.lab .more>summary{cursor:pointer;font-weight:700;font-size:14.5px;color:var(--navy2);min-height:44px;display:flex;align-items:center}
+@media(min-width:641px){.lab .more>summary{display:none}.lab{display:flex}.lab .more{order:2}.lab>.links{order:3}}
+@media(max-width:640px){.grid{gap:10px}.how div{padding:10px 12px}.sect{margin-top:22px}
+ .lab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 8px;padding:12px}.lab .top{grid-column:1/-1;grid-template-columns:40px minmax(0,1fr);gap:10px}.lab .ic{width:40px;height:40px}.lab .ic svg{width:34px;height:34px}
+ .lab .badge.sim{display:none}.lab h3{font-size:17px}.lab>.links{padding-top:0;margin:0}.lab .more>summary{padding:0 12px;border:1px solid #c5d1db;border-radius:10px;font-size:14px}
+ .lab .more[open]{grid-column:1/-1}.lab .more[open]>summary{display:inline-flex}}
 </style></head><body>
 <a class="sr" href="#labs">Skip to the labs</a>
 <div class="fccstrip"><div class="in"><span>Fresno City College · <a href="https://www.fresnocitycollege.edu/academics/divisions/math-science-and-engineering-division/chemistry.html">Chemistry Department</a></span><a href="https://www.fresnocitycollege.edu/">fresnocitycollege.edu</a></div></div>
@@ -119,10 +126,14 @@ const SKILLS = [
  ['tile', 'Final Boss: CHEM 3B', 'Mixed review for the final.', G + 'finalexam/?course=3B'],
  ['timer', 'Lab practical practice', 'Station rotation practice.', G + 'labpractical/']];
 const edName = {org: 'Organic', bio: 'Biochemistry', ws: 'Workshop'};
+/* phone (2026-12-02): 20 full cards made a 9,600-px page. On a narrow screen each card shows its name and Start button; the description,
+   editions and practice links fold into "About this lab". On wider screens the fold is open and its summary hidden, as before. */
+const WIDE = () => matchMedia('(min-width: 641px)').matches;
 function card(L){ const sim = !!L.sim;
   return `<article class="lab" data-sim="${sim}" data-ed="${L.ed.join(' ')}"><div class="top"><span class="ic" aria-hidden="true">${(L.sim && Badges.lab(L.sim.split('/')[1])) || Art.icon(L.ic)}</span><div class="hd"><div class="row"><span class="code">${L.c}</span><span class="badge ${sim ? 'sim' : 'prac'}">${sim ? 'Full simulation' : 'Practice activities'}</span></div><h3>${L.t}</h3></div></div>
-  <p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
-  <div class="links">${sim ? `<a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a>` : ''}${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div></article>`; }
+  ${sim ? `<div class="links"><a class="main" href="${L.sim}">Start the virtual lab <span aria-hidden="true">→</span></a></div>` : ''}
+  <details class="more"${WIDE() ? ' open' : ''}><summary>About<span class="sr"> ${L.t}${L.p.length ? ' and its practice games' : ''}</span></summary><p>${L.d}</p><div class="eds">${L.ed.map(e => `<span class="ed">${edName[e]}</span>`).join('')}</div>
+  ${L.p.length ? `<div class="links">${L.p.map(([t, u]) => `<a href="${u}">${t}<small>practice ↗</small></a>`).join('')}</div>` : ''}</details></article>`; }
 function draw(f){ document.getElementById('grid').innerHTML = LABS.filter(L => f === 'all' || (f === 'sim' ? !!L.sim : L.ed.includes(f))).map(card).join(''); }
 document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); });
 draw('all');

@@ -17,6 +17,8 @@ const fmt = (v, u) => u === 'min' ? `${+(+v).toFixed(1)} min` : u === 'drop' ? `
      do: button (text)      pick: choices [[label, value, ok]] (shown in a fixed shuffled order per student; ok marks the careful choice, written to the page only in test mode for autoPlay)
      wait: unit 's' | 'min', adds [amounts] (one button each), press(a) label, need (shown "done" button after this much), doneLabel, goal (text), info(R), more(R) → [[label, fn(R)]]
      custom: html(R) and wire(el, adv, R) */
+const secOf = (t, unit) => unit === 'min' ? t * 60 : t;   /* Flow wait times are in the step's unit; the dial counts lab seconds */
+let RUN = null;   /* the one running Flow wait clock on the page */
 function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; return s.flow[cfg.key] = s.flow[cfg.key] || {at: 0, done: {}, val: {}, t: {}}; };
   const st = () => cfg.steps(G());
   function html(){ const R = G(), list = st();
@@ -25,7 +27,7 @@ function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; retu
         if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(String(s.label).replace(/<[^>]+>/g, ''))}">${L.order(s.choices.length, cfg.key + '|' + s.id).map(j => { const c = s.choices[j]; return `<button type="button" class="btn" data-fpick="${cfg.key}|${j}"${c[2] && L.TEST ? ' data-fok="1"' : ''}>${esc(c[0])}</button>`; }).join('')}</div>`;
         else if (s.kind === 'wait'){ const t = R.t[s.id] || 0;
           ctl = `<div class="btnrow">${(s.adds || [1]).map((a, j) => `<button type="button" class="btn ${j ? '' : 'go'}" data-fwait="${cfg.key}|${a}">⏱ ${esc(s.press ? s.press(a) : 'Wait ' + fmt(a, s.unit))}</button>`).join('')}${(s.more ? s.more(R) : []).map(([lab], j) => `<button type="button" class="btn" data-fmore="${cfg.key}|${j}">${esc(lab)}</button>`).join('')}${t >= (s.need || 0) && t > 0 ? `<button type="button" class="btn primary" data-fnext="${cfg.key}">${esc(s.doneLabel || 'Done')}</button>` : ''}</div>
-            <p class="tip" style="margin:4px 0 0">${t ? fmt(t, s.unit) + ' so far. ' : ''}${s.goal ? esc(s.goal) : ''}${s.info ? ' ' + s.info(R) : ''}</p>`; }
+            <p class="tip clockline" style="margin:4px 0 0;display:flex;gap:10px;align-items:center">${L.clockDial(secOf(t, s.unit))}<span><span data-fclkt="1">${t ? fmt(t, s.unit) + ' so far. ' : ''}</span>${s.goal ? esc(s.goal) : ''}${s.info ? ' ' + s.info(R) : ''}</span></p>`; }
         else if (s.kind === 'custom') ctl = s.html(R);
         else ctl = `<div class="btnrow"><button type="button" class="btn go" data-fdo="${cfg.key}">${esc(s.button || s.label)}</button></div>`; }
       const v = s.kind === 'pick' && R.val[s.id] != null && i < R.at ? ` <b>(${esc((s.choices.find(c => c[1] === R.val[s.id]) || [''])[0])})</b>` : s.kind === 'wait' && R.t[s.id] && i < R.at ? ` <b>(${fmt(R.t[s.id], s.unit)})</b>` : '';
@@ -34,7 +36,17 @@ function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; retu
     const adv = val => { R.done[s.id] = true; if (val !== undefined) R.val[s.id] = val; R.at++; if (cfg.on) cfg.on(s.id, R.val[s.id], R); L.save(); re(); };
     el.querySelectorAll(`[data-fdo="${cfg.key}"]`).forEach(b => b.onclick = () => { L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': done.'); adv(); });
     el.querySelectorAll(`[data-fpick^="${cfg.key}|"]`).forEach(b => b.onclick = () => { const c = s.choices[+b.dataset.fpick.split('|')[1]]; L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': ' + c[0] + '.'); adv(c[1]); });
-    el.querySelectorAll(`[data-fwait^="${cfg.key}|"]`).forEach(b => b.onclick = () => { R.t[s.id] = +((R.t[s.id] || 0) + +b.dataset.fwait.split('|')[1]).toFixed(3); if (s.tick) s.tick(R); L.save(); re(); });
+    /* a wait button runs the lab clock (one speed in every lab, Lab.CLOCK_RATE) with the dial turning, then adds the time; never instant,
+       never lab time (his call 2026-12-02). The robot's autoPlay skips the animation. */
+    const addT = a => { R.t[s.id] = +((R.t[s.id] || 0) + a).toFixed(3); if (s.tick) s.tick(R); L.save(); };
+    el.querySelectorAll(`[data-fwait^="${cfg.key}|"]`).forEach(b => b.onclick = () => { const a = +b.dataset.fwait.split('|')[1];
+      if (L.isAuto() || RUN){ if (!RUN){ addT(a); re(); } return; }
+      const row = b.closest('.btnrow'), line = row && row.nextElementSibling, tt = line && line.querySelector('[data-fclkt]'), t0 = secOf(R.t[s.id] || 0, s.unit), dur = secOf(a, s.unit);
+      if (row) row.querySelectorAll('button').forEach(x => { x.disabled = true; }); L.announce('Clock running.');
+      let lab = 0; RUN = setInterval(() => { lab = Math.min(dur, lab + L.CLOCK_RATE / 4);
+        if (!b.isConnected){ clearInterval(RUN); RUN = null; addT(a); return; }
+        L.setDial(line, t0 + lab); if (tt) tt.textContent = L.fmtClock(t0 + lab) + ' so far. ';
+        if (lab >= dur){ clearInterval(RUN); RUN = null; addT(a); L.announce(fmt(R.t[s.id], s.unit) + ' so far.'); re(); } }, 250); });
     el.querySelectorAll(`[data-fmore^="${cfg.key}|"]`).forEach(b => b.onclick = () => { s.more(R)[+b.dataset.fmore.split('|')[1]][1](R); L.save(); re(); });
     el.querySelectorAll(`[data-fnext="${cfg.key}"]`).forEach(b => b.onclick = () => adv());
     if (s.kind === 'custom' && s.wire) s.wire(el, adv, R); }

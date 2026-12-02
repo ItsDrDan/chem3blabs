@@ -36,8 +36,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script src="../../shared/buret.js?v=1"></script>
 <script>
 'use strict';
@@ -463,7 +463,7 @@ const QW = [
   {t: 'Q.9', q: 'If vitamin C tablets are stored in a warm, humid bathroom cabinet, what might happen to their vitamin C content? Explain.', hint: 'Vitamin C is easily oxidized; heat and moisture speed reactions.', ideas: [['it decreases', /decreas|less|lose|break|degrad|destroy/i], ['oxidation sped by heat and moisture', /oxid|heat|warm|moist|humid|air/i]], sample: 'The vitamin C content would slowly go down. Air easily oxidizes vitamin C. Warmth and moisture speed up that breakdown.'},
   {t: 'Q.10', q: 'If you want to keep most of the vitamin C in your vegetables, how should you prepare them?', hint: 'Short heating, little water.', ideas: [['short or no cooking', /raw|short|quick|less time|briefly|steam|microwave/i], ['little water / low heat', /water|steam|low|cover/i]], sample: 'Eat them raw, or cook them for a short time with little water (steam or microwave them). Heat destroys vitamin C. Vitamin C also dissolves into the cooking water.'}];
 const qNext = () => qsDone() ? L.nextBtn('det', 'See what really happened') : '';
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.cInput('q5', 'Q.5 Extra drops of iodine after the juice endpoint make the calculated mg of vitamin C…')}${L.discHTML(QW)}<div class="calcsec"><h3>Q.7 RDA of 75 mg</h3>${L.cInput('q7j')}${L.cInput('q7p')}</div><div id="qnext">${qNext()}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(QW, [0, 1, 2, 3])}${L.cInput('q5', 'Q.5 Extra drops of iodine after the juice endpoint make the calculated mg of vitamin C…')}${L.discHTML(QW, [4, 5])}<div class="calcsec"><h3>Q.7 RDA of 75 mg</h3>${L.cInput('q7j')}${L.cInput('q7p')}</div>${L.discHTML(QW, [6, 7, 8])}<div id="qnext">${qNext()}</div>`;
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); L.wireCalc(el); }
 const qsDone = () => L.discDone(QW) && L.calcAll(['q5', 'q7j', 'q7p']);
 

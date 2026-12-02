@@ -37,9 +37,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
-<script src="../../shared/labkit.js?v=3"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/labkit.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, rnd} = L;
@@ -92,19 +92,20 @@ const BATHNAME = {37: 'the 37 °C bath', 22: 'the rack at room temperature', 100
 
 /* ======================= step runner with a live clock ======================= */
 /* Flow({key, steps: R => [...], scene: R => svg, on(id, val, R)}). step kinds: do, pick (shuffled per student, neutral; data-v = original index),
-   wait (live clock: ▶ Start / ⏸ / 1× · 4×; at 1× one real second adds `secs` simulated seconds; the student stops it after `need`),
+   wait (live clock: ▶ Start / ⏸, one speed in every lab: each real second adds Lab.CLOCK_RATE lab seconds, with a round dial; the student
+   stops it after `need`; a step with `step` (A.4 every 5 min, B.5 every 2 min) pauses itself at each mark so the reading can be taken on time;
+   `secs` is only what the hidden test button adds),
    custom (html(R), wire(el, adv, R)). A wait step may have panel(R) (replaces the clock while open), extra(R) and wirePanel(el, R). */
 let CLK = null;
-const spd = () => (L.S.clockSpd === 4 ? 4 : 1);
-const fmtT = t => t >= 60 ? `${+(t / 60).toFixed(1)} min` : `${Math.round(t)} s`;
+const fmtT = t => L.fmtClock(t);
 function clockStop(){ if (CLK){ clearInterval(CLK.id); CLK = null; } }
 function Flow(cfg){
   const rec = () => { const s = S(); s.fl = s.fl || {}; return s.fl[cfg.key] = s.fl[cfg.key] || {at: 0, val: {}, t: {}, done: {}}; };
   const list = () => cfg.steps(rec()), done = () => rec().at >= list().length, sid = 'sc_' + cfg.key;
   const running = () => !!(CLK && CLK.k === cfg.key);
-  function clockHTML(s, R){ const run = running(), sp = spd(), t = R.t[s.id] || 0;
-    return `<div class="btnrow"><button type="button" class="btn ${run ? '' : 'go'}" data-rclk="1">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button><button type="button" class="btn" data-rspd="1" aria-pressed="${sp === 4}" aria-label="Clock speed ${sp} times. Tap to change.">${sp === 4 ? '⏩ 4×' : '▶ 1×'}</button>${t >= s.need ? `<button type="button" class="btn primary" data-rnext="1">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? '<button type="button" hidden data-rwait="1">wait</button>' : ''}</div>
-      <p class="tip" style="margin:4px 0 0">⏱ <b data-rclkt="1">${fmtT(t)}</b> (the procedure says ${fmtT(s.need)}). ${t >= s.need ? 'You decide when to stop.' : `The “${esc(String(s.doneLabel || 'Done waiting').replace(/\s*→$/, ''))}” button opens at ${fmtT(s.need)}.`} <small>(The lab clock runs fast.)</small></p>`; }
+  function clockHTML(s, R){ const run = running(), t = R.t[s.id] || 0;
+    return `<div class="btnrow"><button type="button" class="btn ${run ? '' : 'go'}" data-rclk="1">${run ? '⏸ Pause the clock' : t ? '▶ Start the clock again' : '▶ Start the clock'}</button>${t >= s.need ? `<button type="button" class="btn primary" data-rnext="1">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? '<button type="button" hidden data-rwait="1">wait</button>' : ''}</div>
+      <p class="tip clockline" style="margin:4px 0 0;display:flex;gap:10px;align-items:center">${L.clockDial(t)}<span>⏱ <b data-rclkt="1">${fmtT(t)}</b> (the procedure says ${fmtT(s.need)}). ${t >= s.need ? 'You decide when to stop.' : `The “${esc(String(s.doneLabel || 'Done waiting').replace(/\s*→$/, ''))}” button opens at ${fmtT(s.need)}.`}${s.step ? ` The clock pauses itself every ${fmtT(s.step)}.` : ''} <small>(${L.clockNote()})</small></span></p>`; }
   function stepHTML(s, i, R){ const cls = i < R.at ? 'ok' : i === R.at ? 'now' : ''; let ctl = '';
     if (i === R.at){
       if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(s.label)}">${L.order(s.choices.length, cfg.key + '|' + s.id).map(j => `<button type="button" class="btn" data-rpick="${j}" data-v="${j}">${esc(s.choices[j][0])}</button>`).join('')}</div>`;
@@ -116,15 +117,16 @@ function Flow(cfg){
   const html = () => { const R = rec(); return `<div class="bench"><div class="scene" id="${sid}">${cfg.scene(R)}</div><div class="ctl"><ol class="steps">${list().map((s, i) => stepHTML(s, i, R)).join('')}</ol></div></div>`; };
   function start(s){ clockStop(); const R = rec(), cap = s.max || s.need * 3;
     CLK = {k: cfg.key, id: setInterval(() => { const sc = $(sid), tt = document.querySelector('[data-rclkt]'); if (!sc || !tt || (list()[R.at] || {}).id !== s.id){ clockStop(); return; }
-      const before = R.t[s.id] || 0, now = Math.min(cap, before + s.secs * spd() / 4); R.t[s.id] = now; save();
+      const before = R.t[s.id] || 0; let now = Math.min(cap, before + L.CLOCK_RATE / 4); const mk = s.step && Math.floor(now / s.step) > Math.floor(before / s.step) ? Math.floor(now / s.step) * s.step : null;
+      if (mk != null && mk < cap) now = mk; R.t[s.id] = now; save();
+      if (mk != null && mk < cap){ clockStop(); L.announce(`The clock paused at ${fmtT(now)}. Take your reading, then start the clock again.`); rer(); return; }
       if (now >= cap || (before < s.need && now >= s.need)){ if (now >= cap){ clockStop(); L.announce('The clock stopped at ' + fmtT(now) + '.'); } rer(); return; }
-      tt.textContent = fmtT(now); sc.innerHTML = cfg.scene(R); }, 250)}; }
+      tt.textContent = fmtT(now); L.setDial(tt.closest('.clockline'), now); sc.innerHTML = cfg.scene(R); }, 250)}; }
   function wire(el){ const R = rec(), s = list()[R.at]; if (!s) return;
     const adv = v => { if (v !== undefined) R.val[s.id] = v; R.done[s.id] = true; R.at++; clockStop(); if (cfg.on) cfg.on(s.id, R.val[s.id], R); save(); rer(); };
     el.querySelectorAll('[data-rdo]').forEach(b => b.onclick = () => { L.announce(s.label + ': done.'); adv(); });
     el.querySelectorAll('[data-rpick]').forEach(b => b.onclick = () => { const c = s.choices[+b.dataset.rpick]; L.announce(c[0] + '.'); adv(c[1]); });
     el.querySelectorAll('[data-rclk]').forEach(b => b.onclick = () => { if (running()){ clockStop(); L.announce('Clock paused at ' + fmtT(R.t[s.id] || 0) + '.'); } else { start(s); L.announce('Clock running.'); } rer(); });
-    el.querySelectorAll('[data-rspd]').forEach(b => b.onclick = () => { L.S.clockSpd = spd() === 4 ? 1 : 4; save(); L.announce('Clock speed ' + spd() + ' times.'); rer(); });
     el.querySelectorAll('[data-rwait]').forEach(b => b.onclick = () => { R.t[s.id] = Math.min(s.max || s.need * 3, (R.t[s.id] || 0) + (s.step || s.secs)); save(); rer(); });
     el.querySelectorAll('[data-rnext]').forEach(b => b.onclick = () => adv());
     if (s.kind === 'custom' && s.wire) s.wire(el, adv, R);
@@ -456,7 +458,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'oi', q: 'The two oil tubes from B.1', want: 'non', because: 'vegetable oil is organic.', why: {aq: 'Oil is organic, so it goes to non-halogenated organic waste.', drain: 'Oil clogs drains and is organic waste.'}},
   {id: 'st', q: 'The three starch tubes from the starch check', want: 'aq', because: 'starch, amylase and buffer or HCl dissolved in water.'},
   {id: 'sp', q: 'The spot plate from the starch check, and its rinse', want: 'hal', because: 'it holds iodine (I₂).', why: {aq: 'Iodine (I₂) solutions go to halogenated waste.'}},
-  {id: 'ph', q: 'Used pH paper', want: 'solid', because: 'test paper with chemicals on it.', why: {trash: 'This paper has acid, base and indicator on it. Only clean paper goes in the trash.'}},
+  {id: 'ph', q: 'Used pH paper', want: 'trash', because: 'a used test strip holds only a trace of what it touched, so it goes in the trash in every lab.', why: {solid: 'Used pH paper goes in the trash in every lab: it holds only a trace of the drop it touched. Solid waste is for solid chemicals.'}},
   {id: 'gl', q: 'Gloves with nothing on them', want: 'trash', because: 'nothing hazardous is on them.'},
   {id: 'bw', q: 'The water from your boiling-water bath (plain tap water)', want: 'drain', because: 'it is plain tap water with no chemicals.', why: {aq: 'This is only tap water. Nothing was added to it.'}}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Never return unused reagent to its stock bottle.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
@@ -566,7 +568,7 @@ L.start({id: 'digest', code: 'New lab', title: 'Digestion of Foods', key: 'chem3
     {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: allBench, render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && GO.done() && WST.done(), render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'a4', 'b1', 'b', 'm', 'c', 'go', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check. Start Part A first: it runs for 30 minutes. Do B.1 while it runs.</li><li>Waits use a live clock that runs fast: ▶ Start, ⏸ Pause, 1× or 4×. The Done button opens at the time the procedure says.</li><li>Your readings are your own data. Later answers follow what your tubes did.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check. Start Part A first: it runs for 30 minutes. Do B.1 while it runs.</li><li>Waits use a live clock with a round dial that runs fast, the same in every lab (15 lab minutes in about 9 seconds): ▶ Start, ⏸ Pause. The Done button opens at the time the procedure says. The 30-minute reading clocks pause themselves at each reading mark.</li><li>Your readings are your own data. Later answers follow what your tubes did.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Part A first level 3: ${TUBES5.map(i => firstThree(i)).join(', ')}; Part B pink gone: ${S().stamps.map(s => s != null ? Math.round(s / 60) : '>30').join(', ')}`,
     payload: () => ({a: S().a, a2: S().a2, tb: S().tb, nb: S().nb, am: S().am, pa: PA(), reads: S().reads, pb: PB(), stamps: S().stamps, m: M.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
   refs: `<div class="ref"><b>Table 1: where foods are digested</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Location</th><th>pH</th><th>Enzymes and helpers</th><th>What happens</th></tr>
@@ -582,7 +584,7 @@ L.start({id: 'digest', code: 'New lab', title: 'Digestion of Foods', key: 'chem3
    <div class="ref"><b>Figure 1: hydrolysis of a peptide bond</b><br>Gly–Ala + H₂O → glycine + alanine<br>H₂N–CH₂–CO–NH–CH(CH₃)–COOH + H₂O → H₂N–CH₂–COOH + H₂N–CH(CH₃)–COOH</div>
    <div class="ref"><b>Figure 2: a triacylglycerol and its hydrolysis</b><br>triacylglycerol + 3 H₂O → glycerol + 3 fatty acids (complete)<br>Pancreatic lipase usually stops at a monoacylglycerol + 2 fatty acids. Fatty acids are carboxylic acids: they lower the pH.</div>
    <div class="ref"><b>Phenolphthalein</b><br>Pink above about pH 8; colorless below. Bile salts emulsify fat; they do not hydrolyze it.</div>
-   <div class="ref"><b>Waste</b><br>Aqueous waste: Part A tubes, enzyme solutions, starch tubes. Non-halogenated organic waste: Part B milk tubes and the B.1 oil tubes. Halogenated waste: the iodine spot plate. Solid waste: used pH paper. Trash: clean gloves. Down the drain: only the plain tap water from your boiling-water bath.</div>`,
+   <div class="ref"><b>Waste</b><br>Aqueous waste: Part A tubes, enzyme solutions, starch tubes. Non-halogenated organic waste: Part B milk tubes and the B.1 oil tubes. Halogenated waste: the iodine spot plate. Trash: used pH paper and clean gloves. Down the drain: only the plain tap water from your boiling-water bath.</div>`,
   media: [{t: 'Enzymes game', u: 'https://itsdrdan.github.io/enzymes/', k: 'game', d: 'Practice optimum pH, temperature and denaturation.'},
     {t: 'Metabolism game', u: 'https://itsdrdan.github.io/metabolism/', k: 'game', d: 'Practice where glucose, fatty acids and amino acids go.'}],
   sources: '<p>Procedure, tables and questions follow the draft experiment “Digestion of Foods” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0), draft lab, not yet run in a teaching lab. The starch check and “Where do the products go?” were added for this virtual lab. Reaction speeds are set so the draft’s times and its sample data come out; there is no class data yet.</p>'});
@@ -633,7 +635,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     for (let j = 0; j < 90; j++){ const b = q('[data-bnext]') || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]'); if (!b) break; b.click(); }
     const ta = q('#bobs'); if (ta) typeIn(ta, 'Well 1 red-brown, well 2 yellow-brown, well 3 blue-black color.'); solve(); }
   L.go('c'); solve(); L.go('go'); solve();
-  L.go('clean'); [['pa', 'aq'], ['en', 'aq'], ['pb', 'non'], ['oi', 'non'], ['st', 'aq'], ['sp', 'hal'], ['ph', 'solid'], ['gl', 'trash'], ['bw', 'drain']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('clean'); [['pa', 'aq'], ['en', 'aq'], ['pb', 'non'], ['oi', 'non'], ['st', 'aq'], ['sp', 'hal'], ['ph', 'trash'], ['gl', 'trash'], ['bw', 'drain']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
   L.go('qs'); solve(); document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Tube 1 pepsin optimum pH denatured charge R group shape active site; HCl denatures and activates pepsinogen; pepsin hydrolyzes peptide bonds; fatty acids neutralize the base, pH drops, phenolphthalein colorless; tube 4 stayed pink, bile salts emulsify, more surface area; secondary tertiary quaternary destroyed, primary stays; fat slower, bloating stool; slower, less activated.'));
   L.go('det'); L.go('report'); };
 </script>

@@ -32,8 +32,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -320,7 +320,7 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'q2', name: 'Q.2 The glycos
   cols: [{id: 'a', name: 'Your answer', choice: r => ({q2: ['α-1,4: C1 of the first glucose to C4 of the second', 'β-1,4: C1 of the first glucose to C4 of the second', 'α-1,6: C1 of the first glucose to C6 of the second'], q4a: ['D-glucose only', 'D-glucose and D-fructose', 'Maltose only'], q4b: ['D-galactose and D-glucose', 'Two D-glucose', 'D-glucose and D-fructose']})[r.id],
     want: r => ({q2: 'α-1,4: C1 of the first glucose to C4 of the second', q4a: 'D-glucose only', q4b: 'D-galactose and D-glucose'})[r.id], hints: () => ['Use Tables 2 and 3 (📋 References).'],
     why: r => ({q2: {'β-1,4: C1 of the first glucose to C4 of the second': 'The first glucose in maltose is α.', 'α-1,6: C1 of the first glucose to C6 of the second': 'α-1,6 is the branch bond in amylopectin.'}, q4a: {'D-glucose and D-fructose': 'Amylose is only glucose.', 'Maltose only': 'Complete hydrolysis goes all the way to monosaccharides.'}, q4b: {'Two D-glucose': 'That is maltose.', 'D-glucose and D-fructose': 'That is sucrose.'}})[r.id]}]});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1]))}${QC.html()}${L.discHTML(sub([2, 3, 4, 5]))}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See your review') : ''}</div>`; QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See your review') : ''; L.wireGo(n); } }); L.wireGo(el); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([1]))}${QC.html(['q2'])}${L.discHTML(sub([2]))}${QC.html(['q4a', 'q4b'])}${L.discHTML(sub([3, 4, 5]))}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See your review') : ''}</div>`; QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See your review') : ''; L.wireGo(n); } }); L.wireGo(el); }
 const qsDone = () => QC.done() && L.discDone(sub([1, 2, 3, 4, 5]));
 
 /* ======================= lab detective ======================= */

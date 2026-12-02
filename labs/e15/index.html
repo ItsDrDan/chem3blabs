@@ -34,12 +34,16 @@
 .seqrow{display:flex;align-items:center;gap:6px;margin:4px 0 6px}.seqrow input{flex:1;min-width:0;text-transform:uppercase}
 .bases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0}.bases .btn{min-height:46px;padding:4px;font-size:18px;font-weight:800}
 table.codon td{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:nowrap;vertical-align:top}
+/* phone (2026-12-02): on Read plate the ruler stays in view above the distance boxes, and each base's two group counts share a row */
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+@media(max-width:640px){.readrow .plate.big{position:sticky;top:0;z-index:3;box-shadow:0 4px 10px #0002}.readrow .plate.big svg{max-height:56vh;width:auto;max-width:100%;display:block;margin:0 auto}
+ .pairs .crow{grid-template-columns:minmax(0,1fr) 44px;}.pairs .crow .btn.hint{grid-column:1/-1;min-height:44px;font-size:15px}.pairs .crow label{font-size:12.5px}}
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, clamp} = L;
@@ -383,11 +387,11 @@ const readDone = () => tlcReady() && L.calcAll(C6K()) && C7.done();
 function renderRead(el){ const p = P();
   if (!tlcReady()){ el.innerHTML = '<h2>📏 C. Read the plate</h2>' + fb('Develop, view and circle a plate first.', 'info'); return; }
   el.innerHTML = `<h2>📏 C.5–C.7 Read the plate</h2><p class="tip">Your circled plate is shown under the UV lamp next to a centimeter ruler. Measure to the nearest 0.1 cm, from the origin line (at ${p.origin.toFixed(1)} cm on the ruler) to the solvent front and to the <b>center</b> of each spot.</p>
-   <div class="mrow"><div class="plate big wide" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px">${plateSVG(p, {uv: true, ruler: true, sc: 44})}</div>
+   <div class="mrow readrow"><div class="plate big wide" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px">${plateSVG(p, {uv: true, ruler: true, sc: 44})}</div>
    <div><div class="calcsec"><h3>C.6 Distances</h3>${MS.map(k => L.cInput('d_' + k)).join('')}</div></div></div>
    <div class="calcsec"><h3>C.6 R<sub>f</sub> values</h3>${MS.slice(1).map(k => L.cInput('rf_' + k, `R<sub>f</sub> ${k[0] === 'X' ? 'unknown spot ' + k[1] : IDB[k]}`)).join('')}</div>
    <div class="mrow"><div><img class="fig" src="fig16_2.png" alt="Figure 2 of the manual: structures of adenine, guanine, cytosine, thymine and uracil as free bases. The gray H is replaced by the sugar in a nucleotide." width="3450" height="1080"></div></div>
-   <div class="calcsec"><h3>C.6 Groups from Figure 2</h3>${BASES.map(b => L.cInput('nh_' + b.id) + L.cInput('co_' + b.id)).join('')}</div>
+   <div class="calcsec"><h3>C.6 Groups from Figure 2</h3><div class="pairs">${BASES.map(b => L.cInput('nh_' + b.id) + L.cInput('co_' + b.id)).join('')}</div></div>
    <h3>C.7 Unknown ${esc(S().unkLetter)}</h3>${C7.html()}
    ${readDone() ? fb('✅ Part C done.', 'good') + ((!geneDone() && L.nextBtn('gene', 'From DNA to protein')) || L.nextBtn('clean', 'Clean up')) : ''}`;
   L.wireCalc(el); C7.wire(el); }
@@ -526,7 +530,7 @@ const QW = [
   {t: 'Q.6', q: 'Rank the four bases from highest to lowest Rf on your plate. Use polarity and the number of N–H and C=O groups to explain the order, and compare thymine with uracil.', hint: 'More groups that hydrogen bond with the silica = sticks more = lower Rf.', ideas: [['the order', /aden|thym|urac|cyto/i], ['hydrogen bonding with silica', /hydrogen|polar|silica|stick/i], ['CH₃ makes thymine travel farther', /ch3|methyl|nonpolar/i]], sample: 'Adenine had the highest Rf, then thymine, uracil and cytosine. Adenine has no C=O, so it hydrogen bonds least with the polar silica. It stays in the solvent. Thymine and uracil have the same N–H and C=O groups. But the nonpolar –CH₃ on thymine makes it less polar, so it travels farther than uracil.'},
   {t: 'Q.7', q: 'A plate showed no spots under UV, and its bottom edge had been dipped into solvent 2 cm deep. What went wrong, and how do you fix it? Give one other reason a spot might be too faint.', hint: 'Where must the solvent be compared with the origin line?', ideas: [['spots dissolved into the solvent', /dissolv|wash|pool|below|above|submerg/i], ['solvent below the origin line', /below|0\.5|origin|1\.5/i], ['another reason (too few applications)', /applic|touch|dilute|faint|little sample|more times/i]], sample: 'The solvent was deeper than the 1.5-cm origin line. So the spots dissolved into the solvent pool instead of climbing the plate. Use about 0.5 cm of solvent, below the origin. A spot can also be too faint if it was touched only once or twice. The bases are dilute.'}];
 const qNext = () => qsDone() ? (L.nextBtn('det', 'See what really happened') || (geneDone() ? '' : L.nextBtn('gene', 'Finish From DNA to protein'))) : '';
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.cInput('q2a', 'Q.2(a) Complementary strand of 5′-ATGCCGTA-3′')}${L.cInput('q2b')}${L.discHTML(QW)}<div id="qnext">${qNext()}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(QW, [0])}${L.cInput('q2a', 'Q.2(a) Complementary strand of 5′-ATGCCGTA-3′')}${L.cInput('q2b')}${L.discHTML(QW, [1, 2, 3, 4, 5, 6])}<div id="qnext">${qNext()}</div>`;
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); L.wireCalc(el); }
 const qsDone = () => L.discDone(QW) && L.calcAll(['q2a', 'q2b']);
 

@@ -30,8 +30,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -335,7 +335,7 @@ const QW = [
   {t: 'Q.3', q: 'Why did acetic acid and benzoic acid differ in their solubility in water in Part A?', hint: 'Compare the size of the nonpolar part.', ideas: [['hydrogen bonds or polar –COOH', /hydrogen|polar|cooh|carboxyl/i], ['benzene ring is large and nonpolar', /ring|benzene|nonpolar|large|carbon/i]], sample: 'Both acids have a polar carboxyl group that hydrogen bonds with water. Acetic acid has only two carbons. Benzoic acid has a large nonpolar benzene ring. So benzoic acid is only slightly soluble.'},
   {t: 'Q.4', q: 'In Part B, why were 3 mL of alcohol used with only 1 mL of acid? What would happen to the amount of ester if a large amount of water were added?', hint: 'Esterification is reversible.', ideas: [['excess pushes toward the ester', /excess|more|push|shift|toward|le chatelier/i], ['water causes hydrolysis', /hydroly|less ester|reverse|back/i]], sample: 'The reaction is reversible. Extra alcohol pushes it toward the ester. A lot of added water pushes it the other way. Water hydrolyzes the ester back to acid and alcohol, so there is less ester.'},
   {t: 'Q.5', q: 'In Part C, why did the oily layer disappear when heated with NaOH? Why did a solid form when HCl was added?', hint: 'What are the products of saponification, and what does H⁺ do to a carboxylate?', ideas: [['salt and methanol dissolve', /salt|salicylate|methanol|dissolv/i], ['HCl makes salicylic acid, which is insoluble', /salicylic|insolub|not.*soluble|precip|solid/i]], sample: 'NaOH hydrolyzed the ester into sodium salicylate and methanol. Both dissolve in water, so the oily layer disappeared. HCl put H⁺ back on the salicylate ion. That made salicylic acid. It is not very soluble in cold water, so it came out as a solid.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${Q2.html()}${Q6.html()}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`; L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); Q2.wire(el); Q6.wire(el); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}${Q2.html()}${L.discHTML(QW, [1, 2, 3])}${Q6.html()}<div id="qnext">${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`; L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); Q2.wire(el); Q6.wire(el); }
 const qsDone = () => L.discDone(QW) && Q2.done() && Q6.done();
 
 /* ======================= lab detective ======================= */

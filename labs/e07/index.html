@@ -32,8 +32,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -398,7 +398,7 @@ const QC = Bench.choiceTable({key: 'qc', rows: [{id: 'phen', name: 'Q.1 Phenylep
     why: r => ({phen: {'1°': 'There are two carbon groups on that N.', '3°': 'The N still has one H.'}, meth: {'1°': 'Count again: the N has a methyl group too.', '3°': 'The N still has one H.'}, hist: {'2°': 'The side-chain N has only one carbon group.', '3°': 'The side-chain N has two H atoms.'},
       fish: {'Amides, such as acetamide': 'Amides have little odor.', 'Carboxylic acids, such as acetic acid': 'Acids smell sour, not fishy.'}, q5: {'CH₃CH₂CH₂CH₂NH–Cl + H₂ (chlorobutylamine)': 'Cl⁻ is a separate ion; the N gains H⁺.', 'CH₃CH₂CH₂CH₂Cl + NH₃': 'The C–N bond does not break.'},
       q6: {'C₆H₅COOH + NH₄⁺ Cl⁻': 'Those are the acid-hydrolysis products.', 'C₆H₅NH₂ + HCOONa': 'The bond that breaks is the C–N bond of the amide, not a C–C bond.'}, q6b: {'Sodium benzoate': 'It is a salt that stays dissolved; it has no odor and does not reach the paper.', Water: 'Water is neutral.'}})[r.id]}]});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><div class="molrow">${[['phenylephrine', 'Phenylephrine'], ['methamphetamine', 'Methamphetamine'], ['histamine', 'Histamine']].map(([f, n]) => `<figure><img src="../../img/mol/${f}.svg" alt="Skeletal structure of ${n.toLowerCase()}"><figcaption>${n}</figcaption></figure>`).join('')}</div>${QC.html()}${L.discHTML(sub([3, 4, 5]))}<div id="qnext">${qsDone() && cDone() && dDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><div class="molrow">${[['phenylephrine', 'Phenylephrine'], ['methamphetamine', 'Methamphetamine'], ['histamine', 'Histamine']].map(([f, n]) => `<figure><img src="../../img/mol/${f}.svg" alt="Skeletal structure of ${n.toLowerCase()}"><figcaption>${n}</figcaption></figure>`).join('')}</div>${QC.html(['phen', 'meth', 'hist', 'fish'])}${L.discHTML(sub([3, 4]))}${QC.html(['q5', 'q6', 'q6b'])}${L.discHTML(sub([5]))}<div id="qnext">${qsDone() && cDone() && dDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
   QC.wire(el); L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() && cDone() && dDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); L.wireGo(el); }
 const qsDone = () => QC.done() && L.discDone(sub([3, 4, 5]));
 

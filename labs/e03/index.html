@@ -26,8 +26,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/gameframe.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -70,12 +71,16 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Hydrocarbons contain only carbon and hydrogen. <b>Alkanes</b> have only single bonds (saturated). <b>Alkenes</b> have a C=C double bond (unsaturated), and that double bond is what the bromine and KMnO₄ tests detect. <b>Aromatic</b> compounds have a benzene ring, which does not react like an alkene.</p>
   <p class="tip">In this lab you will: build models; compare organic and inorganic compounds; test solubility; watch combustion; run two tests on three known hydrocarbons; and use the results to identify <b>Unknown #${S().unk.num}</b>.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles, lab coat and gloves on. Bromine stays in the fume hood. KMnO₄ is a strong oxidizer and stains skin brown. Toluene may harm an unborn child, so keep it capped.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
+  ${SAF.done() ? fb('✅ Goggles, lab coat and gloves on. Bromine stays in the fume hood. KMnO₄ is a strong oxidizer and stains skin brown. Toluene may harm an unborn child, so keep it capped.', 'good') + L.nextBtn('models', 'Go to the models') : ''}`;
   SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
 /* ======================= A. model kits ======================= */
+/* A.1: each model is built in Lewis Structure Studio, pre-set to that molecule (shared/gameframe.js); its A.2 row opens once it is right */
+const MID = {ethene: 'ethene', propene: 'propene', cbut: 'cyclobutene', c2b: 'cis-2-butene', ethyne: 'ethyne'};
+const GFA = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [['ethene', 'Ethene'], ['propene', 'Propene'], ['cyclobutene', 'Cyclobutene'], ['cis-2-butene', 'cis-2-Butene'], ['ethyne', 'Ethyne']].map(([id, label]) => ({id, label}))});
+const built = () => Object.keys(MID).filter(k => GFA.done(MID[k]));
 const MOD = Bench.choiceTable({key: 'mod', rows: [{id: 'ethene', name: 'Ethene'}, {id: 'propene', name: 'Propene'}, {id: 'cbut', name: 'Cyclobutene'}, {id: 'c2b', name: 'cis-2-Butene'}, {id: 'ethyne', name: 'Ethyne (acetylene)'}],
-  cols: [{id: 's', name: 'A.2 Structure', choice: ['CH₂=CH₂', 'CH₃–CH₃', 'CH₂=CH–CH₃', 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)', 'HC≡CH', 'four-carbon ring with one C=C', 'four-carbon ring, all single bonds'],
+  cols: [{id: 's', name: 'A.2 Structure', open: r => GFA.done(MID[r.id]), choice: ['CH₂=CH₂', 'CH₃–CH₃', 'CH₂=CH–CH₃', 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)', 'HC≡CH', 'four-carbon ring with one C=C', 'four-carbon ring, all single bonds'],
     want: r => ({ethene: 'CH₂=CH₂', propene: 'CH₂=CH–CH₃', cbut: 'four-carbon ring with one C=C', c2b: 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', ethyne: 'HC≡CH'})[r.id],
     why: r => { const W = {'CH₂=CH₂': 'CH₂=CH₂ is ethene: two carbons joined by a double bond.', 'CH₃–CH₃': 'CH₃–CH₃ has only single bonds: that is ethane, an alkane (-ane), not an alkene.', 'CH₂=CH–CH₃': 'CH₂=CH–CH₃ is propene: three carbons with one C=C.',
         'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)': 'That is cis-2-butene: four carbons in a chain, CH₃ groups on the same side.', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)': 'CH₃ groups on opposite sides is trans-2-butene. cis means the same side.',
@@ -97,17 +102,17 @@ function butSVG(twist, trans){ const K = Art.kit(); let o = K.room(360, 200, 176
   if (twist >= 60) o += K.label(180, 166, 'The two bonds of C=C would have to stretch apart (break)', {fs: 10.5, fill: '#b3261e'});
   return `<svg viewBox="0 0 360 200" role="img" aria-label="Model of ${trans ? 'trans' : 'cis'}-2-butene${twist ? ', twisted ' + twist + ' degrees: the double-bond springs are stretched' : ''}.">${K.defs()}${o}</svg>`; }
 function renderModels(el){ const s = S();
-  el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1–A.2: build each model, then pick its condensed or skeletal structure.</p>${MOD.html()}
+  el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1: build each model in Lewis Structure Studio (every atom, bond and lone pair). A.2: once a model is right, pick its condensed or skeletal structure.</p>${GFA.html()}${MOD.html(built())}
    <h3>A.3 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, s.trans)}</div><div class="ctl">
    <p>Hold the left carbon still and twist the right one.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button><button class="btn" id="mk" ${s.twist >= 60 || s.trans ? '' : 'disabled'}>${s.trans ? 'Show cis again' : 'Build trans-2-butene (pull a bond out)'}</button></div>
    ${s.twist >= 60 ? fb('The springs of the double bond stretch and pull the carbon back. It will not turn without breaking a bond.', 'warn') : ''}${A3.html()}
    ${s.trans && A3.done() ? fb('✅ cis and trans models built side by side.', 'good') + L.gameCard('ct', 'stereochemistry', '?topic=ct', 'Practice telling cis from trans on more alkenes in the game.') : s.trans ? '' : '<p class="tip">Now build trans-2-butene too.</p>'}</div></div>
    ${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
-  MOD.wire(el); A3.wire(el);
+  GFA.wire(el, rer); MOD.wire(el); A3.wire(el);
   $('tw').onclick = () => { s.twist = Math.min(90, s.twist + 30); save(); rer(); }; $('tw0').onclick = () => { s.twist = 0; save(); rer(); };
   $('mk').onclick = () => { s.trans = !s.trans; s.seenTrans = true; s.twist = 0; save(); rer(); };
   L.scene(el.querySelector('.bench .scene'), [{box: [228, 44, 92, 112], label: 'Right carbon', tap: '#tw', verb: 'tap to twist it 30°'}, {box: [150, 76, 60, 48], label: 'Double bond', tap: '#mk', verb: s.trans ? 'tap to show cis again' : 'tap to pull a bond out'}]); }
-const modelsDone = () => MOD.done() && A3.done() && !!S().seenTrans;
+const modelsDone = () => GFA.allDone() && MOD.done() && A3.done() && !!S().seenTrans;
 
 /* ======================= B. color, odor, state ======================= */
 const SUBS = [
@@ -128,17 +133,21 @@ const MP = {}; SUBS.forEach(r => { MP['mp_' + r.id] = {lab: r.name + ': melting 
 function vialSVG(r){ const K = Art.kit(); let o = K.room(140, 150, 128);
   o += Bench.tube(K, {x: 52, top: 28, bot: 122, w: 34, px: 13, layers: r.liq ? [{mL: 3, c: r.liq, op: .6}] : [], solid: r.liq ? null : {c: r.solid, kind: r.powder ? 'powder' : 'chunks', n: 7}});
   return `<svg viewBox="0 0 140 150" role="img" aria-label="Vial of ${esc(r.name)}: ${r.state.toLowerCase()}.">${K.defs()}${o}</svg>`; }
-function renderProps(el){ const s = S();
+/* phone length (2026-12-02): the B.3–B.4 boxes show for one sample at a time (the vial last tapped, else the first one not finished) */
+const propRowDone = r => PROP_COLS.every(c => L.cdone(PROP.kid(r, {id: c}))) && L.cdone('mp_' + r.id);
+const PROP_COLS = ['f', 'st', 'od', 'bd', 'og'];
+function renderProps(el){ const s = S(), pick1 = SUBS.find(r => r.id === s.bq && !propRowDone(r)), cur = pick1 || SUBS.find(r => !propRowDone(r));
   el.innerHTML = `<h2>👃 B. Color, odor, and physical state</h2><p class="tip">The six samples are set out as capped display vials. Tap <b>Look</b> to uncap a vial, then smell each one the safe way: a breath of fresh air first, then waft.</p>
    <div class="vials">${SUBS.map(r => `<div class="vial" style="position:relative" data-v="${r.id}">${s.look[r.id] ? vialSVG(r) : '<div style="height:110px;display:grid;place-items:center" class="tip">(capped)</div>'}<b>${esc(r.name)}</b>
      <div class="btnrow">${s.look[r.id] ? (s.waft[r.id] ? '' : s.fresh === r.id ? `<button class="btn go" data-wf="${r.id}">👋 Waft toward your nose</button>` : `<button class="btn go" data-fa="${r.id}">🌬 Breath of fresh air</button>`) : `<button class="btn go" data-lk="${r.id}">👀 Look</button>`}</div>
      <div class="odor" aria-live="polite">${s.waft[r.id] ? '👃 ' + ODOR_TXT[r.id] : ''}</div></div>`).join('')}</div>
-   ${PROP.html()}<h3>B.4 Melting points</h3><p class="tip">Look up each melting point (°C) in the Handbook table in 📋 References.</p>${SUBS.map(r => L.cInput('mp_' + r.id, r.name + ' (°C)')).join('')}
+   ${cur ? `<h3>B.3–B.4 ${esc(cur.name)}</h3><p class="tip">One sample at a time: tap a vial's button to switch. Look up the melting point (°C) in the Handbook table in 📋 References.</p>${PROP.html([cur.id])}${L.cInput('mp_' + cur.id, cur.name + ': melting point (°C)')}` : ''}
+   ${SUBS.some(propRowDone) ? `<div class="gf-done">${SUBS.filter(propRowDone).map(r => `<span>✓ ${esc(r.name)}</span>`).join('')}</div>` : ''}
    ${propsDone() ? fb('✅ Part B recorded. The two salts are solids that melt very high; the organic liquids smell and melt low.', 'good') + L.nextBtn('sol', 'Go to Part C') : ''}`;
   PROP.wire(el);
-  el.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { s.look[b.dataset.lk] = 1; save(); rer(); });
-  el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { s.fresh = b.dataset.fa; save(); rer(); });
-  el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { s.waft[b.dataset.wf] = 1; s.fresh = null; save(); rer(); });
+  el.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { s.look[b.dataset.lk] = 1; s.bq = b.dataset.lk; save(); rer(); });
+  el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { s.fresh = b.dataset.fa; s.bq = b.dataset.fa; save(); rer(); });
+  el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { s.waft[b.dataset.wf] = 1; s.bq = b.dataset.wf; s.fresh = null; save(); rer(); });
   el.querySelectorAll('.vial[data-v]').forEach(v => { const id = v.dataset.v; if (v.querySelector(':scope > svg') && !s.waft[id]) L.scene(v, [{box: [36, 20, 68, 108], label: '', tap: [`[data-fa="${id}"]`, `[data-wf="${id}"]`], verb: s.fresh === id ? 'Tap to waft' : 'Tap: fresh air first'}]); }); }
 const propsDone = () => PROP.done() && SUBS.every(r => L.cdone('mp_' + r.id));
 
@@ -309,7 +318,7 @@ const QW = [
   {t: 'Q.3', q: 'A white solid has no odor, is soluble in water, and is not flammable. Organic or inorganic? Explain.', hint: 'Compare with NaCl and KI.', ideas: [['inorganic', /inorganic/i], ['a reason', /odor|water|solub|flam|burn|ionic/i]], sample: 'It is probably inorganic. Like NaCl, it has no odor, dissolves in water and does not burn. That fits an ionic compound.'},
   {t: 'Q.4', q: 'A clear liquid with a gasoline-like odor forms a layer when added to water. Organic or inorganic? Explain.', hint: 'Compare with cyclohexane.', ideas: [['organic', /\borganic/i], ['a reason', /odor|layer|nonpolar|insolub|water/i]], sample: 'It is organic. Like cyclohexane, it has a strong odor and is nonpolar. So it does not mix with water. It forms a separate layer.'}];
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW)}${QN.html()}${Q5.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); Q5.wire(el); }
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}${QN.html()}${L.discHTML(QW, [1, 2, 3])}${Q5.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); Q5.wire(el); }
 const qsDone = () => L.discDone(QW) && QN.done() && Q5.done();
 
 /* ======================= lab detective ======================= */
@@ -357,7 +366,7 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', MOD.table() + A3.table()) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', `<p>A.1 ${GFA.line()}</p>` + MOD.table() + A3.table()) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
   + sec('C. Solubility', C1.table() + C2.table() + ORGC.table()) + sec('D. Combustion (Unknown #' + S().unk.num + ')', COMB.table()) + sec('E. Bromine test', BRG.table() + E3.table()) + sec('F. KMnO₄ test', KMG.table())
   + sec('G. Unknown #' + S().unk.num, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1 Names', QN.table()) + sec('Q.5', Q5.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -434,9 +443,9 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 60; j++){ const w = q('[data-bwait]'), lamp = w && /5–10 minutes/.test(w.closest('li').textContent), cur = lamp && (S().bench.br || {}).cur, R = cur ? BRG.rec({id: cur.split('|')[0]}, {id: 'br'}) : null;
       const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || (R && (R.t.w2 || 0) < 300 ? w : null) || q('[data-bnext]') || w; if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); solve(); q('#tw').click(); q('#tw').click(); q('#mk').click(); solve();
-  L.go('props'); SUBS.forEach(r => { q(`[data-lk="${r.id}"]`).click(); q(`[data-fa="${r.id}"]`).click(); q(`[data-wf="${r.id}"]`).click(); }); solve();
-  SUBS.forEach(r => { q('#c_mp_' + r.id).value = r.mp; q(`[data-ck="mp_${r.id}"]`).click(); });
+  L.go('intro'); solve(); L.go('models'); Object.values(MID).forEach(id => GFA.mark(id, 'y')); solve(); q('#tw').click(); q('#tw').click(); q('#mk').click(); solve();
+  L.go('props'); SUBS.forEach(r => { q(`[data-lk="${r.id}"]`).click(); q(`[data-fa="${r.id}"]`).click(); q(`[data-wf="${r.id}"]`).click(); });
+  SUBS.forEach(r => { S().bq = r.id; L.go('props'); solve(); q('#c_mp_' + r.id).value = r.mp; q(`[data-ck="mp_${r.id}"]`).click(); });
   grid('sol', 'two layers cyclohexane top, crystals dissolve clear one layer mix'); L.go('sol'); solve();
   L.go('comb'); DISH.forEach(r => q(`[data-lt="${r.id}"]`).click()); solve();
   L.go('br'); q('[data-brwhere="hood"]').click(); grid('br', 'red-orange color stayed then faded, litmus blue red'); L.go('br'); solve(); grid('kmn', 'purple stayed or turned brown color');

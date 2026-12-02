@@ -56,8 +56,14 @@ const halfUnit = (w, n) => 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(w) 
 const sciParts = raw => { const s = String(raw ?? '').trim().replace(/[−–]/g, '-').replace(/\s+/g, ''); const m = s.match(/^([-+]?\d*\.?\d*)(?:[eE]|(?:×|x|X|\*)10\^?)\(?([-+]?\d*)\)?$/); return m && m[1] !== '' ? {m: m[1], e: m[2]} : null; };
 const supE = e => String(e).replace(/^\+/, '').replace('-', '−');
 function sciPreview(raw){ const p = sciParts(raw); if (!p) return ''; return `${esc(p.m)} × 10<sup>${esc(supE(p.e)) || '□'}</sup><small>${p.e && p.e !== '-' ? '= ' + esc(String(+(p.m + 'e' + p.e.replace(/^\+/, '')))) : 'Now type the exponent.'}</small>`; }
-function sciTools(id){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button><span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
-/* boxes without ×10ⁿ still get ± (the iPhone decimal keypad has no minus key) */
+function sciTools(id, neg = true){ return `<div class="sci"><button type="button" class="scib" data-sx="${id}" title="Times ten to the power (scientific notation)">×10ⁿ<span class="sr"> (times ten to the power)</span></button>${neg ? `<button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button>` : ''}<span class="sciprev" id="sp_${id}" aria-live="polite">${sciPreview(($(id) || {}).value)}</span></div>`; }
+/* ± (the iPhone decimal keypad has no minus key) shows only where the quantity can really be negative, by its meaning, never by
+   this student's sign (2026-12-02: a ± on every mass, volume, time and distance box was an extra button no one needed; showing it only
+   when THIS answer is negative would give the sign away). Signed quantities (changes, heats, differences, errors) always get it;
+   temperatures in °C can be below zero (butane boils at −0.5 °C); a lab can say so itself with neg: true / false. In a ×10ⁿ box ± also flips the exponent, so tiny quantities (below 0.01) keep it. */
+const SIGNED = /change in|Δ|\bheat\b|difference|\berror\b|enthalpy|net charge|°C|melting point|boiling point|temperature/i;
+const canNeg = def => { if (def.neg != null) return !!def.neg; return SIGNED.test(String(def.lab || '')); };
+const tinyOf = def => { try { const w = Math.abs(+def.want()); return w > 0 && w < 0.01; } catch (e) { return false; } };
 const signTool = id => `<div class="sci"><button type="button" class="scib" data-sn="${id}" title="Change the sign">±<span class="sr"> change the sign</span></button></div>`;
 function wireSci(root){
   root.querySelectorAll('[data-sx],[data-sn]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
@@ -205,7 +211,7 @@ const SHORT = {}; /* the short label each box was first drawn with, so a re-draw
 function cInput(k, short){ if (short) SHORT[k] = short; else short = SHORT[k]; const c = S.calc, def = CALC[k]; const ok = c.ok[k];
   const field = def.choice ? `<select class="num ${ok ? 'ok' : ''}" id="c_${k}" ${ok ? 'disabled' : ''}><option value="">choose…</option>${optOrder(k, def).map(j => def.choice[j]).map(o => `<option ${c.v[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
     : `<input class="num ${ok ? 'ok' : c.tried[k] ? 'no' : ''}" id="c_${k}" ${def.sci === false ? '' : 'data-sci="1"'} inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.v[k] || '')}" ${ok ? 'readonly' : c.tried[k] ? 'data-sel="1"' : ''}>`;
-  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? sciTools('c_' + k) : signTool('c_' + k)) : ''}${field}</div>
+  return `<div class="crow"><div><label for="c_${k}">${short || def.lab}${c.as[k] ? ' <i>(shown)</i>' : ''}</label>${!ok && !def.choice ? (def.sci !== false ? (canNeg(def) || tinyOf(def) ? sciTools('c_' + k) : sciTools('c_' + k, false)) : canNeg(def) ? signTool('c_' + k) : '') : ''}${field}</div>
   ${ok ? '<span class="ok-dot" aria-label="correct">✓</span>' : `<button class="btn primary" data-ck="${k}" aria-label="Check ${esc(def.lab)}">✓</button><button class="btn hint" data-ch="${k}" aria-label="Hint for ${esc(def.lab)}">💡 Hint</button>`}
   <div class="cfb" id="f_${k}">${c.fb[k] || ''}${!ok && (c.tries[k] || 0) >= SHOW_AFTER ? `<button class="btn show" data-cs="${k}" style="margin-top:6px">👀 Show answer</button>` : ''}</div></div>`; }
 function wireCalc(root){ wireSci(root);
@@ -256,7 +262,8 @@ function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(
    key ideas. While typing: ✅ <idea> for each idea already in their words; ⬜ "One more idea to find" for each missing one (no name).
    💡 Hint names the next missing idea, one per tap; reveals are saved in S.ideaHint[i] (idea indexes) and noted in the report. */
 const ideaRevealed = i => ((S.ideaHint || [])[i] || []);
-function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
+/* discHTML(Q, only): only = a list of question indexes, so a station can put written answers between its menus in question order */
+function discHTML(Q, only){ return Q.map((q, i) => { if (only && !only.includes(i)) return ''; const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
   return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q}</label><textarea id="ans${i}">${esc(a)}</textarea>
   <ul class="ideas" id="ideas${i}">${ideasHTML(q, a, i)}</ul>
   <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qhb${i}">${ideaHintBox(q, i)}</div><div id="qfb${i}"></div></div>`; }).join(''); }
@@ -430,6 +437,23 @@ function hold(btn, h){ if (!btn) return;
   btn.onclick = e => { e.preventDefault(); if (HOLD || btn.disabled || performance.now() - (btn._pd || 0) < 1500) return; start(); setTimeout(stopHold, 300); }; }
 window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------------- lab clock (his call 2026-12-02: "not lab time, but not instant either") ----------------
+   One speed in every lab: CLOCK_RATE lab seconds pass each real second, so a 15-minute wait takes about 9 real seconds.
+   clockDial(t, {per, size}) draws a round timer face (12 marks = 5 lab minutes each) whose hand makes one turn per lab hour
+   (or per `per` lab seconds), at lab time t (s);
+   setDial(el, t) moves the hand of a drawn dial. With reduced motion the hand still moves, in small steps, without the smooth glide. */
+const CLOCK_RATE = 100;
+const fmtClock = t => { t = Math.max(0, Math.round(t)); const m = Math.floor(t / 60), s = t % 60; return m ? `${m} min${s ? ' ' + s + ' s' : ''}` : `${s} s`; };
+const dialAng = (t, per = 3600) => (((t || 0) / per) % 1) * 360;   /* per: lab seconds for one turn of the hand (a seconds timer uses 60) */
+function clockDial(t, o = {}){ const sz = o.size || 56, per = o.per || 3600, tr = reduceMotion() ? '' : 'transition:transform .25s linear;';
+  const ticks = Array.from({length: 12}, (_, i) => { const r = i * Math.PI / 6, k = i % 3 ? 22 : 18, x1 = 32 + Math.sin(r) * 26, y1 = 32 - Math.cos(r) * 26, x2 = 32 + Math.sin(r) * k, y2 = 32 - Math.cos(r) * k;
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#334155" stroke-width="${i % 3 ? 1.2 : 2.4}"/>`; }).join('');
+  return `<svg class="dial" data-dial="1" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true" focusable="false" style="vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#334155" stroke-width="3"/>${ticks}<g data-dh="1" data-per="${per}" style="transform-origin:32px 32px;transform:rotate(${dialAng(t, per).toFixed(1)}deg);${tr}"><line x1="32" y1="36" x2="32" y2="10" stroke="#b91c1c" stroke-width="3.2" stroke-linecap="round"/></g><circle cx="32" cy="32" r="3" fill="#1e293b"/></svg>`; }
+function setDial(el, t){ const h = el && el.querySelector('[data-dh]'); if (!h) return; const a = dialAng(t, +h.dataset.per || 3600), old = parseFloat((h.style.transform.match(/-?[\d.]+/) || [0])[0]);
+  h.style.transition = a < old || reduceMotion() ? 'none' : 'transform .25s linear'; h.style.transform = `rotate(${a.toFixed(1)}deg)`; }
+const clockNote = () => `The lab clock runs fast, the same in every lab: 15 lab minutes pass in about ${Math.round(900 / CLOCK_RATE)} real seconds.`;
+const isAuto = () => AUTO;
 
 /* ---------------- volumetric neck (fill to the mark) ---------------- */
 /* level = mL above (+) or below (−) the etched line. Returns an SVG close-up. With o.eye set, the etched ring is drawn in perspective
@@ -714,6 +738,6 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
-  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
+  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion, CLOCK_RATE, fmtClock, clockDial, setDial, clockNote, isAuto,
   reportStation, reportHeader, SA, cv, prettyNum, helpCount, techLine, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
 })();

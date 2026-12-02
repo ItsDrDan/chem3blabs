@@ -38,9 +38,9 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
-<script src="../../shared/labkit.js?v=3"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/labkit.js?v=4"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L, PH = LabKit.ph;
@@ -316,7 +316,7 @@ const QW = [
   {t: 'Q.4c', q: 'Oleic acid (one C=C) melts at 13 °C and linoleic acid (two C=C) at −5 °C. Explain why more double bonds give a lower melting point.', hint: 'What does a cis double bond do to the shape of the chain?', ideas: [['cis bends / kinks', /bend|kink|cis/i], ['cannot pack closely / weaker attractions', /pack|attract|london|dispersion|close/i]], sample: 'Each cis double bond puts a bend in the chain. With more bends, the chains cannot pack closely together. So the attractions between them are weaker. Less energy is needed to melt them.'},
   {t: 'Q.5', q: 'How does leaving out triethanolamine (C.2) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.2 descriptions and pH.', ideas: [['no emulsion / separates / flakes', /flake|separat|lump|no lotion|emuls|wax/i], ['pH or acid', /ph|acid/i]], sample: 'Without triethanolamine, no lotion formed. Waxy flakes floated on a watery liquid. There was no soap to act as an emulsifier. The pH was lower, about 6, because nothing neutralized the stearic acid.'},
   {t: 'Q.6', q: 'How does leaving out stearic acid (C.3) affect the properties and appearance of the hand lotion?', hint: 'Compare your C.1 and C.3 descriptions and pH.', ideas: [['thin / runny / separates', /thin|runny|separat|watery/i], ['pH or base', /ph|bas/i]], sample: 'Without stearic acid, the lotion was thin and runny. An oily layer separated. No soap formed to hold the oil in the water, and nothing thickened it. The pH was high, about 9, because the triethanolamine base was not neutralized.'}];
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html()}${L.discHTML(QW)}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el);
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${QC.html(['q1a', 'q1b', 'q1c', 'q1d'])}${L.discHTML(QW, [0, 1])}${QC.html(['q4s', 'q4o'])}${L.discHTML(QW, [2, 3, 4, 5])}${QC.html(['q7'])}<div id="qnext">${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}</div>`; QC.wire(el);
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() ? L.nextBtn('det', 'See what really happened') : ''; L.wireGo(n); } }); }
 const qsDone = () => QC.done() && L.discDone(QW);
 

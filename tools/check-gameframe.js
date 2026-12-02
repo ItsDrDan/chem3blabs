@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+/* Model-building frames (shared/gameframe.js) in Exp 3, 4 and 11: the station shows the real game in an iframe, pre-set to one model,
+   and the step unlocks only when that frame posts done for the right id. Serves github/ itself on 127.0.0.1 (so the frame loads the
+   sibling lewisstructures/ and organicreactions/ folders, the same way GitHub Pages serves them), at a 375 px phone width:
+   - the frame loads the right game and id, says ready, and nothing on the page is wider than the phone;
+   - a done message for another id, or from another window, unlocks nothing;
+   - a correct build inside the frame (the game's own Check Answer) marks the model built and opens its question row and the next model;
+   - with the game blocked (offline), the plain fallback line appears and lets the student go on.
+   Usage (from github/):  NODE_PATH=node_modules ~/.local/node/bin/node chem3blabs/tools/check-gameframe.js */
+const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const GH = path.join(__dirname, '..', '..');
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.pdf': 'application/pdf'};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(GH, p); if (!f.startsWith(GH) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('nf'); }
+  r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
+/* lab, station, frame key, first id, next id (or ''), how to build it correctly inside the frame */
+const LEWIS = async fr => { await fr.evaluate(() => { const g = organicLayout(q.g, true); atoms = g.atoms; bonds = copy(q.g.bonds); draw(); }); await fr.click('#check'); };
+const CASES = [
+  ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
+  ['e04', 'models', 'a1', 'ethanol', '2-propanol', LEWIS, () => !!document.querySelector('#c_a1_eth_f')],
+  ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_r')],
+  ['e04', 'models', 'a4', 'lucas', '', async fr => { await fr.evaluate(() => { document.getElementById('padSmiles').value = 'CC(C)(C)Cl'; }); await fr.click('#checkBtn'); }, () => !!document.querySelector('#c_a45_eq_a')]];
+(async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const b = await chromium.launch(); let fails = 0, n = 0; const fail = (c, m) => { fails++; console.log('FAIL', c, m); };
+  for (const [lab, st, key, id, next, build, rowOpen] of CASES) { n++; const tag = `${lab} ${key} ${id}`;
+    const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage(), errs = [];
+    await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
+    pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    await pg.goto(`${base}/chem3blabs/labs/${lab}/?reset=1`); await pg.waitForTimeout(400);
+    /* reach the frame: finish the safety check (and, for the Lucas frame, the A.1 and A.3 models) the quick way */
+    await pg.evaluate(([st, key]) => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (/^saf_/.test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; }
+      if (key === 'a4') { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); } Lab.save(); Lab.go(st); }, [st, key]);
+    await pg.waitForTimeout(2500);
+    const sel = `iframe[data-gf="${key}"]`, fe = await pg.$(sel);
+    if (!fe) { fail(tag, 'no game frame on the station'); await ctx.close(); continue; }
+    const src = await fe.getAttribute('src'); if (!src.includes(`embed=1`) || !src.includes(`=${id}`) || !src.startsWith(base + '/')) fail(tag, 'frame src ' + src);
+    if (!await fe.evaluate(f => f.dataset.ready === '1')) fail(tag, 'game frame never said ready');
+    if (await pg.evaluate(s => !document.querySelector(s).parentNode.querySelector('.gf-off').hidden, sel)) fail(tag, 'fallback shows while the game is loaded');
+    const wide = await pg.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.tablewrap,.bgrid,[style*="overflow"],.stations,.side,dialog'); }).map(e => e.tagName + '.' + e.className).slice(0, 3));
+    if (wide.length) fail(tag, '375px overflow: ' + wide.join(', '));
+    if (await pg.evaluate(rowOpen)) fail(tag, 'question row open before the model is built');
+    /* forged messages unlock nothing: wrong id from the frame, right id from the lab page itself */
+    const fr = await fe.contentFrame();
+    await fr.evaluate(([g]) => parent.postMessage({source: 'drdan-game', game: g, id: 'nonsense', done: true}, '*'), [src.includes('organicreactions') ? 'organicreactions' : 'lewisstructures']);
+    await pg.evaluate(([id, g]) => postMessage({source: 'drdan-game', game: g, id, done: true}, '*'), [id, src.includes('organicreactions') ? 'organicreactions' : 'lewisstructures']); await pg.waitForTimeout(200);
+    if (await pg.evaluate(([k, id]) => !!((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id])) fail(tag, 'a forged done message unlocked the step');
+    /* the real build */
+    await build(fr); await pg.waitForTimeout(800);
+    if (await pg.evaluate(([k, id]) => ((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id]) !== 'y') fail(tag, 'a correct build did not unlock the step');
+    if (!await pg.evaluate(rowOpen)) fail(tag, 'question row did not open after the build');
+    if (next) { const s2 = await pg.getAttribute(sel, 'src'); if (!s2 || !s2.includes('=' + next)) fail(tag, 'next model not loaded: ' + s2); }
+    errs.forEach(e => fail(tag, 'console: ' + e)); await ctx.close(); }
+  /* offline: the game cannot load, so the fallback line shows and lets the student go on */
+  { n++; const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage();
+    await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort()); await pg.route(/\/lewisstructures\//, rt => rt.abort());
+    await pg.goto(`${base}/chem3blabs/labs/e03/?reset=1`); await pg.waitForTimeout(400); await pg.evaluate(() => Lab.go('models')); await pg.waitForTimeout(10600);
+    const off = await pg.$('[data-gfoff="a1"]'); if (!off || !await off.isVisible()) fail('offline', 'no fallback line after 10 s');
+    else { await off.click(); await pg.waitForTimeout(200); if (await pg.evaluate(() => Lab.S.gf.a1.done.ethene) !== 'off' || !await pg.$('#c_mod_ethene_s')) fail('offline', 'fallback did not let the student go on'); }
+    await ctx.close(); }
+  await b.close(); srv.close(); console.log(n + ' game-frame checks: ' + (fails ? fails + ' FAILED' : 'all passed')); process.exit(fails ? 1 : 0); })();

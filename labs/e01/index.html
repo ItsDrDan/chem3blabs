@@ -21,8 +21,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=12"></script>
-<script src="../../shared/bench.js?v=8"></script>
+<script src="../../shared/lab.js?v=13"></script>
+<script src="../../shared/bench.js?v=9"></script>
 <script src="../../shared/modelkit.js?v=3"></script>
 <script>
 'use strict';
@@ -201,7 +201,7 @@ const qsDone = () => L.discDone(QW) && K.CK('q1c').ok && Q5.done() && Q6.done() 
 function renderQs(el){ const g6 = K.molOf('a6').g;
   el.innerHTML = `<h2>❓ Questions and problems</h2><div class="fld"><div class="lab2">Q.1 Complete structural formula of compound 6 (from your Part A model)</div>${K.drawSVG(g6.a.length ? g6 : RA[5].t, 'full', {label: 'Complete structural formula of 3-chloropentane: every atom and bond drawn', max: 360})}</div>
    ${K.textHTML('q1c', 'Q.1 Condensed structural formula of compound 6', {ph: 'e.g. CH3CH2…', note: 'Type subscripts as plain numbers (CH3).'})}
-   ${L.discHTML(QW)}<h3>Q.5</h3>${Q5.html()}<h3>Q.6 Lactic acid, CH₃–CH(OH)–COOH</h3>${Q6.html()}<div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('mm_q6')}</div></div>
+   ${L.discHTML(QW)}<h3>Q.5</h3>${Q5.html()}<h3>Q.6 Lactic acid, CH₃–CH(OH)–COOH</h3>${Q6.html(['a'])}<div class="calcsec"><div class="cgrid" style="grid-template-columns:minmax(0,420px)">${L.cInput('mm_q6')}</div></div>${Q6.html(['c'])}
    ${qsDone() ? L.nextBtn('det', 'See your review') : ''}`;
   L.wireDisc(el, QW, () => {}); Q5.wire(el); Q6.wire(el); L.wireCalc(el); K.wireText(el); K.wireFoot(el); }
 
@@ -225,9 +225,11 @@ function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => ou
   add('Questions', 'Q.6 (b) molar mass of lactic acid', mC('mm_q6'), wantOf('mm_q6') + ' g/mol', 'C₃H₆O₃: 3(12.01) + 6(1.008) + 3(16.00).', 'q');
   return out; }
 const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show answer` : wt(m.t);
+/* formulas reach the review as HTML (C<sub>2</sub>H<sub>6</sub>O); show them with real subscript digits, never as tags */
+const subTxt = t => String(t ?? '').replace(/<sub>([^<]*)<\/sub>/g, (m, d) => d.replace(/\d/g, x => '₀₁₂₃₄₅₆₇₈₉'[x])).replace(/<sup>([^<]*)<\/sup>/g, (m, d) => d.replace(/[0-9+−-]/g, x => ({'+': '⁺', '−': '⁻', '-': '⁻'})[x] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[x]));
 function detHTML(){ const miss = detItems().filter(x => !firstTry(x.m)), n = detItems().length;
   if (!miss.length) return fb(`✅ All ${n} items right on the first try. Nothing to review.`, 'good');
-  return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(x.ans)} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
+  return `<p>${n - miss.length} of ${n} items were right on the first try. Here are the other ${miss.length}, with the reason for the right answer:</p><ul class="det">${miss.map(x => `<li><b>${esc(x.where)} · ${esc(x.what)}:</b> ${esc(subTxt(x.ans))} <small>(${tryTxt(x.m)})</small><br>${x.why}</li>`).join('')}</ul>`; }
 function techList(){ const it = detItems(), out = [], frac = (tag, good, bad) => { const L0 = it.filter(x => x.tag === tag), k = L0.filter(x => firstTry(x.m)).length; out.push([k === L0.length, `${k === L0.length ? good : bad}: ${k}/${L0.length}`]); };
   frac('build', 'Every model built right on the first check', 'Models built right on the first check');
   frac('fg', 'Every functional group named on the first try', 'Functional groups named on the first try');

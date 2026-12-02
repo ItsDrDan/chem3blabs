@@ -10,13 +10,13 @@ It covers the course item "Metabolism: digestion of foods (hydrolysis of carbohy
 ## 2. What the student does (stations)
 1. **Before you start**: 3 checks (touch a drop to pH paper, never handle enzyme powders, milk tubes with phenolphthalein go to non-halogenated organic waste).
 2. **A. Protein set-up** (A.1–A.3): boil 3 mL of pepsin on a live clock, then cool it. Stir (or not) the egg-white suspension. Choose HCl or pH 8 buffer for each tube (Table 3) and test pH with pH paper. Choose the bath (37 °C, the rack at 22 °C, or the boiling-water bath) and warm 5 minutes. Add the enzyme solution to each tube and take pancreatin from the clear top (or shake the bottle). Then hold to swirl.
-3. **A.4–A.5 Readings**: a live clock runs for 30 minutes (▶ Start, ⏸ Pause, 1× or 4×). The student takes the tubes out whenever they choose. They swirl first (or not), hold each tube in front of a line card, and record a digestion level 0–3 for each tube. Then they call the time to level 3 and A.5 (which enzyme digested the protein, or why not).
+3. **A.4–A.5 Readings**: a live clock with a round dial runs for 30 minutes (▶ Start, ⏸ Pause; one speed in every lab, 15 lab minutes in about 9 s). It pauses itself at each 5-minute mark (Part B: every 2 minutes) so the reading can be taken on time. The student takes the tubes out whenever they choose. They swirl first (or not), hold each tube in front of a line card, and record a digestion level 0–3 for each tube. Then they call the time to level 3 and A.5 (which enzyme digested the protein, or why not).
 4. **B.1 Bile salts**: oil + water ± bile salts. The student holds to shake, then describes each tube right away and again after 2 minutes on the clock.
 5. **B. Fat** (B.2–B.6): boil pancreatin. Measure Na₂CO₃ (graduated cylinder or by eye), add phenolphthalein, and choose bile salts or water for each tube (Table 4). Choose the bath and warm. Add the enzyme, swirl, then run a 30-minute clock and tap "record the time now" when a tube's pink is gone. Last, read pH paper and call "fat hydrolyzed?" for each tube.
 6. **Starch check** (added; Experiment 13 link): starch with amylase at pH 7, with amylase in 0.2 M HCl, and with water. The student chooses the bath, then puts iodine spots at about 2, 5 and 10 minutes on the clock. They write what they saw and call when the starch was gone.
 7. **C. Following a meal**: the cheeseburger table (where digestion begins, enzymes, pH, small molecules absorbed).
 8. **Where do the products go?** (COR objective 5 tie-in): 6 choice items. Glucose → glycolysis; the kinase (a transferase) and isomerase steps; fatty acids → β-oxidation with FAD and NAD⁺; glycerol → glycolysis as dihydroxyacetone phosphate; amino acids → transamination with PLP (vitamin B₆) and the urea cycle; the digestive enzymes are hydrolases.
-9. **Clean-up**: 9 waste items.
+9. **Clean-up**: 9 waste items. Used pH paper goes in the trash (the same in every lab).
 10. **Questions**: Q.1, Q.2, Q.3, Q.5c, Q.6, Q.7, Q.8a and Q.8b are written. Q.4a, Q.4b, Q.5a and Q.5b are choice items, since the drawings in Q.4a and Q.5a become choices here.
 11. **Lab detective**: what really happened in every tube, the slips the lab recorded, and a technique summary.
 12. **Report**: two PDFs.
@@ -65,7 +65,7 @@ There is **no class data yet**. All values are modeled from the draft's notes an
 - The same report sheet works for a "dry-lab" section: the Lab detective shows careful-run values the student can compare with the draft's Sample Class Data.
 
 ## 7. Time
-About 60–75 minutes. The two 30-minute clocks take about 1 minute (Part A) and 1.5 minutes (Part B) of real time at 1×, plus the readings. Students who read every 5 minutes in Part A spend about 10–15 minutes there. The starch check is about 10 minutes, Parts C and the pathway station about 10, and the questions about 15.
+About 60–75 minutes. The two 30-minute clocks take about 18 seconds of real time each, plus the readings. Students who read every 5 minutes in Part A spend about 10–15 minutes there. The starch check is about 10 minutes, Parts C and the pathway station about 10, and the questions about 15.
 
 ## 8. Known limits
 - The starch check is not in the draft. The draft points back to Experiment 13 for starch. It is added here because this lab covers the course item on all three foods, and it uses Experiment 13's iodine scale.

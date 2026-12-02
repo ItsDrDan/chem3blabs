@@ -6,7 +6,8 @@
    After autoPlay, every finished station must end with a button to the next one. Then one robot case per blocker from the
    2026-12-02 student-eye review (units in number boxes, numbered scale lines, the e14/e15 untared-balance dead end, the e06 bath
    clock cap, the bench redo lock), plus the idea checklist (no idea named before typing; one per 💡 Hint tap) and the kind technique line;
-   run them alone with the argument "fixes".
+   run them alone with the argument "fixes". Batch 2026-12-02B adds: one clock speed with a dial, ± only on signed boxes, questions in order,
+   pH paper to the trash, no raw <sub> in Lab detective, wchir β, the hub's phone length.
    Usage (from github/):  ~/.local/node/bin/node chem3blabs/tools/check.js [e03 e04 … | fixes]
    Serves the folder on 127.0.0.1 itself; loads the shared tour script from the sibling games/ folder (no network). */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -100,6 +101,48 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     /* technique summary line is practice feedback, never "score x/y" */
     if (/Technique score/.test(await pg.evaluate(() => document.documentElement.outerHTML + Lab.techLine([[1], [0]]))) || !/not your grade/.test(await pg.evaluate(() => Lab.techLine([[1], [0]]) + Lab.techLine([[1]])))) bad.push('technique line still reads like a grade');
     for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (fs.existsSync(p) && /Technique score/.test(fs.readFileSync(p, 'utf8'))) bad.push('Technique score text left in ' + f); }
+    /* batch 2026-12-02B (Agent A): one clock speed with a dial, ± only on signed boxes, questions in order, pH paper to the trash,
+       no raw <sub> in Lab detective, wchir β, urinalysis patient 3 within tolerance (selfTest), the hub's phone length */
+    { const b2 = []; const pg2 = await ctx.newPage(); pg2.on('dialog', d => d.accept()); await pg2.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
+      await pg2.goto(`${base}/labs/e09/?reset=1`); await pg2.waitForTimeout(400);
+      await pg2.evaluate(() => Lab.go('dcm')); await pg2.click('[data-bcell="ole|d"]'); await pg2.click('[data-bdo]'); await pg2.click('[data-bdo]');
+      await pg2.evaluate(() => { [...document.querySelectorAll('[data-bpick]')][0].click(); });
+      if (await pg2.$('[data-bspd]')) b2.push('clock: the 1×/4× toggle is still there');
+      if (!(await pg2.$('#station .clockline [data-dial]'))) b2.push('clock: no dial on a bench wait');
+      const a0 = await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform);
+      await pg2.click('[data-bclk]'); await pg2.waitForTimeout(1050); await pg2.click('[data-bclk]');
+      const lt = await pg2.evaluate(() => { const g = Lab.S.bench.ad.rec['ole|d']; return Object.values(g.t)[0] || 0; }).catch(() => -1);
+      if (!(lt >= 75 && lt <= 150)) b2.push(`clock: about 1 real second should add about ${100} lab seconds, got ${lt}`);
+      if (await pg2.evaluate(() => Lab.CLOCK_RATE) !== 100) b2.push('clock: Lab.CLOCK_RATE is not 100 lab seconds per real second');
+      if (a0 === await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform)) b2.push('clock: the dial hand did not move');
+      for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (fs.existsSync(p) && /clockSpd|data-[br]spd|id="aSpd"/.test(fs.readFileSync(p, 'utf8'))) b2.push('clock: a speed toggle is left in ' + f); }
+      /* ± by meaning: a temperature box has it, a mass/time/distance box does not */
+      await pg2.goto(`${base}/labs/e02/?reset=1`); await pg2.waitForTimeout(400);
+      const pm = await pg2.evaluate(() => { const d = document.createElement('div'), has = k => { d.innerHTML = Lab.cInput(k); return !!d.querySelector('[data-sn]'); }; return [has('bp_bu'), Object.keys(Lab.cfg.calc).filter(k => !Lab.cfg.calc[k].choice && !/point/.test(Lab.cfg.calc[k].lab)).some(has)]; });
+      if (!pm[0] || pm[1]) b2.push(`±: want it on a boiling point and nowhere unsigned in e02, got ${pm}`);
+      await pg2.goto(`${base}/labs/e15/?reset=1`); await pg2.waitForTimeout(400);
+      if (await pg2.evaluate(() => { const d = document.createElement('div'); return Object.keys(Lab.cfg.calc).filter(k => !Lab.cfg.calc[k].choice).some(k => { d.innerHTML = Lab.cInput(k); return !!d.querySelector('[data-sn]'); }); })) b2.push('±: e15 distances / Rf / counts still show ±');
+      /* question order on the Questions station (labs outside Agent B's e03, e04, e11) */
+      for (const id of ['e01', 'e05', 'e06', 'e07', 'e09', 'e10', 'e13', 'e14', 'e15', 'soap', 'wcarb']) { await pg2.goto(`${base}/labs/${id}/?reset=1`); await pg2.waitForTimeout(250);
+        const seq = await pg2.evaluate(() => { Lab.go('qs'); const n = s => { const m = s.match(/^\s*\(?Q\.\s?(\d+)([a-z])?(?:\s?\(([a-z])\))?/); return m ? +m[1] + ((m[2] || m[3] || 'a').charCodeAt(0) - 97) / 100 : null; };
+          return [...document.querySelectorAll('#station label,#station b,#station h3')].map(e => n(e.textContent)).filter(x => x != null); });
+        const bad = seq.findIndex((x, i) => i && x < seq[i - 1]); if (bad > 0) b2.push(`question order in ${id}: ${seq.map(x => 'Q.' + x).join(' ')}`);
+        if (id === 'e01'){ const t = await pg2.textContent('#station'), ix = ['(a) Lactic acid', '(b) Molar mass of lactic acid', '(c) Strongest IMF in pure lactic acid'].map(x => t.indexOf(x)); if (!(ix[0] >= 0 && ix[0] < ix[1] && ix[1] < ix[2])) b2.push('e01 Q.6 parts out of order: ' + ix); } }
+      /* used pH paper goes to the trash in every lab */
+      for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (!fs.existsSync(p)) continue;
+        const bad = (fs.readFileSync(p, 'utf8').match(/q: '[^']*pH paper[^']*', want: '(\w+)'/g) || []).filter(m => !/want: 'trash'/.test(m)); if (bad.length) b2.push('pH paper not to the trash in ' + f + ': ' + bad[0].slice(0, 60)); }
+      /* Lab detective prints formulas with real subscripts, never <sub> tags; wchir keeps a small β */
+      for (const id of ['e01', 'e02']) { await pg2.goto(`${base}/labs/${id}/?reset=1`); await pg2.waitForTimeout(300);
+        const raw = await pg2.evaluate(async () => { await autoPlay(); Object.keys(Lab.cfg.calc).forEach(k => { Lab.S.calc.tries[k] = 1; }); Lab.go('det'); return /&lt;su[bp]/.test(document.getElementById('station').innerHTML); });
+        if (raw) b2.push(id + ' Lab detective shows raw <sub> tags'); }
+      await pg2.goto(`${base}/labs/wchir/?reset=1`); await pg2.waitForTimeout(300);
+      const bt = await pg2.evaluate(() => { const G = GRP.find(g => g.nums.includes(9)); S().cur[G.id] = 9; Lab.go(G.id); return document.querySelector('#mw p.tip b').textContent; });
+      if (!/^β-D/.test(bt)) b2.push('wchir station 9 title: ' + bt);
+      /* the hub on a phone: shorter, nothing wider than the screen */
+      await pg2.goto(`${base}/`); await pg2.waitForTimeout(400);
+      const hub = await pg2.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth]);
+      if (hub[0] > 7000 || hub[1] > 375) b2.push(`hub at 375 px: ${hub[0]} px tall (want under 7,000), ${hub[1]} px wide`);
+      await pg2.close(); if (b2.length) bad.push(...b2); }
     await ctx.close(); if (bad.length) fails++; console.log(`${bad.length ? '✗' : '✓'} student-eye fixes${bad.length ? '\n   ' + bad.join('\n   ') : ''}`); }
   { /* the live site must ignore autoPlay(): load one lab from a non-local host (routed to these files) */
     const ctx = await b.newContext(), pg = await ctx.newPage();
