@@ -46,6 +46,14 @@ window.ddFrame = {honored: false, top: function () {}};
       'html.dd-autosize dialog iframe{max-height:480px}';
     document.head.appendChild(css);
     placeToasts(); adoptFloaters(document.body); schedule();
+    /* Place a dialog BEFORE it opens: showModal() and the lab's heading focus scroll the dialog into view, and in a frame
+       that scrolls the Canvas page. Placed first (near the last tap, already on screen), nothing has to scroll. */
+    var DP = window.HTMLDialogElement && HTMLDialogElement.prototype;
+    if (DP && DP.showModal && !DP.showModal._dd) {
+      var sm = DP.showModal;
+      DP.showModal = function () { try { this.style.top = anchorY(Math.min(640, pageHeight())) + 'px'; } catch (e) {} return sm.apply(this, arguments); };
+      DP.showModal._dd = true;
+    }
   }
 
   /* Older games use their own position:fixed toasts, overlays and confetti layers (not .toasts / #celebrationCanvas).
@@ -99,9 +107,10 @@ window.ddFrame = {honored: false, top: function () {}};
   // its button out from under the pointer between press and release, so the click misses (Station Rotation's
   // "I'm at Station N" needed 3-5 clicks in Canvas).
   function inFloater(t) { return !!(t && t.closest && t.closest('[data-dd-float],dialog,.toasts')); }
-  document.addEventListener('pointerdown', function (e) { if (inFloater(e.target)) return; lastY = e.pageY; pointerSeen = true; if (honored) placeFloaters(); }, true);
+  var lastPtr = 0;   // a tap that also focuses a big box (the station card) keeps the tap's height, not the box's top edge
+  document.addEventListener('pointerdown', function (e) { if (inFloater(e.target)) return; lastY = e.pageY; lastPtr = Date.now(); pointerSeen = true; if (honored) placeFloaters(); }, true);
   document.addEventListener('focusin', function (e) {
-    var t = e.target; if (!t || !t.getBoundingClientRect || inFloater(t)) return;   // focus moving into a modal or overlay is not a new place on the page
+    var t = e.target; if (!t || !t.getBoundingClientRect || inFloater(t) || Date.now() - lastPtr < 700) return;   // focus moving into a modal or overlay is not a new place on the page
     { lastY = t.getBoundingClientRect().top + window.scrollY; pointerSeen = true; if (honored) placeFloaters(); }
   }, true);
 

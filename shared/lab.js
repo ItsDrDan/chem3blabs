@@ -118,7 +118,7 @@ function chrome(){
   window.addEventListener('afterprint', () => { $('report').innerHTML = ''; });
 }
 const LIC_TEXT = `Written by Alexandra Aloia and Daniel Kwasniewski, Fresno City College, with AI assistance; reviewed by the authors. Text, questions and pictures: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>. Code: MIT. The Fresno City College name, ram logo and colors, the linked videos, and items marked with their own license are not covered.`;
-const LIC_LINE = `<p style="font-size:8pt;color:#555;margin-top:10px;border-top:1px solid #bbb;padding-top:3px">CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0 · itsdrdan.github.io/chem3blabs/credits.html</p>`;
+const LIC_LINE = `<p class="lic" style="font-size:9pt;color:#555;margin-top:10px;border-top:1px solid #bbb;padding-top:3px">CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0 · itsdrdan.github.io/chem3blabs/credits.html</p>`;
 const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24"><path d="M12 4h8M13 4v8L6 25c-1 2 0 3 2 3h16c2 0 3-1 2-3l-7-13V4" fill="none" stroke="#12324a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 21h14l2.6 4.4c.5 1-.1 1.6-1 1.6H7.4c-.9 0-1.5-.6-1-1.6z" fill="#b3261e"/></svg>`;
 function stationsNav(){
   const list = CFG.stations; const nav = $('stations');
@@ -543,7 +543,8 @@ function reportStation(el){ const R = CFG.report, to = reportTo(); setTimeout(te
   <div class="qbox"><b>Switching devices?</b> <span class="tip">Your work saves only in this browser. Save it to a file, then load the file into this lab on the other device.</span><div class="btnrow">${fileBtns()}</div></div>
   <div class="btnrow"><button class="btn danger" id="reset">↺ Start this lab over</button></div>`;
   wireFileBtns(el); if (MU) S.name = MU.n; else $('nm').oninput = () => { S.name = $('nm').value; save(); }; $('em').oninput = () => { S.email = $('em').value.trim(); save(); };
-  const pr = html => { $('report').innerHTML = html + LIC_LINE; window.print(); };
+  /* the license line goes right under the report header, so it is on page 1 and never lands alone on a last page */
+  const pr = html => { const i = html.indexOf('</section>') + 10; $('report').innerHTML = i > 9 ? html.slice(0, i) + LIC_LINE + html.slice(i) : html + LIC_LINE; window.print(); };
   $('pData').onclick = () => pr(R.data()); $('pCalc').onclick = () => pr(R.calc());
   if (to) $('send').onclick = async () => { const f = $('sendFb');
     if (!S.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { f.innerHTML = fb('Type your name and school email first.', 'bad'); return; }
@@ -558,7 +559,7 @@ function reportStation(el){ const R = CFG.report, to = reportTo(); setTimeout(te
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
 function canvasResize(){ if (window.parent === window || window.ddFrame) return;
-  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=1'); document.head.appendChild(sc); }
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=2'); document.head.appendChild(sc); }
 /* first-time tour (shared/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];

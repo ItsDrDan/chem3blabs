@@ -149,7 +149,7 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
 /* ---------- print ---------- */
 #report{display:none}
 @media print{body{background:#fff}.topbar,.wrap>*:not(#report),footer.site,.toast{display:none!important}#report{display:block!important;font-size:12px}
- #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:11px}
+ #report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14.5px;margin:12px 0 4px}#report table{border-collapse:collapse;width:100%}#report th,#report td{border:1px solid #999;padding:3px 5px;font-size:12px}
  #report section{break-inside:auto}#report tr,#report figure,#report svg,#report img{break-inside:avoid;page-break-inside:avoid}
  #report h1,#report h2,#report h3{break-after:avoid;page-break-after:avoid}#report thead{display:table-header-group}
  /* a header row never sits alone at a page bottom; short tables, lists and boxes stay whole */
@@ -161,7 +161,9 @@ footer.site{max-width:1200px;margin:24px auto 30px;padding:0 18px;color:var(--mu
  #report p:has(+ svg),#report p:has(+ figure),#report p:has(+ table),#report p:has(+ .tablewrap){break-after:avoid;page-break-after:avoid}
  /* boxes print plain; tips and detective text print body size in normal ink */
  #report .panel{background:none;border:1px solid #999;border-radius:6px;padding:4px 10px 6px;margin:8px 0}#report h3{font-size:13px;margin:10px 0 4px}
- #report .tip,#report ul,#report ol,#report li,#report .panel p,#report .panel li{font-size:inherit;color:inherit}#report .ideas{margin:4px 0}}
+ #report .tip,#report ul,#report ol,#report li,#report .panel p,#report .panel li{font-size:inherit;color:inherit}#report .ideas{margin:4px 0}
+ /* nothing under 9 pt (12 px) on paper; no page wasted on the page padding; a table's last row never sits alone */
+ #report small{font-size:12px}.wrap{padding:0!important;margin:0!important}body>.sr,#srSay{display:none!important}@page{margin:0.5in}#report>:last-child,#report>:last-child :last-child{margin-bottom:0}#report p:empty{display:none}#report tr:last-child:not(:first-child){break-before:avoid;page-break-before:avoid}}
 #report{print-color-adjust:exact;-webkit-print-color-adjust:exact}#report *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---------- phones: keep the bench on the first screen ---------- */
