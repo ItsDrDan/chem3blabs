@@ -34,6 +34,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/gameframe.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -81,11 +82,19 @@ const A1ROWS = [{id: 'nh3', name: 'Ammonia'}, {id: 'me', name: 'Methylamine'}, {
 const A1F = {nh3: 'NH₃', me: 'CH₃–NH₂', dme: 'CH₃–NH–CH₃', tme: '(CH₃)₃N', ani: 'C₆H₅–NH₂'};
 const A1C = {nh3: 'Not an amine', me: '1°', dme: '2°', tme: '3°', ani: '1°'};
 const CLS = ['1°', '2°', '3°', '4° ammonium ion', 'Not an amine'];
+/* Real builders (shared/gameframe.js, round C 2026-12-02): A.1 each model is built in Lewis Structure Studio, pre-set to that molecule, and its row
+   opens once it is right; A.4 the methylammonium ion is built there too (with the ± Charge tool); D.1 and D.3 are drawn in Bond Voyage! */
+const MOL = ([id, label]) => ({id, label});
+const GF1 = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [['ammonia', 'Ammonia'], ['methylamine', 'Methylamine'], ['dimethylamine', 'Dimethylamine'], ['trimethylamine', 'Trimethylamine'], ['aniline', 'Aniline']].map(MOL)});
+const GF4 = GameFrame.make({key: 'a4', game: 'lewisstructures', param: 'mol', items: [{id: 'methylammonium', label: 'The methylammonium ion (CH₃NH₃⁺)'}]});
+const GFD1 = GameFrame.make({key: 'd1', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'acetamide', label: 'Acetic acid + ammonia, heated: draw the amide'}]});
+const GFD3 = GameFrame.make({key: 'd3', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'acetamideHydrolysis', label: 'Acetamide + water in HCl: draw the organic product'}]});
+const A1M = {nh3: 'ammonia', me: 'methylamine', dme: 'dimethylamine', tme: 'trimethylamine', ani: 'aniline'}, a1Built = r => GF1.done(A1M[r.id]);
 const A1 = Bench.choiceTable({key: 'a1', rows: A1ROWS, cols: [
-  {id: 'f', name: 'A.1 Condensed structural formula', choice: ['NH₃', 'CH₃–NH₂', 'CH₃–NH–CH₃', '(CH₃)₃N', '(CH₃)₄N⁺', 'C₆H₅–NH₂', 'CH₃–CH₂–NH₂'], want: r => A1F[r.id],
+  {id: 'f', name: 'A.1 Condensed structural formula', open: a1Built, choice: ['NH₃', 'CH₃–NH₂', 'CH₃–NH–CH₃', '(CH₃)₃N', '(CH₃)₄N⁺', 'C₆H₅–NH₂', 'CH₃–CH₂–NH₂'], want: r => A1F[r.id],
     hints: r => ['Count the methyl groups in the name: methyl = 1, dimethyl = 2, trimethyl = 3. Each one replaces an H on NH₃.', r.id === 'ani' ? 'Aniline is a benzene ring (C₆H₅–) with an –NH₂ group.' : 'Write the N with the H atoms that are left.'],
     why: r => ({'(CH₃)₄N⁺': 'Four carbon groups on N is a quaternary ammonium ion, not one of these five.', 'CH₃–CH₂–NH₂': 'That is ethylamine (a two-carbon chain), not in this list.'})},
-  {id: 'c', name: 'A.2 Classification', choice: CLS, want: r => A1C[r.id],
+  {id: 'c', name: 'A.2 Classification', open: a1Built, choice: CLS, want: r => A1C[r.id],
     hints: () => ['Count the carbon groups bonded to the N: 1 = 1°, 2 = 2°, 3 = 3°, 4 (with a + charge) = 4°. No carbon groups = not an amine.'],
     right: r => r.id === 'ani' ? 'The ring counts as one carbon group, so aniline is a primary aromatic amine.' : r.id === 'nh3' ? 'NH₃ has no carbon groups, so it is the parent compound, not an amine.' : 'Classify by the number of carbon groups on N.',
     why: r => Object.fromEntries(CLS.filter(x => x !== A1C[r.id]).map(x => [x, `Count again: ${r.name.toLowerCase()} has ${({nh3: 'no', me: 'one', dme: 'two', tme: 'three', ani: 'one (the ring)'})[r.id]} carbon group${r.id === 'dme' || r.id === 'tme' ? 's' : ''} on N.`]))}]});
@@ -129,7 +138,7 @@ const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'site', name: 'Where does t
       eq: {'CH₃–NH₂ + HCl → CH₃–NH–Cl + H₂ (chloromethylamine)': 'Cl does not bond to N. The acid only transfers H⁺; Cl⁻ is the counter-ion.', 'CH₃–NH₂ + HCl → CH₃Cl + NH₃ (no salt)': 'The C–N bond does not break. The lone pair on N just accepts H⁺.'},
       pred: {'The amines become less soluble and smell stronger': 'The product is an ion. Think about how ions behave in water and in the air.', 'No change: amines do not react with acids': 'Amines are bases, so they react with acids.'}})[r.id],
     right: r => ({site: 'The lone pair on N makes the new N–H bond.', chg: 'Four bonds and no lone pair: the nitrogen is now +1, the methylammonium ion.', pred: 'The salt is ionic: it dissolves in water and does not evaporate, so there is no odor.'})[r.id] || '',
-    open: r => r.id === 'site' || A4.done1()}]});
+    open: r => r.id === 'site' || (A4.done1() && GF4.allDone())}]});
 A4.done1 = () => L.cdone(A4.kid({id: 'site'}, {id: 'a'}));
 function meSVG(prot){ const at = [[90, 90, 'C'], [60, 90, 'H'], [90, 58, 'H'], [90, 122, 'H'], [160, 90, 'N'], [180, 62, 'H'], [180, 118, 'H']], bd = [[0, 1], [0, 2], [0, 3], [0, 4], [4, 5], [4, 6]];
   if (prot){ at.push([194, 90, 'H', 'new']); bd.push([4, 7, 1, 'new']); }
@@ -145,18 +154,18 @@ function renderA(el){ const s = S(); const isoA = ISO.slice(0, 2), isoB = ISO.sl
     return `<div class="kitbox ${ok ? 'ckdone' : ''}"><h3 style="margin:0 0 4px">${esc(T.name)}${ckSA(k)}</h3>${nSVG(sl, `Model of ${T.name}: N bonded to ${sl.map(g => GRP[g].t).join(', ')}.`)}
       ${ok ? `<p style="margin:4px 0"><b>Condensed formula:</b> ${T.f}</p>` : `<div class="slots">${[0, 1, 2].map(i => `<div><label for="sl_${T.id}_${i}">Site ${i + 1}</label><select class="num" id="sl_${T.id}_${i}" data-sl="${T.id}|${i}">${Object.entries(GRP).map(([g, G]) => `<option value="${g}" ${sl[i] === g ? 'selected' : ''}>${G.t}</option>`).join('')}</select></div>`).join('')}</div>`}
       ${ckFoot(k, '✓ Check my model')}</div>`; };
-  el.innerHTML = `<h2>🧩 A. Classification and structure of amines</h2><p class="tip">A.1–A.2: build each model from the kit, then pick its condensed formula and class.</p>${A1.html()}
+  el.innerHTML = `<h2>🧩 A. Classification and structure of amines</h2><p class="tip">A.1: build each model in Lewis Structure Studio (every atom, bond and lone pair). A.2: once a model is right, pick its condensed formula and class.</p>${GF1.html()}${A1.html(Object.keys(A1M).filter(k => a1Built({id: k})))}
    <h3>A.3 The four isomers of C₃H₉N</h3><p class="tip">Each partner builds one of the two new isomers. Pick the group on each bonding site of the N (a site with no carbon group gets an H).</p>
-   ${isoA.map(card).join('')}${shown ? icBox('a3', 'A.3', 'isopropylamine and ethylmethylamine shown side by side and classified. Take them apart and build propylamine; trimethylamine is the one from A.1.') + (IC('a3') ? isoB.map(card).join('') : '') : ''}
+   ${GF1.allDone() ? isoA.map(card).join('') : '<p class="tip">Opens when the five A.1 models are built.</p>'}${shown ? icBox('a3', 'A.3', 'isopropylamine and ethylmethylamine shown side by side and classified. Take them apart and build propylamine; trimethylamine is the one from A.1.') + (IC('a3') ? isoB.map(card).join('') : '') : ''}
    ${ISO.every(T => ckOK('iso_' + T.id)) ? '<h3>Classify the four isomers</h3>' + ISOC.html() + L.discHTML(sub([0])) : ''}
-   ${ISOC.done() ? `<h3>A.4 An amine acting as a base</h3><div class="kitbox">${meSVG(A4.done1())}</div>${A4.html()}${A4.done() ? L.discHTML(sub([1])) + icBox('a4', 'A.4', 'the lone pair on N accepts H⁺ to form the methylammonium ion; prediction explained. Models taken apart and returned to the kit.') : ''}` : ''}
+   ${ISOC.done() ? `<h3>A.4 An amine acting as a base</h3><div class="kitbox">${meSVG(GF4.allDone())}</div>${A4.html(['site'])}${A4.done1() ? `${GF4.allDone() ? '' : '<p class="tip">Now add the H⁺ to your methylamine model and build the new ion. Mark the charged atom with ± Charge.</p>'}${GF4.html()}` : ''}${GF4.allDone() ? A4.html(['bonds', 'chg', 'eq', 'pred']) : ''}${A4.done() ? L.discHTML(sub([1])) + icBox('a4', 'A.4', 'the lone pair on N accepts H⁺ to form the methylammonium ion; prediction explained. Models taken apart and returned to the kit.') : ''}` : ''}
    ${aDone() ? L.nextBtn('b', 'Go to Part B') : ''}`;
-  A1.wire(el); ISOC.wire(el); A4.wire(el); ckWire(el); icWire(el); L.wireDisc(el, QW, () => {});
+  GF1.wire(el, rer); GF4.wire(el, rer); A1.wire(el); ISOC.wire(el); A4.wire(el); ckWire(el); icWire(el); L.wireDisc(el, QW, () => {});
   el.querySelectorAll('[data-sl]').forEach(x => x.onchange = () => { const [id, i] = x.dataset.sl.split('|'), sl = slotsOf(id); sl[+i] = x.value; save();
     /* redraw only the picture: a full re-render replaces the open select and leaves the iOS picker stuck open */
     const T = ISO.find(t => t.id === id), box = x.closest('.kitbox');
     setTimeout(() => { const g = box.querySelector('svg'); if (g) g.outerHTML = nSVG(sl, `Model of ${T.name}: N bonded to ${sl.map(q => GRP[q].t).join(', ')}.`); }, 0); }); }
-const aDone = () => A1.done() && ISO.every(T => ckOK('iso_' + T.id)) && ISOC.done() && A4.done() && L.discDone(sub([0, 1])) && IC('a3') && IC('a4');
+const aDone = () => GF1.allDone() && GF4.allDone() && A1.done() && ISO.every(T => ckOK('iso_' + T.id)) && ISOC.done() && A4.done() && L.discDone(sub([0, 1])) && IC('a3') && IC('a4');
 
 /* ======================= B. amines in tubes ======================= */
 const WATER = '#cfe6fb', HCLc = '#eef4f9';
@@ -274,7 +283,7 @@ const dmTab = (key, ids) => Bench.choiceTable({key, rows: ids.map(id => ({id, na
     brk: ['The C–N bond', 'The C=O bond', 'The C–C bond'],
     hq: ['CH₃CONH₂ + H₂O + HCl → CH₃COOH + NH₄⁺ Cl⁻', 'CH₃CONH₂ + H₂O + HCl → CH₃COOH + NH₃', 'CH₃CONH₂ + H₂O + HCl → CH₃COO⁻ Na⁺ + NH₃']})[r.id],
     want: r => ({rm: 'The –OH of the acid and one H from NH₃', eq: 'CH₃COOH + NH₃ → CH₃CONH₂ + H₂O (heat)', brk: 'The C–N bond', hq: 'CH₃CONH₂ + H₂O + HCl → CH₃COOH + NH₄⁺ Cl⁻'})[r.id],
-    open: r => r.id === 'rm' || r.id === 'brk' || (r.id === 'eq' && dmOK('rm')) || (r.id === 'hq' && dmOK('brk')),
+    open: r => r.id === 'rm' || r.id === 'brk' || (r.id === 'eq' && dmOK('rm') && GFD1.allDone()) || (r.id === 'hq' && dmOK('brk') && GFD3.allDone()),
     hints: r => [({rm: 'It works like esterification: the acid loses its –OH, the nitrogen loses one H.', eq: 'The C of the C=O bonds to N; the lost –OH and H make one H₂O.', brk: 'Hydrolysis is amidation run backward. Which bond did amidation make?', hq: 'In acid, the NH₃ formed is a base: it takes H⁺ from HCl right away.'})[r.id]],
     why: r => ({rm: {'The H of the acid’s –OH and an –NH₂': 'Then the N would leave the molecule. The N has to stay and bond to the carbonyl carbon.', 'The =O of the acid and two H from NH₃': 'The C=O stays in the amide group.'},
       eq: {'CH₃COOH + NH₃ → CH₃COO⁻ NH₄⁺ (heat drives off nothing)': 'That is the salt that forms at room temperature. Strong heating drives off water to make the amide.', 'CH₃COOH + NH₃ → CH₃CH₂NH₂ + O₂': 'The C=O is kept and no O₂ forms.'},
@@ -282,14 +291,14 @@ const dmTab = (key, ids) => Bench.choiceTable({key, rows: ids.map(id => ({id, na
       hq: {'CH₃CONH₂ + H₂O + HCl → CH₃COOH + NH₃': 'NH₃ cannot stay free in HCl: it takes H⁺ and becomes NH₄⁺, so no ammonia odor in acid.', 'CH₃CONH₂ + H₂O + HCl → CH₃COO⁻ Na⁺ + NH₃': 'Those are the base-hydrolysis products (with NaOH).'}})[r.id],
     right: r => ({rm: 'The –OH and H become water, and the carbonyl carbon bonds to N.', hq: 'Acetic acid gives the vinegar smell; the ammonium chloride stays dissolved and has no odor.'})[r.id] || ''}]});
 const DM1 = dmTab('dm1', ['rm', 'eq']), DM3 = dmTab('dm3', ['brk', 'hq']);
-const DM = {done: () => DM1.done() && DM3.done(), table: () => DM1.table() + DM3.table(), calc: Object.assign({}, DM1.calc, DM3.calc)};
+const DM = {done: () => GFD1.allDone() && GFD3.allDone() && DM1.done() && DM3.done(), table: () => DM1.table() + DM3.table(), calc: Object.assign({}, DM1.calc, DM3.calc)};
 const dmOK = id => L.cdone((['rm', 'eq'].includes(id) ? DM1 : DM3).kid({id}, {id: 'a'}));
-function renderDM(el){ const s = S(), st1 = dmOK('rm') ? 2 : s.mark ? 1 : 0, st3 = dmOK('brk') ? 1 : 0;
+function renderDM(el){ const s = S(), st1 = GFD1.allDone() ? 2 : s.mark ? 1 : 0, st3 = GFD3.allDone() ? 1 : 0;
   el.innerHTML = `<h2>🧩 D. Amide models</h2><h3>D.1 Make acetamide from acetic acid and ammonia</h3><div class="kitbox">${amidSVG(st1)}</div>
-   ${st1 === 0 ? '<div class="btnrow"><button class="btn go" id="mark">✂️ Mark the atoms you will remove</button></div>' : DM1.html()}
-   ${DM1.done() ? icBox('d1', 'D.1', 'amidation shown with models (–OH and H removed as water, C–N bond formed).') : ''}${DM1.done() && IC('d1') ? `<h3>D.3 Hydrolysis of acetamide</h3><div class="kitbox">${hydSVG(st3)}</div>` + DM3.html() : ''}
+   ${st1 === 0 ? '<div class="btnrow"><button class="btn go" id="mark">✂️ Mark the atoms you will remove</button></div>' : DM1.html(['rm']) + (dmOK('rm') ? `${GFD1.allDone() ? '' : '<p class="tip">Now draw the amide that forms in Bond Voyage!</p>'}${GFD1.html()}` : '') + (GFD1.allDone() ? DM1.html(['eq']) : '')}
+   ${DM1.done() && GFD1.allDone() ? icBox('d1', 'D.1', 'amidation shown with models (–OH and H removed as water, C–N bond formed).') : ''}${DM1.done() && GFD1.allDone() && IC('d1') ? `<h3>D.3 Hydrolysis of acetamide</h3><div class="kitbox">${hydSVG(st3)}</div>` + DM3.html(['brk']) + (dmOK('brk') ? `${GFD3.allDone() ? '' : '<p class="tip">Now draw the organic product of the hydrolysis in Bond Voyage!</p>'}${GFD3.html()}` : '') + (GFD3.allDone() ? DM3.html(['hq']) : '') : ''}
    ${DM.done() && IC('d1') ? icBox('d3', 'D.3', 'hydrolysis of acetamide shown with models (C–N bond broken, water added).') + (IC('d3') ? L.nextBtn('d', 'Go to the amide tubes') : '') : ''}`;
-  DM1.wire(el); DM3.wire(el); icWire(el); const m = $('mark'); if (m) m.onclick = () => { s.mark = 1; save(); rer(); };
+  GFD1.wire(el, rer); GFD3.wire(el, rer); DM1.wire(el); DM3.wire(el); icWire(el); const m = $('mark'); if (m) m.onclick = () => { s.mark = 1; save(); rer(); };
   if (m) L.scene(el.querySelector('.kitbox'), [{box: [140, 44, 130, 86], label: 'Acid –OH and an ammonia H', tap: '#mark', verb: 'tap to mark them'}]); }
 
 /* ======================= D. amide tubes (D.2, D.4, D.5) ======================= */
@@ -441,9 +450,9 @@ function renderDet(el){ S().detSeen = true; save();
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function isoTable(){ return `<table><thead><tr><th>A.3 Isomer</th><th>Condensed formula</th><th>Model</th></tr></thead><tbody>${ISO.map(T => `<tr><th>${T.name}</th><td>${T.f}</td><td>${ckOK('iso_' + T.id) ? 'built ✓' + ckSA('iso_' + T.id) : '—'}</td></tr>`).join('')}</tbody></table>`; }
 function safetyNotes(){ const n = []; [[B2, 'B.2'], [D45, 'D.4']].forEach(([G, t]) => G.pairs().forEach(([r, c]) => { if (G.rec(r, c).val.sm === 'sniff') n.push(`${t} ${r.name}: sniffed directly (unsafe).`); })); return n; }
-function dataHTML(){ return L.reportHeader('Data') + sec('A. Classification and structure', A1.table() + isoTable() + ISOC.table() + `<p>${L.gameLine('amineclass', 'functionalgroups')}.</p>` + A4.table())
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Classification and structure', `<p>A.1 ${GF1.line()} A.4 ${GF4.line()}</p>` + A1.table() + isoTable() + ISOC.table() + `<p>${L.gameLine('amineclass', 'functionalgroups')}.</p>` + A4.table())
   + sec('B. Odor, solubility, and basicity', B1.table() + B2.table() + B3.table() + B4.table()) + sec('C. Amine salts', C1.table() + `<p>HCl drops used: ${AM.map(a => `${a.name} ${hclDrops(C1.rec({id: a.id}, {id: 'hcl'}))}`).join('; ')}</p>` + C2.table())
-  + sec('D. Amides', DM.table() + `<p>${L.gameLine('amiderx', 'organicreactions')}.</p>` + D2.table() + D45.table() + `<p>Heating times (min): ${D45.pairs().map(([r, c]) => `${r.name} ${c.id === 'acid' ? 'HCl' : 'NaOH'} ${+((D45.rec(r, c).t.h || 0) / 60).toFixed(1)}`).join('; ')}</p>`)
+  + sec('D. Amides', `<p>D.1 ${GFD1.line()} D.3 ${GFD3.line()}</p>` + DM.table() + `<p>${L.gameLine('amiderx', 'organicreactions')}.</p>` + D2.table() + D45.table() + `<p>Heating times (min): ${D45.pairs().map(([r, c]) => `${r.name} ${c.id === 'acid' ? 'HCl' : 'NaOH'} ${+((D45.rec(r, c).t.h || 0) / 60).toFixed(1)}`).join('; ')}</p>`)
   + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc([...safetyNotes(), ...S().notes].join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1, Q.2, Q.5, Q.6', QC.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
@@ -500,11 +509,11 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 60; j++){ const now = q('.steps li.now'), tt = now ? ((now.querySelector('[data-bclkt]') || {}).textContent || '') : '', heat = now && /Heat for/.test(now.textContent) && !(/min/.test(tt) && parseFloat(tt) >= 5);
       const b = (!heat && q('[data-bnext]')) || q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bwait]'); if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('a'); solve();
+  L.go('intro'); solve(); GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); L.go('a'); solve();
   const ic = k => { const b = q('#ic_' + k); if (b) b.click(); };
   const isoPass = () => ISO.forEach(T => { T.g.forEach((g, i) => { const s = q(`#sl_${T.id}_${i}`); if (s){ s.value = g; s.dispatchEvent(new Event('change')); } }); const b = q(`[data-kc="iso_${T.id}"]`); if (b) b.click(); });
   isoPass(); ic('a3'); isoPass();
-  solve(); ans(); L.go('a'); solve(); ans(); L.go('a'); solve(); ic('a4'); L.go('a');
+  solve(); ans(); L.go('a'); solve(); GF4.mark('methylammonium', 'y'); L.go('a'); solve(); ans(); L.go('a'); solve(); ic('a4'); L.go('a');
   L.go('b'); solve(); const obs = 'faint strong fishy smell odor, clear cloudy oily drops layer, pH paper color blue green purple 9';
   for (const st of [0, 1, 2]) grid('b', obs);
   /* C: add HCl until litmus is red, then stop */
@@ -513,7 +522,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const rid = Lab.S.bench.c1.cur.split('|')[0], red = litmusRed(rid, hclDrops(C1.rec({id: rid}, {id: 'hcl'}))); q(`[data-bpick][data-bv="${red ? 2 : 0}"]`).click(); }
     typeIn(q('#bobs'), 'clear solution now, cloudy before, odor smell gone'); solve(); }
   L.go('c'); solve(); ans(); L.go('c');
-  L.go('dm'); q('#mark').click(); for (let i = 0; i < 6; i++){ L.go('dm'); solve(); ic('d1'); ic('d3'); }
+  L.go('dm'); q('#mark').click(); for (let i = 0; i < 6; i++){ L.go('dm'); solve(); if (dmOK('rm')) GFD1.mark('acetamide', 'y'); if (dmOK('brk')) GFD3.mark('acetamideHydrolysis', 'y'); L.go('dm'); solve(); ic('d1'); ic('d3'); }
   grid('d', 'little odor smell, solid dissolved clear, crystals stay');
   /* D.4/D.5: heat the full 5 min */
   L.go('d'); for (let g = 0; g < 6; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();

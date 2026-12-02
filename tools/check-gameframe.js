@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Model-building frames (shared/gameframe.js) in Exp 3, 4 and 11: the station shows the real game in an iframe, pre-set to one model,
+/* Model-building frames (shared/gameframe.js) in Exp 3, 4, 5, 6, 7, 11 and 12 (round C 2026-12-02 added e05 A.5/A.7, e06 B.1, e07 A.1/A.4/D.1/D.3,
+   e11 A.2–A.4 and e12 A.1, the student's own amino acid): the station shows the real game in an iframe, pre-set to one model,
    and the step unlocks only when that frame posts done for the right id. Serves github/ itself on 127.0.0.1 (so the frame loads the
    sibling lewisstructures/ and organicreactions/ folders, the same way GitHub Pages serves them), at a 375 px phone width:
    - the frame loads the right game and id, says ready, and nothing on the page is wider than the phone;
@@ -13,23 +14,38 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(GH, p); if (!f.startsWith(GH) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('nf'); }
   r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-/* lab, station, frame key, first id, next id (or ''), how to build it correctly inside the frame */
+/* lab, station, frame key, first id (or a page function that returns it), next id (or ''), how to build it correctly inside the frame,
+   the question that must open after the build, and an optional page function that reaches the frame (earlier steps done the quick way:
+   ok(regex source) marks those choice cells right, as a student would after answering them) */
 const LEWIS = async fr => { await fr.evaluate(() => { const g = organicLayout(q.g, true); atoms = g.atoms; bonds = copy(q.g.bonds); draw(); }); await fr.click('#check'); };
+const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
 const CASES = [
   ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
   ['e04', 'models', 'a1', 'ethanol', '2-propanol', LEWIS, () => !!document.querySelector('#c_a1_eth_f')],
   ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_r')],
-  ['e04', 'models', 'a4', 'lucas', '', async fr => { await fr.evaluate(() => { document.getElementById('padSmiles').value = 'CC(C)(C)Cl'; }); await fr.click('#checkBtn'); }, () => !!document.querySelector('#c_a45_eq_a')]];
+  ['e04', 'models', 'a4', 'lucas', '', RX('CC(C)(C)Cl'), () => !!document.querySelector('#c_a45_eq_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); }],
+  /* round C */
+  ['e11', 'models', 'a2', 'glycine-zwitterion', 'glycine-anion', LEWIS, () => !!document.querySelector('#c_a2_z_f'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y'))],
+  ['e07', 'a', 'a1', 'ammonia', 'methylamine', LEWIS, () => !!document.querySelector('#c_a1_nh3_f')],
+  ['e07', 'a', 'a4', 'methylammonium', '', LEWIS, () => !!document.querySelector('#c_a4_bonds_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y'));
+    ISO.forEach(T => { S().iso[T.id] = T.g.slice(); CK('iso_' + T.id).ok = true; }); ok('^isoc_|^a4_site_'); }],
+  ['e07', 'dm', 'd1', 'acetamide', '', RX('CC(=O)N'), () => !!document.querySelector('#c_dm1_eq_a'), () => { S().mark = 1; ok('^dm1_rm_'); }],
+  ['e07', 'dm', 'd3', 'acetamideHydrolysis', '', RX('CC(=O)O'), () => !!document.querySelector('#c_dm3_hq_a'), () => { S().mark = 1; GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }],
+  ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('#c_a1s')],
+  ['e05', 'models', 'a5', 'propanalOx', '', RX('CCC(=O)O'), () => !!document.querySelector('#c_aq_ox_a'), () => { ok('^a13_|^aq_(mf|iso)_'); S().demo.iso = 1; }],
+  ['e05', 'models', 'a7', 'propanoneRed', '', RX('CC(O)C'), () => !!document.querySelector('#c_aq_red_a'), () => { ok('^a13_|^aq_(mf|iso|ox|k|pred)_'); S().demo.iso = S().demo.k = 1; DEMOS[1].gf.mark('propanalOx', 'y'); }],
+  ['e06', 'esters', 'b1', 'methylAcetate', 'methylAcetateHydrolysis', RX('CC(=O)OC'), () => !!document.querySelector('#c_b1_e_p')]];
 (async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch(); let fails = 0, n = 0; const fail = (c, m) => { fails++; console.log('FAIL', c, m); };
-  for (const [lab, st, key, id, next, build, rowOpen] of CASES) { n++; const tag = `${lab} ${key} ${id}`;
+  for (const [lab, st, key, id0, next, build, rowOpen, prep] of CASES) { n++; let id = typeof id0 === 'string' ? id0 : '', tag = `${lab} ${key} ${id}`;
     const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage(), errs = [];
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
     await pg.goto(`${base}/chem3blabs/labs/${lab}/?reset=1`); await pg.waitForTimeout(400);
     /* reach the frame: finish the safety check (and, for the Lucas frame, the A.1 and A.3 models) the quick way */
-    await pg.evaluate(([st, key]) => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (/^saf_/.test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; }
-      if (key === 'a4') { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); } Lab.save(); Lab.go(st); }, [st, key]);
+    await pg.evaluate(([st, prep]) => { window.ok = src => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (new RegExp(src).test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; } };
+      ok('^saf_'); Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
+    if (!id) { id = await pg.evaluate(f => (0, eval)('(' + f + ')')(), id0.toString()); tag += id; await pg.evaluate(st => Lab.go(st), st); }
     await pg.waitForTimeout(2500);
     const sel = `iframe[data-gf="${key}"]`, fe = await pg.$(sel);
     if (!fe) { fail(tag, 'no game frame on the station'); await ctx.close(); continue; }

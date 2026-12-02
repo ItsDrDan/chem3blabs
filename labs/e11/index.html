@@ -104,35 +104,34 @@ function modelSVG(kind){ const K = Art.kit(); let o = K.room(320, 250, 236); con
   o += K.label(160, 22, nm + fl, {fs: 12, fw: 750});
   return `<svg viewBox="0 0 320 250" role="img" aria-label="Ball-and-stick model of ${nm}${fl}: black carbon, blue nitrogen, red oxygen, white hydrogen${form === 'z' ? '; the nitrogen carries a plus charge and one oxygen a minus charge' : form === 'acid' ? '; the nitrogen carries a plus charge, the COOH is intact' : form === 'base' ? '; NH2 and a COO minus group' : ''}.">${K.defs()}${o}</svg>`; }
 /* A.1: each amino acid (uncharged form) is built in Lewis Structure Studio, pre-set to that molecule (shared/gameframe.js); its row opens once it is right.
-   A.2–A.4 stay picture steps: the studio's 3B builder draws neutral molecules only, so the ions are shown on the glycine model. */
+   A.2–A.4 (round C, 2026-12-02): the zwitterion, the anion (base) and the cation (acid) of glycine are built there too. Charged ids show the studio's
+   ± Charge tool, and its Check Answer compares the formal charge on every atom. The ball-and-stick picture shows the last form built. */
 const AAM = {gly: 'glycine', ala: 'alanine', ser: 'serine'};
 const GFM = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [['glycine', 'Glycine'], ['alanine', 'Alanine'], ['serine', 'Serine']].map(([id, label]) => ({id, label}))});
 const aaBuilt = r => GFM.done(AAM[r.id]);
+const GLYM = {z: 'glycine-zwitterion', b: 'glycine-anion', a: 'glycine-cation'};
+const GF2 = GameFrame.make({key: 'a2', game: 'lewisstructures', param: 'mol', items: [['z', 'A.2 Glycine zwitterion'], ['b', 'A.3 Glycine in a basic solution (high pH)'], ['a', 'A.4 Glycine in an acidic solution (low pH)']].map(([k, label]) => ({id: GLYM[k], label}))});
+const glyBuilt = r => GF2.done(GLYM[r.id]);
 const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'gly', name: 'Glycine'}, {id: 'ala', name: 'Alanine'}, {id: 'ser', name: 'Serine'}],
   cols: [{id: 'r', name: 'A.1 R group', choice: ['–H', '–CH₃', '–CH₂–OH', '–CH₂–C₆H₅'], want: r => ({gly: '–H', ala: '–CH₃', ser: '–CH₂–OH'})[r.id], open: aaBuilt,
       why: r => ({'–CH₂–C₆H₅': 'That benzyl group is the R group of phenylalanine.'}), right: r => ({gly: 'Glycine is the only amino acid whose R group is just H.', ala: 'One methyl group.', ser: 'Serine is alanine with an OH on the methyl group.'})[r.id], hints: () => ['Look at the atom(s) on the α carbon that are not NH₂, COOH or H.']},
     {id: 'w', name: 'Hydrophobic or hydrophilic?', choice: ['Hydrophobic', 'Hydrophilic'], want: r => r.id === 'ser' ? 'Hydrophilic' : 'Hydrophobic', open: aaBuilt,
       why: r => r.id === 'ser' ? {'Hydrophobic': 'The –OH of serine hydrogen-bonds with water.'} : {'Hydrophilic': 'This R group is only C and H; it cannot hydrogen-bond with water.'}, right: r => r.id === 'ser' ? 'The –OH group hydrogen-bonds with water.' : r.id === 'gly' ? 'Glycine (R = H) is grouped with the nonpolar amino acids (weakly hydrophobic).' : 'A nonpolar C–H R group.', hints: () => ['Look at your model’s R group. Only C and H, or just H: hydrophobic. An O or N in it: hydrophilic.', 'See “Hydrophobic or hydrophilic?” under Table 1 in References.']}]});
 const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'z', name: 'A.2 Glycine zwitterion'}, {id: 'b', name: 'A.3 Glycine in a basic solution (high pH)'}, {id: 'a', name: 'A.4 Glycine in an acidic solution (low pH)'}],
-  cols: [{id: 'f', name: 'Structure', choice: ['H₂N–CH₂–COOH', 'H₃N⁺–CH₂–COO⁻', 'H₂N–CH₂–COO⁻', 'H₃N⁺–CH₂–COOH'], want: r => ({z: 'H₃N⁺–CH₂–COO⁻', b: 'H₂N–CH₂–COO⁻', a: 'H₃N⁺–CH₂–COOH'})[r.id], open: r => !!S().modelSeen['f_' + r.id],
+  cols: [{id: 'f', name: 'Structure', choice: ['H₂N–CH₂–COOH', 'H₃N⁺–CH₂–COO⁻', 'H₂N–CH₂–COO⁻', 'H₃N⁺–CH₂–COOH'], want: r => ({z: 'H₃N⁺–CH₂–COO⁻', b: 'H₂N–CH₂–COO⁻', a: 'H₃N⁺–CH₂–COOH'})[r.id], open: glyBuilt,
       why: r => ({'H₂N–CH₂–COOH': 'That is the uncharged drawing. It is almost never present in water.', 'H₃N⁺–CH₂–COO⁻': r.id === 'z' ? '' : 'That is the zwitterion (near pH 7).', 'H₂N–CH₂–COO⁻': 'That is the form in base: OH⁻ removed the H⁺ from –NH₃⁺.', 'H₃N⁺–CH₂–COOH': 'That is the form in acid: H⁺ added to –COO⁻.'}),
       right: r => ({z: 'The –COOH gave its H⁺ to the –NH₂.', b: 'OH⁻ takes the H⁺ off –NH₃⁺; only –COO⁻ is charged.', a: 'H⁺ adds to –COO⁻; only –NH₃⁺ is charged.'})[r.id], hints: r => [({z: 'Move the H from the acid group to the N.', b: 'Base removes H⁺. Which group gives one up?', a: 'Acid adds H⁺. Which group takes it?'})[r.id]]},
-    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({z: '0', b: '1−', a: '1+'})[r.id], open: r => !!S().modelSeen['f_' + r.id],
+    {id: 'q', name: 'Net charge', choice: CHG, want: r => ({z: '0', b: '1−', a: '1+'})[r.id], open: glyBuilt,
       why: () => ({'2+': 'Glycine has only one group that can carry +.', '2−': 'Glycine has only one group that can carry −.'}), right: r => ({z: 'One + and one − cancel.', b: 'Only –COO⁻ is charged.', a: 'Only –NH₃⁺ is charged.'})[r.id], hints: () => ['Add the charges: +1 for –NH₃⁺, −1 for –COO⁻.']}]});
-const FORMS = [['z', 'Move the H from –COOH to N (zwitterion)'], ['b', 'Add OH⁻ (basic solution)'], ['a', 'Add H⁺ (acidic solution)']];
-function renderModels(el){ const s = S(), shown = /^gly-/.test(s.model) ? s.model : 'gly';
+function renderModels(el){ const s = S(), last = ['a', 'b', 'z'].find(k => glyBuilt({id: k})), shown = last ? 'gly-' + last : 'gly';
   el.innerHTML = `<h2>🧩 A. Amino acid models</h2><p class="tip">A.1: build glycine, alanine and serine (uncharged forms) in Lewis Structure Studio: every atom, bond and lone pair. Once a model is right, its row opens below.</p>
    ${GFM.html()}${A1.html(Object.keys(AAM).filter(k => aaBuilt({id: k})))}
-   <h3>A.2–A.4 Glycine in water, base and acid</h3>${GFM.done('glycine') ? `<p class="tip">Turn your glycine model into its zwitterion, then the ions it forms in base and acid.</p><div class="bench"><div class="scene">${modelSVG(shown)}</div><div class="ctl">
-    <div class="picks">${FORMS.map(([id, lab], i) => `<button class="btn ${s.modelSeen['f_' + id] ? '' : 'go'}" data-frm="${id}" aria-pressed="${s.model === 'gly-' + id}" ${i && !s.modelSeen.f_z ? 'disabled' : ''}>${esc(lab)}</button>`).join('')}</div>
-    ${s.modelSeen.f_z ? fb('✅ Glycine zwitterion model built.', 'good') + L.gameCard('aa', 'aminoacids', '?mode=aa', 'Practice more amino acids and their R groups in the game.') : ''}</div></div>
-   ${A2.html()}` : '<p class="tip">Opens when your glycine model is built.</p>'}${modelsDone() ? L.nextBtn('prep', 'Go to Part B') : ''}`;
-  GFM.wire(el, rer);
-  A1.wire(el); A2.wire(el);
-  /* on a phone the model sits above the buttons: after a change, bring the picture back into view if it scrolled off the top */
-  const showModel = () => setTimeout(() => { const sc = document.querySelector('.bench .scene'); if (!sc) return; const t = sc.getBoundingClientRect().top; if (t < 0) scrollTo(0, scrollY + t - 8); }, 30);
-  el.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { s.model = 'gly-' + b.dataset.frm; s.modelSeen['f_' + b.dataset.frm] = 1; save(); rer(); showModel(); }); }
-const modelsDone = () => GFM.allDone() && A1.done() && A2.done();
+   <h3>A.2–A.4 Glycine in water, base and acid</h3>${GFM.done('glycine') ? `<p class="tip">Turn your glycine model into its zwitterion, then the ions it forms in base and acid. Build each one in Lewis Structure Studio and mark every charged atom with ± Charge.</p><div style="max-width:340px;margin:8px auto">${modelSVG(shown)}</div>
+   ${GF2.html()}${glyBuilt({id: 'z'}) ? L.gameCard('aa', 'aminoacids', '?mode=aa', 'Practice more amino acids and their R groups in the game.') : ''}
+   ${A2.html(Object.keys(GLYM).filter(k => glyBuilt({id: k})))}` : '<p class="tip">Opens when your glycine model is built.</p>'}${modelsDone() ? L.nextBtn('prep', 'Go to Part B') : ''}`;
+  GFM.wire(el, rer); GF2.wire(el, rer);
+  A1.wire(el); A2.wire(el); }
+const modelsDone = () => GFM.allDone() && GF2.allDone() && A1.done() && A2.done();
 
 /* ======================= B.1–B.3 prepare and spot ======================= */
 const PREP = LabKit.Flow({key: 'prep', steps: () => [
@@ -341,7 +340,7 @@ const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function plateTable(p){ const its = itemsOf(p), v = k => esc(S().calc.v[k] || '—') + L.SA(k);
   return `<p><b>B.8 Plate ${p + 1}</b>: origin to solvent front: ${v('f' + p)} cm</p><table><thead><tr><th>Plate ${p + 1}</th><th>B.7 Color</th><th>B.9 Distance (cm)</th><th>B.10 R<sub>f</sub></th></tr></thead><tbody>${its.filter(x => x.id !== 'f').map(x => `<tr><th>${esc(x.label)}</th><td>${v('col' + p + '_' + x.id)}</td><td>${v('d' + p + '_' + x.id)}</td><td>${v('rf' + p + '_' + x.id)}</td></tr>`).join('')}</tbody></table>`; }
 function plateSketch(){ return RUNS()[0].spotted ? `<div style="max-width:420px">${T.bench(RUNS(), {U: 14, show: true, circled: true, names: ['Plate 1', 'Plate 2'], alt: 'Sketch of both developed plates.'})}</div>` : ''; }
-function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Amino acid models', `<p>A.1 ${GFM.line()}</p>` + A1.table() + A2.table() + `<p>A.2 Glycine zwitterion model: ${s.modelSeen.f_z ? 'built' : '—'}. ${L.gameLine('aa', 'aminoacids')}.</p>`)
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Amino acid models', `<p>A.1 ${GFM.line()}</p>` + A1.table() + A2.table() + `<p>A.2–A.4 ${GF2.line()} ${L.gameLine('aa', 'aminoacids')}.</p>`)
   + sec('B. TLC of amino acids (Unknown ' + esc(s.unk.letter) + ')', `<p>Plates run: ${s.tries + 1}. Bench steps: ${esc(PREP.step() ? 'not finished' : 'done')}.</p>` + plateSketch() + plateTable(0) + plateTable(1))
   + sec('Clean-up', `<p>${cleanDone() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ const s = S(); return L.reportHeader('Results and Questions') + sec('B.11 Identity of Unknown ' + esc(s.unk.letter), ID.table()) + sec('B.12 Net charges of the unknown', `<p>${b12Keys().map(k => `${esc(B12[k].lab)}: <b>${esc(s.calc.v[k] || '—')}</b>${L.SA(k)}`).join('<br>')}</p>`)
@@ -408,7 +407,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   const flow = () => { for (let i = 0; i < 60; i++){ const b = q('[data-fok]') || q('[data-fdo]'); if (b){ b.click(); continue; } const w = q('[data-fwait]'); if (!w) break;
     const st = Lab.S.flow.dev; if (Lab.S.station === 'dev' && st && st.at === 1){ const R = Lab.S.runs[0]; if (T.hv(R) < 8.9) q('[data-fwait$="|1"]').click(); else q('[data-fnext]').click(); continue; }
     if (Lab.S.station === 'dev' && st && st.at === 5 && (st.t.warm || 0) < 4){ w.click(); continue; } const nx = q('[data-fnext]'); (nx || w).click(); } };
-  L.go('intro'); solve(); L.go('models'); Object.values(AAM).forEach(id => GFM.mark(id, 'y')); ['z', 'b', 'a'].forEach(id => q(`[data-frm="${id}"]`).click()); solve();
+  L.go('intro'); solve(); L.go('models'); Object.values(AAM).forEach(id => GFM.mark(id, 'y')); Object.values(GLYM).forEach(id => GF2.mark(id, 'y')); solve();
   L.go('prep'); flow(); L.go('dev'); flow();
   L.go('meas'); for (const p of [0, 1]){ q(`[data-pl="${p}"]`).click(); for (const it of itemsOf(p)){ q(`[data-it="${it.id}"]`).click();
     const put = k => { const el = q('#c_' + k); if (!el || el.readOnly) return; if (el.tagName === 'SELECT'){ el.value = Lab.cfg.calc[k].want(); el.dispatchEvent(new Event('change')); } else el.value = Lab.answerFor(k); q(`[data-ck="${k}"]`).click(); };

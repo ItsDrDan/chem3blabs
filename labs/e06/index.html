@@ -32,6 +32,7 @@
 <script src="../../shared/art.js?v=2"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/gameframe.js?v=1"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb} = L;
@@ -220,9 +221,12 @@ function esterKitSVG(stage){ const K = Art.kit(); let o = K.room(420, 200, 176);
   const lab = ['acetic acid + methanol', 'OH (acid) + H (alcohol) → water', 'methyl acetate + water', 'water added back: acetic acid + methanol'][stage];
   o += K.label(210, 20, lab, {fs: 12, fw: 750});
   return `<svg viewBox="0 0 420 200" role="img" aria-label="Model kit: ${lab}.">${K.defs()}${o}</svg>`; }
-const KIT = ['➖ Remove –OH (acid) and H (alcohol)', '🔗 Join the pieces: ester bond', '💧 Hydrolysis: add water back across the ester bond'];
-const B1 = Bench.choiceTable({key: 'b1', rows: [{id: 'e', name: 'B.1 Acetic acid + methanol ⇌'}], cols: [{id: 'p', name: 'Products', choice: ['CH₃COOCH₃ + H₂O', 'CH₃COCH₃ + H₂O', 'CH₃COO⁻ Na⁺ + H₂O', 'CH₃OCH₃ + CO₂'], want: () => 'CH₃COOCH₃ + H₂O',
-  why: {'CH₃COCH₃ + H₂O': 'That is acetone, a ketone. The ester keeps both O atoms: –COO–.', 'CH₃COO⁻ Na⁺ + H₂O': 'That is the salt from NaOH, not an ester.', 'CH₃OCH₃ + CO₂': 'No CO₂ forms. The acid’s –OH and the alcohol’s H leave as water.'}, right: () => 'Methyl acetate: the acid’s C=O carbon is now bonded to –OCH₃.', hints: () => ['Do the swap with the models first.']}]});
+/* B.1 (round C, 2026-12-02): the ester and its hydrolysis are drawn in Bond Voyage! (shared/gameframe.js, ?embed=1&rx=methylAcetate, then
+   methylAcetateHydrolysis: lab-only reactions pinned to acetic acid + methanol). The model-kit picture follows along: pieces, ester, split again. */
+const GFB = GameFrame.make({key: 'b1', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'methylAcetate', label: 'Acetic acid + methanol (H⁺, heat): draw the ester'}, {id: 'methylAcetateHydrolysis', label: 'Hydrolysis: methyl acetate + water (H⁺, heat): draw both products'}]});
+const kitStage = () => GFB.done('methylAcetateHydrolysis') ? 3 : GFB.done('methylAcetate') ? 2 : 0;
+const B1 = Bench.choiceTable({key: 'b1', rows: [{id: 'e', name: 'B.1 Acetic acid + methanol ⇌'}], cols: [{id: 'p', name: 'Products', choice: ['CH₃COOCH₃ + H₂O', 'CH₃COCH₃ + H₂O', 'CH₃COO⁻ Na⁺ + H₂O', 'CH₃OCH₃ + CO₂'], want: () => 'CH₃COOCH₃ + H₂O', open: () => GFB.done('methylAcetate'),
+  why: {'CH₃COCH₃ + H₂O': 'That is acetone, a ketone. The ester keeps both O atoms: –COO–.', 'CH₃COO⁻ Na⁺ + H₂O': 'That is the salt from NaOH, not an ester.', 'CH₃OCH₃ + CO₂': 'No CO₂ forms. The acid’s –OH and the alcohol’s H leave as water.'}, right: () => 'Methyl acetate: the acid’s C=O carbon is now bonded to –OCH₃.', hints: () => ['Look at the ester you drew: which atoms left, and what joined?']}]});
 const B2 = Bench.choiceTable({key: 'b2', rows: MIX.map(m => ({id: m.id, name: `${m.n}. ${m.alc} and ${m.acid.toLowerCase()}`, m})), cols: [
   {id: 'a', name: 'B.2 Alcohol', choice: [...new Set(MIX.map(m => m.af))], want: r => r.m.af, why: r => Object.fromEntries(MIX.filter(m => m.af !== r.m.af).map(m => [m.af, `${m.af} is ${m.alc.toLowerCase()}. This mixture uses ${r.m.alc.toLowerCase()}.`])), hints: r => ['Write the alcohol: R–OH.', r.m.alc === 'Benzyl alcohol' ? 'Benzyl = C₆H₅CH₂–.' : 'Count the carbons in the name.']},
   {id: 'c', name: 'B.2 Carboxylic acid', choice: ['CH₃COOH', 'HO–C₆H₄–COOH (ortho)', 'C₆H₅COOH'], want: r => r.m.cf, why: r => ({'CH₃COOH': `CH₃COOH is acetic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'HO–C₆H₄–COOH (ortho)': `That is salicylic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'C₆H₅COOH': 'C₆H₅COOH is benzoic acid, which is not used in Part B.'}), hints: () => ['Salicylic acid has –OH and –COOH side by side on a benzene ring.']}]});
@@ -248,19 +252,13 @@ const B3N = Bench.choiceTable({key: 'b3n', rows: MIX.map(m => ({id: m.id, name: 
   {id: 'n', name: 'B.3 Ester name', choice: MIX.map(m => m.ester), want: r => r.m.ester, why: r => Object.fromEntries(MIX.filter(m => m.id !== r.m.id).map(m => [m.ester, `${m.ester} is made from ${m.alc.toLowerCase()} and ${m.acid.toLowerCase()}. Mixture ${r.m.n} uses ${r.m.alc.toLowerCase()} and ${r.m.acid.toLowerCase()}.`])), hints: r => ['Name the alcohol part as an alkyl group, then the acid with -ate.', `${r.m.alc} → ${r.m.alc === 'Benzyl alcohol' ? 'benzyl' : r.m.alc.replace(/^1-/, '').replace(/anol$/, 'yl').toLowerCase()}.`]},
   {id: 'f', name: 'B.3 Condensed formula', choice: MIX.map(m => m.ef), want: r => r.m.ef, why: r => Object.fromEntries(MIX.filter(m => m.id !== r.m.id).map(m => [m.ef, `${m.ef} is ${m.ester.toLowerCase()}. Write the acid part (R–COO–) of ${r.m.acid.toLowerCase()}, then the alkyl group from ${r.m.alc.toLowerCase()}.`])), hints: () => ['Acid part first: R–COO–, then the alkyl group from the alcohol.']}]});
 function renderEsters(el){ const s = S();
-  el.innerHTML = `<h2>🍐 B. Esters</h2><h3>B.1 Esterification with models</h3><div class="bench"><div class="scene kit">${esterKitSVG(s.kit)}</div><div class="ctl"><p>Acetic acid + methanol. Do each step with the model kit:</p>
-   <div class="btnrow">${s.kit < 3 ? `<button class="btn go" id="kit">${KIT[s.kit]}</button>` : '<button class="btn" id="kit0">↺ Start again</button>'}</div>
-   ${s.kit >= 3 ? fb('✅ Water removed, ester bond formed, then split by water.', 'good') + L.gameCard('esterrx', 'organicreactions', '?mode=product&rx=esterification,esterHydrolysis,saponification', 'Draw the products of more esterification, ester hydrolysis and saponification reactions in the game.') : ''}</div></div>
-   ${B1.html()}<h3>B.2 Structures</h3>${B2.html()}`;
-  B1.wire(el); B2.wire(el);
-  if ($('kit')) $('kit').onclick = () => { s.kit++; save(); rer(); }; if ($('kit0')) $('kit0').onclick = () => { s.kit = 0; save(); rer(); };
-  /* hands-on: tap or drag the model pieces to do each step (the button stays for the keyboard) */
-  if (s.kit < 3) L.scene(el.querySelector('.scene.kit'), [[{box: [150, 82, 150, 66], label: 'Acid –OH and alcohol H', tap: '#kit', verb: 'tap to take them off'}],
-    [{box: [48, 34, 100, 96], label: 'Acetic acid piece', drag: [{to: [232, 88, 100, 46], btn: '#kit', label: 'the methanol piece'}]}],
-    [{box: [296, 132, 70, 42], label: 'Water', drag: [{to: [138, 86, 56, 48], btn: '#kit', label: 'the ester bond'}]}]][s.kit]);
+  el.innerHTML = `<h2>🍐 B. Esters</h2><h3>B.1 Esterification with models</h3><div class="scene kit" style="max-width:420px;margin:0 auto">${esterKitSVG(kitStage())}</div>
+   ${GFB.allDone() ? fb('✅ Water removed, ester bond formed, then split by water.', 'good') + L.gameCard('esterrx', 'organicreactions', '?mode=product&rx=esterification,esterHydrolysis,saponification', 'Draw the products of more esterification, ester hydrolysis and saponification reactions in the game.') : '<p class="tip">Acetic acid + methanol. Make the ester, then split it again with water.</p>'}${GFB.html()}
+   ${GFB.done('methylAcetate') ? B1.html() : ''}<h3>B.2 Structures</h3>${B2.html()}`;
+  GFB.wire(el, rer); B1.wire(el); B2.wire(el);
   const d = document.createElement('div'); el.appendChild(d); BG.render(d, '<h3>B.3 Make the esters</h3><p class="tip">Fume hood. Point the tube away from people when you add the H₃PO₄. Mixtures 1–2: 15 min; 3–5: 20 min.</p>');
   if (BG.allDone()){ const e = document.createElement('div'); e.innerHTML = B3N.html() + (estersDone() ? L.nextBtn('hyd', 'Go to Part C') : ''); el.appendChild(e); B3N.wire(e); L.wireGo(e); } }
-const estersDone = () => S().kit >= 3 && B1.done() && B2.done() && BG.allDone() && B3N.done();
+const estersDone = () => GFB.allDone() && B1.done() && B2.done() && BG.allDone() && B3N.done();
 
 /* ======================= C. hydrolysis ======================= */
 const ROWC = [{id: 'ms', name: 'Methyl salicylate', short: 'Methyl salicylate'}];
@@ -388,7 +386,7 @@ function renderDet(el){ S().detSeen = true; save();
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Carboxylic acids and their salts', A1.table() + GA2.table() + GA3.table() + GA4.table() + GA5.table() + `<p>NaOH added: acetic acid ${addN('na_aa')} drops, benzoic acid ${addN('na_ba')} drops. HCl added: acetic ${addN('hc_aa')}, benzoic ${addN('hc_ba')} drops.</p>` + GA6.table() + AEQ.table())
-  + sec('B. Esters', `<p>B.1 Ester made and split with models: ${s.kit >= 3 ? '✓' : '—'}. ${L.gameLine('esterrx', 'organicreactions')}.</p>` + B1.table() + B2.table() + BG.table() + B3N.table()) + sec('C. Hydrolysis of methyl salicylate', GC2.table() + GC3.table() + GC5.table() + `<p>HCl added: ${addN('hc_ms')} drops.</p>` + CQ.table())
+  + sec('B. Esters', `<p>B.1 ${GFB.line()} ${L.gameLine('esterrx', 'organicreactions')}.</p>` + B1.table() + B2.table() + BG.table() + B3N.table()) + sec('C. Hydrolysis of methyl salicylate', GC2.table() + GC3.table() + GC5.table() + `<p>HCl added: ${addN('hc_ms')} drops.</p>` + CQ.table())
   + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.2 and Q.6', Q2.table() + Q6.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
@@ -464,7 +462,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   grid('acids', GA2, 'd', 'it dissolved clear, or white solid stays'); grid('acids', GA3, 'ph', 'the paper is orange red, pH 2 or 3'); grid('acids', GA4, 'hot', 'the solid dissolved when hot and crystals came back as it cooled');
   grid('acids', GA5, 'na', 'red litmus turned blue, solid dissolved, no vinegar odor smell', rid => litRed(aState(rid, true).pH) === 'blue');
   grid('acids', GA6, 'hc', 'blue litmus turned red, white solid formed, vinegar odor smell back', rid => litBlue(aState(rid).pH) === 'red'); L.go('acids'); solve();
-  L.go('esters'); for (let i = 0; i < 3; i++) q('#kit').click(); solve();
+  L.go('esters'); GFB.cfg.items.forEach(it => GFB.mark(it.id, 'y')); L.go('esters'); solve();
   grid('esters', BG, 'od', 'it smells fruity, like pear or orange or wintergreen'); L.go('esters'); solve();
   L.go('hyd'); grid('hyd', GC2, 'ap', 'oily drops on the bottom, smells like wintergreen'); grid('hyd', GC3, 'na', 'the oily layer is gone and no odor of wintergreen'); grid('hyd', GC5, 'hc', 'a white solid formed and blue litmus turned red', () => cState().solid && litBlue(cState().pH) === 'red'); L.go('hyd'); solve();
   L.go('clean'); ['a|non', 'b|non', 'c|non', 'p|trash'].forEach(x => q(`[data-wst="${x}"]`).click());
