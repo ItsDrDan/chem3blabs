@@ -51,7 +51,7 @@ Students read a urine test strip at each pad's own read time. They confirm the s
   |---|---|---|
   | Water | about 9.978 | 1.000 |
   | Patient 1 | about 10.070 | about 1.009 |
-  | Patient 2 | about 10.111 | about 1.013 |
+  | Patient 2 | about 10.120 | about 1.014 |
   | Patient 3 | about 10.190 | about 1.021 |
   | Patient 4 | about 10.084 | about 1.011 |
 

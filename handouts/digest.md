@@ -48,7 +48,7 @@ There is **no class data yet**. All values are modeled from the draft's notes an
 
 ## 5. Questions and answers (method, not a fixed key)
 - Time to level 3, A.5, B.6 pH and "fat hydrolyzed?" follow the student's own readings and tubes. A student who made a mistake is graded on what their tubes showed.
-- Q.1: tube 1 (pepsin, about pH 2) clears fastest. Trypsin and chymotrypsin work in the small intestine near pH 8. Each enzyme works near its own optimum pH.
+- Q.1: tube 1 (pepsin, about pH 2) clears fastest. Trypsin and chymotrypsin work in the small intestine (about pH 6–7.4) and work best near pH 7–8 (the pH 8 buffer). Each enzyme works near its own optimum pH.
 - Q.2: pepsin is denatured near pH 8 (the R-group charges change, the active site loses its shape).
 - Q.3: acid alone does not hydrolyze the protein. HCl denatures food proteins and turns pepsinogen into pepsin. Pepsin hydrolyzes the peptide bonds.
 - Q.4a: Ala–Gly + H₂O → alanine + glycine; the amide (peptide) bond breaks. Q.4b: trypsin and chymotrypsin, then enzymes on the intestinal wall, in the small intestine.

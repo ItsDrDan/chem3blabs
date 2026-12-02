@@ -30,7 +30,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
@@ -246,7 +246,7 @@ function renderCalc(el){ const p = L.typedV('pct');
 /* ======================= B. testing aspirin products ======================= */
 const TUBES = [{id: 't1', name: '1. 0.15% salicylic acid (positive control)', short: '1 SA control'}, {id: 't2', name: '2. Commercial aspirin (Store-brand aspirin 325 mg)', short: '2 Aspirin'}, {id: 't3', name: '3. Buffered aspirin (Store-brand buffered aspirin)', short: '3 Buffered'},
   {id: 't4', name: '4. Aspirin made in Part A', short: '4 Yours'}, {id: 't5', name: '5. Acetylsalicylic acid (reagent grade)', short: '5 Reagent'}];
-const pHof = (id, R) => { if (id !== 't1' && R && R.val.st === 'no') return id === 't3' ? 6.2 : 5.2; return {t1: 2.5, t2: 3.1, t3: 6.2, t4: A().rinse === 'none' ? 2.2 : 3.0, t5: 3.0}[id]; };
+const pHof = (id, R) => ({t1: 2.5, t2: 3.1, t3: 6.2, t4: A().rinse === 'none' ? 2.2 : 3.0, t5: 3.0})[id];   /* aspirin is about pH 3 in every tube (his call 2026-12-02); not stirring is a technique note, not a different reading */
 const feLevel = id => ({t1: 2, t2: E().old ? 1 : 0, t3: 0, t4: fecl(Bt().fSA), t5: E().oldR ? 1 : 0})[id];
 const FECL = '#e9b64c', PURP = '#6b2a8c';
 const PHCH = ['1', '2', '3', '4', '5', '6', '7', '8'];
@@ -269,7 +269,7 @@ const BG = Bench.grid({key: 'b', rows: TUBES, cols: [{id: 'ph', name: 'B.1 pH', 
   want: (r, c, R) => c.id === 'ph' ? String(PH.read(pHof(r.id, R))) : FE_CH[feLevel(r.id)],
   wrong: (r, c, R) => c.id === 'ph' ? Object.fromEntries(PHCH.map(p => [p, +p < PH.read(pHof(r.id, R)) ? 'Your paper is not that red. Find the chart square closest to the paper.' : 'Your paper is redder (more acidic) than that square.'])) : {[FE_CH[0]]: 'Look again: there is purple in this tube.', [FE_CH[1]]: feLevel(r.id) === 2 ? 'This is a deep purple, like the positive control.' : 'Look again: the tube stays the yellow-orange of FeCl₃.', [FE_CH[2]]: feLevel(r.id) === 1 ? 'Compare with tube 1: this is much paler.' : 'There is no purple here; the color is the FeCl₃ itself.'},
   hint: (r, c) => c.id === 'ph' ? ['Match the paper square to the chart (Part B References).', 'Aspirin is a weak acid; buffered aspirin contains a base.'] : ['Tube 1 shows what salicylic acid does. Compare.', 'Purple = a phenol (salicylic acid). Aspirin has no free phenol.'],
-  why: (r, c, R) => c.id === 'ph' ? ({t1: 'Salicylic acid is a carboxylic acid: an acidic solution.', t2: 'Aspirin’s –COOH makes the solution acidic.', t3: 'The buffer (a mild base) neutralizes some of the acid, so the pH is higher.', t4: A().rinse === 'none' ? 'Leftover H₃PO₄ and acetic acid on your unrinsed crystals make it more acidic.' : 'Your aspirin is a weak acid, like the commercial tablet.', t5: 'Pure aspirin is a weak acid.'})[r.id] + (R.val.pp === 'dip' ? ' (Dipping the paper leaves indicator dye in your sample; touch the rod to the paper instead.)' : '') + (R.val.st === 'no' ? ' (You did not stir, so the rod mostly touched water: redo this tube for a true reading.)' : '')
+  why: (r, c, R) => c.id === 'ph' ? ({t1: 'Salicylic acid is a carboxylic acid: an acidic solution.', t2: 'Aspirin’s –COOH makes the solution acidic.', t3: 'The buffer (a mild base) neutralizes some of the acid, so the pH is higher.', t4: A().rinse === 'none' ? 'Leftover H₃PO₄ and acetic acid on your unrinsed crystals make it more acidic.' : 'Your aspirin is a weak acid, like the commercial tablet.', t5: 'Pure aspirin is a weak acid.'})[r.id] + (R.val.pp === 'dip' ? ' (Dipping the paper leaves indicator dye in your sample; touch the rod to the paper instead.)' : '') + (R.val.st === 'no' ? ' (You did not stir. Enough dissolved to read the pH this time, but stir first so the drop on the rod comes from the whole sample.)' : '')
     : ({t1: 'Positive control: the phenol of salicylic acid gives the purple iron complex.', t2: E().old ? 'A faint purple: a little salicylic acid, probably from aspirin breaking down with moisture in the bottle.' : 'No free phenol: the –OH is tied up as an ester.', t3: 'No purple. The base in the buffer turns some Fe³⁺ into orange-brown Fe(OH)₃ cloudiness.', t4: ['No detectable salicylic acid in your aspirin.', 'A little salicylic acid is still in your aspirin (unreacted or hydrolyzed).', 'A lot of salicylic acid: the reaction did not finish, or water broke the aspirin down.'][feLevel('t4')], t5: E().oldR ? 'A faint purple: the reagent bottle has taken up moisture, so a little aspirin has hydrolyzed to salicylic acid. Pure aspirin has no free phenol.' : 'Pure aspirin has no free phenol.'})[r.id]});
 const testDone = () => BG.allDone();
 function renderTest(el){ BG.render(el, `<h2>🧪 B. pH and purity</h2><p class="tip">B.1: pH of each sample. B.2: FeCl₃ in the same tubes; tube 1 is the positive control. This test shows whether salicylic acid is present, not whether a sample meets the USP limit.</p>`);
@@ -448,7 +448,7 @@ function techList(){ const a = A(), R = RUN(), out = [], chk = (ok, g, b) => out
   chk(!n.some(t => /ran off|out early|after the plate dried/.test(t)), 'TLC: front marked right away, about 1 cm from the top', 'TLC: front timing or marking slip');
   chk(!wm.length, 'Waste sorted right the first time', `Waste: ${wm.length} item(s) put in the wrong container first`);
   return out; }
-const techHTML = () => { const T2 = techList(); return `<ul class="ideas">${T2.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T2.filter(x => x[0]).length}/${T2.length}.</p>`; };
+const techHTML = () => { const T2 = techList(); return `<ul class="ideas">${T2.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul>${L.techLine(T2)}`; };
 function renderDet(el){ S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your calculations and answers are in, so here is what really happened on your bench. Nothing here changes your report.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 

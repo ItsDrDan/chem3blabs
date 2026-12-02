@@ -72,7 +72,7 @@ const prettyNum = raw => { const p = sciParts(raw), neg = t => esc(String(t).tri
   return p && p.e ? `${neg(p.m)} × 10<sup>${esc(supE(p.e))}</sup>` : neg(raw || ''); };
 
 /* ---------------- state ---------------- */
-const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], sent: null, notes: []});
+const base = () => ({v: 1, station: null, name: '', email: '', started: new Date().toISOString(), calc: {v: {}, ok: {}, as: {}, tried: {}, fb: {}, h: {}, tries: {}}, ans: [], ansAssist: [], ideaHint: [], sent: null, notes: []});
 const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(CFG.key, JSON.stringify(S)); } catch (e) {} };
 function load(){ let st = null; try { st = JSON.parse(localStorage.getItem(CFG.key) || 'null'); } catch (e) {}
   S = Object.assign(base(), CFG.fresh(), st || {}); if (qs.has('reset')) S = Object.assign(base(), CFG.fresh());
@@ -245,11 +245,24 @@ const discDone = (Q, min = 15) => Q.every((_, i) => (S.ans[i] || '').trim().leng
 function nearSample(i, Q){ const w = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9.]+/g, ' ').trim().split(' ').filter(Boolean);
   const tri = a => { const o = new Set(); for (let k = 0; k + 2 < a.length; k++) o.add(a[k] + ' ' + a[k + 1] + ' ' + a[k + 2]); return o; };
   const A = tri(w(S.ans[i])), B = tri(w(Q[i].sample)); if (A.size < 5) return false; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / A.size >= 0.5; }
+/* the idea checklist never names an idea before the student does (his call 2026-12-02: hints, not answers). Before typing: how many
+   key ideas. While typing: ✅ <idea> for each idea already in their words; ⬜ "One more idea to find" for each missing one (no name).
+   💡 Hint names the next missing idea, one per tap; reveals are saved in S.ideaHint[i] (idea indexes) and noted in the report. */
+const ideaRevealed = i => ((S.ideaHint || [])[i] || []);
 function discHTML(Q){ return Q.map((q, i) => { const a = S.ans[i] || ''; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
   return `<div class="qbox"><label for="ans${i}"><b>${q.t ? esc(q.t) + (/[.?!]$/.test(q.t) ? ' ' : '. ') : ''}</b>${q.q}</label><textarea id="ans${i}">${esc(a)}</textarea>
-  <ul class="ideas" id="ideas${i}">${ideasHTML(q, a)}</ul>
-  <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qfb${i}"></div></div>`; }).join(''); }
-const ideasHTML = (q, a) => q.ideas.map(([l, re]) => `<li>${re.test(a) ? '✅' : '⬜'} ${l}</li>`).join('') + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : '');
+  <ul class="ideas" id="ideas${i}">${ideasHTML(q, a, i)}</ul>
+  <div class="btnrow"><button class="btn hint" data-qh="${i}">💡 Hint</button><span id="qs${i}" style="display:contents">${sampleBtn(i, q, hits)}</span></div><p class="tip" id="qsn${i}">${sampleNote(i, q, hits)}</p><div id="qhb${i}">${ideaHintBox(q, i)}</div><div id="qfb${i}"></div></div>`; }).join(''); }
+const ideaCount = q => `Your answer should cover ${q.ideas.length} key idea${q.ideas.length === 1 ? '' : 's'}.`;
+const ideasHTML = (q, a, i) => { const rev = ideaRevealed(i), typed = String(a || '').trim().length > 0;
+  const head = `<li class="ideacount">${ideaCount(q)}</li>`;
+  if (!typed && !rev.length) return head;
+  return head + q.ideas.map(([l, re], j) => re.test(a) ? `<li>✅ ${l}</li>` : rev.includes(j) ? `<li>⬜ 💡 Think about: ${l}</li>` : '<li>⬜ One more idea to find</li>').join('')
+    + (/human error/i.test(a) ? '<li>⚠️ Name what actually happened instead of “human error”.</li>' : ''); };
+function ideaHintBox(q, i, last){ const rev = ideaRevealed(i); if (!rev.length && last == null) return '';
+  const left = q.ideas.some(([l, re], j) => !re.test(S.ans[i] || '') && !rev.includes(j));
+  const say = last >= 0 ? `💡 Think about: ${q.ideas[last][0]}` : last === -1 ? 'Every key idea is already in your answer or named in the list above.' : `💡 ${rev.length} idea${rev.length === 1 ? '' : 's'} named in the list above.`;
+  return `<div class="hintbox">${q.hint ? q.hint + '<br>' : ''}${say}${left ? '<br><small>Tap 💡 Hint again to name one more idea.</small>' : ''}</div>`; }
 const sampleOpen = (i, q, hits) => !!(S.ansAssist[i] || wordCount(S.ans[i]) >= SAMPLE_WORDS || hits.every(h => h[1]));
 const sampleBtn = (i, q, hits) => sampleOpen(i, q, hits) ? `<button class="btn show" data-qs="${i}">👀 Sample answer</button>` : '';
 const sampleNote = (i, q, hits) => { const a = String(S.ans[i] || '').trim(); return (a && a.length < 15 ? '✍️ Write a little more to finish this answer. ' : '') + (sampleOpen(i, q, hits) ? '' : `👀 A sample answer opens after you write your own (${SAMPLE_WORDS}+ words).`); };
@@ -257,8 +270,11 @@ function wireDisc(root, Q, onChange){
   Q.forEach((q, i) => { const ta = $('ans' + i); if (!ta) return;
     ta.onpaste = e => { e.preventDefault(); toast('Pasting is off here. Type your answer in your own words.'); }; ta.ondrop = e => e.preventDefault();
     ta.oninput = () => { S.ans[i] = ta.value; save(); const a = S.ans[i]; const hits = q.ideas.map(([l, re]) => [l, re.test(a)]);
-      $('ideas' + i).innerHTML = ideasHTML(q, a); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); tailNav(); }; });
-  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { $('qfb' + b.dataset.qh).innerHTML = `<div class="hintbox">${Q[b.dataset.qh].hint}</div>`; announce('Hint: ' + Q[b.dataset.qh].hint); });
+      $('ideas' + i).innerHTML = ideasHTML(q, a, i); $('qs' + i).innerHTML = sampleBtn(i, q, hits); $('qsn' + i).innerHTML = sampleNote(i, q, hits); wireSample(); if (onChange) onChange(); stationsNav(); tailNav(); }; });
+  root.querySelectorAll('[data-qh]').forEach(b => b.onclick = () => { const i = +b.dataset.qh, q = Q[i], a = S.ans[i] || ''; S.ideaHint = S.ideaHint || []; const rev = S.ideaHint[i] = S.ideaHint[i] || [];
+    const j = q.ideas.findIndex(([l, re], k) => !re.test(a) && !rev.includes(k)); if (j >= 0) rev.push(j); save();
+    $('ideas' + i).innerHTML = ideasHTML(q, a, i); $('qhb' + i).innerHTML = ideaHintBox(q, i, j);
+    announce('Hint: ' + (j >= 0 ? 'Think about: ' + String(q.ideas[j][0]).replace(/<[^>]+>/g, '') : 'Every key idea is already in your answer or named in the list.')); });
   function wireSample(){ root.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const i = +b.dataset.qs; S.ansAssist[i] = 1; save();
     $('qfb' + i).innerHTML = '<div class="nocopy" oncopy="return false" oncontextmenu="return false">' + fb('<b>Sample answer</b> (read it, then write your own version; your report notes that you viewed it and flags answers that match it):<br>' + esc(Q[i].sample), 'info') + '</div>'; announce('Sample answer shown below your answer box.'); }); }
   wireSample(); }
@@ -498,13 +514,16 @@ function fillMark(o){ const pip = o.kind === 'pipet', px = o.px || 260, what = '
   return {get level(){ return lev; }, get eye(){ return e; }}; }
 
 /* ---------------- report station ---------------- */
+/* the technique summary's last line (his call 2026-12-02: kind, and clearly not a grade). T = the lab's techList(): [ok, text, …] rows */
+function techLine(T){ T = T || []; const n = T.length, k = T.filter(x => x[0]).length; if (!n) return '';
+  return `<p class="tip">${k === n ? `Technique: all ${n} steps clean. Well done! This is practice feedback, not your grade.` : `Technique: ${k} of ${n} steps clean. This is practice feedback, not your grade.`}</p>`; }
 function helpCount(){ return Object.keys(S.calc.as).length + (S.ansAssist || []).reduce((a, b) => a + (b ? 1 : 0), 0); }
 function helpNote(){ const n = helpCount(); return 'Help used: ' + (n ? n + ' shown answer(s) or sample answer(s), marked “(shown)”.' : 'none.') + (AUTO ? ' Completed by the test script.' : ''); }
 function reportHeader(title){ const date = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'});
   return `<section><h1>${esc(CFG.code)} – ${esc(CFG.title)}: ${esc(title)}</h1><p><b>Name:</b> ${esc(S.name) || '______________________'} &nbsp; <b>Course:</b> CHEM 3B &nbsp; <b>Date:</b> ${date}<br><small>Completed with the FCC CHEM 3B Virtual Lab Hub simulation.${mkLine()} ${helpNote()}</small></p></section>`; }
 const SA = k => S.calc.as[k] ? ' <i>(shown)</i>' : '';
 const cv = k => prettyNum(S.calc.v[k]);
-function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed the sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
+function answersHTML(Q, title = 'Questions'){ return `<section><h2>${esc(title)}</h2>${Q.map((q, i) => `<p><b>${esc(q.t || 'Question ' + (i + 1))}</b>${S.ansAssist[i] ? ' <i>(viewed the sample answer' + (nearSample(i, Q) ? '; <b>answer closely matches the sample</b>' : '') + ')</i>' : ''}${ideaRevealed(i).length ? ` <i>(💡 ${ideaRevealed(i).length} idea hint${ideaRevealed(i).length === 1 ? '' : 's'} used)</i>` : ''}<br>${esc(S.ans[i] || '').replace(/\n/g, '<br>') || '—'}</p>`).join('')}</section>`; }
 /* ---------------- make-up links ----------------
    The labs are open for practice. The report PDFs (and the send-a-copy button) open only with a make-up link from the instructor:
    labs/<id>/#makeup=<payload>.<signature> (older links: ?makeup=), payload = base64url JSON {l: lab id, n: student name, x: last day YYYY-MM-DD}.
@@ -689,5 +708,5 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
   eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion,
-  reportStation, reportHeader, SA, cv, prettyNum, helpCount, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
+  reportStation, reportHeader, SA, cv, prettyNum, helpCount, techLine, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
 })();

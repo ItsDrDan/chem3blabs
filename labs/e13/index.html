@@ -26,7 +26,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
@@ -355,7 +355,7 @@ function techList(){ const s = S(), A = s.A2, out = [], chk = (ok, g, b) => out.
   chk(!s.notes.some(n => /eye not level/.test(n)), 'Read every thermometer at eye level', 'Read a thermometer with the eye not level');
   chk(!Object.keys(((s.waste || {}).w || {}).miss || {}).length, 'Sorted all waste the first time', 'Chose a wrong waste container at least once');
   return out; }
-const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul>${L.techLine(T)}`; };
 function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your data and answers are in, so here is what really happened on your bench. Nothing here changes your grade.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 

@@ -22,7 +22,8 @@
        Sulfosalicylic acid (B.2): turbidity = protein (1 for 0.5% albumin) × (1 − e^(−t/30)) × (0.45 if not mixed). < 0.05 = 0, < 0.2 trace,
          < 0.6 = 1+ to 2+, else 3+ to 4+ (read against the line card).
        Silver nitrate (B.3): every sample has chloride (white AgCl); water stays clear. No HNO3 first: phosphate also comes down (cream tint).
-       Specific gravity (B.4, weighing): mass of 10.00 mL = 9.978 g × SG (water at about 22 °C); SG 1.0092, 1.0133, 1.0213, 1.0106.
+       Specific gravity (B.4, weighing): mass of 10.00 mL = 9.978 g × SG (water at about 22 °C); SG 1.0092, 1.0142, 1.0213, 1.0106. Sample 2: salts read 1.010 on the strip; 1.0% glucose adds about 0.004
+         (accepted value: about 0.004 per 1 g/dL), so measured − strip is +0.004, clear of the 0.003 edge.
          Eye-level fill: volume ± 0.03%; filled by eye from above: ± 0.2–0.4%. Pipette not rinsed: 2% carry-over of the last liquid.
          Balance noise 0.001 g plus the analytical balance's own jitter. Not tared: the beaker's mass is in the reading.
      Pure functions are tested by selfTest(). -->
@@ -40,7 +41,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script src="../../shared/bench.js?v=8"></script>
 <script>
 'use strict';
@@ -55,7 +56,7 @@ const rtLabel = t => t >= 120 ? '2 min' : t + ' s';
 
 /* ======================= the patients and samples ======================= */
 const PAT = {1: {info: 'A 24-year-old who needs a urine test for a sports physical. Feels well. Blood glucose 92 mg/dL.', pads: {glu: 0, ket: 0, sg: 2, bld: 0, ph: 2, pro: 0, uro: 0}, glu: 0, prot: 0, sg: 1.0092, rec: 'base only (salts, urea, yellow food coloring), pH 6.0'},
-  2: {info: 'A 58-year-old with type 2 diabetes who stopped taking medication. Very thirsty and urinating often. Blood glucose 260 mg/dL.', pads: {glu: 4, ket: 0, sg: 2, bld: 0, ph: 2, pro: 0, uro: 0}, glu: 1, prot: 0, sg: 1.0133, rec: 'base + 1.0% glucose'},
+  2: {info: 'A 58-year-old with type 2 diabetes who stopped taking medication. Very thirsty and urinating often. Blood glucose 260 mg/dL.', pads: {glu: 4, ket: 0, sg: 2, bld: 0, ph: 2, pro: 0, uro: 0}, glu: 1, prot: 0, sg: 1.0142, rec: 'base + 1.0% glucose'},
   3: {info: 'A 19-year-old with type 1 diabetes who missed several insulin doses. Vomiting, breathing fast and deeply, and the breath smells fruity. Blood glucose 480 mg/dL; blood pH low.', pads: {glu: 5, ket: 4, sg: 4, bld: 0, ph: 1, pro: 0, uro: 0}, glu: 2, prot: 0, sg: 1.0213, rec: 'base + 2% glucose + 0.6% extra NaCl + acetoacetate (about 100 mg/dL), pH 5.5'},
   4: {info: 'A 66-year-old with high blood pressure for many years. Ankles are swollen and the urine looks foamy. Blood glucose 95 mg/dL.', pads: {glu: 0, ket: 0, sg: 2, bld: 0, ph: 3, pro: 4, uro: 0}, glu: 0, prot: 1, sg: 1.0106, rec: 'base + 0.5% albumin, pH 6.5'}};
 const pat = l => PAT[S().map[l]];
@@ -302,7 +303,7 @@ function renderSG(el){ const g = G(), k = sgCur(), fin = sgAllRec(), st = fin ? 
     return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; }).join('');
   const tbl = `<div class="tablewrap" tabindex="0" role="region" aria-label="B.4 masses (scrolls sideways)"><table><tr><th>Liquid</th><th>Mass of 10.00 mL (g)</th><th></th></tr>${SGL.map(x => `<tr><th>${x === 'wat' ? 'Water' : x}</th><td>${g.rec[x] != null ? esc(g.rec[x]) : '—'}</td><td>${g.rec[x] != null && !g.redo ? `<button type="button" class="btn" data-gre="${x}" aria-label="Weigh ${esc(sgName(x))} again">↺ Weigh again</button>` : ''}</td></tr>`).join('')}</table></div>`;
   let calcs = ''; if (fin){ if (recV('wat') < 1) calcs = fb('You need the mass of 10.00 mL of water to divide by. Weigh the water again.', 'info'); else { calcs = '<h3>B.4 Specific gravity</h3>' + LET.map(l => L.cInput('sg_' + l, `Sample ${l}`)).join('');
-    if (LET.some(l => { const v = L.typedV('sg_' + l); return L.cdone('sg_' + l) && v != null && (v < .95 || v > 1.1); })) calcs += fb('Your math is right: sample mass ÷ water mass. Check the result, though: urine is a little denser than water, so a specific gravity should be a little above 1. Look at your masses. ↺ Weigh again fixes one.', 'warn'); } }
+    if (LET.some(l => { const v = L.typedV('sg_' + l); return L.cdone('sg_' + l) && v != null && (v < 1 || v > 1.04); })) calcs += fb('Your math is right: sample mass ÷ water mass. Check the result, though: normal urine has a specific gravity of 1.005–1.030 (📋 Table 1), and a real sample is almost never below 1.000 (water) or above about 1.040. Look at your masses. ↺ Weigh again fixes one.', 'warn'); } }
   const b5 = fin && LET.every(l => L.cdone('sg_' + l)) ? (aDone() ? `<h3>B.5 Compare with the strip</h3><div class="tablewrap" tabindex="0" role="region" aria-label="B.5 comparison (scrolls sideways)"><table><tr><th></th>${LET.map(l => `<th>${l}</th>`).join('')}</tr><tr><th>Measured (B.4)</th>${LET.map(l => `<td>${measSG(l).toFixed(3)}</td>`).join('')}</tr><tr><th>Strip (Part A)</th>${LET.map(l => `<td>${stripSG(l).toFixed(3)}</td>`).join('')}</tr></table></div>${B5.html()}${B5.done() ? B5W.html() : ''}` : fb('Finish Part A first: B.5 compares these numbers with your strip readings.', 'info')) : '';
   el.innerHTML = `<h2>⚖️ B.4 Specific gravity by weighing</h2><p class="tip">Option 2 (weighing). Weigh 10.00 mL of distilled water first, then 10.00 mL of each sample, using the same pipette.</p>
    ${fin ? fb('✅ All five liquids weighed.', 'good') : `<div class="bench"><div class="scene">${sgSVG()}</div><div class="ctl"><h3 style="margin-top:0">${esc(sgName(k)[0].toUpperCase() + sgName(k).slice(1))}</h3><ol class="steps">${li}</ol></div></div>${L.balanceHTML(BAL)}`}
@@ -510,7 +511,7 @@ function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}
   chk(!d.doors, 'Balance doors closed for each reading', 'A mass was recorded with the doors open');
   chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container');
   return out; }
-const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T.filter(x => x[0]).length}/${T.length}.</p>`; };
+const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul>${L.techLine(T)}`; };
 function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your observations and answers are in, so here is what really happened. Nothing here changes your grade.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; L.wireGo(el); }
 

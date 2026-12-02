@@ -5,7 +5,8 @@
    through the page's own controls), it is run too and every station must end done.
    After autoPlay, every finished station must end with a button to the next one. Then one robot case per blocker from the
    2026-12-02 student-eye review (units in number boxes, numbered scale lines, the e14/e15 untared-balance dead end, the e06 bath
-   clock cap, the bench redo lock); run them alone with the argument "fixes".
+   clock cap, the bench redo lock), plus the idea checklist (no idea named before typing; one per 💡 Hint tap) and the kind technique line;
+   run them alone with the argument "fixes".
    Usage (from github/):  ~/.local/node/bin/node chem3blabs/tools/check.js [e03 e04 … | fixes]
    Serves the folder on 127.0.0.1 itself; loads the shared tour script from the sibling games/ folder (no network). */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -79,6 +80,20 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     await pg.selectOption('#c_ad_ole_d', await pg.evaluate(() => Lab.cfg.calc.ad_ole_d.want())); await pg.click('[data-ck="ad_ole_d"]');
     await pg.click('[data-bredo]'); await tube('Swirl gently');
     if (await pg.evaluate(() => !!Lab.S.calc.ok.ad_ole_d)) bad.push('bench redo: the old result call stays locked over a changed tube');
+    /* idea checklist (his call 2026-12-02): before typing no idea is named; each 💡 Hint tap names exactly one more idea; the report notes it */
+    await pg.goto(`${base}/labs/e12/?reset=1`); await pg.waitForTimeout(400); await pg.evaluate(() => Lab.go('qs'));
+    const strip = t => String(t).replace(/<[^>]+>/g, '').trim(), labels = (await pg.evaluate(() => QW[0].ideas.map(x => x[0]))).map(strip);
+    const named = async () => { const t = await pg.textContent('#station'); return labels.filter(l => t.includes(l)).length; };
+    if (await named()) bad.push('idea checklist: an idea is named before typing or any hint');
+    if (!/should cover \d+ key idea/.test(await pg.textContent('#ideas0'))) bad.push('idea checklist: no "should cover N key ideas" line before typing');
+    await pg.fill('#ans0', 'zzz qqq'); if (await named() || !/One more idea to find/.test(await pg.textContent('#ideas0'))) bad.push('idea checklist: typing names a missing idea, or no "One more idea to find" line');
+    for (let n = 1; n <= Math.min(2, labels.length); n++){ await pg.click('[data-qh="0"]'); if (await named() !== n) bad.push(`idea checklist: after ${n} hint tap(s), ${await named()} ideas are named (want ${n})`); }
+    if (await pg.evaluate(() => (Lab.S.ideaHint[0] || []).length) !== Math.min(2, labels.length)) bad.push('idea checklist: hint reveals are not saved');
+    await pg.evaluate(() => Lab.go('qs')); if (await named() !== Math.min(2, labels.length)) bad.push('idea checklist: revealed ideas are lost after a re-render');
+    if (!/idea hint/.test(await pg.evaluate(() => Lab.answersHTML(QW)))) bad.push('idea checklist: the report does not note hint use');
+    /* technique summary line is practice feedback, never "score x/y" */
+    if (/Technique score/.test(await pg.evaluate(() => document.documentElement.outerHTML + Lab.techLine([[1], [0]]))) || !/not your grade/.test(await pg.evaluate(() => Lab.techLine([[1], [0]]) + Lab.techLine([[1]])))) bad.push('technique line still reads like a grade');
+    for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (fs.existsSync(p) && /Technique score/.test(fs.readFileSync(p, 'utf8'))) bad.push('Technique score text left in ' + f); }
     await ctx.close(); if (bad.length) fails++; console.log(`${bad.length ? '✗' : '✓'} student-eye fixes${bad.length ? '\n   ' + bad.join('\n   ') : ''}`); }
   { /* the live site must ignore autoPlay(): load one lab from a non-local host (routed to these files) */
     const ctx = await b.newContext(), pg = await ctx.newPage();

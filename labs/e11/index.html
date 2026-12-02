@@ -33,7 +33,7 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=2"></script>
-<script src="../../shared/lab.js?v=10"></script>
+<script src="../../shared/lab.js?v=11"></script>
 <script src="../../shared/bench.js?v=8"></script>
 <script src="../../shared/labkit.js?v=3"></script>
 <script>
@@ -326,7 +326,7 @@ function techList(){ const R = RUNS()[0], out = [], chk = (ok, g, b) => out.push
   chk(!dm, 'Every ruler reading right the first time', `${dm} ruler reading(s) needed another try (zero of the ruler at the origin?)`);
   chk(!wm.length, 'Waste sorted right the first time', `Waste: ${wm.length} item(s) put in the wrong container first`);
   return out; }
-const techHTML = () => { const T2 = techList(); return `<ul class="ideas">${T2.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul><p class="tip">Technique score: ${T2.filter(x => x[0]).length}/${T2.length}.</p>`; };
+const techHTML = () => { const T2 = techList(); return `<ul class="ideas">${T2.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul>${L.techLine(T2)}`; };
 function renderDet(el){ S().detSeen = true; save();
   el.innerHTML = `<h2>🔎 Lab detective</h2><p class="tip">Your measurements and answers are in, so here is what really happened on your plates. Nothing here changes your report.</p>${detHTML()}<details class="panel"><summary><b>✅ Technique summary</b></summary>${techHTML()}</details>${L.nextBtn('report', 'Make my report')}`; }
 
