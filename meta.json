@@ -32,7 +32,7 @@
     },
     {
       "what": "Lab toolkit, art, theme, badges, frame helper (3B copies)",
-      "where": "shared/lab.js, art.js, fcc.css, badges.js, frame.js",
+      "where": "shared/lab.js, shared/art.js, shared/fcc.css, shared/badges.js, shared/frame.js",
       "use": "Keep the shared copies in step: catalog/tools/check-shared.js"
     }
   ]
