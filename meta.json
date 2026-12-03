@@ -27,7 +27,7 @@
       "where": "shared/modelkit.js"
     },
     {
-      "what": "Runs Lewis Studio or Bond Voyage inside a lab station",
+      "what": "Runs Lewis Structure Studio, Bond Voyage! or Peptide Party! inside a lab station; the step opens on a correct build",
       "where": "shared/gameframe.js"
     },
     {
