@@ -13,7 +13,8 @@
    must hold (srcHas); the frame's data-id must be the id.
    2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks are builds checked against a key: e03 A.3 trans from cis, e07 A.3
    isomers + propylamine, A.4 methylamine + HCl (Bond Voyage!), D.1/D.3 model changes (acetic acid ⇄ acetamide), e05 A.4 propanal/propanone and
-   A.6 (propanone → methyl acetate), e15 A.1 ribose from deoxyribose, and e12 A.2/A.4 in Peptide Party! (mode=build&seq=…&task=join|cut, by taps).
+   A.6 (now the look task: mark the atoms bonded to the carbonyl C of the student's propanone), e15 A.1 ribose from deoxyribose, e15 A.2 nucleotide
+   (studio kit, P ball) and A.3/A.4 base pairs and strand (Peptide Party! Nucleic Acid Bench, by taps), and e12 A.2/A.4 in Peptide Party! (mode=build&seq=…&task=join|cut, by taps).
    Usage (from github/):  NODE_PATH=node_modules ~/.local/node/bin/node chem3blabs/tools/check-gameframe.js */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const GH = path.join(__dirname, '..', '..');
@@ -34,6 +35,13 @@ const PEPJ = async (fr, pg) => { await fr.evaluate(() => { document.querySelecto
     ['oh-1', 'h-2'].forEach(g => document.querySelector(`#questionArea .grp.hit[data-g="${g}"]`).dispatchEvent(new MouseEvent('click', {bubbles: true}))); document.querySelector('#questionArea .cutbtn').click(); });
   await pg.waitForTimeout(900); await fr.click('#checkBtn'); };
 const PEPC = async fr => { await fr.evaluate(() => { document.querySelector('#questionArea .grp.hit[data-g="pb-1"]').dispatchEvent(new MouseEvent('click', {bubbles: true})); document.querySelector('#questionArea .addw').click(); }); await fr.click('#checkBtn'); };
+/* Exp 5 A.6 look task: mark the atoms bonded to the C of C=O on the student's own propanone (the kit refuses nothing here; the marks are the answer) */
+const LOOK = async fr => { await fr.evaluate(() => { const c = atoms.find(a => a.s === 'C' && bonds.some(b => b.order === 2 && (b.a === a.id || b.b === a.id))); bonds.filter(b => b.a === c.id || b.b === c.id).forEach(b => { atoms.find(a => a.id === (b.a === c.id ? b.b : b.a)).mk = 1; }); draw(); }); await fr.click('#check'); };
+/* Peptide Party! Nucleic Acid Bench by taps (2026-12-03): push, draw each key line (or ✋), check; the strand: H from C3′ + –OH from the phosphate, labels, turn */
+const NAP = async fr => { await fr.evaluate(() => { const t = g => document.querySelector(`#questionArea .grp.hit[data-g="${g}"]`).dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    document.querySelector('#questionArea .pushbtn').click(); const k = naKey(naUrl.x, naUrl.y); if (!k.fit) document.querySelector('#questionArea .nonebtn').click(); else k.rows.forEach(i => { t('L' + i); t('R' + i); }); }); await fr.click('#checkBtn'); };
+const NAS = async fr => { await fr.evaluate(() => { const c = s => document.querySelector('#questionArea ' + s).click(); c('[data-p="h3"]'); c('[data-p="ohp"]'); c('.cutbtn'); c('.turnbtn');
+    c('[data-end="t"]'); c('[data-end="b"]'); c('[data-end="b"]'); c('[data-end="pf"]'); c('[data-end="pt"]'); c('[data-end="pt"]'); }); await fr.click('#checkBtn'); };
 const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
 const CASES = [
   ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
@@ -58,8 +66,13 @@ const CASES = [
   ['e07', 'dm', 'm1', 'acetamide', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d1"]'), () => { ok('^dm1_rm_'); }, 'mol=acetamide&from=acetic-acid'],
   ['e07', 'dm', 'm3', 'acetic-acid', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d3"]'), () => { GFM1.mark('acetamide', 'y'); GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }, 'mol=acetic-acid&from=acetamide'],
   ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
-  ['e05', 'models', 'a6', 'methyl-acetate', '', LEWIS, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=methyl-acetate&from=propanone'],
+  ['e05', 'models', 'a6', 'propanone-try', '', LOOK, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=propanone-try&from=propanone'],
   ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
+  /* NUCLEIC-2026-12-03.md: e15 A.2 nucleotide (studio kit, from the student's ribose), A.3 pairs and A.4 strand (Peptide Party! Nucleic Acid Bench) */
+  ['e15', 'mod', 'a2n', 'nucleotide', '', LEWIS, () => !!document.querySelector('#c_a2_p_a'), () => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); }, 'mol=nucleotide&from=ribose'],
+  ['e15', 'mod', 'a3p', 'pair-at', 'pair-gc', NAP, () => !!document.querySelector('#c_a3_AT_n'), null, 'mode=na&task=pair&bases=AT'],
+  ['e15', 'mod', 'a3p', 'pair-ac', '', NAP, () => !!document.querySelector('#c_a3_AC_n'), () => { GFP.mark('pair-at', 'y'); GFP.mark('pair-gc', 'y'); }, 'mode=na&task=pair&bases=AC'],
+  ['e15', 'mod', 'a4s', 'strand-ga', '', NAS, () => !!document.querySelector('#c_a4_e5_a'), null, 'mode=na&task=strand&seq=GA'],
   ['e12', 'pep', 'a2', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
     const A = S().A; A.tape = true; A.added = A.si; Lab.save(); return gfPep('join').cfg.items[0].id; }, '', PEPJ, () => !!document.querySelector('#c_a2s'), null, '&task=join'],
   ['e12', 'pep', 'a4', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');

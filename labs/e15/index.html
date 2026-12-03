@@ -151,44 +151,56 @@ const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'dna', name: 'A.1 The sugar
     right: r => r.id === 'c2' ? 'Deoxy = missing an oxygen: only –H on C2′.' : '', hints: () => ['Compare your two models at C2′.'], open: () => GFS.allDone()}]});
 /* A.1 sugars (2026-12-03, INTERACTIVE-2026-12-03.md; it was one swap button): deoxyribose is built in Lewis Structure Studio's model kit (lab-only
    ring molecule, ?embed=1&mol=deoxyribose), then the student's own model is converted to ribose (&from=deoxyribose, the kit's H → OH), each checked
-   against the key. A.2–A.4 stay answer-driven pictures: the kit engine has no P ball, and no engine builds base pairs or strands. */
+   against the key.
+   A.2–A.4 (2026-12-03, NUCLEIC-2026-12-03.md; they were answer-driven pictures and push buttons): A.2 changes the student's own ribose model back
+   to deoxyribose and makes the nucleotide in the studio's kit (purple 5-hole P ball; a phosphoric acid model and an NH₃ model, the N that stands
+   for the base, set out beside it; the two waters are built too), then draws it (?embed=1&mol=nucleotide&from=ribose). A.3 and A.4 are built in
+   Peptide Party!'s Nucleic Acid Bench: each pair is lined up and its hydrogen bonds drawn (A–C: ✋ no H bonds), and the strand is joined (water
+   out), its ends labeled, and a partner strand turned antiparallel (5′-GA-3′, the first two bases of the A.5 strand). Each is checked against the
+   game's key; Show Answer comes only after 3 tries there. The report-sheet rows below each build open once it is done. */
 const GFS = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [{id: 'deoxyribose', label: 'Deoxyribose'}, {id: 'ribose', label: 'Ribose, from your deoxyribose model', from: 'deoxyribose'}]});
+const GFN = GameFrame.make({key: 'a2n', game: 'lewisstructures', param: 'mol', items: [{id: 'nucleotide', label: 'Nucleotide, from your sugar model', from: 'ribose'}]});
+const PAIRS = ['AT', 'GC', 'AC'], NSEQ = 'GA';
+const GFP = GameFrame.make({key: 'a3p', game: 'aminoacids', noun: 'pair', items: PAIRS.map(p => ({id: 'pair-' + p.toLowerCase(), label: `${p[0]} and ${p[1]}`, q: `mode=na&task=pair&bases=${p}`,
+  tip: 'Push the two bases together in Peptide Party! below, draw each hydrogen bond (or tap ✋ if none can form), and tap Check Answer.'}))});
+const GFT = GameFrame.make({key: 'a4s', game: 'aminoacids', noun: 'strand', items: [{id: 'strand-' + NSEQ.toLowerCase(), label: 'Your two-nucleotide strand', q: `mode=na&task=strand&seq=${NSEQ}`,
+  tip: 'Join the two nucleotides in Peptide Party! below, label the ends, line up the other group’s strand, and tap Check Answer.'}]});
+const pairDone = p => GFP.done('pair-' + p.toLowerCase());
 const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'p', name: 'A.2(a) The phosphate bonds to the O on'}, {id: 'b', name: 'A.2(b) The base’s N bonds to'}, {id: 'w', name: 'Each bond forms by removing'}, {id: 'r', name: 'This kind of reaction is'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({p: ['C1′', 'C2′', 'C3′', 'C5′'], b: ['C1′', 'C2′', 'C4′', 'C5′'], w: ['an –H and an –OH (one water)', 'two –H atoms (H₂)', 'nothing: the atoms just add'], r: ['Condensation', 'Hydrolysis', 'Addition']})[r.id],
     want: r => ({p: 'C5′', b: 'C1′', w: 'an –H and an –OH (one water)', r: 'Condensation'})[r.id],
     why: r => ({p: {'C3′': 'C3′ keeps its –OH to bond to the next nucleotide’s phosphate.', 'C1′': 'C1′ is where the base goes.', 'C2′': 'In deoxyribose C2′ has only H.'}, b: {'C2′': 'C2′ is the deoxy carbon.', 'C4′': 'C4′ is in the ring next to C5′.', 'C5′': 'C5′ carries the phosphate.'}, w: {'two –H atoms (H₂)': 'H from one piece and OH from the other leave as water.', 'nothing: the atoms just add': 'Two molecules join and a water molecule is removed.'}, r: {Hydrolysis: 'Hydrolysis adds water to split a bond; here water is removed.', Addition: 'Nothing adds across a double bond; water is removed.'}})[r.id],
-    right: r => r.id === 'r' ? 'Like esters, amides and peptide bonds: joining with loss of water.' : '', hints: () => ['Find each numbered carbon in Figure 1. The C5′ carbon is the CH₂ outside the ring.']}]});
+    right: r => r.id === 'r' ? 'Like esters, amides and peptide bonds: joining with loss of water.' : '', hints: () => ['Find each numbered carbon in Figure 1. The C5′ carbon is the CH₂ outside the ring.'], open: () => GFN.allDone()}]});
 const A3 = Bench.choiceTable({key: 'a3', rows: [{id: 'AT', name: 'A–T'}, {id: 'GC', name: 'G–C'}, {id: 'AC', name: 'A–C'}],
-  cols: [{id: 'n', name: 'Number of hydrogen bonds', choice: ['0', '1', '2', '3'], want: r => String(pairHB(r.id[0], r.id[1]).n), open: r => !!S().pairs[r.id], hints: () => ['Count the green dashed lines after you push the two bases together.'],
+  cols: [{id: 'n', name: 'Number of hydrogen bonds', choice: ['0', '1', '2', '3'], want: r => String(pairHB(r.id[0], r.id[1]).n), open: r => pairDone(r.id), hints: () => ['Count the hydrogen bonds you drew for this pair.'],
     why: r => r.id === 'AC' ? {'1': 'The faces clash: N–H meets N–H and a lone pair meets a lone pair, so the bases cannot get close enough.', '2': 'A pairs with T through 2; with C the groups clash.', '3': 'Only G–C has 3.'} : {}},
-   {id: 'f', name: 'Do the N–H groups and the O or N atoms line up?', choice: ['Yes', 'No'], want: r => pairHB(r.id[0], r.id[1]).fit ? 'Yes' : 'No', why: r => pairHB(r.id[0], r.id[1]).fit ? {No: 'Look again: every N–H on one base points at an O or N on the other, so they line up and hydrogen bond.'} : {Yes: 'Somewhere an N–H faces another N–H (or an O faces an O or N with no H between them): the faces clash, so these two bases do not pair.'}, open: r => !!S().pairs[r.id], right: r => r.id === 'AC' ? 'That is why A pairs only with T (or U in RNA).' : 'Every N–H points at an O or N.'}]});
+   {id: 'f', name: 'Do the N–H groups and the O or N atoms line up?', choice: ['Yes', 'No'], want: r => pairHB(r.id[0], r.id[1]).fit ? 'Yes' : 'No', why: r => pairHB(r.id[0], r.id[1]).fit ? {No: 'Look again: every N–H on one base points at an O or N on the other, so they line up and hydrogen bond.'} : {Yes: 'Somewhere an N–H faces another N–H (or an O faces an O or N with no H between them): the faces clash, so these two bases do not pair.'}, open: r => pairDone(r.id), right: r => r.id === 'AC' ? 'That is why A pairs only with T (or U in RNA).' : 'Every N–H points at an O or N.'}]});
 const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'e5', name: 'A.4 The 5′ end of a strand has a free'}, {id: 'e3', name: 'The 3′ end has a free'}, {id: 'bd', name: 'The bond between two nucleotides joins'}, {id: 'an', name: 'The two strands of DNA run'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({e5: ['phosphate on C5′', '–OH on C3′', 'base on C1′'], e3: ['–OH on C3′', 'phosphate on C5′', '–H on C2′'], bd: ['the phosphate on C5′ to the O on C3′ of the next sugar', 'base to base (hydrogen bond)', 'C1′ to C1′'], an: ['in opposite directions (antiparallel)', 'in the same direction (parallel)']})[r.id],
     want: r => ({e5: 'phosphate on C5′', e3: '–OH on C3′', bd: 'the phosphate on C5′ to the O on C3′ of the next sugar', an: 'in opposite directions (antiparallel)'})[r.id],
     why: r => ({e5: {'–OH on C3′': 'That is the 3′ end.'}, e3: {'phosphate on C5′': 'That is the 5′ end.'}, bd: {'base to base (hydrogen bond)': 'Hydrogen bonds hold the two strands together; within a strand, a phosphodiester bond joins the nucleotides.'}, an: {'in the same direction (parallel)': 'Turn the partner strand: in the parallel picture the bases do not pair.'}})[r.id],
-    hints: () => ['Use the strand picture and Figure 4.'], open: () => S().seenAnti}]});
+    hints: () => ['Use the strand you built and Figure 4.'], open: () => GFT.allDone()}]});
 const SEQ = 'GATTCAGC';
 const A5 = Bench.choiceTable({key: 'a5', rows: [{id: 'd', name: 'A.5(a) Complementary DNA strand of 5′-GATTCAGC-3′'}, {id: 'r', name: 'A.5(b) RNA strand that pairs with it'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'd' ? ['3′-CTAAGTCG-5′', '5′-CTAAGTCG-3′', '3′-CUAAGUCG-5′', '3′-GATTCAGC-5′'] : ['3′-CUAAGUCG-5′', '3′-CTAAGTCG-5′', '5′-CUAAGUCG-3′', '3′-GAUUCAGC-5′'],
     want: r => r.id === 'd' ? `3′-${compDNA(SEQ)}-5′` : `3′-${compRNA(SEQ)}-5′`,
     why: r => r.id === 'd' ? {'5′-CTAAGTCG-3′': 'Right bases, wrong ends: the partner runs the other way (antiparallel).', '3′-CUAAGUCG-5′': 'U is in RNA; DNA uses T.', '3′-GATTCAGC-5′': 'That is the same sequence. Pair each base: A–T, G–C.'} : {'3′-CTAAGTCG-5′': 'RNA has U in place of T.', '5′-CUAAGUCG-3′': 'Right bases, wrong ends: antiparallel.', '3′-GAUUCAGC-5′': 'Pair each base: A–U, T–A, G–C.'},
     right: r => r.id === 'd' ? 'Read from its own 5′ end it is 5′-GCTGAATC-3′.' : 'In RNA, A on the DNA pairs with U.', hints: () => ['A pairs with T (U in RNA), G with C, and the partner strand runs 3′→5′ under the 5′→3′ strand.']}]});
-const aDone = () => A1.done() && A2.done() && A3.done() && A4.done() && S().anti && A5.done();
-function renderMod(el){ const s = S(), sg = s.sug, a2 = L.cdone('a2_p_a'), b2 = L.cdone('a2_b_a');
+const aDone = () => A1.done() && A2.done() && A3.done() && A4.done() && GFT.allDone() && A5.done();
+function renderMod(el){
   el.innerHTML = `<h2>🧬 A. Nucleotide and base-pair models</h2>
    <h3>A.1 Sugars</h3>${GFS.html()}${GFS.done('deoxyribose') ? `<div class="mrow"><div class="plate">${sugarSVG(false)}</div>${GFS.allDone() ? `<div class="plate">${sugarSVG(true)}</div>` : ''}</div>` : ''}${A1.html()}
-   <h3>A.2 Nucleotide</h3><div class="mrow"><div class="plate">${nucSVG(a2, b2)}</div><div><p class="tip">Join phosphoric acid and a base to deoxyribose. The model updates as you answer.</p>${A2.html()}
-     ${A2.done() ? fb('✅ Nucleotide built; two water molecules came out.', 'good') + L.gameCard('nuc', 'nucleicacids', '?topic=nucleo', 'Sort more nucleosides and nucleotides in the game.') : ''}</div></div>
-   <h3>A.3 Base pairs</h3><p class="tip">Push each pair together and see whether each N–H points at an O or N.</p>
-   ${['AT', 'GC', 'AC'].map(p => `<div class="mrow"><div class="plate">${pairSVG(p[0], p[1], !!s.pairs[p])}</div><div>${s.pairs[p] ? '' : `<div class="btnrow"><button class="btn go" data-pr="${p}">Push ${p[0]} and ${p[1]} together</button></div>`}</div></div>`).join('')}${A3.html()}
-   <h3>A.4 Antiparallel strands</h3><div class="mrow"><div class="plate">${strandSVG(s.anti)}</div><div><div class="btnrow"><button class="btn ${s.seenAnti ? '' : 'go'}" id="flip">Turn the partner strand around</button></div>${A4.html()}
-     ${A4.done() ? (s.anti ? fb('✅ 5′ and 3′ ends labeled; the strands run in opposite directions.', 'good') + L.gameCard('backbone', 'nucleicacids', '?topic=backbone', 'Practice the backbone and 5′→3′ direction on more strands in the game.') : '<p class="tip">Turn the partner strand so the bases pair.</p>') : ''}</div></div>
+   <h3>A.2 Nucleotide</h3>${GFS.allDone() ? GFN.html() : '<p class="tip">Build your sugars in A.1 first: the nucleotide starts from your ribose model.</p>'}
+     ${GFN.allDone() ? `<div class="mrow"><div class="plate">${nucSVG(true, true)}</div><div>${A2.html()}
+     ${A2.done() ? fb('✅ Nucleotide built; two water molecules came out.', 'good') + L.gameCard('nuc', 'nucleicacids', '?topic=nucleo', 'Sort more nucleosides and nucleotides in the game.') : ''}</div></div>` : ''}
+   <h3>A.3 Base pairs</h3>${GFP.html()}
+   ${PAIRS.filter(pairDone).map(p => `<div class="mrow"><div class="plate">${pairSVG(p[0], p[1], true)}</div></div>`).join('')}${A3.html()}
+   <h3>A.4 Antiparallel strands</h3>${GFT.html()}${GFT.allDone() ? `<div class="mrow"><div class="plate">${strandSVG(true)}</div><div>${A4.html()}
+     ${A4.done() ? fb('✅ 5′ and 3′ ends labeled; the strands run in opposite directions.', 'good') + L.gameCard('backbone', 'nucleicacids', '?topic=backbone', 'Practice the backbone and 5′→3′ direction on more strands in the game.') : ''}</div></div>` : ''}
    <h3>A.5 Complementary strands</h3>${A5.html()}
    ${aDone() ? fb('✅ Part A done. Take the models apart and return every piece to the kit.', 'good') + L.nextBtn('dna', 'Go to Part B') : ''}`;
   [A1, A2, A3, A4, A5].forEach(t => t.wire(el));
-  GFS.wire(el, rer);
-  on('flip', () => { s.anti = !s.anti; if (s.anti) s.seenAnti = true; save(); rer(); });
-  el.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { s.pairs[b.dataset.pr] = 1; save(); rer(); }); }
+  [GFS, GFN, GFP, GFT].forEach(w => w.wire(el, rer)); }
 
 /* ======================= B. strawberry ======================= */
 const BR = () => S().berry;
@@ -598,7 +610,7 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
 function dataHTML(){ const b = BR(), p = P();
-  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + `<p>A.1 ${GFS.line()}</p>` + A1.table() + A2.table() + `<p>A.4 Strands turned antiparallel: ${S().anti ? 'done' : '—'}. ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
+  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + `<p>A.1 ${GFS.line()}</p>` + A1.table() + `<p>A.2 ${GFN.line()}</p>` + A2.table() + `<p>A.3 ${GFP.line()} A.4 ${GFT.line()} ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
   + sec('B. Strawberry DNA', `<table><tr><th>B.1 Mass of strawberry; fresh or frozen</th><td>${esc(b.wRec || '—')} g; ${cv('b1_ff_a')}</td></tr><tr><th>B.3 Mashed mixture (mashed ${b.mashT} s)</th><td>${esc(b.obs3)}</td></tr><tr><th>B.4 Filtrate</th><td>${esc(b.obs4)}</td></tr><tr><th>Alcohol used; volume</th><td>${cv('b6_al_a')}; ${cv('b6_v_a')}</td></tr></table><h3>B.6–B.7 Class results (observation; amount)</h3>` + DNA.table())
   + sec(`C. TLC (unknown ${esc(S().unkLetter)})`, `<div style="width:260px">${tlcReady() ? plateSVG(p, {uv: false, sc: 24}) : ''}</div><p>Sketch: pencil origin at ${p.origin || '—'} cm; spots circled. Plates used: ${S().plates + 1}.</p>`)
   + sec('Technique notes', `<ul>${S().notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
@@ -674,7 +686,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
   const cur = () => { const k = Lab.S.bench.dna.cur.split('|'); return [TUBES.find(t => t.id === k[0]), {id: 'sp'}]; };
   L.go('intro'); solve();
-  L.go('mod'); GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); L.go('mod'); solve(); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve();
+  L.go('mod'); [GFS, GFN, GFP, GFT].forEach(w => w.cfg.items.forEach(it => w.mark(it.id, 'y'))); L.go('mod'); solve();
   L.go('dna'); q('[data-bp="bal"]').click(); await sleep(50); q('[data-bz="bal"]').click(); click('#inBoat'); await sleep(1400); q('#bi_bal').value = q('#br_bal').textContent.replace(/[^\d.]/g, ''); q('[data-br="bal"]').click(); solve();
   click('#buf'); click('#seal'); for (let i = 0; i < 4; i++) click('#mG'); click('#mD'); typeIn(q('#obs3'), 'smooth red slurry with no large pieces'); click('#pour'); for (let i = 0; i < 5; i++) click('#fW'); click('#fD'); typeIn(q('#obs4'), 'bright red clear thin liquid');
   grid('dna', 'white strands at the interface after a minute; a white clump wound on the stick'); L.go('dna'); solve();

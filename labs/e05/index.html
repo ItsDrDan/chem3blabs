@@ -123,17 +123,21 @@ const AQ = Bench.choiceTable({key: 'aq', rows: AQ_ROWS,
       pred: {'Acetone only': 'Acetone is the ketone: it should not react.', 'All three': 'Acetone has no H on its carbonyl carbon.', 'None of them': 'Two of them are aldehydes.'}, red: {'1-Propanol, a 1° alcohol': 'The new –OH is on the middle carbon.', 'Propanoic acid': 'That is oxidation, not reduction.'}})[r.id],
     hints: r => [({mf: 'Count C, H, O on each model.', iso: 'Isomers: same formula, different structure.', ox: 'Insert O between the carbonyl C and its H.', k: 'Look at what is bonded to the carbonyl carbon of propanone.', pred: 'Tollens’ oxidizes aldehydes only.', red: 'Add H to the O and H to the C.'})[r.id]]}]});
 const DEMOS = [{id: 'iso', t: 'A.4 Isomers', kind: 'both', btn: '🧩 Build both and count atoms', msg: 'Both models are on the bench. Count the C, H and O atoms in each.'}, {id: 'ox', t: 'A.5 Oxidize propanal', kind: 'al', btn: '➕ Insert an O between the carbonyl C and its H', msg: 'The –CHO is now –COOH.'},
-  {id: 'k', t: 'A.6 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'Model done. Compare the bond you had to break with the one you broke on propanal.'}, {id: 'red', t: 'A.7 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
+  {id: 'k', t: 'A.6 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'Model done. Use the atoms you marked to explain A.6 below.'}, {id: 'red', t: 'A.7 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
 /* Part A is shown one step at a time (phones): the A.1–A.3 table one compound at a time, then each model demonstration with its own
    questions. A finished row folds into one line, so the report-sheet content is all still there (and all of it is in the report). */
 const A13C = [['t', 'A.1 Aldehyde or ketone?'], ['f', 'A.2 Condensed formula'], ['iu', 'A.3 IUPAC name'], ['cn', 'A.3 Common name']];
 /* A.5 and A.7 (round C, 2026-12-02): the product is drawn in Bond Voyage! (shared/gameframe.js, ?embed=1&rx=propanalOx / propanoneRed, lab-only
    reactions pinned to propanal and propanone). The demonstration counts as done once the drawing is right.
    A.4 and A.6 (2026-12-03, INTERACTIVE-2026-12-03.md; they were one confirm button each): A.4 builds propanal and propanone in the studio's model
-   kit; A.6 tries the same oxidation on the student's propanone model (&from=propanone): the only way to put the O in is to break a C–C bond (the
-   key is methyl acetate), which is the manual's point that a mild oxidizing agent cannot do it. */
+   kit. A.6 (Dr. Dan 2026-12-03: "whatever makes it the closest to drawing it and creating it on paper"; NUCLEIC-2026-12-03.md): the manual asks
+   the student to try the propanal oxidation on the propanone model and look at the atoms bonded to its carbonyl carbon (nothing is drawn; the
+   report sheet asks for an explanation). So the student's own propanone model opens in the studio's kit (&from=propanone, look task): the kit
+   refuses an O on the carbonyl carbon (no open hole), and the student marks (🔍 Mark) the atoms bonded to the carbonyl carbon, checked against
+   the key (the two C and the O). The methyl acetate end build is gone. */
 DEMOS.find(m => m.id === 'iso').gf = GameFrame.make({key: 'a4', game: 'lewisstructures', param: 'mol', items: [{id: 'propanal', label: 'Propanal (an aldehyde)'}, {id: 'propanone', label: 'Propanone (a ketone)'}]});
-DEMOS.find(m => m.id === 'k').gf = GameFrame.make({key: 'a6', game: 'lewisstructures', param: 'mol', items: [{id: 'methyl-acetate', label: 'Try to oxidize your propanone model', from: 'propanone'}]});
+DEMOS.find(m => m.id === 'k').gf = GameFrame.make({key: 'a6', game: 'lewisstructures', param: 'mol', items: [{id: 'propanone-try', label: 'Try to oxidize your propanone model', from: 'propanone',
+  tip: 'Your propanone model is in the kit below. Try the same oxidation you did on propanal, then tap 🔍 Mark, mark each atom bonded to the carbonyl carbon, and tap Check Answer.'}]});
 DEMOS.find(m => m.id === 'ox').gf = GameFrame.make({key: 'a5', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanalOx', label: 'Propanal + [O]: draw the product'}]});
 DEMOS.find(m => m.id === 'red').gf = GameFrame.make({key: 'a7', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanoneRed', label: 'Propanone + [H]: draw the product'}]});
 const DEMOQ = {iso: ['mf', 'iso'], ox: ['ox'], k: ['k', 'pred'], red: ['red']};   /* the AQ rows that go with each demonstration */
