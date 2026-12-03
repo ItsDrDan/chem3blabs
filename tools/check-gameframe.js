@@ -40,8 +40,12 @@ const LOOK = async fr => { await fr.evaluate(() => { const c = atoms.find(a => a
 /* Peptide Party! Nucleic Acid Bench by taps (2026-12-03): push, draw each key line (or ✋), check; the strand: H from C3′ + –OH from the phosphate, labels, turn */
 const NAP = async fr => { await fr.evaluate(() => { const t = g => document.querySelector(`#questionArea .grp.hit[data-g="${g}"]`).dispatchEvent(new MouseEvent('click', {bubbles: true}));
     document.querySelector('#questionArea .pushbtn').click(); const k = naKey(naUrl.x, naUrl.y); if (!k.fit) document.querySelector('#questionArea .nonebtn').click(); else k.rows.forEach(i => { t('L' + i); t('R' + i); }); }); await fr.click('#checkBtn'); };
-const NAS = async fr => { await fr.evaluate(() => { const c = s => document.querySelector('#questionArea ' + s).click(); c('[data-p="h3"]'); c('[data-p="ohp"]'); c('.cutbtn'); c('.turnbtn');
-    c('[data-end="t"]'); c('[data-end="b"]'); c('[data-end="b"]'); c('[data-end="pf"]'); c('[data-end="pt"]'); c('[data-end="pt"]'); }); await fr.click('#checkBtn'); };
+/* the strand (any length; the lab sends each student's own): H from C3′ + –OH from the phosphate, ✂️ until every nucleotide is joined, labels,
+   the partner's bases (the complement of each), turn, the partner's labels */
+const NAS = async fr => { await fr.evaluate(() => { const c = s => document.querySelector('#questionArea ' + s).click(); c('[data-p="h3"]'); c('[data-p="ohp"]'); c('.cutbtn');
+    for (let i = 0; i < 10 && !document.querySelector('#questionArea .cutbtn').disabled; i++) c('.cutbtn');
+    [...naUrl.seq].forEach((b, i) => { const e = document.querySelector(`#questionArea [data-pb="${i}"]`); e.value = naComp(b); e.dispatchEvent(new Event('change')); });
+    c('.turnbtn'); c('[data-end="t"]'); c('[data-end="b"]'); c('[data-end="b"]'); c('[data-end="pf"]'); c('[data-end="pt"]'); c('[data-end="pt"]'); }); await fr.click('#checkBtn'); };
 const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
 const CASES = [
   ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
@@ -72,7 +76,8 @@ const CASES = [
   ['e15', 'mod', 'a2n', 'nucleotide', '', LEWIS, () => !!document.querySelector('#c_a2_p_a'), () => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); }, 'mol=nucleotide&from=ribose'],
   ['e15', 'mod', 'a3p', 'pair-at', 'pair-gc', NAP, () => !!document.querySelector('#c_a3_AT_n'), null, 'mode=na&task=pair&bases=AT'],
   ['e15', 'mod', 'a3p', 'pair-ac', '', NAP, () => !!document.querySelector('#c_a3_AC_n'), () => { GFP.mark('pair-at', 'y'); GFP.mark('pair-gc', 'y'); }, 'mode=na&task=pair&bases=AC'],
-  ['e15', 'mod', 'a4s', 'strand-ga', '', NAS, () => !!document.querySelector('#c_a4_e5_a'), null, 'mode=na&task=strand&seq=GA'],
+  /* A.4: the student's own 8-base strand (2026-12-03, "lets make all dna strands different") */
+  ['e15', 'mod', 'a4s', () => GFT.cfg.items[0].id, '', NAS, () => !!document.querySelector('#c_a4_e5_a'), null, 'mode=na&task=strand&seq='],
   ['e12', 'pep', 'a2', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
     const A = S().A; A.tape = true; A.added = A.si; Lab.save(); return gfPep('join').cfg.items[0].id; }, '', PEPJ, () => !!document.querySelector('#c_a2s'), null, '&task=join'],
   ['e12', 'pep', 'a4', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
@@ -114,6 +119,23 @@ const CASES = [
     if (next) { const s2 = await pg.getAttribute(sel, 'data-id'); if (s2 !== next) fail(tag, 'next model not loaded: ' + s2); }
     if (game === 'aminoacids' && /mode=zw/.test(src) && await pg.evaluate(([k, id]) => Lab.S.gf[k].charge[id], [key, id]) !== 0) fail(tag, 'the net charge from the done message was not kept');
     errs.forEach(e => fail(tag, 'console: ' + e)); await ctx.close(); }
+  /* e15 A.4 per-student strands: the same strand after a reload, a different one for another student (another start time), 8 bases;
+     a student who finished the old 5′-GA-3′ strand keeps it (built, and the page and report show GA) */
+  { n++; const strand = async pg => pg.evaluate(() => { Lab.go('mod'); const f = document.querySelector('iframe[data-gf="a4s"]'); return {src: f ? f.getAttribute('src') : '', id: f ? f.dataset.id : '', mine: myStrand()}; });
+    const ctxA = await b.newContext({viewport: {width: 375, height: 812}}), pA = await ctxA.newPage(), ctxB = await b.newContext({viewport: {width: 375, height: 812}}), pB = await ctxB.newPage();
+    for (const p of [pA, pB]) await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
+    await pA.goto(`${base}/chem3blabs/labs/e15/?reset=1`); await pA.waitForTimeout(400); const a1 = await strand(pA);
+    await pA.goto(`${base}/chem3blabs/labs/e15/`); await pA.waitForTimeout(600); const a2 = await strand(pA);
+    await pB.waitForTimeout(5); await pB.goto(`${base}/chem3blabs/labs/e15/?reset=1`); await pB.waitForTimeout(400); const b1 = await strand(pB);
+    if (!/^[ACGT]{8}$/.test(a1.mine) || !a1.src.includes('seq=' + a1.mine) || a1.id !== 'strand-' + a1.mine.toLowerCase()) fail('e15 strand', 'not an 8-base strand of the student\'s own: ' + JSON.stringify(a1));
+    if (a2.mine !== a1.mine || a2.src !== a1.src) fail('e15 strand', 'the strand changed after a reload: ' + a1.mine + ' → ' + a2.mine);
+    if (b1.mine === a1.mine) fail('e15 strand', 'two students got the same strand: ' + a1.mine);
+    const g = await pA.evaluate(() => { Lab.S.gf = Lab.S.gf || {}; Lab.S.gf.a4s = {done: {'strand-ga': 'y'}}; Lab.save(); return 1; });
+    await pA.goto(`${base}/chem3blabs/labs/e15/`); await pA.waitForTimeout(600);
+    const old = await pA.evaluate(() => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); Lab.go('mod'); return {mine: myStrand(), done: GFT.allDone(), frame: !!document.querySelector('iframe[data-gf="a4s"]'), text: document.getElementById('station').textContent, report: document.body.innerHTML.length}; });
+    if (!g || old.mine !== 'GA' || !old.done || old.frame || !/5′-GA-3′/.test(old.text)) fail('e15 strand', 'a finished 5′-GA-3′ strand was not kept: ' + JSON.stringify(old).slice(0, 200));
+    if (!/Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds \(P=O plus three P–O\), so it goes past the octet rule\./.test(old.text)) fail('e15 A.2', 'the phosphorus expanded-octet note is missing');
+    await ctxA.close(); await ctxB.close(); }
   /* offline: the game cannot load, so the fallback line shows and lets the student go on */
   { n++; const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage();
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort()); await pg.route(/\/lewisstructures\//, rt => rt.abort());

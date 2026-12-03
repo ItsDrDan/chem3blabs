@@ -133,18 +133,17 @@ function pairSVG(x, y, slid){ const K = Art.kit(), r = pairHB(x, y), lab = {D: '
   if (slid) o += K.label(180, 182, r.fit ? `${r.n} hydrogen bonds` : 'N–H meets N–H, lone pair meets lone pair: no fit', {fs: 11, fw: 750, fill: r.fit ? '#14532d' : '#991b1b'});
   return `<svg viewBox="0 0 360 190" role="img" aria-label="${x}–${y} pairing faces${slid ? (r.fit ? `: ${r.n} hydrogen bonds line up` : ': they clash, no hydrogen bonds line up') : ': not pushed together yet'}.">${K.defs()}${o}</svg>`; }
 let SID = 0;
-function strandSVG(anti){ const K = Art.kit(), mk = 'ar' + (++SID); let o = `<rect width="320" height="220" fill="#fff"/>`; const box = (x, y, t, c) => `<rect x="${x}" y="${y}" width="40" height="26" rx="5" fill="${c}" stroke="#334155"/><text x="${x + 20}" y="${y + 17}" font-size="12" font-weight="700" text-anchor="middle">${t}</text>`;
-  const L1 = [['P', 30], ['S', 70], ['P', 110], ['S', 150]], b1 = ['A', 'G'], b2 = anti ? ['T', 'C'] : ['C', 'T'];
-  L1.forEach(([k, y], i) => { o += box(40, y, k === 'P' ? 'P' : 'sugar', k === 'P' ? '#fde68a' : '#dbeafe'); });
-  o += box(90, 70, b1[0], '#dcfce7') + box(90, 150, b1[1], '#dcfce7');
-  const R2 = anti ? [['S', 70], ['P', 110], ['S', 150], ['P', 190]] : [['P', 30], ['S', 70], ['P', 110], ['S', 150]];
-  R2.forEach(([k, y]) => { o += box(240, y, k === 'P' ? 'P' : 'sugar', k === 'P' ? '#fde68a' : '#dbeafe'); });
-  o += box(190, 70, b2[0], '#fee2e2') + box(190, 150, b2[1], '#fee2e2');
-  const good = anti; if (good) [83, 163].forEach(y => { o += `<line x1="132" y1="${y}" x2="188" y2="${y}" stroke="#16a34a" stroke-width="2" stroke-dasharray="4 3"/>`; });
-  o += `<text x="18" y="22" font-size="12" font-weight="800">5′</text><text x="18" y="196" font-size="12" font-weight="800">3′</text><path d="M24 40 V170" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
-  o += anti ? `<text x="296" y="210" font-size="12" font-weight="800">5′</text><text x="296" y="66" font-size="12" font-weight="800">3′</text><path d="M300 190 V80" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>` : `<text x="296" y="22" font-size="12" font-weight="800">5′</text><text x="296" y="196" font-size="12" font-weight="800">3′</text><path d="M300 40 V170" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
-  o += K.label(160, 214, anti ? 'antiparallel: A–T and G–C line up' : 'both 5′→3′ down: the partners do not match', {fs: 10.5, fw: 750});
-  return `<svg viewBox="0 0 320 220" role="img" aria-label="Two short DNA strands drawn as boxes. ${anti ? 'The partner strand runs 5′ to 3′ upward: antiparallel, and A pairs with T, G with C.' : 'Both strands run 5′ to 3′ downward: the bases do not pair.'}"><defs><marker id="${mk}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker></defs>${o}</svg>`; }
+/* the student's strand (5′ at the top) beside the other group's antiparallel strand, drawn as boxes (phosphate, sugar, base), with the base pairs */
+function strandSVG(seq){ const K = Art.kit(), mk = 'ar' + (++SID), n = seq.length, step = 56, y0 = 44, cp = compDNA(seq), yl = y0 + step * (n - 1), H = yl + 24 + 28 + 40;
+  const box = (x, y, t, c) => `<rect x="${x}" y="${y}" width="40" height="24" rx="5" fill="${c}" stroke="#334155"/><text x="${x + 20}" y="${y + 16}" font-size="12" font-weight="700" text-anchor="middle">${t}</text>`;
+  let o = `<rect width="320" height="${H}" fill="#fff"/>`;
+  for (let i = 0; i < n; i++){ const y = y0 + step * i;
+    o += box(40, y - 28, 'P', '#fde68a') + box(40, y, 'sugar', '#dbeafe') + box(90, y, seq[i], '#dcfce7') + box(190, y, cp[i], '#fee2e2') + box(240, y, 'sugar', '#dbeafe') + box(240, y + 28, 'P', '#fde68a');
+    o += `<line x1="132" y1="${y + 12}" x2="188" y2="${y + 12}" stroke="#16a34a" stroke-width="2" stroke-dasharray="4 3"/>`; }
+  o += `<text x="18" y="22" font-size="12" font-weight="800">5′</text><text x="18" y="${yl + 40}" font-size="12" font-weight="800">3′</text><path d="M24 ${y0} V${yl + 14}" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
+  o += `<text x="296" y="${y0 - 6}" font-size="12" font-weight="800">3′</text><text x="296" y="${yl + 66}" font-size="12" font-weight="800">5′</text><path d="M300 ${yl + 48} V${y0 + 4}" stroke="#475569" stroke-width="2" marker-end="url(#${mk})"/>`;
+  o += K.label(160, H - 12, `5′-${seq}-3′ beside 3′-${cp}-5′: antiparallel`, {fs: 10.5, fw: 750});
+  return `<svg viewBox="0 0 320 ${H}" role="img" aria-label="Your strand, 5′-${seq}-3′ from top to bottom, drawn as boxes beside the other group’s strand, 3′-${cp}-5′. The partner strand runs the opposite way (antiparallel), and each base pairs: A with T, G with C."><defs><marker id="${mk}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker></defs>${o}</svg>`; }
 const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'dna', name: 'A.1 The sugar in DNA'}, {id: 'rna', name: 'The sugar in RNA'}, {id: 'c2', name: 'The two sugars differ at'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'c2' ? ['C1′', 'C2′', 'C3′', 'C5′'] : ['Ribose', 'Deoxyribose', 'Glucose'], want: r => ({dna: 'Deoxyribose', rna: 'Ribose', c2: 'C2′'})[r.id],
     why: r => r.id === 'c2' ? {'C1′': 'Both sugars have –OH on C1′ (where the base bonds).', 'C3′': 'Both have –OH on C3′ (it joins the next nucleotide).', 'C5′': 'Both have CH₂OH at C5′.'} : {Glucose: 'Glucose is a six-carbon sugar; nucleic acid sugars have five carbons.', [r.id === 'dna' ? 'Ribose' : 'Deoxyribose']: r.id === 'dna' ? 'Ribose is the RNA sugar. DNA = deoxyribonucleic acid.' : 'Deoxyribose is the DNA sugar.'},
@@ -156,15 +155,28 @@ const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'dna', name: 'A.1 The sugar
    to deoxyribose and makes the nucleotide in the studio's kit (purple 5-hole P ball; a phosphoric acid model and an NH₃ model, the N that stands
    for the base, set out beside it; the two waters are built too), then draws it (?embed=1&mol=nucleotide&from=ribose). A.3 and A.4 are built in
    Peptide Party!'s Nucleic Acid Bench: each pair is lined up and its hydrogen bonds drawn (A–C: ✋ no H bonds), and the strand is joined (water
-   out), its ends labeled, and a partner strand turned antiparallel (5′-GA-3′, the first two bases of the A.5 strand). Each is checked against the
-   game's key; Show Answer comes only after 3 tries there. The report-sheet rows below each build open once it is done. */
+   out), its ends labeled, and a partner strand built beside it (its bases chosen, turned antiparallel, its ends labeled). Each is checked
+   against the game's key; Show Answer comes only after 3 tries there. The report-sheet rows below each build open once it is done.
+   A.4 strand (Dr. Dan 2026-12-03: "lets make all dna strands different"): each student's own 8-base strand, from the same per-student seed as
+   order() (the saved start time, so it stays the same across reloads). 4^8 = 65,536 strands: in a class of 40 the chance that any two
+   students share one is about 1.2% (a 4-base strand, 256 strands, would be about 95%). A student who already finished the old 5′-GA-3′
+   strand (Lab.S.gf.a4s.done['strand-ga']) keeps it. */
 const GFS = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [{id: 'deoxyribose', label: 'Deoxyribose'}, {id: 'ribose', label: 'Ribose, from your deoxyribose model', from: 'deoxyribose'}]});
 const GFN = GameFrame.make({key: 'a2n', game: 'lewisstructures', param: 'mol', items: [{id: 'nucleotide', label: 'Nucleotide, from your sugar model', from: 'ribose'}]});
-const PAIRS = ['AT', 'GC', 'AC'], NSEQ = 'GA';
+/* Dr. Dan 2026-12-03 ("it needs to be 5 for phosphodiester linkages... maybe make a note that it can violate the octet rule"): the same note as
+   the kit's purple P ball (lewisstructures/assets/kit3d.js EL.P.note) */
+const P_NOTE = 'Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds (P=O plus three P–O), so it goes past the octet rule. Elements in period 3 and below can do this.';
+const PAIRS = ['AT', 'GC', 'AC'], NLEN = 8;
+/* a strand of n bases from a seed (pure; the seed is the student's saved start time) */
+function seqFor(seed, n){ let h = 2166136261; for (const ch of String(seed) + 'nseq') h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; let o = '';
+  for (let i = 0; i < n; i++){ h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; o += 'ACGT'[h >>> 30]; } return o; }
+const myStrand = () => { const gf = L.S.gf && L.S.gf.a4s; return gf && gf.done && gf.done['strand-ga'] ? 'GA' : seqFor(L.S.started, NLEN); };
+const spaced1 = q => q.split('').join(' ');
 const GFP = GameFrame.make({key: 'a3p', game: 'aminoacids', noun: 'pair', items: PAIRS.map(p => ({id: 'pair-' + p.toLowerCase(), label: `${p[0]} and ${p[1]}`, q: `mode=na&task=pair&bases=${p}`,
   tip: 'Push the two bases together in Peptide Party! below, draw each hydrogen bond (or tap ✋ if none can form), and tap Check Answer.'}))});
-const GFT = GameFrame.make({key: 'a4s', game: 'aminoacids', noun: 'strand', items: [{id: 'strand-' + NSEQ.toLowerCase(), label: 'Your two-nucleotide strand', q: `mode=na&task=strand&seq=${NSEQ}`,
-  tip: 'Join the two nucleotides in Peptide Party! below, label the ends, line up the other group’s strand, and tap Check Answer.'}]});
+const GFT = GameFrame.make({key: 'a4s', game: 'aminoacids', noun: 'strand', get items(){ const q = myStrand();
+  return [{id: 'strand-' + q.toLowerCase(), label: q.length === 2 ? 'Your two-nucleotide strand' : `Your strand (${q.length} nucleotides: ${spaced1(q)}, top to bottom)`, q: `mode=na&task=strand&seq=${q}`,
+    tip: q.length === 2 ? 'Join the two nucleotides in Peptide Party! below, label the ends, line up the other group’s strand, and tap Check Answer.' : `Your strand is your own: ${spaced1(q)} from top to bottom. Join the nucleotides in Peptide Party! below (one water for each join), label the ends, build the other group’s strand beside it (choose each base, turn it), and tap Check Answer.`}]; }});
 const pairDone = p => GFP.done('pair-' + p.toLowerCase());
 const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'p', name: 'A.2(a) The phosphate bonds to the O on'}, {id: 'b', name: 'A.2(b) The base’s N bonds to'}, {id: 'w', name: 'Each bond forms by removing'}, {id: 'r', name: 'This kind of reaction is'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({p: ['C1′', 'C2′', 'C3′', 'C5′'], b: ['C1′', 'C2′', 'C4′', 'C5′'], w: ['an –H and an –OH (one water)', 'two –H atoms (H₂)', 'nothing: the atoms just add'], r: ['Condensation', 'Hydrolysis', 'Addition']})[r.id],
@@ -190,12 +202,12 @@ const aDone = () => A1.done() && A2.done() && A3.done() && A4.done() && GFT.allD
 function renderMod(el){
   el.innerHTML = `<h2>🧬 A. Nucleotide and base-pair models</h2>
    <h3>A.1 Sugars</h3>${GFS.html()}${GFS.done('deoxyribose') ? `<div class="mrow"><div class="plate">${sugarSVG(false)}</div>${GFS.allDone() ? `<div class="plate">${sugarSVG(true)}</div>` : ''}</div>` : ''}${A1.html()}
-   <h3>A.2 Nucleotide</h3>${GFS.allDone() ? GFN.html() : '<p class="tip">Build your sugars in A.1 first: the nucleotide starts from your ribose model.</p>'}
+   <h3>A.2 Nucleotide</h3>${GFS.allDone() ? `<p class="tip">${esc(P_NOTE)}</p>` + GFN.html() : '<p class="tip">Build your sugars in A.1 first: the nucleotide starts from your ribose model.</p>'}
      ${GFN.allDone() ? `<div class="mrow"><div class="plate">${nucSVG(true, true)}</div><div>${A2.html()}
      ${A2.done() ? fb('✅ Nucleotide built; two water molecules came out.', 'good') + L.gameCard('nuc', 'nucleicacids', '?topic=nucleo', 'Sort more nucleosides and nucleotides in the game.') : ''}</div></div>` : ''}
    <h3>A.3 Base pairs</h3>${GFP.html()}
    ${PAIRS.filter(pairDone).map(p => `<div class="mrow"><div class="plate">${pairSVG(p[0], p[1], true)}</div></div>`).join('')}${A3.html()}
-   <h3>A.4 Antiparallel strands</h3>${GFT.html()}${GFT.allDone() ? `<div class="mrow"><div class="plate">${strandSVG(true)}</div><div>${A4.html()}
+   <h3>A.4 Antiparallel strands</h3>${GFT.html()}${GFT.allDone() ? `<p>Your strand: <b>5′-${myStrand()}-3′</b>. The other group’s strand beside it: <b>3′-${compDNA(myStrand())}-5′</b>.</p><div class="mrow"><div class="plate">${strandSVG(myStrand())}</div><div>${A4.html()}
      ${A4.done() ? fb('✅ 5′ and 3′ ends labeled; the strands run in opposite directions.', 'good') + L.gameCard('backbone', 'nucleicacids', '?topic=backbone', 'Practice the backbone and 5′→3′ direction on more strands in the game.') : ''}</div></div>` : ''}
    <h3>A.5 Complementary strands</h3>${A5.html()}
    ${aDone() ? fb('✅ Part A done. Take the models apart and return every piece to the kit.', 'good') + L.nextBtn('dna', 'Go to Part B') : ''}`;
@@ -610,7 +622,7 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
 function dataHTML(){ const b = BR(), p = P();
-  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + `<p>A.1 ${GFS.line()}</p>` + A1.table() + `<p>A.2 ${GFN.line()}</p>` + A2.table() + `<p>A.3 ${GFP.line()} A.4 ${GFT.line()} ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
+  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + `<p>A.1 ${GFS.line()}</p>` + A1.table() + `<p>A.2 ${GFN.line()}</p>` + A2.table() + `<p>A.3 ${GFP.line()} A.4 ${GFT.line()} ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<p>A.4 Your strand: 5′-${myStrand()}-3′; the other group’s strand: 3′-${compDNA(myStrand())}-5′${GFT.allDone() ? '' : ' (not built yet)'}.</p><div style="width:240px">${strandSVG(myStrand())}</div>` + A4.table() + A5.table())
   + sec('B. Strawberry DNA', `<table><tr><th>B.1 Mass of strawberry; fresh or frozen</th><td>${esc(b.wRec || '—')} g; ${cv('b1_ff_a')}</td></tr><tr><th>B.3 Mashed mixture (mashed ${b.mashT} s)</th><td>${esc(b.obs3)}</td></tr><tr><th>B.4 Filtrate</th><td>${esc(b.obs4)}</td></tr><tr><th>Alcohol used; volume</th><td>${cv('b6_al_a')}; ${cv('b6_v_a')}</td></tr></table><h3>B.6–B.7 Class results (observation; amount)</h3>` + DNA.table())
   + sec(`C. TLC (unknown ${esc(S().unkLetter)})`, `<div style="width:260px">${tlcReady() ? plateSVG(p, {uv: false, sc: 24}) : ''}</div><p>Sketch: pencil origin at ${p.origin || '—'} cm; spots circled. Plates used: ${S().plates + 1}.</p>`)
   + sec('Technique notes', `<ul>${S().notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
@@ -658,6 +670,10 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (!(berryF(true, 'gentle') > berryF(false, 'gentle') && berryF(false, 'hard') < berryF(false, 'gentle'))) bad('frozen gives more, hard squeeze gives less');
   if (amount(dnaYield(mashF(120, 0) * berryF(false, false), {al: 'cold', how: 'layer', mx: 'still', t: 150})) !== 'A lot') bad('fresh berry, careful work: a lot');
   const o1 = order(3, 'x'); if (o1.join() !== order(3, 'x').join() || [...o1].sort().join() !== '0,1,2') bad('seeded pick order');
+  { const a = seqFor('2026-12-03T17:00:00.000Z', NLEN), seen = new Set(Array.from({length: 400}, (_, i) => seqFor('2026-12-03T17:' + String(i).padStart(5, '0') + 'Z', NLEN)));
+    if (a !== seqFor('2026-12-03T17:00:00.000Z', NLEN) || !/^[ACGT]{8}$/.test(a)) bad('per-student strand: not stable or not 8 bases');
+    if (seen.size < 395 || new Set([...seen].join('')).size !== 4) bad('per-student strand: seeds do not give different strands (' + seen.size + ' of 400)');
+    if (!/^[ACGT]{8}$/.test(myStrand()) && myStrand() !== 'GA') bad('this student’s strand'); }
   if (pairHB('A', 'T').n !== 2 || pairHB('G', 'C').n !== 3 || pairHB('A', 'C').fit) bad('base pairing');
   if (compDNA('GATTCAGC') !== 'CTAAGTCG' || compRNA('GATTCAGC') !== 'CUAAGUCG' || hbCount('ATGCCGTA') !== 20) bad('strands');
   if (!(RF.A > RF.T && RF.T > RF.U && RF.U > RF.C)) bad('Rf order');
