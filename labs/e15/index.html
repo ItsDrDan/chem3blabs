@@ -44,6 +44,7 @@ table.codon td{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
 <script src="../../shared/art.js?v=3"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb, clamp} = L;
@@ -147,7 +148,11 @@ function strandSVG(anti){ const K = Art.kit(), mk = 'ar' + (++SID); let o = `<re
 const A1 = Bench.choiceTable({key: 'a1', rows: [{id: 'dna', name: 'A.1 The sugar in DNA'}, {id: 'rna', name: 'The sugar in RNA'}, {id: 'c2', name: 'The two sugars differ at'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'c2' ? ['C1′', 'C2′', 'C3′', 'C5′'] : ['Ribose', 'Deoxyribose', 'Glucose'], want: r => ({dna: 'Deoxyribose', rna: 'Ribose', c2: 'C2′'})[r.id],
     why: r => r.id === 'c2' ? {'C1′': 'Both sugars have –OH on C1′ (where the base bonds).', 'C3′': 'Both have –OH on C3′ (it joins the next nucleotide).', 'C5′': 'Both have CH₂OH at C5′.'} : {Glucose: 'Glucose is a six-carbon sugar; nucleic acid sugars have five carbons.', [r.id === 'dna' ? 'Ribose' : 'Deoxyribose']: r.id === 'dna' ? 'Ribose is the RNA sugar. DNA = deoxyribonucleic acid.' : 'Deoxyribose is the DNA sugar.'},
-    right: r => r.id === 'c2' ? 'Deoxy = missing an oxygen: only –H on C2′.' : '', hints: () => ['Swap the C2′ group on the model and read the label.'], open: () => S().sug.seenR}]});
+    right: r => r.id === 'c2' ? 'Deoxy = missing an oxygen: only –H on C2′.' : '', hints: () => ['Compare your two models at C2′.'], open: () => GFS.allDone()}]});
+/* A.1 sugars (2026-12-03, INTERACTIVE-2026-12-03.md; it was one swap button): deoxyribose is built in Lewis Structure Studio's model kit (lab-only
+   ring molecule, ?embed=1&mol=deoxyribose), then the student's own model is converted to ribose (&from=deoxyribose, the kit's H → OH), each checked
+   against the key. A.2–A.4 stay answer-driven pictures: the kit engine has no P ball, and no engine builds base pairs or strands. */
+const GFS = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [{id: 'deoxyribose', label: 'Deoxyribose'}, {id: 'ribose', label: 'Ribose, from your deoxyribose model', from: 'deoxyribose'}]});
 const A2 = Bench.choiceTable({key: 'a2', rows: [{id: 'p', name: 'A.2(a) The phosphate bonds to the O on'}, {id: 'b', name: 'A.2(b) The base’s N bonds to'}, {id: 'w', name: 'Each bond forms by removing'}, {id: 'r', name: 'This kind of reaction is'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({p: ['C1′', 'C2′', 'C3′', 'C5′'], b: ['C1′', 'C2′', 'C4′', 'C5′'], w: ['an –H and an –OH (one water)', 'two –H atoms (H₂)', 'nothing: the atoms just add'], r: ['Condensation', 'Hydrolysis', 'Addition']})[r.id],
     want: r => ({p: 'C5′', b: 'C1′', w: 'an –H and an –OH (one water)', r: 'Condensation'})[r.id],
@@ -171,7 +176,7 @@ const A5 = Bench.choiceTable({key: 'a5', rows: [{id: 'd', name: 'A.5(a) Compleme
 const aDone = () => A1.done() && A2.done() && A3.done() && A4.done() && S().anti && A5.done();
 function renderMod(el){ const s = S(), sg = s.sug, a2 = L.cdone('a2_p_a'), b2 = L.cdone('a2_b_a');
   el.innerHTML = `<h2>🧬 A. Nucleotide and base-pair models</h2>
-   <h3>A.1 Sugars</h3><div class="mrow"><div class="plate">${sugarSVG(sg.rib)}</div><div><p class="tip">Your model is ${sg.rib ? 'ribose' : 'deoxyribose'}. Swap the group on C2′ to convert it.</p><div class="btnrow"><button class="btn go" id="sw">${sg.rib ? 'Replace the –OH on C2′ with –H' : 'Replace the –H on C2′ with –OH'}</button></div>${A1.html()}</div></div>
+   <h3>A.1 Sugars</h3>${GFS.html()}${GFS.done('deoxyribose') ? `<div class="mrow"><div class="plate">${sugarSVG(false)}</div>${GFS.allDone() ? `<div class="plate">${sugarSVG(true)}</div>` : ''}</div>` : ''}${A1.html()}
    <h3>A.2 Nucleotide</h3><div class="mrow"><div class="plate">${nucSVG(a2, b2)}</div><div><p class="tip">Join phosphoric acid and a base to deoxyribose. The model updates as you answer.</p>${A2.html()}
      ${A2.done() ? fb('✅ Nucleotide built; two water molecules came out.', 'good') + L.gameCard('nuc', 'nucleicacids', '?topic=nucleo', 'Sort more nucleosides and nucleotides in the game.') : ''}</div></div>
    <h3>A.3 Base pairs</h3><p class="tip">Push each pair together and see whether each N–H points at an O or N.</p>
@@ -181,7 +186,7 @@ function renderMod(el){ const s = S(), sg = s.sug, a2 = L.cdone('a2_p_a'), b2 = 
    <h3>A.5 Complementary strands</h3>${A5.html()}
    ${aDone() ? fb('✅ Part A done. Take the models apart and return every piece to the kit.', 'good') + L.nextBtn('dna', 'Go to Part B') : ''}`;
   [A1, A2, A3, A4, A5].forEach(t => t.wire(el));
-  on('sw', () => { sg.rib = !sg.rib; if (sg.rib) sg.seenR = true; save(); rer(); });
+  GFS.wire(el, rer);
   on('flip', () => { s.anti = !s.anti; if (s.anti) s.seenAnti = true; save(); rer(); });
   el.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { s.pairs[b.dataset.pr] = 1; save(); rer(); }); }
 
@@ -593,7 +598,7 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
 function dataHTML(){ const b = BR(), p = P();
-  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + A1.table() + A2.table() + `<p>A.4 Strands turned antiparallel: ${S().anti ? 'done' : '—'}. ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
+  return L.reportHeader('Data') + sec('A. Models', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="width:220px">${sugarSVG(false)}</div><div style="width:220px">${sugarSVG(true)}</div><div style="width:300px">${nucSVG(true, true)}</div></div>` + `<p>A.1 ${GFS.line()}</p>` + A1.table() + A2.table() + `<p>A.4 Strands turned antiparallel: ${S().anti ? 'done' : '—'}. ${L.gameLine('nuc', 'nucleicacids')}; ${L.gameLine('backbone', 'nucleicacids')}.</p>` + A3.table() + `<div style="width:280px">${strandSVG(true)}</div>` + A4.table() + A5.table())
   + sec('B. Strawberry DNA', `<table><tr><th>B.1 Mass of strawberry; fresh or frozen</th><td>${esc(b.wRec || '—')} g; ${cv('b1_ff_a')}</td></tr><tr><th>B.3 Mashed mixture (mashed ${b.mashT} s)</th><td>${esc(b.obs3)}</td></tr><tr><th>B.4 Filtrate</th><td>${esc(b.obs4)}</td></tr><tr><th>Alcohol used; volume</th><td>${cv('b6_al_a')}; ${cv('b6_v_a')}</td></tr></table><h3>B.6–B.7 Class results (observation; amount)</h3>` + DNA.table())
   + sec(`C. TLC (unknown ${esc(S().unkLetter)})`, `<div style="width:260px">${tlcReady() ? plateSVG(p, {uv: false, sc: 24}) : ''}</div><p>Sketch: pencil origin at ${p.origin || '—'} cm; spots circled. Plates used: ${S().plates + 1}.</p>`)
   + sec('Technique notes', `<ul>${S().notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
@@ -669,7 +674,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
   const cur = () => { const k = Lab.S.bench.dna.cur.split('|'); return [TUBES.find(t => t.id === k[0]), {id: 'sp'}]; };
   L.go('intro'); solve();
-  L.go('mod'); click('#sw'); solve(); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve();
+  L.go('mod'); GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); L.go('mod'); solve(); ['AT', 'GC', 'AC'].forEach(p => click(`[data-pr="${p}"]`)); solve(); click('#flip'); solve();
   L.go('dna'); q('[data-bp="bal"]').click(); await sleep(50); q('[data-bz="bal"]').click(); click('#inBoat'); await sleep(1400); q('#bi_bal').value = q('#br_bal').textContent.replace(/[^\d.]/g, ''); q('[data-br="bal"]').click(); solve();
   click('#buf'); click('#seal'); for (let i = 0; i < 4; i++) click('#mG'); click('#mD'); typeIn(q('#obs3'), 'smooth red slurry with no large pieces'); click('#pour'); for (let i = 0; i < 5; i++) click('#fW'); click('#fD'); typeIn(q('#obs4'), 'bright red clear thin liquid');
   grid('dna', 'white strands at the interface after a minute; a white clump wound on the stick'); L.go('dna'); solve();

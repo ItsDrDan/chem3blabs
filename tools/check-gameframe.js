@@ -11,6 +11,9 @@
    and e11 A.2–A.4 are Peptide Party! (aminoacids) Zwitterion & pH frames (q mode=zw&aa=gly&form=…, done ids gly-zw …), built here by taps
    in the frame: move the –OH hydrogen onto N, set N + and O −, type the net charge, Check Answer. Each case may name a piece the frame's src
    must hold (srcHas); the frame's data-id must be the id.
+   2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks are builds checked against a key: e03 A.3 trans from cis, e07 A.3
+   isomers + propylamine, A.4 methylamine + HCl (Bond Voyage!), D.1/D.3 model changes (acetic acid ⇄ acetamide), e05 A.4 propanal/propanone and
+   A.6 (propanone → methyl acetate), e15 A.1 ribose from deoxyribose, and e12 A.2/A.4 in Peptide Party! (mode=build&seq=…&task=join|cut, by taps).
    Usage (from github/):  NODE_PATH=node_modules ~/.local/node/bin/node chem3blabs/tools/check-gameframe.js */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const GH = path.join(__dirname, '..', '..');
@@ -26,6 +29,11 @@ const LEWIS = async fr => { await fr.evaluate(() => { const g = organicLayout(q.
 const ZWB = async (fr, pg) => { const tap = async sel => { const h = await fr.$(sel); await h.scrollIntoViewIfNeeded(); const bb = await h.boundingBox(); await pg.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
   await tap('.zw-kit [data-za="9"]'); await tap('.zw-kit [data-za="0"]'); await tap('.zw-kit [data-za="0"]'); await fr.click('.zw-bar [data-zch="1"]');
   await tap('.zw-kit [data-za="4"]'); await fr.click('.zw-bar [data-zch="-1"]'); await fr.fill('.zw-net input', '0'); await fr.click('#checkBtn'); };
+/* Peptide Party! class-peptide steps by taps: your amino acid after the chain, the chain's –OH (oh-1) and your H (h-2) out as water; then the bond to yours (pb-1) */
+const PEPJ = async (fr, pg) => { await fr.evaluate(() => { document.querySelector(`#questionArea .chip[data-k="${pepUrl.seq[2]}"]`).click();
+    ['oh-1', 'h-2'].forEach(g => document.querySelector(`#questionArea .grp.hit[data-g="${g}"]`).dispatchEvent(new MouseEvent('click', {bubbles: true}))); document.querySelector('#questionArea .cutbtn').click(); });
+  await pg.waitForTimeout(900); await fr.click('#checkBtn'); };
+const PEPC = async fr => { await fr.evaluate(() => { document.querySelector('#questionArea .grp.hit[data-g="pb-1"]').dispatchEvent(new MouseEvent('click', {bubbles: true})); document.querySelector('#questionArea .addw').click(); }); await fr.click('#checkBtn'); };
 const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
 const CASES = [
   ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
@@ -38,9 +46,24 @@ const CASES = [
   ['e11', 'models', 'a2', 'gly-zw', 'gly-base', ZWB, () => !!document.querySelector('#c_a2q_z'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y')), 'aminoacids/?embed=1&mode=zw&aa=gly&form=zw'],
   ['e07', 'a', 'a1', 'ammonia', 'methylamine', LEWIS, () => !!document.querySelector('#c_a1_nh3_f')],
   ['e07', 'a', 'a4', 'methylammonium', '', LEWIS, () => !!document.querySelector('#c_a4_bonds_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y'));
-    ISO.forEach(T => { S().iso[T.id] = T.g.slice(); CK('iso_' + T.id).ok = true; }); ok('^isoc_|^a4_site_'); }, 'mol=methylammonium&from=methylamine'],
-  ['e07', 'dm', 'd1', 'acetamide', '', RX('CC(=O)N'), () => !!document.querySelector('#c_dm1_eq_a'), () => { S().mark = 1; ok('^dm1_rm_'); }],
-  ['e07', 'dm', 'd3', 'acetamideHydrolysis', '', RX('CC(=O)O'), () => !!document.querySelector('#c_dm3_hq_a'), () => { S().mark = 1; GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }],
+    GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); GF3B.mark('propylamine', 'y'); ok('^isoc_|^a4_site_'); }, 'mol=methylammonium&from=methylamine'],
+  ['e07', 'dm', 'd1', 'acetamide', '', RX('CC(=O)N'), () => !!document.querySelector('#c_dm1_eq_a'), () => { ok('^dm1_rm_'); GFM1.mark('acetamide', 'y'); }],
+  ['e07', 'dm', 'd3', 'acetamideHydrolysis', '', RX('CC(=O)O'), () => !!document.querySelector('#c_dm3_hq_a'), () => { GFM1.mark('acetamide', 'y'); GFD1.mark('acetamide', 'y'); GFM3.mark('acetic-acid', 'y'); ok('^dm1_|^dm3_brk_'); }],
+  /* 2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks, built against a key */
+  ['e03', 'models', 'a3', 'trans-2-butene', '', LEWIS, () => !!document.querySelector('[data-go="props"]'), () => { GFA.cfg.items.forEach(it => GFA.mark(it.id, 'y')); ok('^mod_|^a3_'); }, 'mol=trans-2-butene&from=cis-2-butene'],
+  ['e07', 'a', 'a3', 'ethylmethylamine', '', LEWIS, () => !!document.querySelector('#c_isoc_ip_n'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.mark('isopropylamine', 'y'); }],
+  ['e07', 'a', 'a3b', 'propylamine', '', LEWIS, () => !!document.querySelector('#c_isoc_pr_n'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); ok('^isoc_(ip|em)_'); }],
+  ['e07', 'a', 'a4eq', 'methylamineHCl', '', RX('C[NH3+]'), () => !!document.querySelector('#c_a4_nm_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); GF3B.mark('propylamine', 'y');
+    GF4.mark('methylammonium', 'y'); ok('^isoc_|^a4_(site|bonds)_|^a4q$'); }],
+  ['e07', 'dm', 'm1', 'acetamide', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d1"]'), () => { ok('^dm1_rm_'); }, 'mol=acetamide&from=acetic-acid'],
+  ['e07', 'dm', 'm3', 'acetic-acid', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d3"]'), () => { GFM1.mark('acetamide', 'y'); GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }, 'mol=acetic-acid&from=acetamide'],
+  ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
+  ['e05', 'models', 'a6', 'methyl-acetate', '', LEWIS, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=methyl-acetate&from=propanone'],
+  ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
+  ['e12', 'pep', 'a2', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
+    const A = S().A; A.tape = true; A.added = A.si; Lab.save(); return gfPep('join').cfg.items[0].id; }, '', PEPJ, () => !!document.querySelector('#c_a2s'), null, '&task=join'],
+  ['e12', 'pep', 'a4', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
+    const A = S().A; A.tape = true; A.added = A.si; gfPep('join').mark(gfPep('join').cfg.items[0].id, 'y'); Lab.go('pep'); ok('^a2|^a3'); A.added = A.n; A.removed = A.n - 1 - A.si; Lab.save(); return gfPep('cut').cfg.items[0].id; }, '', PEPC, () => !!document.querySelector('#apart'), null, '&task=cut'],
   ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('#tape')],
   ['e05', 'models', 'a5', 'propanalOx', '', RX('CCC(=O)O'), () => !!document.querySelector('#c_aq_ox_a'), () => { ok('^a13_|^aq_(mf|iso)_'); S().demo.iso = 1; }],
   ['e05', 'models', 'a7', 'propanoneRed', '', RX('CC(O)C'), () => !!document.querySelector('#c_aq_red_a'), () => { ok('^a13_|^aq_(mf|iso|ox|k|pred)_'); S().demo.iso = S().demo.k = 1; DEMOS[1].gf.mark('propanalOx', 'y'); }],
@@ -76,7 +99,7 @@ const CASES = [
     if (await pg.evaluate(([k, id]) => ((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id]) !== 'y') fail(tag, 'a correct build did not unlock the step');
     if (!await pg.evaluate(rowOpen)) fail(tag, 'question row did not open after the build');
     if (next) { const s2 = await pg.getAttribute(sel, 'data-id'); if (s2 !== next) fail(tag, 'next model not loaded: ' + s2); }
-    if (game === 'aminoacids' && await pg.evaluate(([k, id]) => Lab.S.gf[k].charge[id], [key, id]) !== 0) fail(tag, 'the net charge from the done message was not kept');
+    if (game === 'aminoacids' && /mode=zw/.test(src) && await pg.evaluate(([k, id]) => Lab.S.gf[k].charge[id], [key, id]) !== 0) fail(tag, 'the net charge from the done message was not kept');
     errs.forEach(e => fail(tag, 'console: ' + e)); await ctx.close(); }
   /* offline: the game cannot load, so the fallback line shows and lets the student go on */
   { n++; const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage();

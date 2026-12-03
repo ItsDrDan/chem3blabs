@@ -101,18 +101,22 @@ function butSVG(twist, trans){ const K = Art.kit(); let o = K.room(360, 200, 176
   o += C(L1, y) + C(R1, y) + K.label(180, 24, trans ? 'trans-2-butene' : 'cis-2-butene', {fs: 12, fw: 750});
   if (twist >= 60) o += K.label(180, 166, 'The two bonds of C=C would have to stretch apart (break)', {fs: 10.5, fill: '#b3261e'});
   return `<svg viewBox="0 0 360 200" role="img" aria-label="Model of ${trans ? 'trans' : 'cis'}-2-butene${twist ? ', twisted ' + twist + ' degrees: the double-bond springs are stretched' : ''}.">${K.defs()}${o}</svg>`; }
+/* A.3 instructor check (2026-12-03, INTERACTIVE-2026-12-03.md; it was a "pull a bond out" button and a confirm): trans-2-butene is built in the studio's
+   model kit from the student's own cis-2-butene (&from=cis-2-butene), checked against the key (the CH₃ groups on opposite sides), then both models
+   are shown side by side. The twist demonstration stays. */
+const GFT = GameFrame.make({key: 'a3', game: 'lewisstructures', param: 'mol', items: [{id: 'trans-2-butene', label: 'trans-2-Butene, from your cis-2-butene model', from: 'cis-2-butene'}]});
 function renderModels(el){ const s = S();
   el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1: build each model with the model kit, then draw it (lone pairs included). A.2: once a model is right, pick its condensed or skeletal structure.</p>${GFA.html()}${MOD.html(built())}
-   <h3>A.3 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, s.trans)}</div><div class="ctl">
-   <p>Hold the left carbon still and twist the right one.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button><button class="btn" id="mk" ${s.twist >= 60 || s.trans ? '' : 'disabled'}>${s.trans ? 'Show cis again' : 'Build trans-2-butene (pull a bond out)'}</button></div>
-   ${s.twist >= 60 ? fb('The springs of the double bond stretch and pull the carbon back. It will not turn without breaking a bond.', 'warn') : ''}${A3.html()}
-   ${s.trans && A3.done() ? fb('✅ cis and trans models built side by side.', 'good') + L.gameCard('ct', 'stereochemistry', '?topic=ct', 'Practice telling cis from trans on more alkenes in the game.') : s.trans ? '' : '<p class="tip">Now build trans-2-butene too.</p>'}</div></div>
+   <h3>A.3 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, false)}</div><div class="ctl">
+   <p>Hold the left carbon still and twist the right one.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button></div>
+   ${s.twist >= 60 ? fb('The springs of the double bond stretch and pull the carbon back. It will not turn without breaking a bond.', 'warn') : ''}${A3.html()}</div></div>
+   ${A3.done() ? (GFA.done('cis-2-butene') ? `${GFT.allDone() ? '' : '<p class="tip">Now build trans-2-butene. Instructor check: your cis-2-butene and trans-2-butene models side by side.</p>'}${GFT.html()}` : '<p class="tip">Build cis-2-butene in A.1 first: trans-2-butene is made from it.</p>') : ''}
+   ${GFT.allDone() ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, false)}</div><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, true)}</div></div>` + L.gameCard('ct', 'stereochemistry', '?topic=ct', 'Practice telling cis from trans on more alkenes in the game.') : ''}
    ${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
-  GFA.wire(el, rer); MOD.wire(el); A3.wire(el);
+  GFA.wire(el, rer); GFT.wire(el, rer); MOD.wire(el); A3.wire(el);
   $('tw').onclick = () => { s.twist = Math.min(90, s.twist + 30); save(); rer(); }; $('tw0').onclick = () => { s.twist = 0; save(); rer(); };
-  $('mk').onclick = () => { s.trans = !s.trans; s.seenTrans = true; s.twist = 0; save(); rer(); };
-  L.scene(el.querySelector('.bench .scene'), [{box: [228, 44, 92, 112], label: 'Right carbon', tap: '#tw', verb: 'tap to twist it 30°'}, {box: [150, 76, 60, 48], label: 'Double bond', tap: '#mk', verb: s.trans ? 'tap to show cis again' : 'tap to pull a bond out'}]); }
-const modelsDone = () => GFA.allDone() && MOD.done() && A3.done() && !!S().seenTrans;
+  L.scene(el.querySelector('.bench .scene'), [{box: [228, 44, 92, 112], label: 'Right carbon', tap: '#tw', verb: 'tap to twist it 30°'}]); }
+const modelsDone = () => GFA.allDone() && MOD.done() && A3.done() && GFT.allDone();
 
 /* ======================= B. color, odor, state ======================= */
 const SUBS = [
@@ -367,7 +371,7 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', `<p>A.1 ${GFA.line()}</p>` + MOD.table() + A3.table()) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', `<p>A.1 ${GFA.line()}</p>` + MOD.table() + A3.table() + `<p>A.3 ${GFT.line()}</p>`) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
   + sec('C. Solubility', C1.table() + C2.table() + ORGC.table()) + sec('D. Combustion (Unknown #' + S().unk.num + ')', COMB.table()) + sec('E. Bromine test', BRG.table() + E3.table()) + sec('F. KMnO₄ test', KMG.table())
   + sec('G. Unknown #' + S().unk.num, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1 Names', QN.table()) + sec('Q.5', Q5.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -444,7 +448,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 60; j++){ const w = q('[data-bwait]'), lamp = w && /5–10 minutes/.test(w.closest('li').textContent), cur = lamp && (S().bench.br || {}).cur, R = cur ? BRG.rec({id: cur.split('|')[0]}, {id: 'br'}) : null;
       const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || (R && (R.t.w2 || 0) < 300 ? w : null) || q('[data-bnext]') || w; if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); Object.values(MID).forEach(id => GFA.mark(id, 'y')); solve(); q('#tw').click(); q('#tw').click(); q('#mk').click(); solve();
+  L.go('intro'); solve(); L.go('models'); Object.values(MID).forEach(id => GFA.mark(id, 'y')); solve(); q('#tw').click(); q('#tw').click(); solve(); GFT.mark('trans-2-butene', 'y'); L.go('models'); solve();
   L.go('props'); SUBS.forEach(r => { q(`[data-lk="${r.id}"]`).click(); q(`[data-fa="${r.id}"]`).click(); q(`[data-wf="${r.id}"]`).click(); });
   SUBS.forEach(r => { S().bq = r.id; L.go('props'); solve(); q('#c_mp_' + r.id).value = r.mp; q(`[data-ck="mp_${r.id}"]`).click(); });
   grid('sol', 'two layers cyclohexane top, crystals dissolve clear one layer mix'); L.go('sol'); solve();

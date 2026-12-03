@@ -122,13 +122,18 @@ const AQ = Bench.choiceTable({key: 'aq', rows: AQ_ROWS,
       ox: {'1-Propanol (a 1° alcohol)': 'That would be a reduction ([H]): adding H atoms, not an O.', 'Propanone (a ketone)': 'An O went in between the C and the H: that makes –COOH.'}, k: {'Its C=O is too polar': 'Both C=O groups are polar. The difference is the H on the carbonyl carbon.', 'It has no oxygen to lose': 'Oxidation here adds an O; look for an H on the carbonyl carbon.'},
       pred: {'Acetone only': 'Acetone is the ketone: it should not react.', 'All three': 'Acetone has no H on its carbonyl carbon.', 'None of them': 'Two of them are aldehydes.'}, red: {'1-Propanol, a 1° alcohol': 'The new –OH is on the middle carbon.', 'Propanoic acid': 'That is oxidation, not reduction.'}})[r.id],
     hints: r => [({mf: 'Count C, H, O on each model.', iso: 'Isomers: same formula, different structure.', ox: 'Insert O between the carbonyl C and its H.', k: 'Look at what is bonded to the carbonyl carbon of propanone.', pred: 'Tollens’ oxidizes aldehydes only.', red: 'Add H to the O and H to the C.'})[r.id]]}]});
-const DEMOS = [{id: 'iso', t: 'A.4 Isomers', kind: 'both', btn: '🧩 Build both and count atoms', msg: 'Both models: 3 C, 6 H, 1 O.'}, {id: 'ox', t: 'A.5 Oxidize propanal', kind: 'al', btn: '➕ Insert an O between the carbonyl C and its H', msg: 'The –CHO is now –COOH.'},
-  {id: 'k', t: 'A.6 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'There is no H on that carbon: only two C–C bonds.'}, {id: 'red', t: 'A.7 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
+const DEMOS = [{id: 'iso', t: 'A.4 Isomers', kind: 'both', btn: '🧩 Build both and count atoms', msg: 'Both models are on the bench. Count the C, H and O atoms in each.'}, {id: 'ox', t: 'A.5 Oxidize propanal', kind: 'al', btn: '➕ Insert an O between the carbonyl C and its H', msg: 'The –CHO is now –COOH.'},
+  {id: 'k', t: 'A.6 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'Model done. Compare the bond you had to break with the one you broke on propanal.'}, {id: 'red', t: 'A.7 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
 /* Part A is shown one step at a time (phones): the A.1–A.3 table one compound at a time, then each model demonstration with its own
    questions. A finished row folds into one line, so the report-sheet content is all still there (and all of it is in the report). */
 const A13C = [['t', 'A.1 Aldehyde or ketone?'], ['f', 'A.2 Condensed formula'], ['iu', 'A.3 IUPAC name'], ['cn', 'A.3 Common name']];
 /* A.5 and A.7 (round C, 2026-12-02): the product is drawn in Bond Voyage! (shared/gameframe.js, ?embed=1&rx=propanalOx / propanoneRed, lab-only
-   reactions pinned to propanal and propanone). The demonstration counts as done once the drawing is right. A.4 and A.6 stay look-and-count steps. */
+   reactions pinned to propanal and propanone). The demonstration counts as done once the drawing is right.
+   A.4 and A.6 (2026-12-03, INTERACTIVE-2026-12-03.md; they were one confirm button each): A.4 builds propanal and propanone in the studio's model
+   kit; A.6 tries the same oxidation on the student's propanone model (&from=propanone): the only way to put the O in is to break a C–C bond (the
+   key is methyl acetate), which is the manual's point that a mild oxidizing agent cannot do it. */
+DEMOS.find(m => m.id === 'iso').gf = GameFrame.make({key: 'a4', game: 'lewisstructures', param: 'mol', items: [{id: 'propanal', label: 'Propanal (an aldehyde)'}, {id: 'propanone', label: 'Propanone (a ketone)'}]});
+DEMOS.find(m => m.id === 'k').gf = GameFrame.make({key: 'a6', game: 'lewisstructures', param: 'mol', items: [{id: 'methyl-acetate', label: 'Try to oxidize your propanone model', from: 'propanone'}]});
 DEMOS.find(m => m.id === 'ox').gf = GameFrame.make({key: 'a5', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanalOx', label: 'Propanal + [O]: draw the product'}]});
 DEMOS.find(m => m.id === 'red').gf = GameFrame.make({key: 'a7', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanoneRed', label: 'Propanone + [H]: draw the product'}]});
 const DEMOQ = {iso: ['mf', 'iso'], ox: ['ox'], k: ['k', 'pred'], red: ['red']};   /* the AQ rows that go with each demonstration */
@@ -139,7 +144,7 @@ const demoDone = m => !!S().demo[m.id] && DEMOQ[m.id].every(aqRowDone);
 const doneLine = (name, vals) => `<p class="rowdone" style="margin:4px 0">✓ <b>${esc(name)}</b>: ${vals.join(' · ')}</p>`;
 const valOf = (T, r, c) => esc(L.S.calc.v[T.kid(r, {id: c})] || '') + L.SA(T.kid(r, {id: c}));
 function renderModels(el){ const s = S(), d = s.demo; DEMOS.forEach(m => { if (m.gf && m.gf.allDone() && !d[m.id]){ d[m.id] = 1; save(); } });
-  const pic = m => m.id === 'iso' ? carbonylSVG('al', 0) + carbonylSVG('one', 0) : m.id === 'ox' ? carbonylSVG('al', d.ox ? 1 : 0) : m.id === 'k' ? carbonylSVG('one', d.k ? 1 : 0) : carbonylSVG('one', d.red ? 2 : 0);
+  const pic = m => m.id === 'iso' ? (d.iso ? carbonylSVG('al', 0) + carbonylSVG('one', 0) : '') : m.id === 'ox' ? carbonylSVG('al', d.ox ? 1 : 0) : m.id === 'k' ? carbonylSVG('one', d.k ? 1 : 0) : carbonylSVG('one', d.red ? 2 : 0);
   const aqRow = id => { const r = AQ_ROWS.find(x => x.id === id); return aqRowDone(id) ? doneLine(r.name, [valOf(AQ, r, 'a')]) : `<div class="qbox"><b>${esc(r.name)}</b>${L.cInput(AQ.kid(r, {id: 'a'}), 'Your answer')}</div>`; };
   const nextA = AK.find(r => !a13RowDone(r)), left = AK.filter(r => !a13RowDone(r)).length;
   let h = `<h2>🧩 A. Structures of aldehydes and ketones</h2><p class="tip">A.1–A.3: build each model, then classify, draw and name it. One compound at a time.</p>`
@@ -148,7 +153,7 @@ function renderModels(el){ const s = S(), d = s.demo; DEMOS.forEach(m => { if (m
   if (!nextA){ h += '<h3>Model demonstrations</h3>';
     for (const m of DEMOS){ const qs = DEMOQ[m.id];
       if (demoDone(m)){ h += doneLine(m.t, ['Done ✓', ...qs.map(id => valOf(AQ, {id}, 'a'))]); continue; }
-      if (m.gf) h += `<h3>${m.t}</h3><div class="scene" style="max-width:420px;margin:0 auto">${pic(m)}</div>${d[m.id] ? fb('✅ ' + m.msg, 'good') : ''}${m.gf.html()}`;
+      if (m.gf) h += `<h3>${m.t}</h3>${pic(m) ? `<div class="scene" style="max-width:420px;margin:0 auto">${pic(m)}</div>` : ''}${d[m.id] ? fb('✅ ' + m.msg, 'good') : ''}${m.gf.html()}`;
       else h += `<h3>${m.t}</h3><div class="bench"><div class="scene kit" data-m="${m.id}">${pic(m)}</div><div class="ctl">
         ${d[m.id] ? fb('✅ ' + m.msg, 'good') : `<div class="btnrow"><button class="btn go" data-dm="${m.id}">${m.btn}</button></div>`}</div></div>`;
       h += `
@@ -414,7 +419,7 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures and model demonstrations', A13.table() + `<p>Model demonstrations: ${DEMOS.map(m => `${m.t.split(' ')[0]} ${s.demo[m.id] ? '✓' : '—'}`).join(', ')}. A.5 ${DEMOS[1].gf.line()} A.7 ${DEMOS[3].gf.line()} ${L.gameLine('carbrx', 'organicreactions')}.</p>` + AQ.table())
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures and model demonstrations', A13.table() + `<p>Model demonstrations: ${DEMOS.map(m => `${m.t.split(' ')[0]} ${s.demo[m.id] ? '✓' : '—'}`).join(', ')}. A.4 ${DEMOS[0].gf.line()} A.5 ${DEMOS[1].gf.line()} A.6 ${DEMOS[2].gf.line()} A.7 ${DEMOS[3].gf.line()} ${L.gameLine('carbrx', 'organicreactions')}.</p>` + AQ.table())
   + sec('B. Odors, structures and solubility (Unknown ' + s.unk.letter + ')', B12.table() + B3.table()) + sec('C. Iodoform test', IG.table()) + sec('D. Tollens’ test', TG.table() + D4.table())
   + sec('E. Unknown ' + s.unk.letter, UNK.table()) + sec('Clean-up', `<p>${cleanDone() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1–Q.4', Q1.table() + Q2.table() + Q3.table() + Q4.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
@@ -479,7 +484,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const w = q('[data-bwait]'); if (!w) break; const lab = w.closest('li').textContent, id = /Look closely/.test(lab) ? 'st' : /C\.2/.test(lab) ? 'wm' : /Watch/.test(lab) ? 'ws' : 'bh';
       if ((R.t[id] || 0) < WAITS[id]) w.click(); else q('[data-bnext]').click(); }
     const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); solve(); DEMOS.forEach(m => { if (m.gf) m.gf.mark(m.gf.cfg.items[0].id, 'y'); else q(`[data-dm="${m.id}"]`).click(); solve(); });
+  L.go('intro'); solve(); L.go('models'); solve(); DEMOS.forEach(m => { if (m.gf) m.gf.cfg.items.forEach(it => m.gf.mark(it.id, 'y')); else q(`[data-dm="${m.id}"]`).click(); solve(); });
   L.go('props'); VIALS.forEach(v => { q(`[data-fa="${v.id}"]`).click(); q(`[data-wf="${v.id}"]`).click(); q(`[data-rc="${v.id}"]`).click(); }); solve();
   grid('props', B3, 'w', 'one clear layer, or oily drops and cloudy');
   grid('iodo', IG, 'io', 'a pale yellow solid settled, or no solid and the liquid is pale yellow brown');

@@ -8,7 +8,8 @@
 <!-- Experiment 12 Peptides and Proteins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A (class peptide): the class chain starts with Gly; 5–7 simulated groups each add one amino acid; the student's group is called
      at a random place in line. Condensation and hydrolysis are done piece by piece (which –OH / –H leaves, which bond breaks, where the
-     water pieces go back); wrong pieces are refused with a reason and noted. The manual's instructor checks are confirmations here, and the Peptide Party game is offered to build more peptides.
+     water pieces go back); wrong pieces are refused with a reason. Round 2026-12-03: the student's own condensation (A.2) and hydrolysis (A.4), the manual's two instructor checks,
+     are done in Peptide Party! (lab embed, checked against the key) instead of picks and a confirm; other groups' steps are still watched.
      Part B (denaturation of egg albumin): heat coagulates as 1 − exp(−t/90 s): cloudy after 1 min, a solid clump from 3 min (the manual: 5 min);
      10% HNO3, 95% ethanol and 1% AgNO3 give a white precipitate when tapped to mix, but only a white band where the liquids meet if the tube
      is not mixed; 10% NaOH denatures without a visible precipitate (the unfolded chains stay dissolved), so the tube stays clear.
@@ -147,14 +148,15 @@ function dipep(){ const A = S().A, p = A.ord ? prevOf(A) : aa('gly'), m = mineA(
 function seqOpts(){ const A = S().A; if (!A.ord) return ['(build the chain first)', '(none)', '(none yet)']; const ids = ['gly', ...A.ord], mv = ids.slice(); mv.splice(A.si + 1, 1); mv.splice(1, 0, A.mine);
   if (A.si === 0) { const t = mv[1]; mv[1] = mv[2]; mv[2] = t; }
   return [seqTxt(ids), seqTxt(ids.slice().reverse()), seqTxt(mv)]; }
-const CP = [['the –OH of its –COOH', 'oh'], ['only the H of its –COOH', 'h'], ['the whole –COOH group', 'cooh']];
-const MP = [['one –H from its –NH₂', 'nh'], ['the –OH of its –COOH', 'oh'], ['its R group', 'r']];
-const HB = [['the C–N bond between the carbonyl carbon and your nitrogen', 'cn'], ['the bond between your nitrogen and your α carbon', 'na'], ['the C=O bond of the carbonyl', 'co']];
-const HW = [['–OH to the carbonyl carbon, –H to the nitrogen', 'ok'], ['–H to the carbonyl carbon, –OH to the nitrogen', 'sw']];
-const WRONG = {cp: {h: 'Taking only the H leaves –COO, and the water would be missing its O. The acid gives up its whole –OH.', cooh: 'The carbonyl carbon must stay to make the new bond. Which smaller piece can leave?'},
-  mp: {oh: 'Your –COOH stays: it becomes the new C-terminus. Your amine nitrogen is what bonds to the chain.', r: 'The R group stays. It is what makes your amino acid different from the others.'},
-  hb: {na: 'That bond is inside your own amino acid. Hydrolysis breaks the peptide (amide) bond you made.', co: 'The C=O stays. Look for the bond that the condensation made.'},
-  hw: {sw: 'That would put –OH on nitrogen. The –OH goes back on the carbonyl carbon to remake –COOH; the H goes back on N to remake –NH₂.'}};
+/* A.2 condensation and A.4 hydrolysis (2026-12-03, INTERACTIVE-2026-12-03.md): the student's own step on the class chain is done in Peptide Party!
+   (aminoacids lab embed, shared/gameframe.js), checked against the key: ?embed=1&mode=build&seq=<last two on the chain>-<yours>&task=join (the
+   chain's –OH and one H of your –NH₂ out as water, carbonyl C joined to your N), then the same three with task=cut (the bond that joins your amino
+   acid is broken and the water goes back). They used to be picks of the pieces and a confirm. One frame per student (A.ord is fixed at A.1). */
+const GFP = {};
+function gfPep(task){ const A = S().A; if (!A.mine || !A.ord) return null; const ids = [...['gly', ...A.ord.slice(0, A.si)].slice(-2), A.mine], codes = ids.map(i => aa(i).ab), id = task + '-' + codes.join('-').toLowerCase(), m = aa(A.mine);
+  return GFP[id] || (GFP[id] = GameFrame.make({key: task === 'join' ? 'a2' : 'a4', game: 'aminoacids', param: 'seq', noun: 'step', items: [{id, q: `mode=build&seq=${codes.join('-')}&task=${task}`,
+    label: task === 'join' ? `A.2 Condense your ${m.ab} onto the chain` : `A.4 Hydrolyze the bond to your ${m.ab}`,
+    tip: task === 'join' ? 'In Peptide Party! below: bring your amino acid to the chain, tap the –OH and the H that leave as water, remove the water, then tap Check Answer.' : 'In Peptide Party! below: tap the bond that joins your amino acid to the chain, add the water back, then tap Check Answer.'}]})); }
 function chainSVG(A){ const K = Art.kit(), ids = chainIds(A), W = 380, H = 150; let o = K.room(W, H, 128); const sp = Math.min(46, 340 / Math.max(1, ids.length)), x0 = (W - sp * (ids.length - 1)) / 2;
   ids.forEach((id, i) => { const x = x0 + i * sp, me = A.ord && i === A.si + 1 && id === A.mine;
     if (i) { o += `<line x1="${x - sp + 15}" y1="62" x2="${x - 15}" y2="62" stroke="#334155" stroke-width="4"/>`; o += `<ellipse cx="${x - sp / 2}" cy="100" rx="13" ry="8" fill="#bfdbfe" stroke="#2563eb" stroke-width="1"/><text x="${x - sp / 2}" y="103.5" font-size="8" text-anchor="middle" font-weight="700" fill="#1e3a8a">H₂O</text>`; }
@@ -167,7 +169,11 @@ function junctionHTML(A){ const p = prevOf(A), m = aa(A.mine), ab = m.ab;
   if (A.h >= 2) return `<p class="mol">…–NH–${res(p)}–C(=O)–OH &nbsp;+&nbsp; H₂N–${res(m)}–COOH</p>`;
   if (A.c >= 4) return `<p class="mol">…–NH–${res(p)}–C(=O)–<mark>NH</mark>–${res(m)}–COOH &nbsp;&nbsp; H–O–H <small>(tape: ${ab})</small></p>`;
   return `<p class="mol">Chain end: …–NH–${res(p)}–C(=O)–${A.c >= 1 ? '<del>OH</del>' : '<mark>OH</mark>'}<br>Your ${ab}: ${A.c >= 2 ? '<del>H</del>' : '<mark>H</mark>'}–NH–${res(m)}–COOH${A.c >= 3 ? '<br>Water: H–O–H <small>(tape: ' + ab + ')</small>' : ''}</p>`; }
-function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building and breaking a class peptide</h2><p class="tip">Your instructor started the chain with glycine (Gly, N-terminus). Each group adds one amino acid to the C-terminus, then removes it again at the end.</p>`;
+function renderPep(el){ const s = S(), A = s.A;
+  /* a finished Peptide Party! step moves the class chain on (the frame's done message, or the offline fallback) */
+  if (A.ord && A.tape && A.added === A.si && A.c < 4 && gfPep('join').allDone()){ A.c = 4; A.added++; A.msg = ''; save(); }
+  if (A.ord && A.c >= 4 && A.added === A.n && A.removed === A.n - 1 - A.si && A.h < 2 && gfPep('cut').allDone()){ A.h = 2; A.removed++; A.msg = ''; save(); }
+  let h = `<h2>🔗 A. Building and breaking a class peptide</h2><p class="tip">Your instructor started the chain with glycine (Gly, N-terminus). Each group adds one amino acid to the C-terminus, then removes it again at the end.</p>`;
   h += `<div class="bench"><div class="scene">${chainSVG(A)}</div><div class="ctl"><b>On the board</b>${boardHTML(A)}</div></div>`;
   if (!A.mine){ h += `<h3>A.1 Choose your amino acid</h3><p class="tip">Two groups already called theirs: ${A.pre.map(i => aa(i).nm).join(' and ')}. Pick one that is not taken (Table E.1 in Appendix E).</p>
     <div class="chips">${AA.map(a => `<button class="btn" data-aa="${a.id}">${a.nm} (${a.ab})</button>`).join('')}</div>${A.msg ? fb(A.msg, 'warn') : ''}`; }
@@ -175,12 +181,7 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
     if (a1Built()) h += A.tape ? fb(`✅ Tape on the α carbon: <b>${m.ab}</b>.`, 'good') : `<div class="btnrow"><button class="btn go" id="tape">🏷 Write ${m.ab} on masking tape and stick it to the α carbon</button></div>`;
     if (A.tape){ h += `<h3>A.2 Condensation</h3>`;
       if (A.added < A.si) h += `<p class="tip">${A.si - A.added} group${A.si - A.added > 1 ? 's go' : ' goes'} before you.</p><div class="btnrow"><button class="btn go" id="nextG">▶ Watch the next group (${aa(A.ord[A.added]).ab}) condense</button></div>`;
-      else if (A.c < 4){ h += `<p class="tip">Your instructor calls your group. Bring your model to the chain.</p>${junctionHTML(A)}`;
-        if (A.c === 0) h += `<p><b>From the chain’s C-terminus, remove:</b></p><div class="chips">${sOrd('cp', CP).map(([t, v]) => `<button class="btn" data-cp="${v}">${t}</button>`).join('')}</div>`;
-        else if (A.c === 1) h += `<p><b>From your ${m.ab}, remove:</b></p><div class="chips">${sOrd('mp', MP).map(([t, v]) => `<button class="btn" data-mp="${v}">${t}</button>`).join('')}</div>`;
-        else if (A.c === 2) h += `<div class="btnrow"><button class="btn go" id="water">💧 Join the –OH and –H into H–O–H; label it ${m.ab}; set it beside the chain</button></div>`;
-        else h += `<div class="btnrow"><button class="btn go" id="bond">🔗 Bond the chain’s carbonyl carbon to your nitrogen</button></div>`;
-        h += A.msg ? fb(A.msg, 'bad') : ''; }
+      else if (A.c < 4) h += `<p class="tip">Your instructor calls your group. Bring your model to the chain. Instructor check: the new peptide bond and the water you removed.</p>${gfPep('join').html()}`;
       else { h += junctionHTML(A) + fb(`✅ Peptide bond formed and the water molecule removed. ${m.ab} is the C-terminus${A.added > A.si + 1 ? ' (until the next group)' : ''}.`, 'good');
         h += `<p class="tip">Back at your bench, draw the two amino acids joined by your bond and circle the peptide bond.</p>${L.cInput('a2s')}${L.cInput('a2b')}`;
         if (L.cdone('a2s') && L.cdone('a2b')){
@@ -188,12 +189,10 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
           else { h += `<h3>A.3 The finished class peptide</h3><p class="tip">Copy the equation from the board and count.</p>${L.cInput('a3seq')}${L.cInput('a3n')}${L.cInput('a3b')}${L.cInput('a3w')}`;
             if (['a3seq', 'a3n', 'a3b', 'a3w'].every(L.cdone)){ h += `<h3>A.4 Hydrolysis</h3>`; const before = A.n - 1 - A.si;
               if (A.removed < before) h += `<p class="tip">Hydrolysis starts from the C-terminus (last added, first removed). ${before - A.removed} group${before - A.removed > 1 ? 's go' : ' goes'} before you.</p><div class="btnrow"><button class="btn go" id="nextH">▶ Watch ${aa(A.ord[A.added - A.removed - 1]).ab} hydrolyze</button></div>`;
-              else if (A.h < 2){ h += `<p class="tip">Your ${m.ab} is the C-terminus now. Your instructor calls you up.</p>${junctionHTML(A)}`;
-                h += A.h === 0 ? `<p><b>Break:</b></p><div class="chips">${sOrd('hb', HB).map(([t, v]) => `<button class="btn" data-hb="${v}">${t}</button>`).join('')}</div>` : `<p><b>Take your water molecule apart and add the pieces back:</b></p><div class="chips">${sOrd('hw', HW).map(([t, v]) => `<button class="btn" data-hw="${v}">${t}</button>`).join('')}</div>`;
-                h += A.msg ? fb(A.msg, 'bad') : ''; }
+              else if (A.h < 2) h += `<p class="tip">Your ${m.ab} is the C-terminus now. Your instructor calls you up. Instructor check: the two products.</p>${gfPep('cut').html()}`;
               else { h += junctionHTML(A) + fb('✅ The chain ends in –COOH again and your amino acid has its free –NH₂ back.', 'good') + L.gameCard('pep', 'aminoacids', '?mode=build', 'Condense and hydrolyze more peptides, one amino acid at a time, in the game.');
                 h += A.apart ? fb('✅ Model taken apart; every piece back in the kit. Tape in the trash.', 'good') + L.nextBtn('den', 'Go to Part B') : `<div class="btnrow"><button class="btn go" id="apart">🧰 Take your model apart and return the pieces</button></div>`; } } } } } } }
-  el.innerHTML = h; L.wireCalc(el); if (A.mine) gfA1().wire(el, rer);
+  el.innerHTML = h; L.wireCalc(el); if (A.mine) gfA1().wire(el, rer); if (A.ord){ gfPep('join').wire(el, rer); gfPep('cut').wire(el, rer); }
   el.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => { const id = b.dataset.aa;
     if (id === 'gly'){ A.msg = 'Glycine already started the chain. Choose a different amino acid.'; }
     else if (A.pre.includes(id)){ A.msg = `${aa(id).nm} is already on the board for another group. No amino acid is repeated.`; note(`A.1: first chose ${aa(id).nm}, already taken.`); }
@@ -202,11 +201,9 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
     /* the 13-chip list collapses when you pick: bring the new A.1 heading back into view (iOS left you at References) */
     const hd = A.mine === id && $('a1h'); if (hd){ const t = hd.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) scrollTo(0, scrollY + t - 12); } });
   const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { f(); save(); rer(); }; };
-  on('tape', () => { A.tape = true; }); on('nextG', () => { A.added++; }); on('water', () => { A.c = 3; }); on('bond', () => { A.c = 4; A.added++; A.msg = ''; });
+  on('tape', () => { A.tape = true; }); on('nextG', () => { A.added++; });
   on('nextH', () => { A.removed++; }); on('apart', () => { A.apart = true; });
-  const pk = (attr, want, wkey, ok) => el.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { const v = b.dataset[attr];
-    if (v === want){ A.msg = ''; ok(); } else { A.msg = WRONG[wkey][v]; note(`Part A: first tried “${b.textContent}”.`); } save(); rer(); });
-  pk('cp', 'oh', 'cp', () => { A.c = 1; }); pk('mp', 'nh', 'mp', () => { A.c = 2; }); pk('hb', 'cn', 'hb', () => { A.h = 1; }); pk('hw', 'ok', 'hw', () => { A.h = 2; A.removed++; }); }
+}
 const pepDone = () => { const A = S().A; return !!A.mine && a1Built() && A.tape && A.c >= 4 && A.h >= 2 && A.apart && ['a2s', 'a2b', 'a3seq', 'a3n', 'a3b', 'a3w'].every(L.cdone); };
 
 /* ======================= B. denaturation ======================= */
@@ -469,8 +466,8 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => (L.S.calc.v[k] ? esc(L.S.calc.v[k]) : '—') + L.SA(k);
 function dataHTML(){ const s = S(), A = s.A, C = s.C, m = A.mine ? aa(A.mine) : null;
-  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}), R = –${esc(m.R)}. ${gfA1().line()}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ done with models' : '—'}</td></tr>
-    <tr><th>A.3 Equation (board)</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.4 Hydrolysis</th><td>${A.h >= 2 ? '✓ done with models' : '—'}</td></tr><tr><th>Game</th><td>${L.gameLine('pep', 'aminoacids')}</td></tr></table>`;
+  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}), R = –${esc(m.R)}. ${gfA1().line()}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ ' + (A.ord ? gfPep('join').line() : '') : '—'}</td></tr>
+    <tr><th>A.3 Equation (board)</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.4 Hydrolysis</th><td>${A.h >= 2 ? '✓ ' + (A.ord ? gfPep('cut').line() : '') : '—'}</td></tr><tr><th>Game</th><td>${L.gameLine('pep', 'aminoacids')}</td></tr></table>`;
   const tc = `<table><tr><th>C.1 Mass of beaker</th><td>${C.recs.beaker || '—'} g</td></tr><tr><th>Mass of beaker and milk</th><td>${C.recs.bm || '—'} g</td></tr><tr><th>Mass of milk</th><td>${cv('c1m')} g</td></tr><tr><th>C.2 pH of milk</th><td>${cv('c2ph')}</td></tr><tr><th>C.3 pH when casein precipitates</th><td>${cv('c3ph')} (${C.drops} drops of 10% acetic acid; milk at ${Math.round(C.Tmax)} °C)</td></tr>
     <tr><th>C.4 Mass of watch glass</th><td>${C.recs.wg || '—'} g</td></tr><tr><th>Mass of watch glass and casein</th><td>${C.recs.wgc || '—'} g (${C.press === 'press' ? 'pressed' : 'not pressed'}, dried ${C.dryMin} min)</td></tr><tr><th>Mass of casein</th><td>${cv('c4m')} g</td></tr></table>`;
   return L.reportHeader('Data') + sec('A. Class peptide', ta) + sec('B. Protein denaturation', BG.table() + EXP.table()) + sec('C. Isolation of casein', tc) + sec('D. Color tests', RC.table() + DG.table())
@@ -551,7 +548,9 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
   const click = s => { const b = q(s); if (b) b.click(); return !!b; };
   L.go('intro'); solve();
   L.go('pep'); const A = S().A; click(`[data-aa="${AA.find(a => a.id !== 'gly' && !A.pre.includes(a.id)).id}"]`); gfA1().mark(gfA1().cfg.items[0].id, 'y'); L.go('pep');
-  for (let i = 0; i < 40; i++){ solve(); if (!['#tape', '#nextG', '[data-cp="oh"]', '[data-mp="nh"]', '#water', '#bond', '#nextH', '[data-hb="cn"]', '[data-hw="ok"]', '#apart'].some(click)) break; }
+  for (let i = 0; i < 60; i++){ solve(); const fj = q('iframe[data-gf="a2"]'), fc = q('iframe[data-gf="a4"]');
+    if (fj){ gfPep('join').mark(fj.dataset.id, 'y'); L.go('pep'); continue; } if (fc){ gfPep('cut').mark(fc.dataset.id, 'y'); L.go('pep'); continue; }
+    if (!['#tape', '#nextG', '#nextH', '#apart'].some(click)) break; }
   L.go('den'); click('#alb'); grid('den', 'it looks cloudy white or a solid clump or stays clear'); L.go('den'); solve();
   L.go('cas'); const weigh = async () => { click('[data-bp="top"]'); await sleep(1400); const t = q('#br_top').textContent.replace(/[^\d.\-]/g, ''); q('#bi_top').value = t; click('[data-br="top"]'); };
   for (let i = 0; i < 40 && S().C.at < CST.length; i++){ const st = CST[S().C.at];
