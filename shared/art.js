@@ -69,7 +69,8 @@ function kit(){
     /* label: a small white chip with the text, readable on the wall and on the bench front */
     label: (x, y, t, o = {}) => { const fs = Math.max(o.fs || 10, 9.5), w = String(t).length * fs * .54 + fs * .9, h = fs * 1.42, a = o.anchor || 'middle', x0 = a === 'middle' ? x - w / 2 : a === 'end' ? x - w : x;
       const tx = a === 'middle' ? x : a === 'end' ? x - fs * .45 : x + fs * .45;
-      return (o.chip === false ? '' : `<rect x="${n(x0)}" y="${n(y - fs * 1.02)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" fill="#fff" fill-opacity=".9" stroke="#9fb0bf" stroke-width=".6"/>`)
+      const lt = o.fill ? (c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2])(rgb(o.fill)) / 255 > .6 : false;   /* light text (a dark room): a dark chip */
+      return (o.chip === false ? '' : `<rect x="${n(x0)}" y="${n(y - fs * 1.02)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" fill="${lt ? '#0f1a24' : '#fff'}" fill-opacity="${lt ? .78 : .9}" stroke="${lt ? '#475569' : '#9fb0bf'}" stroke-width=".6"/>`)
         + `<text x="${n(tx)}" y="${n(y)}" font-size="${fs}" font-weight="${o.fw || 650}" text-anchor="${a}" fill="${o.fill || '#24323f'}" letter-spacing=".01em">${esc(t)}</text>`; },
     glass: (d, o = {}) => `<path d="${d}" fill="${o.fill || K.glassFill()}" stroke="${o.stroke || GL}" stroke-width="${o.sw || 1.5}" stroke-linejoin="round" stroke-linecap="round"${o.op != null ? ` opacity="${o.op}"` : ''}/>`,
     hl: (x, y1, y2, w = 3, op = .8) => y2 - y1 > 1 ? `<rect x="${n(x)}" y="${n(y1)}" width="${n(w)}" height="${n(y2 - y1)}" rx="${n(w / 2)}" fill="${K.hlFill()}" opacity="${op}"/>` : '',
@@ -96,9 +97,11 @@ function kit(){
                 : `<rect x="${n(cx - lc / 2)}" y="${n(yc - t / 2)}" width="${n(lc)}" height="${n(t)}" rx="${n(t / 2)}" fill="${K.navy()}" stroke="#0d2436" stroke-width=".6"/>`;
       return s + `<circle cx="${n(cx)}" cy="${n(yc)}" r="${n(t * .62)}" fill="#e9eef2" stroke="#0d2436" stroke-width=".6"/>`; },
     /* ---------- heat ---------- */
-    flame(cx, yb, h, w){ const outer = def('fo', id => lin(id, [[0, '#c7d2fe', 0], [.35, '#a5b4fc', .55], [1, '#6d83f2', .85]], true)), inner = def('fi', id => lin(id, [[0, '#93c5fd', .9], [1, '#2340c8', .95]], true));
+    /* Bunsen flame: a pale violet-blue outer cone, a bright blue inner cone and a soft glow, so it reads on a light wall */
+    flame(cx, yb, h, w){ const outer = def('fo', id => lin(id, [[0, '#a9b8ff', .15], [.3, '#8ea2ff', .6], [.75, '#6f86f5', .85], [1, '#5a6fe8', .95]], true)), inner = def('fi', id => lin(id, [[0, '#cfe8ff', .95], [.5, '#5aa8ff', .95], [1, '#1f4fd8', 1]], true));
+      const halo = def('fh', id => rad(id, [[0, '#9db3ff', .45], [.6, '#c7d3ff', .15], [1, '#ffffff', 0]], .5, .7, .6));
       const P = (hh, ww) => `M${n(cx - ww / 2)} ${n(yb)} C${n(cx - ww * .62)} ${n(yb - hh * .4)} ${n(cx - ww * .2)} ${n(yb - hh * .78)} ${n(cx)} ${n(yb - hh)} C${n(cx + ww * .2)} ${n(yb - hh * .78)} ${n(cx + ww * .62)} ${n(yb - hh * .4)} ${n(cx + ww / 2)} ${n(yb)} Z`;
-      return `<g class="art-flame"><path d="${P(h, w)}" fill="${outer}"/><path d="${P(h * .5, w * .55)}" fill="${inner}"/></g>`; },
+      return `<ellipse cx="${n(cx)}" cy="${n(yb - h * .45)}" rx="${n(w * 1.4)}" ry="${n(h * .75)}" fill="${halo}"/><g class="art-flame"><path d="${P(h, w)}" fill="${outer}" stroke="#7d8ff0" stroke-opacity=".35" stroke-width=".6"/><path d="${P(h * .48, w * .52)}" fill="${inner}"/></g>`; },
     burner(cx, yb, o = {}){ const brass = def('br', id => lin(id, [[0, '#6b7581'], [.35, '#e3e8ec'], [.55, '#f6f8fa'], [1, '#5d6773']]));
       let s = K.shadow(cx, yb, 26, 3);
       s += `<path d="M${cx - 20} ${yb} L${cx - 16} ${yb - 11} H${cx + 16} L${cx + 20} ${yb} Z" fill="${K.iron()}"/><path d="M${cx - 15} ${yb - 10.2} H${cx + 15}" stroke="#8592a0" stroke-width="1"/>`;
@@ -114,7 +117,10 @@ function kit(){
       if (o.shield){ const q = o.shield; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width="1"/><rect x="${q.x}" y="${q.y}" width="3" height="${q.h}" fill="${K.metalV()}" opacity=".9"/><rect x="${q.x + q.w - 3}" y="${q.y}" width="3" height="${q.h}" fill="${K.metalV()}" opacity=".9"/><rect x="${q.x - 1.5}" y="${q.y - 4}" width="${q.w + 3}" height="6" rx="2" fill="${K.enamel()}" stroke="#93a3b2" stroke-width=".8"/>` + K.hl(q.x + 7, q.y + 6, q.y + q.h - 6, 2.4, .55) + K.hl(q.x + q.w * .55, q.y + 10, q.y + q.h * .55, 1.6, .35); }
       if (o.pan){ const q = o.pan; s += `<rect x="${n(q.cx - 2.5)}" y="${n(q.y + 2)}" width="5" height="${n(o.y - q.y - 2)}" fill="#7d8894"/><rect x="${n(q.cx - q.w / 2)}" y="${n(q.y)}" width="${n(q.w)}" height="4" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`; }
       s += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="5" fill="${K.enamel()}" stroke="#94a3b1" stroke-width="1"/><path d="M${o.x + 4} ${o.y + 1.2} H${o.x + o.w - 4}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`;
-      if (o.lcd){ const q = o.lcd; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="2.5" fill="${K.lcd()}" stroke="#05090c" stroke-width=".8"/><text x="${n(q.x + q.w - 4)}" y="${n(q.y + q.h * .5 + (q.fs || 9) * .36)}" font-family="${MONO}" font-size="${q.fs || 9}" text-anchor="end" fill="#7ef0b0">${esc(o.text)}</text>`; }
+      if (o.lcd){ const q = o.lcd; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="2.5" fill="${K.lcd()}" stroke="#05090c" stroke-width=".8"/><text x="${n(q.x + q.w - 4)}" y="${n(q.y + q.h * .5 + (q.fs || 9) * .36)}" font-family="${MONO}" font-size="${q.fs || 9}" text-anchor="end" fill="#7ef0b0"${o.lcdId ? ` data-lcd="${esc(o.lcdId)}"` : ''}>${esc(o.text)}</text>`; }
+      if (o.lcdId){ const q = o.lcd || {x: o.x, y: o.y, w: o.w, h: o.h}; s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="transparent" data-tap='[data-bz="${esc(o.lcdId)}"]' data-label="Tare (zero)"/>`;
+        if (o.shield) s += `<rect x="${o.shield.x}" y="${o.shield.y}" width="${o.shield.w}" height="${n(o.shield.h * .6)}" fill="transparent" data-tap='[data-bd="${esc(o.lcdId)}"]' data-label="Balance doors"/>`; }
+      if (o.shield && o.doors === 'open'){ const q = o.shield; s += `<rect x="${n(q.x + q.w * .55)}" y="${n(q.y + 4)}" width="${n(q.w * .5)}" height="${n(q.h - 6)}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width=".9" opacity=".95"/><rect x="${n(q.x + q.w * .55 + 2)}" y="${n(q.y + q.h * .45)}" width="2.2" height="${n(q.h * .18)}" rx="1" fill="#6b7682"/>` + K.hl(q.x + q.w * .6, q.y + 10, q.y + q.h * .5, 1.6, .5); }
       return s; },
     washBottle(tx, ty, sc = 1){ const cap = def('cb', id => lin(id, [[0, '#1e40af'], [.45, '#4f7cf0'], [1, '#1e3a8a']]));
       return `<g transform="translate(${tx} ${ty}) scale(${sc})">${K.shadow(20, 80, 24, 3)}<path d="M20 3 V-8 Q20 -14 28 -14 L45 -10" fill="none" stroke="#5f6d7a" stroke-width="2.6" stroke-linecap="round"/><path d="M20 3 V-8 Q20 -14 28 -14 L45 -10" fill="none" stroke="#e7edf2" stroke-width="1" stroke-linecap="round"/>
@@ -129,13 +135,52 @@ function kit(){
       if (label) s += `<rect x="${x + 3}" y="${n(y + h * .3)}" width="${w - 6}" height="${n(h * .42)}" rx="1.5" fill="#fff" stroke="#c3ced8" stroke-width=".7"/><text x="${n(x + w / 2)}" y="${n(y + h * .3 + h * .21 + 3)}" font-size="${o.fs || 8}" font-weight="700" text-anchor="middle" fill="#1e293b">${esc(label)}</text>`;
       return s; },
     /* porcelain crucible: x = centre, yb = bottom. glow 0..1 (red heat). */
-    crucible(x, yb, o = {}){ const top = yb - 30, glow = o.glow || 0, P = `M${x - 19} ${top} L${x - 10} ${yb - 1} Q${x} ${yb + 2} ${x + 10} ${yb - 1} L${x + 19} ${top} Z`;
-      const hot = def('ho', id => rad(id, [[0, '#ffb347', .95], [.6, '#f0602a', .75], [1, '#b8321a', .6]], .5, .75, .7));
-      let s = `<path d="${P}" fill="${K.porcelain()}" stroke="#8a8478" stroke-width="1.3" stroke-linejoin="round"/>`;
-      if (glow) s += `<path d="${P}" fill="${hot}" opacity="${n(.3 + .55 * glow)}"/>`;
-      s += `<path d="M${x - 14} ${top + 4} L${x - 8} ${yb - 4}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`;
-      s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4" fill="${def('ci', id => lin(id, [[0, '#d8d1c3'], [1, '#f4f0e8']], true))}" stroke="#8a8478" stroke-width="1.1"/>`;
+    /* porcelain crucible: x = centre, yb = bottom. A glazed white bowl with a rolled rim, a dull unglazed foot, and when hot (glow 0..1)
+       a red-orange glow that starts at the bottom where the flame touches and spreads up as it gets hotter. */
+    crucible(x, yb, o = {}){ const top = yb - 30, glow = o.glow || 0;
+      const P = `M${x - 19} ${top} C${x - 18} ${top + 12} ${x - 14} ${yb - 4} ${x - 8} ${yb - .6} Q${x} ${yb + 1.4} ${x + 8} ${yb - .6} C${x + 14} ${yb - 4} ${x + 18} ${top + 12} ${x + 19} ${top} Z`;
+      const glaze = def('cg', id => lin(id, [[0, '#c9c3b6'], [.18, '#f2efe8'], [.42, '#ffffff'], [.7, '#ece8df'], [1, '#bdb6a7']]));
+      const hot = def('ho', id => rad(id, [[0, '#fff1b8', 1], [.35, '#ff9d3b', .95], [.75, '#e2471f', .7], [1, '#9e2a14', 0]], .5, 1, .9));
+      let s = `<path d="${P}" fill="${glaze}" stroke="#8a8478" stroke-width="1.2" stroke-linejoin="round"/>`;
+      s += `<path d="M${x - 9} ${yb - 1} Q${x} ${yb + 1.4} ${x + 9} ${yb - 1}" fill="none" stroke="#a49c8c" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`;
+      if (glow > 0) s += `<g clip-path="${K.clip(P)}"><ellipse cx="${x}" cy="${yb}" rx="${n(10 + 18 * glow)}" ry="${n(8 + 26 * glow)}" fill="${hot}" opacity="${n(.35 + .65 * glow)}"/></g>`;
+      s += `<path d="M${x - 14} ${top + 5} C${x - 13} ${top + 13} ${x - 10} ${yb - 8} ${x - 7} ${yb - 4}" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${n(.85 - .5 * glow)}"/>`;
+      s += `<ellipse cx="${x}" cy="${top}" rx="19" ry="4.2" fill="${def('ci', id => lin(id, [[0, '#bdb5a5'], [.5, '#e4ded2'], [1, '#f7f4ee']], true))}" stroke="#8a8478" stroke-width="1.1"/><ellipse cx="${x}" cy="${top + .4}" rx="15.5" ry="2.8" fill="#d6cfc2" opacity=".8"/>`;
       return s; },
+    /* Erlenmeyer flask with real proportions (a 250-mL flask is about 1.7 times as tall as its base is wide).
+       cx = centre, yb = bottom, h = height. o.ly = liquid level (y) or null; o.tint, o.op; o.inner(clip) adds drawing clipped to the inside.
+       K.erlMouth(yb, h) gives the y of the mouth (where a buret tip or a stream goes in). */
+    erlPath(cx, yb, h){ const bw = h * .3, nw = h * .095, nk = h * .22;
+      return `M${n(cx - nw)} ${n(yb - h)} V${n(yb - h + nk)} C${n(cx - nw)} ${n(yb - h + nk + h * .08)} ${n(cx - bw + 2)} ${n(yb - h * .22)} ${n(cx - bw + 1)} ${n(yb - 6)} Q${n(cx - bw)} ${n(yb)} ${n(cx - bw + 6)} ${n(yb)} H${n(cx + bw - 6)} Q${n(cx + bw)} ${n(yb)} ${n(cx + bw - 1)} ${n(yb - 6)} C${n(cx + bw - 2)} ${n(yb - h * .22)} ${n(cx + nw)} ${n(yb - h + nk + h * .08)} ${n(cx + nw)} ${n(yb - h + nk)} V${n(yb - h)}`; },
+    erlMouth: (yb, h) => yb - h,
+    erlenmeyer(cx, yb, h, o = {}){ const P = K.erlPath(cx, yb, h), bw = h * .3, nw = h * .095, cl = K.clip(P + 'Z');
+      let s = K.shadow(cx, yb, bw * 1.05, 3);
+      if (o.ly != null && o.ly < yb - 1) s += K.liquid({xL: cx - bw - 2, xR: cx + bw + 2, y: o.ly, yb: yb + 2, c: o.tint || '#cfe3fb', op: o.op == null ? .8 : o.op, d: 1.2, clip: cl});
+      if (o.inner) s += `<g clip-path="${cl}">${o.inner}</g>`;
+      s += K.glass(P, {sw: 1.5}) + K.rim(cx - nw - 1.6, cx + nw + 1.6, yb - h, {sw: 2.6});
+      s += `<path d="M${n(cx - nw - bw * .25)} ${n(yb - h * .55)} L${n(cx - bw * .78)} ${n(yb - 10)}" stroke="#fff" stroke-width="${n(Math.max(1.6, h * .03))}" stroke-linecap="round" opacity=".7"/>` + K.hl(cx - nw + 1.4, yb - h + 3, yb - h + h * .2, 1.4, .7);
+      if (o.marks !== false) s += K.ticks(cx + bw * .25, [yb - h * .2, yb - h * .3, yb - h * .4], h * .08, {sw: .7});
+      return s; },
+    /* fume hood (interior behind everything): back baffle with exhaust slots, steel side posts, a lit header and a raised glass sash.
+       Draw it first; call fumeHoodFront for the sash and sill after the equipment if the sash should sit in front. */
+    fumeHood(x, y, w, h, o = {}){ const back = def('fhb', id => lin(id, [[0, '#cfd6dc'], [.6, '#dfe4e8'], [1, '#c3cbd2']], true)), post = K.metal();
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${back}"/>`;
+      s += `<rect x="${x + 10}" y="${y + 30}" width="${w - 20}" height="${n(h * .55)}" rx="2" fill="#c3ccd4" stroke="#aeb8c2" stroke-width=".8"/>`;
+      for (let i = 0; i < 3; i++) s += `<rect x="${x + 20}" y="${n(y + 44 + i * h * .16)}" width="${w - 40}" height="4" rx="2" fill="#8d99a5" opacity=".55"/>`;
+      s += `<rect x="${x}" y="${y}" width="8" height="${h}" fill="${post}" stroke="#6b7682" stroke-width=".6"/><rect x="${x + w - 8}" y="${y}" width="8" height="${h}" fill="${post}" stroke="#6b7682" stroke-width=".6"/>`;
+      s += `<rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="18" rx="3" fill="${K.iron()}"/><rect x="${x + 10}" y="${y + 13}" width="${w - 20}" height="2.2" rx="1" fill="#fef9c3" opacity=".85"/>`;
+      s += `<text x="${n(x + w / 2)}" y="${y + 10.5}" font-size="9" font-weight="700" text-anchor="middle" fill="#e2e8f0" letter-spacing=".1em">${esc(o.title || 'FUME HOOD')}</text>`;
+      const sy = o.sash == null ? y + 16 : o.sash;   /* bottom edge of the raised sash */
+      s += `<rect x="${x + 8}" y="${y + 16}" width="${w - 16}" height="${n(sy - y - 10)}" fill="${K.glassFlat()}" stroke="#93a3b2" stroke-width=".8"/>` + K.hl(x + 16, y + 20, sy - 4, 2.4, .5);
+      s += `<rect x="${x + 8}" y="${n(sy - 6)}" width="${w - 16}" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/><rect x="${n(x + w / 2 - 22)}" y="${n(sy - 4)}" width="44" height="2.4" rx="1.2" fill="#4b5563"/>`;
+      return s + `<rect x="${x - 2}" y="${y + h - 5}" width="${w + 4}" height="6" rx="2" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".6"/>`; },
+    /* pipe-clay triangle on an iron ring, centred at cx with its plane at y. part 'back' goes behind the crucible, 'front' in front of it */
+    clayTriangle(cx, y, part){ const L = [cx - 27, y + 1], R = [cx + 27, y + 1], B = [cx, y - 6], F = [cx, y + 6];
+      const sleeve = (a, b) => `<path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#7d705a" stroke-width="6.4" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#e3d8c2" stroke-width="4.6" stroke-linecap="round"/><path d="M${n(a[0])} ${n(a[1] - 1.1)} L${n(b[0])} ${n(b[1] - 1.1)}" stroke="#fbf6ec" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>`;
+      const wire = (a, b) => `<path d="M${n(a[0])} ${n(a[1])} L${n(b[0])} ${n(b[1])}" stroke="#4b5563" stroke-width="1.3"/>`;
+      const p = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (part === 'back') return wire([cx - 33, y + 1], L) + wire(R, [cx + 33, y + 1]) + sleeve(p(L, B, .12), p(L, B, .88)) + sleeve(p(B, R, .12), p(B, R, .88));
+      return sleeve(p(L, R, .1), p(L, R, .9)) + `<circle cx="${n(L[0])}" cy="${n(L[1])}" r="1.6" fill="#4b5563"/><circle cx="${n(R[0])}" cy="${n(R[1])}" r="1.6" fill="#4b5563"/>`; },
     lid(x, y, rot){ const g = def('ld', id => lin(id, [[0, '#fffdf8'], [.6, '#ece7dd'], [1, '#cfc8ba']], true));
       return `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="21" ry="4.6" fill="${g}" stroke="#8a8478" stroke-width="1.1"/><path d="M${x - 15} ${y - 1.5} Q${x} ${y - 4} ${x + 15} ${y - 1.5}" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/><rect x="${x - 3.5}" y="${y - 6}" width="7" height="5" rx="2" fill="${g}" stroke="#8a8478" stroke-width=".9"/></g>`; },
     /* volumetric-flask stopper (ground glass / plastic), centred at x, from y to y + h */
@@ -156,6 +201,21 @@ function kit(){
       s += K.mark(x, y - h * 0.78, nk / 2 + 1, {ry: 1.6});
       if (o.stopper !== false) s += K.stopper(x, y - h - 8 * sc, nk + 2, 8 * sc + 2);
       return s; },
+    /* ---------- effects (CSS-animated; frozen by the reduced-motion rule, so a still frame still shows them) ---------- */
+    /* bubbles rising in a liquid: box x, y (surface), w, h (depth); n bubbles; rate 0..1 sets speed */
+    bubbles(x, y, w, h, n = 8, o = {}){ let s = '';
+      for (let i = 0; i < n; i++){ const bx = x + ((i * 37) % 100) / 100 * w, r = (o.r || 1.6) * (.6 + ((i * 53) % 10) / 14), dur = (o.dur || 1.6) * (.75 + ((i * 29) % 10) / 20), del = -((i * 0.37) % dur);
+        s += `<circle class="fx-bub" cx="${n(bx)}" cy="${n(y + h)}" r="${n(r)}" fill="#fff" fill-opacity=".55" stroke="${o.c || '#9fb2c2'}" stroke-width=".5" style="--rise:${n(-h + r)}px;animation-duration:${n(dur)}s;animation-delay:${n(del)}s"/>`; }
+      return `<g class="fx" aria-hidden="true">${s}</g>`; },
+    /* steam or smoke wisps from (x, y) upward; kind 'steam' | 'smoke' | 'fume' (yellowish, e.g. SO2) */
+    wisp(x, y, o = {}){ const k = o.kind || 'steam', c = k === 'smoke' ? '#9aa3ab' : k === 'fume' ? '#e8e2b8' : '#ffffff', h = o.h || 60, w = o.w || 10; let s = '';
+      for (let i = 0; i < 3; i++){ const dx = (i - 1) * w * .5, d = `M${n(x + dx)} ${n(y)} c${n(-w)} ${n(-h * .3)} ${n(w)} ${n(-h * .5)} 0 ${n(-h * .8)} c${n(-w * .6)} ${n(-h * .12)} ${n(w * .4)} ${n(-h * .2)} ${n(w * .2)} ${n(-h * .25)}`;
+        s += `<path class="fx-wisp" d="${d}" stroke="${c}" stroke-width="${n(w * .9)}" stroke-linecap="round" fill="none" opacity="${k === 'steam' ? .55 : .6}" style="animation-delay:${n(-i * .7)}s"/>`; }
+      return `<g class="fx" aria-hidden="true" filter="url(#${p}blur)">${s}</g>` + (D.has('blur') ? '' : (D.set('blur', `<filter id="${p}blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>`), '')); },
+    /* a pouring stream along a path d, colored c; animated dashes show it moving */
+    stream(d, c, w = 2.4){ return `<g aria-hidden="true"><path d="${d}" stroke="${c}" stroke-width="${n(w)}" fill="none" stroke-linecap="round" opacity=".9"/><path class="fx-flow" d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="${n(w * .4)}" fill="none" stroke-dasharray="3 7" stroke-linecap="round"/></g>`; },
+    /* a hanging or falling drop at (x, y) */
+    drop: (x, y, c, r = 2.2) => `<path d="M${n(x)} ${n(y - r * 1.6)} Q${n(x + r)} ${n(y - r * .2)} ${n(x)} ${n(y + r)} Q${n(x - r)} ${n(y - r * .2)} ${n(x)} ${n(y - r * 1.6)} Z" fill="${c}" stroke="${dark(c, .45)}" stroke-width=".5"/>`,
     /* red etched ring on glass */
     mark: (x, y, rx, o = {}) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(o.ry || Math.max(1.2, rx * .28))}" fill="none" stroke="${o.c || '#b3261e'}" stroke-width="${o.sw || 1.3}"/>`,
   };

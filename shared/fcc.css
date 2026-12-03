@@ -40,7 +40,6 @@ a{color:var(--fred)}
 .st[aria-current="true"] b{color:#fff}.st[aria-current="true"] small{color:#f6d5d2}
 .st[aria-current="true"] .n{background:#fff;color:var(--maroon)}
 .st.done{border-color:#b8dcc6;background:#f6fbf8}
-.st.done[aria-current="true"]{background:var(--maroon);border-color:var(--maroon)}
 .st:disabled,.st[aria-disabled="true"]{opacity:.72;background:#faf7f6;border-style:dashed;box-shadow:none}
 /* ---------- cards, headings, buttons ---------- */
 .card{border-color:var(--line)}
@@ -90,3 +89,8 @@ body:after{content:'';position:fixed;z-index:-1;right:-4vw;bottom:-3vh;width:min
 @media(max-width:600px){body:after{width:78vw;right:-12vw;bottom:-2vh;opacity:.07}}
 .hero .ram{display:none!important}
 @media print{body:after{display:none}}
+/* 2026-11-30: a finished station you go back to stays readable (was white on pale green, 1.04:1) */
+.st.done[aria-current="true"]{background:var(--maroon);border-color:var(--maroon)}
+.st.done[aria-current="true"] .n{background:#fff;color:var(--maroon)}
+/* answer boxes: an edge you can see (3:1 or more) */
+.num{border-color:#8a7c7a}

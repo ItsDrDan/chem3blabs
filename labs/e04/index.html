@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 4: you build and classify alcohols, test odor, solubility and pH, run the Lucas and iron(III) chloride tests, and identify an unknown alcohol.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 4 Alcohols and Phenols · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 4 Alcohols and Phenols (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube:
@@ -26,10 +26,10 @@
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/art.js?v=3"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
-<script src="../../shared/gameframe.js?v=1"></script>
+<script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, pick, fb} = L;
@@ -135,7 +135,7 @@ const A45 = Bench.choiceTable({key: 'a45', rows: [{id: 'eq', name: 'A.4 Equation
       none: {'2-Butanol only': '2-Butanol is 2°; it turns cloudy in several minutes.', '2-Methyl-2-propanol only': '2-Methyl-2-propanol is 3°: it is the fastest, not the slowest.', 'None of them': 'Two of the four are 1° alcohols.'}})[r.id],
     hints: r => [r.id === 'eq' ? 'Look at the product you drew in Bond Voyage, and at what left as water.' : 'Use your A.3 classes: 3° fastest, 2° in minutes, 1° no change.']}]});
 function renderModels(el){ const ids = (M, f) => Object.keys(M).filter(k => f({id: k}));
-  el.innerHTML = `<h2>🧩 A. Structures of alcohols and phenols</h2><p class="tip">A.1: build each model in Lewis Structure Studio (every atom, bond and lone pair). A.2: once a model is right, pick its structure and classify it.</p>${GF1.html()}${A1.html(ids(A1M, a1Built))}
+  el.innerHTML = `<h2>🧩 A. Structures of alcohols and phenols</h2><p class="tip">A.1: build each model with the model kit, then draw it (lone pairs included). A.2: once a model is right, pick its skeletal structure and classify it.</p>${GF1.html()}${A1.html(ids(A1M, a1Built))}
    <h3>A.3 Isomers of C₄H₁₀O</h3>${GF1.allDone() ? `<p class="tip">Build them one at a time. Each has 4 C, 10 H and 1 O. 2-Methyl-2-propanol is your t-butyl alcohol model from A.1.</p>${GF3.html()}${A3.html(ids(A3M, a3Built))}` : '<p class="tip">Opens when the four A.1 models are built.</p>'}
    ${A3.done() ? L.gameCard('classify', 'functionalgroups', '?mode=classify', 'Classify more alcohols as 1°, 2° or 3° in the game.') : ''}
    <h3>A.4 The Lucas reaction</h3>${GF3.allDone() ? `<p class="tip">2-Methyl-2-propanol reacts with HCl (with ZnCl₂). Draw the organic product in Bond Voyage!</p>${GF4.html()}

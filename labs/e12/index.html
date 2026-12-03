@@ -4,7 +4,7 @@
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
 <meta name="description" content="Virtual Experiment 12: you build and break a class peptide, denature egg albumin, isolate casein from milk, and run the biuret and ninhydrin tests.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 12 Peptides and Proteins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Part A (class peptide): the class chain starts with Gly; 5–7 simulated groups each add one amino acid; the student's group is called
      at a random place in line. Condensation and hydrolysis are done piece by piece (which –OH / –H leaves, which bond breaks, where the
@@ -34,10 +34,10 @@
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/art.js?v=3"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
-<script src="../../shared/gameframe.js?v=1"></script>
+<script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, fb} = L;
@@ -122,17 +122,15 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
 /* ======================= A. class peptide ======================= */
 const prevOf = A => aa(A.si ? A.ord[A.si - 1] : 'gly');
 const mineA = () => S().A.mine ? aa(S().A.mine) : aa('ala');
-/* A.1 (round C, 2026-12-02): the student's own amino acid (S().A.mine, a short code) is built in Lewis Structure Studio, pre-set to that molecule
-   (shared/gameframe.js, ?embed=1&mol=<studio id>); the structure choice opens once it is right. One frame per pick, all under key 'a1'. */
+/* A.1 (round C, 2026-12-02; round D): the student's own amino acid (S().A.mine, a short code) is built in Lewis Structure Studio's model kit
+   and drawn there, pre-set to that molecule (shared/gameframe.js, ?embed=1&mol=<studio id>); the tape step opens once it is right. The
+   structure menu that only copied the built model is gone (round D): the drawing in the studio is the manual's "draw the structure".
+   One frame per pick, all under key 'a1'. */
 const STUDIO_AA = {gly: 'glycine', ala: 'alanine', val: 'valine', leu: 'leucine', ser: 'serine', thr: 'threonine', cys: 'cysteine', met: 'methionine', asp: 'aspartic-acid', asn: 'asparagine', lys: 'lysine', phe: 'phenylalanine', tyr: 'tyrosine'};
 const GFA = {};
 const gfA1 = () => { const m = mineA(), id = STUDIO_AA[m.id] || 'alanine'; return GFA[id] || (GFA[id] = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [{id, label: `${m.nm} (uncharged form)`}]})); };
 const a1Built = () => gfA1().allDone();
 const CALC_A = {
-  a1s: chc('A.1 Structure of your amino acid (uncharged form)', () => [...AA.map(freeF), `H₃N⁺–${res(mineA())}–COO⁻`].filter((v, i, a) => a.indexOf(v) === i).sort(), () => freeF(mineA()), {
-    hints: () => [`Your R group is –${mineA().R}. Every amino acid has H₂N–, an α carbon with H and R, and –COOH.`, 'The manual asks for the uncharged form, not the zwitterion (H₃N⁺ … COO⁻).'],
-    why: () => { const m = mineA(), w = {[`H₃N⁺–${res(m)}–COO⁻`]: 'That is the charged (zwitterion) form found in water at pH 7. Build the uncharged form: –NH₂ and –COOH.'};
-      AA.forEach(a => { if (a.id !== m.id) w[freeF(a)] = `That is ${a.nm.toLowerCase()} (R = –${a.R}). Your ${m.nm.toLowerCase()} has R = –${m.R} on the α carbon.`; }); return w; }, right: () => `The α carbon holds –NH₂, –COOH, H and the R group –${mineA().R}.`}),
   a2s: chc('A.2 The two amino acids joined by your peptide bond', () => dipep().sort(), () => dipep()[0], {hints: () => ['The chain’s C=O carbon is now bonded to your N. Your –COOH is the new C-terminus.'],
     why: () => { const [ok, w1, w2, w3] = dipep(); return {[w1]: 'That joins two –COOH groups (an anhydride-like bond). A peptide bond is C(=O)–NH: acid to amine.', [w2]: 'Those two are not joined yet. Condensation removed water and joined them.', [w3]: 'That puts your amino acid on the N-terminus side. You added yours to the C-terminus of the chain.'}; },
     right: () => 'Water left, and the carbonyl carbon of the chain bonded to your nitrogen.'}),
@@ -173,8 +171,8 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
   h += `<div class="bench"><div class="scene">${chainSVG(A)}</div><div class="ctl"><b>On the board</b>${boardHTML(A)}</div></div>`;
   if (!A.mine){ h += `<h3>A.1 Choose your amino acid</h3><p class="tip">Two groups already called theirs: ${A.pre.map(i => aa(i).nm).join(' and ')}. Pick one that is not taken (Table E.1 in Appendix E).</p>
     <div class="chips">${AA.map(a => `<button class="btn" data-aa="${a.id}">${a.nm} (${a.ab})</button>`).join('')}</div>${A.msg ? fb(A.msg, 'warn') : ''}`; }
-  else { const m = aa(A.mine); h += `<h3 id="a1h">A.1 Your amino acid: ${m.nm} (${m.ab}), R = –${esc(m.R)}</h3>${a1Built() ? '' : '<p class="tip">Build the uncharged form in Lewis Structure Studio: every atom, bond and lone pair. Once it is right, choose the structure you built.</p>'}${gfA1().html()}${a1Built() ? L.cInput('a1s') : ''}`;
-    if (L.cdone('a1s')) h += A.tape ? fb(`✅ Tape on the α carbon: <b>${m.ab}</b>.`, 'good') : `<div class="btnrow"><button class="btn go" id="tape">🏷 Write ${m.ab} on masking tape and stick it to the α carbon</button></div>`;
+  else { const m = aa(A.mine); h += `<h3 id="a1h">A.1 Your amino acid: ${m.nm} (${m.ab}), R = –${esc(m.R)}</h3>${a1Built() ? '' : '<p class="tip">Build the uncharged form: –NH₂, –COOH, an H and your R group, all on the α carbon. Then draw it.</p>'}${gfA1().html()}`;
+    if (a1Built()) h += A.tape ? fb(`✅ Tape on the α carbon: <b>${m.ab}</b>.`, 'good') : `<div class="btnrow"><button class="btn go" id="tape">🏷 Write ${m.ab} on masking tape and stick it to the α carbon</button></div>`;
     if (A.tape){ h += `<h3>A.2 Condensation</h3>`;
       if (A.added < A.si) h += `<p class="tip">${A.si - A.added} group${A.si - A.added > 1 ? 's go' : ' goes'} before you.</p><div class="btnrow"><button class="btn go" id="nextG">▶ Watch the next group (${aa(A.ord[A.added]).ab}) condense</button></div>`;
       else if (A.c < 4){ h += `<p class="tip">Your instructor calls your group. Bring your model to the chain.</p>${junctionHTML(A)}`;
@@ -209,7 +207,7 @@ function renderPep(el){ const s = S(), A = s.A; let h = `<h2>🔗 A. Building an
   const pk = (attr, want, wkey, ok) => el.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { const v = b.dataset[attr];
     if (v === want){ A.msg = ''; ok(); } else { A.msg = WRONG[wkey][v]; note(`Part A: first tried “${b.textContent}”.`); } save(); rer(); });
   pk('cp', 'oh', 'cp', () => { A.c = 1; }); pk('mp', 'nh', 'mp', () => { A.c = 2; }); pk('hb', 'cn', 'hb', () => { A.h = 1; }); pk('hw', 'ok', 'hw', () => { A.h = 2; A.removed++; }); }
-const pepDone = () => { const A = S().A; return !!A.mine && A.tape && A.c >= 4 && A.h >= 2 && A.apart && ['a1s', 'a2s', 'a2b', 'a3seq', 'a3n', 'a3b', 'a3w'].every(L.cdone); };
+const pepDone = () => { const A = S().A; return !!A.mine && a1Built() && A.tape && A.c >= 4 && A.h >= 2 && A.apart && ['a2s', 'a2b', 'a3seq', 'a3n', 'a3b', 'a3w'].every(L.cdone); };
 
 /* ======================= B. denaturation ======================= */
 const BROWS = [{id: 'ctrl', name: 'Control (no treatment)', short: 'Control'}, {id: 'b1', name: 'B.1 Heat', short: 'B.1 Heat'}, {id: 'b2', name: 'B.2 Acid (HNO₃)', short: 'B.2 HNO₃'},
@@ -434,7 +432,7 @@ function detHTML(){ const s = S(), C = s.C, T = casTruth(), m1 = numV('c1m'), m4
   const bRows = BROWS.map(r => { const k = BG.kid(r, {id: 't'}); return `<tr><td>${esc(r.short)}</td><td>${B_TRUE[r.id]}</td><td>${esc(bHow(r))} → ${esc(B_CH[albState(r.id, BG.rec(r, {id: 't'}))].toLowerCase())}</td><td>${esc(L.S.calc.v[k] || '—')}${firstTag(k)}</td></tr>`; }).join('');
   const dRows = SAMP.map(x => { const r = {id: x.id}, kb = DG.kid(r, {id: 'biu'}), kn = DG.kid(r, {id: 'nin'}), [pep, nh] = D_TRUE[x.id];
     return `<tr><td>${esc(x.id === 'cas' ? 'Casein' : x.name)}</td><td>${pep ? 'many peptide bonds: positive' : 'no peptide bonds: negative'}<br><small>you: ${dHow(r, {id: 'biu'})}; ${esc(L.S.calc.v[kb] || '—')}${firstTag(kb)}</small></td><td>${nh ? 'free –NH₂: positive' : 'negative'}<br><small>you: ${dHow(r, {id: 'nin'})}; ${esc(L.S.calc.v[kn] || '—')}${firstTag(kn)}</small></td></tr>`; }).join('');
-  const aKeys = ['a1s', 'a2s', 'a2b', 'a3seq', 'a3n', 'a3b', 'a3w'].filter(k => missN(k) || L.S.calc.as[k]), aNotes = s.notes.filter(n => /^(Part A|A\.1)/.test(n));
+  const aKeys = ['a2s', 'a2b', 'a3seq', 'a3n', 'a3b', 'a3w'].filter(k => missN(k) || L.S.calc.as[k]), aNotes = s.notes.filter(n => /^(Part A|A\.1)/.test(n));
   return `<h3>Part C: the casein on your bench</h3>${twrap(`<tr><th><span class="sr">Quantity</span></th><th>Your number</th><th>On your bench</th></tr>
      <tr><td>Mass of milk</td><td>${L.cv('c1m') || '—'} g</td><td>${C.milkG.toFixed(2)} g</td></tr>
      <tr><td>pH of milk (C.2)</td><td>${L.cv('c2ph') || '—'}</td><td>${C.ph0.toFixed(1)}</td></tr><tr><td>pH of the whey (C.3)</td><td>${L.cv('c3ph') || '—'}</td><td>${C.phEnd != null ? C.phEnd.toFixed(1) : '—'}</td></tr>
@@ -471,7 +469,7 @@ function renderDet(el){ if (!S().detSeen){ S().detSeen = true; save(); }
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => (L.S.calc.v[k] ? esc(L.S.calc.v[k]) : '—') + L.SA(k);
 function dataHTML(){ const s = S(), A = s.A, C = s.C, m = A.mine ? aa(A.mine) : null;
-  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}): ${cv('a1s')}. ${gfA1().line()}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ done with models' : '—'}</td></tr>
+  const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}), R = –${esc(m.R)}. ${gfA1().line()}` : '—'}</td></tr><tr><th>A.2 Dipeptide formed (peptide bond)</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.2 Condensation</th><td>${A.c >= 4 ? '✓ done with models' : '—'}</td></tr>
     <tr><th>A.3 Equation (board)</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.4 Hydrolysis</th><td>${A.h >= 2 ? '✓ done with models' : '—'}</td></tr><tr><th>Game</th><td>${L.gameLine('pep', 'aminoacids')}</td></tr></table>`;
   const tc = `<table><tr><th>C.1 Mass of beaker</th><td>${C.recs.beaker || '—'} g</td></tr><tr><th>Mass of beaker and milk</th><td>${C.recs.bm || '—'} g</td></tr><tr><th>Mass of milk</th><td>${cv('c1m')} g</td></tr><tr><th>C.2 pH of milk</th><td>${cv('c2ph')}</td></tr><tr><th>C.3 pH when casein precipitates</th><td>${cv('c3ph')} (${C.drops} drops of 10% acetic acid; milk at ${Math.round(C.Tmax)} °C)</td></tr>
     <tr><th>C.4 Mass of watch glass</th><td>${C.recs.wg || '—'} g</td></tr><tr><th>Mass of watch glass and casein</th><td>${C.recs.wgc || '—'} g (${C.press === 'press' ? 'pressed' : 'not pressed'}, dried ${C.dryMin} min)</td></tr><tr><th>Mass of casein</th><td>${cv('c4m')} g</td></tr></table>`;

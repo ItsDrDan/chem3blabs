@@ -7,6 +7,10 @@
    - a done message for another id, or from another window, unlocks nothing;
    - a correct build inside the frame (the game's own Check Answer) marks the model built and opens its question row and the next model;
    - with the game blocked (offline), the plain fallback line appears and lets the student go on.
+   Round D (2026-12-02): e11 A.1 serine opens from the student's alanine (&from=alanine), e07 A.4 from methylamine (&from=methylamine),
+   and e11 A.2–A.4 are Peptide Party! (aminoacids) Zwitterion & pH frames (q mode=zw&aa=gly&form=…, done ids gly-zw …), built here by taps
+   in the frame: move the –OH hydrogen onto N, set N + and O −, type the net charge, Check Answer. Each case may name a piece the frame's src
+   must hold (srcHas); the frame's data-id must be the id.
    Usage (from github/):  NODE_PATH=node_modules ~/.local/node/bin/node chem3blabs/tools/check-gameframe.js */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const GH = path.join(__dirname, '..', '..');
@@ -18,26 +22,32 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
    the question that must open after the build, and an optional page function that reaches the frame (earlier steps done the quick way:
    ok(regex source) marks those choice cells right, as a student would after answering them) */
 const LEWIS = async fr => { await fr.evaluate(() => { const g = organicLayout(q.g, true); atoms = g.atoms; bonds = copy(q.g.bonds); draw(); }); await fr.click('#check'); };
+/* Peptide Party! glycine zwitterion by taps (kit view at phone width): H 9 is on the –OH oxygen 4, N is atom 0 */
+const ZWB = async (fr, pg) => { const tap = async sel => { const h = await fr.$(sel); await h.scrollIntoViewIfNeeded(); const bb = await h.boundingBox(); await pg.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
+  await tap('.zw-kit [data-za="9"]'); await tap('.zw-kit [data-za="0"]'); await tap('.zw-kit [data-za="0"]'); await fr.click('.zw-bar [data-zch="1"]');
+  await tap('.zw-kit [data-za="4"]'); await fr.click('.zw-bar [data-zch="-1"]'); await fr.fill('.zw-net input', '0'); await fr.click('#checkBtn'); };
 const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
 const CASES = [
   ['e03', 'models', 'a1', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
   ['e04', 'models', 'a1', 'ethanol', '2-propanol', LEWIS, () => !!document.querySelector('#c_a1_eth_f')],
-  ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_r')],
+  ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_w')],
+  /* round D: serine is made from the student's own alanine */
+  ['e11', 'models', 'a1', 'serine', '', LEWIS, () => !!document.querySelector('#c_a1_ser_w'), () => { GFM.mark('glycine', 'y'); GFM.mark('alanine', 'y'); }, 'from=alanine'],
   ['e04', 'models', 'a4', 'lucas', '', RX('CC(C)(C)Cl'), () => !!document.querySelector('#c_a45_eq_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y')); GF3.cfg.items.forEach(it => GF3.mark(it.id, 'y')); }],
   /* round C */
-  ['e11', 'models', 'a2', 'glycine-zwitterion', 'glycine-anion', LEWIS, () => !!document.querySelector('#c_a2_z_f'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y'))],
+  ['e11', 'models', 'a2', 'gly-zw', 'gly-base', ZWB, () => !!document.querySelector('#c_a2q_z'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y')), 'aminoacids/?embed=1&mode=zw&aa=gly&form=zw'],
   ['e07', 'a', 'a1', 'ammonia', 'methylamine', LEWIS, () => !!document.querySelector('#c_a1_nh3_f')],
   ['e07', 'a', 'a4', 'methylammonium', '', LEWIS, () => !!document.querySelector('#c_a4_bonds_a'), () => { GF1.cfg.items.forEach(it => GF1.mark(it.id, 'y'));
-    ISO.forEach(T => { S().iso[T.id] = T.g.slice(); CK('iso_' + T.id).ok = true; }); ok('^isoc_|^a4_site_'); }],
+    ISO.forEach(T => { S().iso[T.id] = T.g.slice(); CK('iso_' + T.id).ok = true; }); ok('^isoc_|^a4_site_'); }, 'mol=methylammonium&from=methylamine'],
   ['e07', 'dm', 'd1', 'acetamide', '', RX('CC(=O)N'), () => !!document.querySelector('#c_dm1_eq_a'), () => { S().mark = 1; ok('^dm1_rm_'); }],
   ['e07', 'dm', 'd3', 'acetamideHydrolysis', '', RX('CC(=O)O'), () => !!document.querySelector('#c_dm3_hq_a'), () => { S().mark = 1; GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }],
-  ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('#c_a1s')],
+  ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('#tape')],
   ['e05', 'models', 'a5', 'propanalOx', '', RX('CCC(=O)O'), () => !!document.querySelector('#c_aq_ox_a'), () => { ok('^a13_|^aq_(mf|iso)_'); S().demo.iso = 1; }],
   ['e05', 'models', 'a7', 'propanoneRed', '', RX('CC(O)C'), () => !!document.querySelector('#c_aq_red_a'), () => { ok('^a13_|^aq_(mf|iso|ox|k|pred)_'); S().demo.iso = S().demo.k = 1; DEMOS[1].gf.mark('propanalOx', 'y'); }],
   ['e06', 'esters', 'b1', 'methylAcetate', 'methylAcetateHydrolysis', RX('CC(=O)OC'), () => !!document.querySelector('#c_b1_e_p')]];
 (async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch(); let fails = 0, n = 0; const fail = (c, m) => { fails++; console.log('FAIL', c, m); };
-  for (const [lab, st, key, id0, next, build, rowOpen, prep] of CASES) { n++; let id = typeof id0 === 'string' ? id0 : '', tag = `${lab} ${key} ${id}`;
+  for (const [lab, st, key, id0, next, build, rowOpen, prep, srcHas] of CASES) { n++; let id = typeof id0 === 'string' ? id0 : '', tag = `${lab} ${key} ${id}`;
     const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage(), errs = [];
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
@@ -49,7 +59,8 @@ const CASES = [
     await pg.waitForTimeout(2500);
     const sel = `iframe[data-gf="${key}"]`, fe = await pg.$(sel);
     if (!fe) { fail(tag, 'no game frame on the station'); await ctx.close(); continue; }
-    const src = await fe.getAttribute('src'); if (!src.includes(`embed=1`) || !src.includes(`=${id}`) || !src.startsWith(base + '/')) fail(tag, 'frame src ' + src);
+    const src = await fe.getAttribute('src'), game = src.includes('organicreactions') ? 'organicreactions' : src.includes('/aminoacids/') ? 'aminoacids' : 'lewisstructures';
+    if (!src.includes(`embed=1`) || !src.includes(srcHas || `=${id}`) || !src.startsWith(base + '/') || await fe.getAttribute('data-id') !== id) fail(tag, 'frame src ' + src);
     if (!await fe.evaluate(f => f.dataset.ready === '1')) fail(tag, 'game frame never said ready');
     if (await pg.evaluate(s => !document.querySelector(s).parentNode.querySelector('.gf-off').hidden, sel)) fail(tag, 'fallback shows while the game is loaded');
     const wide = await pg.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.tablewrap,.bgrid,[style*="overflow"],.stations,.side,dialog'); }).map(e => e.tagName + '.' + e.className).slice(0, 3));
@@ -57,14 +68,15 @@ const CASES = [
     if (await pg.evaluate(rowOpen)) fail(tag, 'question row open before the model is built');
     /* forged messages unlock nothing: wrong id from the frame, right id from the lab page itself */
     const fr = await fe.contentFrame();
-    await fr.evaluate(([g]) => parent.postMessage({source: 'drdan-game', game: g, id: 'nonsense', done: true}, '*'), [src.includes('organicreactions') ? 'organicreactions' : 'lewisstructures']);
-    await pg.evaluate(([id, g]) => postMessage({source: 'drdan-game', game: g, id, done: true}, '*'), [id, src.includes('organicreactions') ? 'organicreactions' : 'lewisstructures']); await pg.waitForTimeout(200);
+    await fr.evaluate(([g]) => parent.postMessage({source: 'drdan-game', game: g, id: 'nonsense', done: true}, '*'), [game]);
+    await pg.evaluate(([id, g]) => postMessage({source: 'drdan-game', game: g, id, done: true}, '*'), [id, game]); await pg.waitForTimeout(200);
     if (await pg.evaluate(([k, id]) => !!((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id])) fail(tag, 'a forged done message unlocked the step');
     /* the real build */
-    await build(fr); await pg.waitForTimeout(800);
+    await build(fr, pg); await pg.waitForTimeout(800);
     if (await pg.evaluate(([k, id]) => ((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id]) !== 'y') fail(tag, 'a correct build did not unlock the step');
     if (!await pg.evaluate(rowOpen)) fail(tag, 'question row did not open after the build');
-    if (next) { const s2 = await pg.getAttribute(sel, 'src'); if (!s2 || !s2.includes('=' + next)) fail(tag, 'next model not loaded: ' + s2); }
+    if (next) { const s2 = await pg.getAttribute(sel, 'data-id'); if (s2 !== next) fail(tag, 'next model not loaded: ' + s2); }
+    if (game === 'aminoacids' && await pg.evaluate(([k, id]) => Lab.S.gf[k].charge[id], [key, id]) !== 0) fail(tag, 'the net charge from the done message was not kept');
     errs.forEach(e => fail(tag, 'console: ' + e)); await ctx.close(); }
   /* offline: the game cannot load, so the fallback line shows and lets the student go on */
   { n++; const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage();

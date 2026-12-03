@@ -636,7 +636,7 @@ function reportStation(el){ const R = CFG.report, to = reportTo(); setTimeout(te
 /* ---------------- start ---------------- */
 /* keeps a Canvas iframe the right height */
 function canvasResize(){ if (window.parent === window || window.ddFrame) return;
-  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=2'); document.head.appendChild(sc); }
+  if (!ME) return; const sc = document.createElement('script'); sc.src = ME.replace(/lab\.js(\?.*)?$/, 'frame.js?v=3'); document.head.appendChild(sc); }
 /* first-time tour (shared/tour.v1.js, loaded by each lab page): once per device for a new student; 🧭 Tour replays it.
    No lab reads a URL parameter that jumps to a station, so the tour may start on its own on any visit (?u= and ?to= are instructor settings). */
 function tour(){ if (!window.ddTour) return; const first = CFG.stations[0], last = CFG.stations[CFG.stations.length - 1];
@@ -730,7 +730,7 @@ function resumeBanner(saved){ if (!saved || !S.savedAt) return; const first = CF
     <div class="btnrow"><button class="btn primary" data-rc>Continue</button>${fileBtns()}</div>`;
   const st = $('stations'); st.parentNode.insertBefore(box, st);
   box.querySelector('[data-rc]').onclick = () => { box.remove(); const el = $('station'); if (el) el.focus({preventScroll: true}); }; wireFileBtns(box); }
-function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=1') : '../../shared/track.js?v=1'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
+function loadTrack(){ if (window.ddTrack || document.querySelector('script[data-ddtrack]')) return; const s = document.createElement('script'); s.src = ME ? ME.replace(/lab\.js(\?.*)?$/, 'track.js?v=2') : '../../shared/track.js?v=2'; s.defer = true; s.dataset.ddtrack = '1'; document.head.appendChild(s); }
 function start(cfg){ CFG = cfg; if (cfg.calc) CALC = cfg.calc; const had = (() => { try { return !!localStorage.getItem(cfg.key); } catch (e) { return false; } })(); load(); chrome(); render(); resumeBanner(had && !qs.has('reset')); canvasResize(); tour(); initMakeup(); loadTrack(); return S; }
 return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh, gameCard, gameDone, gameLine, get S(){ return S; }, get cfg(){ return CFG; },
   $, esc, rnd, rint, clamp, pick, gauss, readNum, sigFigs, decs, close, sfmt, mean, stdev, halfUnit,

@@ -51,7 +51,7 @@ window.ddFrame = {honored: false, top: function () {}};
     var DP = window.HTMLDialogElement && HTMLDialogElement.prototype;
     if (DP && DP.showModal && !DP.showModal._dd) {
       var sm = DP.showModal;
-      DP.showModal = function () { try { this.style.top = anchorY(Math.min(640, pageHeight())) + 'px'; } catch (e) {} return sm.apply(this, arguments); };
+      DP.showModal = function () { try { this.style.top = dialogTop() + 'px'; } catch (e) {} return sm.apply(this, arguments); };
       DP.showModal._dd = true;
     }
   }
@@ -92,12 +92,18 @@ window.ddFrame = {honored: false, top: function () {}};
     var y = pointerSeen ? lastY : 0, h = Math.max(pageHeight(), 1);
     return Math.max(0, Math.min(y - (box || 0) / 2, h - (box || 0)));
   }
+  function dialogTop() {             // top edge for a dialog: a little above the tap, not centered on it (the frame cannot see
+    // the Canvas window, and Safari/WebKit, the iPhone and iPad Canvas app, does not scroll the Canvas page for scrollIntoView,
+    // so a centered 640 px dialog opened from the upper half of the screen put its title and ✕ above the screen)
+    var box = Math.min(640, pageHeight()), y = pointerSeen ? lastY : 0;
+    return Math.max(0, Math.min(y - 80, pageHeight() - box));
+  }
   function placeToasts() {
     var t = document.querySelector('.toasts'); if (t) t.style.top = anchorY(120) + 'px';
   }
   function placeDialog(d) {
     if (!d.open) return;
-    d.style.top = anchorY(Math.min(640, pageHeight())) + 'px';
+    d.style.top = dialogTop() + 'px';
     try { d.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   }
   function placeCanvas() {

@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 3: you build alkene models, compare organic and inorganic compounds, test solubility and combustion, run the bromine and KMnO₄ tests, and identify an unknown hydrocarbon.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 3 Hydrocarbons · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=4"><script src="../../shared/badges.js?v=2"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 3 Hydrocarbons (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube: Br2 + alkene decolorizes at once (light or dark); alkane in bright light fades as exp(-t/240 s) and gives HBr,
@@ -25,10 +25,10 @@
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
-<script src="../../shared/art.js?v=2"></script>
+<script src="../../shared/art.js?v=3"></script>
 <script src="../../shared/lab.js?v=13"></script>
 <script src="../../shared/bench.js?v=9"></script>
-<script src="../../shared/gameframe.js?v=1"></script>
+<script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, rnd, pick, fb} = L;
@@ -102,7 +102,7 @@ function butSVG(twist, trans){ const K = Art.kit(); let o = K.room(360, 200, 176
   if (twist >= 60) o += K.label(180, 166, 'The two bonds of C=C would have to stretch apart (break)', {fs: 10.5, fill: '#b3261e'});
   return `<svg viewBox="0 0 360 200" role="img" aria-label="Model of ${trans ? 'trans' : 'cis'}-2-butene${twist ? ', twisted ' + twist + ' degrees: the double-bond springs are stretched' : ''}.">${K.defs()}${o}</svg>`; }
 function renderModels(el){ const s = S();
-  el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1: build each model in Lewis Structure Studio (every atom, bond and lone pair). A.2: once a model is right, pick its condensed or skeletal structure.</p>${GFA.html()}${MOD.html(built())}
+  el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1: build each model with the model kit, then draw it (lone pairs included). A.2: once a model is right, pick its condensed or skeletal structure.</p>${GFA.html()}${MOD.html(built())}
    <h3>A.3 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, s.trans)}</div><div class="ctl">
    <p>Hold the left carbon still and twist the right one.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button><button class="btn" id="mk" ${s.twist >= 60 || s.trans ? '' : 'disabled'}>${s.trans ? 'Show cis again' : 'Build trans-2-butene (pull a bond out)'}</button></div>
    ${s.twist >= 60 ? fb('The springs of the double bond stretch and pull the carbon back. It will not turn without breaking a bond.', 'warn') : ''}${A3.html()}
@@ -199,7 +199,8 @@ function dishSVG(r){ const K = Art.kit(); let o = K.room(220, 160, 138); const l
   o += K.shadow(110, 138, 44, 3) + `<path d="M64 120 Q110 146 156 120 Z" fill="${K.porcelain()}" stroke="#8a8478"/><ellipse cx="110" cy="120" rx="46" ry="7" fill="#f4f0e8" stroke="#8a8478"/>`;
   if (r.id === 'nacl') o += `<ellipse cx="110" cy="121" rx="10" ry="3" fill="#f8fafc" stroke="#94a3b8"/>`;
   if (lit && r.id !== 'nacl'){ /* K.flame fills from shared blue gradients in <defs>: swap in our own yellow (luminous, sooty) gradients */
-    { let n = 0; o += `<defs><linearGradient id="yfo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity="0"/><stop offset=".35" stop-color="#fbbf24" stop-opacity=".6"/><stop offset="1" stop-color="#f59e0b" stop-opacity=".9"/></linearGradient><linearGradient id="yfi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/><stop offset="1" stop-color="#ea580c" stop-opacity=".95"/></linearGradient></defs>` + K.flame(110, 118, 58, 30).replace(/fill="[^"]*"/g, () => `fill="url(#${n++ ? 'yfi' : 'yfo'})"`); }
+    { o += `<defs><linearGradient id="yfo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity="0"/><stop offset=".35" stop-color="#fbbf24" stop-opacity=".6"/><stop offset="1" stop-color="#f59e0b" stop-opacity=".9"/></linearGradient><linearGradient id="yfi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/><stop offset="1" stop-color="#ea580c" stop-opacity=".95"/></linearGradient><radialGradient id="yfh" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#fde68a" stop-opacity=".45"/><stop offset=".6" stop-color="#fef3c7" stop-opacity=".15"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>` + K.flame(110, 118, 58, 30)   /* swap the shared blue gradients by name (outer fo, inner fi, glow fh), not by order, so a new part in art.js cannot shift the colors */
+      .replace(/url\(#[^)]*_fo\)/g, 'url(#yfo)').replace(/url\(#[^)]*_fi\)/g, 'url(#yfi)').replace(/url\(#[^)]*_fh\)/g, 'url(#yfh)').replace(/stroke="#7d8ff0"/g, 'stroke="#f59e0b"'); }
     for (let k = 0; k < Math.round(2 + soot * 10); k++) o += `<circle class="wisp" style="animation-delay:-${(k * .37) % 2.4}s" cx="${100 + (k * 13) % 22}" cy="${52 - (k * 7) % 30}" r="${4 + soot * 5}" fill="#111827" opacity="${.15 + soot * .45}"/>`;
     o += `<ellipse cx="110" cy="117" rx="${30 + soot * 14}" ry="4" fill="#111827" opacity="${.15 + soot * .55}"/>`; }
   if (lit && r.id === 'nacl') o += K.label(110, 96, 'match held to the salt', {fs: 11});
