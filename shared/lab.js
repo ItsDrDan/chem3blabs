@@ -741,3 +741,5 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion, CLOCK_RATE, fmtClock, clockDial, setDial, clockNote, isAuto,
   reportStation, reportHeader, SA, cv, prettyNum, helpCount, techLine, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
 })();
+/* practice calculator: the shared ddCalc (games/brand/calc.v1.js) adds a Calculator button after each Hint button in a question's button row and near the top of the page */
+(function(){if(typeof document==='undefined'||typeof window==='undefined'||typeof document.querySelector!=='function'||!document.head||window.ddCalc||document.querySelector('script[src*="calc.v1.js"]'))return;window.ddCalcOpts={hint:'.btnrow > button.hint',top:'#tourSlot,header.hero'};var s=document.createElement('script');s.src='https://itsdrdan.github.io/games/brand/calc.v1.js';document.head.appendChild(s)})();
