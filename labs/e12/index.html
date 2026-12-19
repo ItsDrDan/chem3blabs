@@ -445,7 +445,8 @@ function detHTML(){ const s = S(), C = s.C, T = casTruth(), m1 = numV('c1m'), m4
    <h3>Part A: the class peptide</h3>${aKeys.length || aNotes.length ? `<ul>${aKeys.map(k => { const d = L.cfg.calc[k], rt = typeof d.right === 'function' ? d.right() : d.right; return `<li><b>${esc(d.lab)}</b>: ${esc(L.answerFor(k))}.${rt ? ' ' + rt : ''}${firstTag(k)}</li>`; }).join('')}${aNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>Every Part A answer and model piece was right the first time.</p>'}`; }
 function techList(){ const s = S(), C = s.C, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!s.notes.some(n => /^A\.1: first chose/.test(n)), 'Chose an amino acid that was not already on the board', 'First chose an amino acid that was already taken');
-  chk(!s.notes.some(n => /^Part A: first tried/.test(n)), 'Removed and added back the right pieces (–OH, –H) the first time', 'Picked a wrong piece at least once in condensation or hydrolysis');
+  /* the pieces are picked in the embedded Peptide Party! game; it reports 'sa' when its Show Answer was used */
+  chk(!['a2', 'a4'].some(k => Object.values((((L.S.gf || {})[k]) || {}).done || {}).includes('sa')), 'Condensed and hydrolyzed the peptide in Peptide Party! without Show Answer', 'Used Show Answer in Peptide Party! for condensation or hydrolysis');
   chk((BG.rec({id: 'b1'}, {id: 't'}).t.heat || 0) >= 180, 'Heated tube B.1 until it coagulated', 'Took tube B.1 out of the bath before it coagulated');
   chk(['b2', 'b3', 'b4', 'b5'].every(id => BG.rec({id}, {id: 't'}).val.mx === 1), 'Tapped every reagent tube to mix', 'Left a reagent tube unmixed');
   chk(C.Tmax >= 40 && C.Tmax <= 70, 'Warmed the milk to about 50 °C', `Milk reached ${Math.round(C.Tmax)} °C (about 50 °C was asked)`);

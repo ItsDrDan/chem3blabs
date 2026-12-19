@@ -35,7 +35,7 @@ There is **no class data yet**. All values are modeled from the draft's notes an
   - Not swirling after adding the enzyme adds a 3-minute lag.
   - Reading without swirling shows settled solid and a clearer top, about one level too high.
   - Shaken pancreatin adds cloudiness, so tube 5 may never read level 3.
-  - Pepsin boiled for less than about 2 minutes still digests in tube 3.
+  - The boil clock cannot be stopped before 5 minutes, so the boiled pepsin in tube 3 never digests.
   - The rack (22 °C) runs at 0.3× speed, so nothing reaches level 3 in 30 minutes. The boiling-water bath stops everything.
 - **B.1**: shaken 15 s, the bile-salt tube is milky all through, with a thin oily film after 2 minutes. The water tube shows large drops, then two layers. A shake of less than about 8 s makes the bile tube look like the water tube.
 - **Part B, careful run**: pink gone at 5.5–8 min with bile salts and at about 2–2.6 times that without bile salts. Tubes 3 and 4 stay pink. pH at the end: 7 in white tubes, 10 in pink tubes, 8–9 in pale pink ones.
@@ -47,7 +47,7 @@ There is **no class data yet**. All values are modeled from the draft's notes an
 - **Starch check**: at pH 7 and 37 °C, the first spot (2 min) is blue or red-brown. The starch is gone (yellow-brown) by the second spot (5 min), or by the third (10 min) for slow students. The HCl tube and the water tube stay blue-black. At 22 °C the starch is usually still there at the third spot. In the boiling-water bath, nothing happens.
 
 ## 5. Questions and answers (method, not a fixed key)
-- Time to level 3, A.5, B.6 pH and "fat hydrolyzed?" follow the student's own readings and tubes. A student who made a mistake is graded on what their tubes showed.
+- Time to level 3, A.5, B.6 pH and "fat hydrolyzed?" follow the student's own readings and tubes. A student who made a mistake is graded on what their tubes showed. A.5 keys "Digested by …" only when the student's last reading is level 2 or more and the tube really digested. Otherwise it keys the reason, checked in this order: no enzyme, boiled enzyme, wrong pH for the enzyme, then a bath that was not 37 °C.
 - Q.1: tube 1 (pepsin, about pH 2) clears fastest. Trypsin and chymotrypsin work in the small intestine (about pH 6–7.4) and work best near pH 7–8 (the pH 8 buffer). Each enzyme works near its own optimum pH.
 - Q.2: pepsin is denatured near pH 8 (the R-group charges change, the active site loses its shape).
 - Q.3: acid alone does not hydrolyze the protein. HCl denatures food proteins and turns pepsinogen into pepsin. Pepsin hydrolyzes the peptide bonds.

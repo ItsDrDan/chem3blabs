@@ -179,7 +179,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'ph', name: 'How do you t
     right: r => ({ph: 'A drop on the paper keeps the tube clean and your hands dry.', enz: 'Breathing enzyme dust can make you allergic to it.', pp: 'The tubes hold organic compounds: phenolphthalein, ethanol and milk fat.'})[r.id],
     why: r => ({ph: {'Dip a strip of pH paper into the tube': 'Dipping puts paper dye into your sample and wets your fingers with acid. Never dip the paper.', 'Pour a little onto the pH paper over the sink': 'This wastes sample and sends chemicals down the drain.'},
       enz: {'The powders are flammable': 'Pepsin and pancreatin powders do not burn easily. The danger is breathing the dust.', 'The powders cost too much to waste': 'Cost is not the reason. Read the hazard about enzyme dust.'},
-      pp: {'Down the drain with plenty of water': 'Never pour these down the drain. They hold organic compounds.', 'Aqueous waste': 'Aqueous waste has no organic compounds. These tubes hold phenolphthalein, ethanol and milk fat.'}})[r.id]}]});
+      pp: {'Down the drain with plenty of water': 'Never pour these down the drain. They hold organic compounds.', 'Aqueous waste': 'Aqueous waste is for water with salts, acids, bases and dissolved protein. These tubes also hold phenolphthalein, ethanol and milk fat, which go to organic waste.'}})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Digestion is Stage I of catabolism. Enzymes called <b>hydrolases</b> add water across a bond and break big food molecules into small ones.</p>
   <p class="tip">You follow <b>protein</b> (Part A) and <b>fat</b> (Part B) through the stomach and the small intestine. You also check <b>starch</b> with amylase, like Experiment 13. Then you follow each small product into its metabolic pathway.</p>
@@ -261,10 +261,12 @@ const AT3 = ['0 min', '5 min', '10 min', '15 min', '20 min', '25 min', '30 min',
 function firstThree(i){ const r = S().reads.slice().sort((a, b) => a.t - b.t).find(x => x.lv[i] === 3); if (!r) return AT3[7]; const sl = slotOf(r.t); return sl > 30 ? AT3[7] : sl + ' min'; }
 function lastLv(i){ const rs = S().reads; return rs.length ? rs.slice().sort((a, b) => a.t - b.t)[rs.length - 1].lv[i] : lvTrue(i, tA4() / 60); }
 const A5_CH = ['Digested by pepsin', 'Digested by pancreatic enzymes (trypsin, chymotrypsin)', 'Not digested: boiling denatured the enzyme', 'Not digested: the pH was wrong for this enzyme', 'Not digested: no enzyme in this tube', 'Little or no digestion: the tube was too cold or too hot'];
+/* "digested" needs both: the student's last reading is level 2 or more AND the tube really digested (true level at the end of A.4) */
+const digA = i => lastLv(i) >= 2 && lvTrue(i, tA4() / 60) >= 2;
 function a5Want(i){ const v = PA().val, e = (v.enz || [])[i], ac = (v.acid || [])[i];
-  if (lastLv(i) >= 2) return e === 'pan' ? A5_CH[1] : e === 'wat' ? A5_CH[4] : A5_CH[0];
-  if (e === 'wat') return A5_CH[4]; if (v.bath !== 37) return A5_CH[5]; if (e === 'bpep') return A5_CH[2];
-  if ((e === 'pep' && ac === 'buf') || (e === 'pan' && ac === 'hcl')) return A5_CH[3]; return e === 'pan' ? A5_CH[1] : A5_CH[0]; }
+  if (digA(i)) return e === 'pan' ? A5_CH[1] : e === 'wat' ? A5_CH[4] : A5_CH[0];
+  if (e === 'wat') return A5_CH[4]; if (e === 'bpep') return A5_CH[2];
+  if ((e === 'pep' && ac === 'buf') || (e === 'pan' && ac === 'hcl')) return A5_CH[3]; if (v.bath !== 37) return A5_CH[5]; return e === 'pan' ? A5_CH[1] : A5_CH[0]; }
 const CALC_A = {};
 TUBES5.forEach(i => { const n = i + 1;
   CALC_A['aph_' + n] = {lab: `A.2 pH of tube ${n}`, choice: PH_CH, want: () => String(phA(i)), hints: () => ['Match the color of the strip above this tube with the chart.', 'Red to orange is strongly acidic. Green is near 7. Blue-green to blue is basic.'],
@@ -282,10 +284,11 @@ function a5Right(i){ const v = PA().val, e = (v.enz || [])[i], w = a5Want(i);
   if (w === A5_CH[3]) return (v.acid || [])[i] === 'buf' ? 'Pepsin stops working above about pH 6 and is denatured at pH 8. So it stops working in the small intestine.' : 'Pancreatic enzymes do not work at pH 2.';
   if (w === A5_CH[4]) return 'Acid alone denatures the protein but does not hydrolyze its peptide bonds in 30 minutes.';
   return `Your tubes sat in ${BATHNAME[v.bath]}. Human enzymes work best near 37 °C.`; }
-function a5Why(i){ const o = {}; const lv = lastLv(i);
-  o[A5_CH[0]] = lv >= 2 ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
-  o[A5_CH[1]] = lv >= 2 ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
-  [2, 3, 4, 5].forEach(j => { o[A5_CH[j]] = lv >= 2 ? `Your last reading for this tube was level ${lv}. That means the protein was digested.` : 'That reason does not fit this tube. Check its pH, its enzyme and its bath.'; });
+function a5Why(i){ const o = {}; const lv = lastLv(i), d = digA(i), v = PA().val;
+  const notDig = lv >= 2 ? `Your last reading for this tube was level ${lv}, but nothing in this tube could really digest the protein (was it swirled before you read it?). Check its pH, its enzyme and its bath.` : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
+  o[A5_CH[0]] = d ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : notDig;
+  o[A5_CH[1]] = d ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : notDig;
+  [2, 3, 4, 5].forEach(j => { o[A5_CH[j]] = d ? `Your last reading for this tube was level ${lv}. That means the protein was digested.` : j === 5 && v.bath !== 37 ? 'The bath slowed every tube, but this tube has a bigger reason: it would not digest the protein even at 37 °C. Check its pH and its enzyme.' : 'That reason does not fit this tube. Check its pH, its enzyme and its bath.'; });
   return o; }
 const aCallsDone = () => TUBES5.every(i => L.cdone('at3_' + (i + 1)) && L.cdone('a5_' + (i + 1)));
 const aDone = () => FA4.done() && aCallsDone();
@@ -487,7 +490,7 @@ const Q45 = Bench.choiceTable({key: 'q45', rows: [{id: 'a4', name: 'Q.4a Alanylg
       c4: ['Pepsin, in the stomach', 'Lipase, in the small intestine', 'Trypsin and chymotrypsin, then enzymes on the intestinal wall, in the small intestine', 'Salivary amylase, in the mouth'], a5: ['1', '2', '3', '4'],
       b5: ['Glycerol and three fatty acids', 'A monoacylglycerol and two fatty acids', 'A diacylglycerol and one fatty acid', 'Glycerol and three amino acids']})[r.id],
     want: r => ({a4: 'Alanine + glycine', b4: 'The peptide (amide) bond between the C=O of Ala and the N–H of Gly', c4: 'Trypsin and chymotrypsin, then enzymes on the intestinal wall, in the small intestine', a5: '3', b5: 'A monoacylglycerol and two fatty acids'})[r.id],
-    hints: r => [({a4: 'Water is used up. One peptide bond breaks.', b4: 'Look at 📋 Figure 1: the bond between the two amino acids.', c4: 'See 📋 Table 1, small intestine.', a5: 'Count the ester bonds in a triacylglycerol.', b5: 'Lipase removes the fatty acids on carbons 1 and 3.'})[r.id]],
+    hints: r => [({a4: 'Water is used up. One peptide bond breaks.', b4: 'Look at 📋 Figure 1. It shows Gly–Ala, the reverse order, but the same kind of bond joins the two amino acids. In Ala–Gly the C=O comes from alanine.', c4: 'See 📋 Table 1, small intestine.', a5: 'Count the ester bonds in a triacylglycerol.', b5: 'Lipase removes the fatty acids on carbons 1 and 3.'})[r.id]],
     right: r => ({a4: 'One water splits the dipeptide into its two amino acids.', b4: 'Hydrolysis adds water across the amide C–N bond.', c4: 'Pancreatic proteases cut polypeptides best near pH 7–8. Wall enzymes finish them to amino acids.', a5: 'Three ester bonds, so three waters.', b5: 'The fatty acid on carbon 2 stays on the glycerol.'})[r.id],
     why: r => ({a4: {'Two alanines': 'Ala–Gly holds one alanine and one glycine.', 'Alanine + glycine + H₂O': 'The water is used up in hydrolysis, so it is not a product.', 'A tripeptide': 'Hydrolysis makes smaller pieces, not bigger ones.'},
       b4: {'A glycosidic bond': 'Glycosidic bonds join sugars.', 'An ester bond': 'Ester bonds are in fats.', 'The C–C bond next to the α-carbon': 'Digestion does not break C–C bonds.'},

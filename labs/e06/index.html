@@ -343,8 +343,9 @@ function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k]
   if (!c.ok[k]) return '—'; if (c.as[k]) return `👀 shown after ${n} tries${f ? ` (first: “${esc(f)}”)` : ''}`;
   return n ? `✅ after ${n} miss${n > 1 ? 'es' : ''}${f ? ` (first: “${esc(f)}”)` : ''}` : '✅ first try'; }
 const pHtrue = id => phOf(acidA(id), 0, 0, ACID[id].V0, ACID[id].pKa, ACID[id].sol).pH;
-const needNa = id => { const a = ACID[id]; for (let n = 10; n <= 300; n += 10) if (litRed(phOf(a.A, n * NAOH, 0, a.V0 + DROP * n, a.pKa, a.sol).pH) === 'blue') return n; return null; };
-const needHc = id => { const a = ACID[id], n = addN('na_' + id); for (let m = 10; m <= 400; m += 10) if (litBlue(phOf(a.A, n * NAOH, m * HCL, a.V0 + DROP * (n + m), a.pKa, a.sol).pH) === 'red') return m; return null; };
+/* this student's own acid amount (acidA), in the 2-drop steps the bench offers */
+const needNa = id => { const a = ACID[id], A = acidA(id); for (let n = 2; n <= 300; n += 2) if (litRed(phOf(A, n * NAOH, 0, a.V0 + DROP * n, a.pKa, a.sol).pH) === 'blue') return n; return null; };
+const needHc = id => { const a = ACID[id], A = acidA(id), n = addN('na_' + id); for (let m = 2; m <= 400; m += 2) if (litBlue(phOf(A, n * NAOH, m * HCL, a.V0 + DROP * (n + m), a.pKa, a.sol).pH) === 'red') return m; return null; };
 function needHcC(){ const s = cState(), nNa = GC3.rec(ROWC[0], {id: 'na'}).val.na || 0; for (let m = 5; m <= 400; m += 5){ const V = 3.25 + DROP * (+nNa + m), p = phOf(MS * s.h, s.nb, m * HCL, V, 2.97, .016); if (p.solid > .02 && litBlue(p.pH) === 'red') return m; } return null; }
 function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), aa = 'aa', ba = 'ba';
   const rowsA = [

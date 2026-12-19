@@ -318,7 +318,7 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
   {id: 'be', q: 'All Benedict’s tubes (B, E.4, F.2) and their water rinses', want: 'aq', because: 'copper and sugars dissolved in water; never down the drain.', why: {non: 'The manual sends Benedict’s tubes to aqueous waste (dissolved copper and sugars in water).', drain: 'Copper is toxic to aquatic life: never down the drain.'}},
   {id: 'se', q: 'All Seliwanoff’s tubes (C, F.3) and their water rinses', want: 'non', because: 'resorcinol is an organic reagent (with HCl).', why: {aq: 'Resorcinol is organic, so these go in non-halogenated organic waste.'}},
   {id: 'tr', q: 'Used litmus paper and leftover solid food', want: 'trash'}]});
-function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Discard the carbohydrate solutions as your instructor directs.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Leftover carbohydrate solutions go in aqueous waste, like the tubes below.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
 const QW = [

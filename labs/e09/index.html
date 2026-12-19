@@ -146,16 +146,16 @@ const AD = Bench.grid({key: 'ad', rows: ROWS, cols: [{id: 'd', name: 'A.5 In CH�
     if (R.done.d){ if (mixed) ly.push({mL: 1.6, c: Art.mix(DCM, l.c, l.solid ? .15 : .45), op: .55}); else { ly.push({mL: 1, c: DCM, op: .5}); if (!l.solid) ly.push({mL: .6, c: l.c, op: .75}); } }
     else if (R.done.s && !l.solid) ly.push({mL: .6, c: l.c, op: .75});
     if (l.solid && R.done.s && !mixed) solid = {c: l.c, kind: l.kind, n: 6};
-    if (mixed && (l.id === 'ste' || l.id === 'vit')){ solid = {c: l.c, kind: 'powder', n: l.id === 'ste' ? 4 : 6}; if (l.id === 'vit' && ly[0]) ly[0] = Object.assign({}, ly[0], {cloud: .35, cc: '#f6f2e6'}); }
-    const tag = !R.done.d ? '' : mixed ? (l.id === 'ste' ? 'some solid left on the bottom' : l.id === 'vit' ? 'white powder stays; the liquid is cloudy' : 'one clear solution') : l.solid ? 'solid on the bottom' : 'two layers';
+    if (mixed && (l.id === 'ste' || l.id === 'vit')){ solid = l.id === 'ste' ? {c: '#f4f1e6', kind: 'oil', n: 5} : {c: l.c, kind: 'powder', n: 6}; /* stearic acid (0.94 g/mL) floats on CH2Cl2 (1.33 g/mL) */ if (l.id === 'vit' && ly[0]) ly[0] = Object.assign({}, ly[0], {cloud: .35, cc: '#f6f2e6'}); }
+    const tag = !R.done.d ? '' : mixed ? (l.id === 'ste' ? 'some solid flakes float on top' : l.id === 'vit' ? 'white powder stays; the liquid is cloudy' : 'one clear solution') : l.solid ? 'solid on the bottom' : 'two layers';
     return {tubes: [{layers: ly, solid, px: 34, label: l.name, tag, smoke: R.val.mx === 'stop'}], chips: R.val.mx === 'stop' ? ['pop! the stopper shot out'] : ['fume hood'], alt: `${l.name} with CH₂Cl₂: ${tag || 'not added yet'}.`}; },
   ask: () => 'Did the lipid dissolve? One clear solution, or two layers / solid left?', keys: () => [[/dissolv|clear|one|layer|solid|bottom|mix|solution|insolub|solub/i, 'Did it dissolve or not?']],
   choices: () => DCH, want: (r, c, R) => dcmWant(r.id, R.val.mx),
   wrong: (r, c, R) => R.val.mx === 'none' ? {[DCH[0]]: 'Look at your tube: it still shows ' + (BYID[r.id].solid ? 'solid on the bottom.' : 'two layers.'), [DCH[2]]: 'You have not mixed it yet: nothing has had a chance to dissolve.'}
-    : r.id === 'ste' ? {[DCH[0]]: 'Look at the bottom of your tube: some solid is still there.', [DCH[1]]: 'Look again: much of the solid did dissolve, but not all of it.'}
+    : r.id === 'ste' ? {[DCH[0]]: 'Look at the top of your tube: some solid flakes still float there.', [DCH[1]]: 'Look again: much of the solid did dissolve, but not all of it.'}
     : r.id === 'vit' ? {[DCH[0]]: 'Look at your tube: the white powder is still there and the liquid is cloudy.', [DCH[2]]: 'Did the amount of powder get any smaller?'}
     : {[DCH[1]]: 'Look at your tube: one clear solution, nothing left over.', [DCH[2]]: 'Look at your tube: nothing is left on the bottom.'},
-  hint: () => ['Like dissolves like: lipids are mostly nonpolar; CH₂Cl₂ has low polarity.', 'An unmixed tube has not had a chance to dissolve yet.', 'Look at the bottom of the tube: is any solid left?'],
+  hint: () => ['Like dissolves like: lipids are mostly nonpolar; CH₂Cl₂ has low polarity.', 'An unmixed tube has not had a chance to dissolve yet.', 'Look at the top and the bottom of the tube: is any solid left?'],
   why: (r, c, R) => R.val.mx === 'none' ? 'You never mixed it, so it only looks insoluble. Redo this tube and swirl it.' : r.id === 'ste' ? 'Stearic acid is nonpolar, so it does dissolve in CH₂Cl₂. But a spatula tip (about 0.3 g) is more than 1 mL can dissolve in a short swirl at room temperature. That is why some solid stays.' : r.id === 'vit' ? 'The tablet is mostly filler (starch, cellulose, calcium salts), which is not a lipid and does not dissolve. The tiny amount of vitamin A in it dissolves, but you cannot see it.' : 'Nonpolar lipid + low-polarity solvent: like dissolves like.'});
 function renderWater(el){ AW.render(el, '<h2>💧 A.4 Solubility in water</h2><p class="tip">Water is very polar. Hold the stopper in place and point the tube away from everyone when you shake.</p>');
   if (AW.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('dcm', 'Go to A.5 (CH₂Cl₂)'); el.appendChild(d); L.wireGo(d); } }
@@ -331,7 +331,7 @@ function detSolub(){ return TW(LIP.map(l => { const w = AW.rec({id: l.id}, {id: 
 function detBr(){ return TW(BRL.map(id => { const l = BYID[id], R = brRec(id);
     return `<tr><td>${esc(l.name)}</td><td>${l.unsat ? 'Yes' : 'No'}</td><td>${l.unsat ? 'over 1 mmol of C=C: hundreds of drops’ worth' : 'only a trace of unsaturated impurity: a few drops'}</td><td>${esc(R.stay || '—')}</td><td>${l.unsat ? (R.stay === 'more than 20' ? '✅ matches' : '⚠️ should be more than 20') : (+R.stay <= 13 ? '✅ matches' : '⚠️ should stay within about 5–13 drops')}</td></tr>`; }).join(''),
     '<tr><th>Sample</th><th>C=C?</th><th>Br₂ the tube can use</th><th>Your count</th><th>Check</th></tr>', 'Bromine truth table')
-    + '<p class="tip">20 drops of 1% Br₂ is only about 60 µmol of Br₂, far less than the C=C bonds in 10–15 drops of an oil, so an unsaturated tube never runs out within 20 drops. Stearic acid has no C=C of its own; the trace of unsaturated fatty acid in lab-grade stearic acid uses up only the first few drops (A students FA22–FA25: color stayed after about 5–13 drops).</p>'; }
+    + '<p class="tip">20 drops of 1% Br₂ is only about 60 µmol of Br₂, far less than the C=C bonds in 10–15 drops of an oil, so an unsaturated tube never runs out within 20 drops. Stearic acid has no C=C of its own; the trace of unsaturated fatty acid in lab-grade stearic acid uses up only the first few drops (A students FA22–FA25: color stayed after about 5–10 drops).</p>'; }
 function detLot(){ const lo = S().lo, k = S().made.c1, why = [];
   if (lo.T1 < 75) why.push(`Beaker 1 was only ${Math.round(lo.T1)} °C. It needs 75 °C or more, so the stearic acid (mp 70 °C) stays melted when the water goes in`);
   if (lo.T2 < 70) why.push(`Beaker 2 was only ${Math.round(lo.T2)} °C. It needs 70 °C or more, or it chills the wax phase`);
@@ -342,7 +342,7 @@ function detLot(){ const lo = S().lo, k = S().made.c1, why = [];
   return `<p>Your C.1 lotion: <b>${esc(DESC[k] || '—')}</b>. Beaker 1 reached ${Math.round(lo.T1)} °C, Beaker 2 ${Math.round(lo.T2)} °C, ${lo.pour === 'slow' ? 'poured slowly' : 'dumped in'}, stirred ${lo.stir} min.</p>
    ${why.length ? `<p>What moved it away from a smooth lotion:</p><ul>${why.map(w => `<li>${w.charAt(0).toUpperCase() + w.slice(1)}.</li>`).join('')}</ul>` : '<p>✅ Hot enough beakers, a slow pour and enough stirring: that is why it came out smooth.</p>'}
    ${TW(rows, '<tr><th>Lotion</th><th>True pH</th><th>pH paper shows</th><th>Your pH</th></tr>', 'Lotion pH truth table')}
-   <p class="tip">C.1 is slightly basic: triethanolamine made a soap with stearic acid, with a little base left over. C.2 has no base (acidic flakes). C.3 has base and no acid to use it up.</p>`; }
+   <p class="tip">C.1 is slightly basic: triethanolamine made a soap with stearic acid. All the base was used up, and some stearic acid is left over. C.2 has no base (acidic flakes). C.3 has base and no acid to use it up.</p>`; }
 const QKEYS = () => Object.keys(L.cfg.calc).filter(k => /^(a1|a2|qc)_/.test(k));
 function detMiss(){ const c = S().calc, m = QKEYS().filter(k => c.as[k] || (c.tries[k] || 0) > 0);
   return m.length ? `<ul>${m.map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${esc(L.answerFor(k))} <small>(${firstTry(k)})</small></li>`).join('')}</ul>` : '<p>✅ Every classification, description and question choice was right on the first try.</p>'; }

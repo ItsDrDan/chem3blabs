@@ -57,7 +57,7 @@ Students read a urine test strip at each pad's own read time. They confirm the s
 
   The two glucose samples sit above their strip values (B.5): Patient 2 by about +0.004 (1% glucose) and Patient 3 by about +0.008 (2% glucose); glucose adds about 0.004 per 1% to the measured value but nothing to the strip, which reads ions only. Patients 1 and 4 agree with the strip within 0.002.
 - **Sloppy technique:**
-  - Reading early gives low blocks; for example, glucose read at 8 s shows about 1000 instead of ≥ 2000.
+  - Reading early gives low blocks; for example, glucose read at 8 s shows about 500 instead of ≥ 2000.
   - Reading much later than read time + 30 s drifts high; a negative glucose pad reads 100 by about 2 min.
   - A dip over 3 s raises the protein reading. A strip held upright lowers pH by one block. A reused strip keeps the old colors.
   - Benedict's heated 2 min gives orange instead of brick red. An unmixed Benedict's tube reads one color lower. An unmixed sulfosalicylic acid tube, or one read early, reads 1+ to 2+.

@@ -173,7 +173,7 @@ function beakerFill(K, cx, yb, w, h, st){ /* 100-mL beaker contents: st = {stage
   const B = `M${cx - w / 2} ${yb - h} V${yb - 4} Q${cx - w / 2} ${yb} ${cx - w / 2 + 4} ${yb} H${cx + w / 2 - 4} Q${cx + w / 2} ${yb} ${cx + w / 2} ${yb - 4} V${yb - h}`, cl = K.clip(B + 'Z'); let s = '';
   const L0 = (y, c, op) => K.liquid({xL: cx - w / 2, xR: cx + w / 2, y, yb: yb + 1, c, op, d: 1.4, clip: cl});
   if (st.stage === 'oil'){ const m = st.melt; if (m > 0) s += L0(yb - 18, '#f4ecc4', .62);
-    if (m < 1) for (let k = 0; k < 6; k++) s += `<ellipse cx="${cx - w / 2 + 9 + Bench.hr(k + 3) * (w - 18)}" cy="${yb - 6 - Bench.hr(k + 9) * 10}" rx="${4 + 3 * (1 - m)}" ry="${3 + 2 * (1 - m)}" fill="#fbf9f1" stroke="#c9c2a8" stroke-width=".6"/>`; }
+    if (m < .89) for (let k = 0; k < 6; k++) s += `<ellipse cx="${cx - w / 2 + 9 + Bench.hr(k + 3) * (w - 18)}" cy="${yb - 6 - Bench.hr(k + 9) * 10}" rx="${4 + 3 * (1 - m)}" ry="${3 + 2 * (1 - m)}" fill="#fbf9f1" stroke="#c9c2a8" stroke-width=".6"/>`; }
   else if (st.stage === 'mix'){ const x = st.x, idx = appIdx(x, st.crust), top = yb - 32 - Math.min(6, x * 6);
     if (idx === 0){ s += L0(yb - 16, SOLN, .85) + `<rect x="${cx - w / 2}" y="${yb - 18}" width="${w}" height="16" fill="#f6f6f2" opacity=".55" clip-path="${cl}"/>` + K.liquid({xL: cx - w / 2, xR: cx + w / 2, y: top, yb: yb - 16, c: '#f4ecc4', op: .7, d: 1.4, clip: cl}); }
     else { const c = idx === 1 ? '#f3f1ea' : '#f8f3e2'; s += L0(top, c, .97);

@@ -232,8 +232,8 @@ const CALC = {
     hints: () => ['g salicylic acid × (1 mol / 138.12 g) × (1 mol aspirin / 1 mol salicylic acid) × (180.16 g / 1 mol).', 'Your salicylic acid mass has 3 significant figures, so give 3.'],
     wrong: v => { const m = L.use('mSA', 2); return Math.abs(v - m / MM_ASA * MM_SA) < .02 ? 'The molar masses are upside down: divide by 138.12 (salicylic acid), multiply by 180.16 (aspirin).' : Math.abs(v - m) < .02 ? 'Convert to moles and back to grams of aspirin.' : ''; }},
   act: {lab: 'A.11 Mass of aspirin collected (g)', dec: 2, sci: false, want: () => +S().m.recWGA - +S().m.recWG, hints: () => ['(watch glass + aspirin) − (watch glass), both from A.8.']},
-  pct: {lab: 'A.12 Percent yield (%)', sf: [3], sci: false, want: () => L.use('act', 0) / L.use('theo', 1) * 100,
-    hints: () => ['percent yield = actual ÷ theoretical × 100%.', 'Use your own A.10 and A.11 values; 3 significant figures.'],
+  pct: {lab: 'A.12 Percent yield (%)', sf: () => [L.use('act', 1) < 1 ? 2 : 3], sci: false, want: () => L.use('act', 0) / L.use('theo', 1) * 100,
+    hints: () => ['percent yield = actual ÷ theoretical × 100%.', `Use your own A.10 and A.11 values. ${L.use('act', 1) < 1 ? 'Your aspirin mass has 2 significant figures, so give 2.' : 'Both have 3 significant figures, so give 3.'}`],
     wrong: v => { const r = L.use('act', 0) / L.use('theo', 1); return Math.abs(v - r) < .01 ? 'Multiply by 100 to make it a percent.' : Math.abs(v - 100 / r) < 2 ? 'That is theoretical ÷ actual. Put the actual yield on top.' : ''; }},
   tabs: {lab: 'Q.2 Number of 325-mg tablets you could make', dec: 0, tolAbs: .5, sci: false, want: () => Math.floor(L.use('act', 0) / .325),
     hints: () => ['Convert 325 mg to 0.325 g, then divide your actual yield by it.', 'You can only make whole tablets: round down.'], wrong: v => Math.abs(v - L.use('act', 0) / .325) < .5 ? '' : Math.abs(v - L.use('act', 0) / 325) < .01 ? 'Change 325 mg to 0.325 g first.' : ''}};
@@ -337,8 +337,11 @@ const ID = Bench.choiceTable({key: 'id', rows: LANE_IDS.map(id => ({id, name: AN
   hints: r => [`Does any lane-6 spot have the same R<sub>f</sub> as lane ${LANE_IDS.indexOf(r.id) + 1} (${AN[r.id].name})?`]}]});
 /* feedback that depends on this student's unknown (choiceTable why/right are fixed at load, so they are set as getters here) */
 ID.calc && Object.entries(ID.calc).forEach(([k, d]) => { const r = {id: k.split('_')[1]};
-  d.why = () => OTC[S().otc].ids.includes(r.id) ? {No: 'Look again: one lane-6 (OTC) spot has the same Rf as this known on its plate.'} : {Yes: 'No lane-6 (OTC) spot has this Rf. Compare the numbers again.'};
-  Object.defineProperty(d, 'right', {get: () => OTC[S().otc].ids.includes(r.id) ? 'A lane-6 (OTC) spot has the same Rf as this known on the same plate.' : 'No lane-6 (OTC) spot matches its Rf.'}); });
+  /* one capillary for all six: lane 6 picks up a faint spot of the lane-5 known (carry-over), which is not in the tablet */
+  const carried = () => ((RUN().lanes[5] || {}).comps || []).some(c => c.carry && c.id === r.id);
+  const ghost = 'The faint lane-6 spot at this Rf is carry-over: you used one capillary for all six, so lane 6 picked up some of lane 5. It is not in the tablet.';
+  d.why = () => OTC[S().otc].ids.includes(r.id) ? {No: 'Look again: one lane-6 (OTC) spot has the same Rf as this known on its plate.'} : {Yes: carried() ? ghost : 'No lane-6 (OTC) spot has this Rf. Compare the numbers again.'};
+  Object.defineProperty(d, 'right', {get: () => OTC[S().otc].ids.includes(r.id) ? 'A lane-6 (OTC) spot has the same Rf as this known on the same plate.' : carried() ? 'Right. ' + ghost : 'No lane-6 (OTC) spot matches its Rf.'}); });
 const tMeasDone = () => tKeys().every(L.cdone) && ID.done();
 function renderTmeas(el){ const s = S(), m = s.meas, R = RUN(), its = tItems(), it = its.find(x => x.id === m.it) || its[0];
   const zoom = T.zoom(R, {h: it.h, lane: it.li == null ? 3 : R.lanes[it.li].x, zero: m.zero, spots: it.li == null ? [] : T.seen(R, it.li), title: it.label});
