@@ -161,7 +161,8 @@ function a4State(R){ const tH = (R.t.hot || 0) / 60, tC = (R.t.cool || 0) / 60, 
 const BSA = Bench.bathSet({key: 'a', lo: 80, hi: 85, about: '80–85 °C', hood: false, text: 'Check the 80–85 °C bath on the benchtop. You use it for Parts C and A. Heat the water, read the thermometer, and decide when it is ready.', old: () => GC3.rec(ROWC[0], {id: 'na'}).at > 0 || GA4.rec(ROWS_A[1], {id: 'hot'}).at > 0});
 const BSB = Bench.bathSet({key: 'b', lo: 55, hi: 60, about: '55–60 °C', text: 'Check your bench’s 55–60 °C bath in the fume hood, away from the alcohol bottles. Heat the water, read the thermometer, and decide when it is ready.', old: () => MIX.some(m => BR(m.id).t.bh > 0 || BR(m.id).at > BAT)});
 const bathCard = (el, t, B) => { const x = document.createElement('div'); x.innerHTML = `<h3>${t}</h3>` + B.html(); el.appendChild(x); B.wire(x, rer); };
-const GA4 = Bench.grid({key: 'a4', rows: [ROWS_A[1]], cols: [{id: 'hot', name: 'A.4 Hot water, then cooled', short: 'A.4 Hot, then cool'}],
+const a4Void = (r, c, R) => { const s = a4State(R); return s.dis < .9 ? `The tube came out after ${Math.round(s.tH)} min, and solid was still left. Heat it 5 min.` : ''; };
+const GA4 = Bench.grid({key: 'a4', void: a4Void, rows: [ROWS_A[1]], cols: [{id: 'hot', name: 'A.4 Hot water, then cooled', short: 'A.4 Hot, then cool'}],
   steps: () => [{id: 'hot', kind: 'wait', label: 'In the 80–85 °C water bath (use a test tube holder), 5 min', secs: 60, doneLabel: 'Take it out'}, {id: 'cool', kind: 'wait', label: 'Let it cool to room temperature', secs: 60, doneLabel: 'Done cooling'}],
   look: (r, c, R) => { const s = a4State(R), inBath = R.t.hot && !R.done.hot; if (R.done.hot && s.dis < .9) slip('a4', `A.4: benzoic acid came out of the bath after ${Math.round(s.tH)} min, before it had all dissolved.`); else if (R.done.cool && s.cryst < 1) slip('a4', `A.4: the tube cooled only ${Math.round(s.tC)} min, too short for the crystals to come back.`); const solidAmt = !R.done.hot ? 1 - s.dis * (inBath || R.t.hot ? 1 : 0) : s.cryst ? s.cryst : 1 - s.dis;
     const tag = inBath ? (s.dis > .9 ? 'clear, hot' : 'solid dissolving') : R.done.hot ? (s.cryst >= 1 ? 'needle crystals' : s.dis < .9 ? 'some solid left' : 'clear, still warm') : 'white solid';
@@ -177,7 +178,8 @@ const GA4 = Bench.grid({key: 'a4', rows: [ROWS_A[1]], cols: [{id: 'hot', name: '
 const A5_CH = {aa: ['Vinegar odor gone; red litmus turned blue', 'Still smells of vinegar; red litmus still red'], ba: ['Solid dissolved; red litmus turned blue', 'Solid still there; red litmus still red']};
 const A6_CH = {aa: ['Clear; vinegar odor back; blue litmus turned red', 'Clear; no vinegar odor; blue litmus still blue'], ba: ['White solid formed; blue litmus turned red', 'No solid; blue litmus still blue']};
 const vinegar = s => s.pH < 5.5;
-const GA5 = Bench.grid({key: 'a5', rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Add NaOH', short: 'A.5 NaOH'}],
+const a5Void = r => { const n = addN('na_' + r.id); return litRed(aState(r.id, true).pH) === 'blue' ? '' : n ? `You stopped at ${Bench.nDrops(n)} of NaOH, before the red litmus turned blue. Acid is still left, so the test is not finished.` : 'You did not add any NaOH, so nothing was tested.'; };
+const GA5 = Bench.grid({key: 'a5', void: a5Void, rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Add NaOH', short: 'A.5 NaOH'}],
   steps: r => [{id: 'na', kind: 'do', label: 'Add 10% NaOH, about 10 drops at a time, mixing after each addition, until a drop turns red litmus paper blue', button: 'Stop adding NaOH', tap: '[data-add]'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
   look: (r, c, R) => { const s = aState(r.id, true), aa = r.id === 'aa', n = addN('na_' + r.id), lit = n ? litRed(s.pH) : null; if (R.done.na && lit !== 'blue') slip('a5', `A.5: NaOH was stopped at ${n} drops for ${r.name.toLowerCase()}, before red litmus turned blue.`);
     const tag = aa ? (R.done.sm ? (vinegar(s) ? 'smells of vinegar' : 'no vinegar odor') : 'clear') : (s.solid > .01 ? 'white solid' : 'solid gone');
@@ -245,7 +247,9 @@ const B2 = Bench.choiceTable({key: 'b2', rows: MIX.map(m => ({id: m.id, name: `$
   {id: 'a', name: 'B.1 Alcohol', choice: [...new Set(MIX.map(m => m.af))], want: r => r.m.af, why: r => Object.fromEntries(MIX.filter(m => m.af !== r.m.af).map(m => [m.af, `${m.af} is ${m.alc.toLowerCase()}. This mixture uses ${r.m.alc.toLowerCase()}.`])), hints: r => ['Write the alcohol: R–OH.', r.m.alc === 'Benzyl alcohol' ? 'Benzyl = C₆H₅CH₂–.' : 'Count the carbons in the name.']},
   {id: 'c', name: 'B.1 Carboxylic acid', choice: ['CH₃COOH', 'HO–C₆H₄–COOH (ortho)', 'C₆H₅COOH'], want: r => r.m.cf, why: r => ({'CH₃COOH': `CH₃COOH is acetic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'HO–C₆H₄–COOH (ortho)': `That is salicylic acid. This mixture uses ${r.m.acid.toLowerCase()}.`, 'C₆H₅COOH': 'C₆H₅COOH is benzoic acid, which is not used in Part B.'}), hints: () => ['Salicylic acid has –OH and –COOH side by side on a benzene ring.']}]});
 function bState(m, R){ const cat = +(R.val.cat || 0) > 0, t = (R.t.bh || 0) / 60, beaker = R.val.sm === 'beaker', old = !!R.val.v0; return {cat, t, beaker, need: old ? m.t0 : B_MIN, f: R.done.mx ? esterFrac(m, cat, t, old) : 0, odor: R.done.sm ? esterOdor(m, cat, t, beaker, old) : 0, call: odorCall(m, cat, t, beaker, old)}; }
-const BG = Bench.grid({key: 'b3', rows: MROWS, hood: (r, c, R) => R.val.mx !== 'bench', cols: [{id: 'od', name: 'B.5 Odor', short: 'Ester tube'}],
+/* too little ester to smell, even in hot water */
+const bgVoid = (r, c, R) => { const m = mixOf(r.id), s = bState(m, R); return esterOdor(m, s.cat, s.t, true, !!R.val.v0) >= .5 ? '' : !s.cat ? 'This tube had no H₃PO₄ catalyst, so almost no ester formed.' : `This tube was in the bath only ${Math.round(s.t)} min, so there is too little ester to smell. Heat it ${s.need} min.`; };
+const BG = Bench.grid({key: 'b3', void: bgVoid, rows: MROWS, hood: (r, c, R) => R.val.mx !== 'bench', cols: [{id: 'od', name: 'B.5 Odor', short: 'Ester tube'}],
   steps: r => { const m = mixOf(r.id); return [{id: 'mx', kind: 'pick', label: `B.1 Add 3 mL of ${m.alc.toLowerCase()} and ${m.id === 'm1' ? 'enough salicylic acid to cover the tip of a spatula' : '1 mL of glacial acetic acid'}. Where?`, choices: [['In the fume hood', 'hood'], ['At my bench', 'bench']]},
     {id: 'cat', kind: 'drops', n: 15, label: 'B.2 In the fume hood, with the tube pointed away from you, cautiously add 15 drops of 85% H₃PO₄ and stir'},
     {id: 'bh', kind: 'do', label: 'B.2 In the 55–60 °C bath in the fume hood with the other tubes, 30 min', button: 'Use the bath box'},
@@ -343,7 +347,8 @@ const GC2 = Bench.grid({key: 'c2', rows: ROWC, cols: [{id: 'ap', name: 'C.2 In w
   wrong: () => ({'Oily layer on top; wintergreen odor': 'Look again: the drops sank. Methyl salicylate (1.17 g/mL) is denser than water.', 'Dissolves: one clear layer': 'Your tube has a separate oily phase: it did not dissolve.'}),
   hint: () => ['Look at the bottom of your tube.'], why: (r, c, R) => (R.val.sm === 'sniff' ? '⚠️ Waft, never sniff over the tube. ' : '') + 'The ester is nonpolar enough not to dissolve, and denser than water, so it sinks.'});
 const C3_CH = ['Oily layer gone; wintergreen odor gone', 'Oily drops still there; still smells of wintergreen'];
-const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH and heat', short: 'C.3 NaOH, heat'}],
+const c3Void = () => { const s = cState(), few = s.nb < MS; return !s.oily ? '' : `Oil is still left${few ? ', because there was too little NaOH' : ''}. ${few ? 'Use 1 mL (about 20 drops), and heat' : `The tube was in the bath ${Math.round(s.t)} min. Heat`} it 30 min, then 5 more minutes if you still see oil.`; };
+const GC3 = Bench.grid({key: 'c3', void: c3Void, rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH and heat', short: 'C.3 NaOH, heat'}],
   steps: () => [{id: 'na', kind: 'drops', n: 20, label: 'C.3 Add 1 mL (about 20 drops) of 10% NaOH'}, {id: 'bh', kind: 'wait', label: 'In the 80–85 °C water bath, 30 min. If you still see an oily layer, heat it 5 more minutes', secs: 300, says: 1800, max: 2400, doneLabel: 'Take it out'},
     {id: 'cl', kind: 'do', label: 'Cool it in cold water, then waft'}],
   look: (r, c, R) => { const s = cState(), inBath = R.done.na && !R.done.bh; if (R.done.bh && s.oily) slip('c3', s.nb < MS ? `C.3: only ${Bench.nDrops(R.val.na)} of NaOH were used, not enough base to split all the ester.` : `C.3: the tube came out of the bath after ${Math.round(s.t)} min with oily drops still left.`);
@@ -590,6 +595,8 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   if (c5Want({pH: 4, solid: false}) !== C5_CH[2] || c5Want({pH: 9, solid: false}) !== C5_CH[1] || c5Want({pH: 2, solid: true}) !== C5_CH[0]) bad('C.5: the call must match the litmus and the solid');
   { const oh = QW[21].ideas[1][1]; if (oh.test('cooh cooh') || !['an alcohol', 'an –OH group', '-OH', 'ROH', 'CH₃OH'].every(t => oh.test(t))) bad('Q.2: –COOH alone must not count as the alcohol'); }
+  { const r = {id: 'm4'}, T = m => ({done: {mx: 1, cat: 1, bh: 1, sm: 1}, val: {cat: 15, sm: 'tube'}, t: {bh: m * 60}}); if (!bgVoid(r, null, T(6)) || MIX.some(m => bgVoid({id: m.id}, null, T(30)))) bad('B.5: a tube with too little ester must be redone, and a careful one must not');
+    if (!a4Void(null, null, {t: {hot: 60}}) || a4Void(null, null, {t: {hot: 300}})) bad('A.4: a tube with solid left must be redone'); }
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };

@@ -190,7 +190,9 @@ const ROWS = [...HCS, {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 /* far too much KMnO4 (more than 30 drops for 5 drops of sample): purple is left over even after an alkene reacts, so the brown is hidden */
 const kmOver = R => (R.val.k || 15) > 30;
 let kmLook;   /* the tube picture, also read by selfTest */
-const KMG = Bench.grid({key: 'km', rows: [{id: 'nacl', name: 'NaCl', short: 'NaCl'}, ...ROWS], cols: [{id: 'km', name: 'Baeyer test (C.1)', short: 'KMnO₄ test', reagent: '1% KMnO₄ (purple)'}],
+/* a bad cyclohexene or unknown tube must be redone: cyclohexene is the only known that shows a positive test */
+const kmVoid = (r, c, R) => !['che', 'unk'].includes(r.id) ? '' : R.val.sh !== 1 ? 'You did not mix this tube, so the layers barely touched. It does not count as a result.' : kmOver(R) ? `You added ${R.val.k} drops of KMnO₄. The leftover purple can hide a brown solid, so this does not count as a result. Count 15 drops.` : '';
+const KMG = Bench.grid({key: 'km', void: kmVoid, rows: [{id: 'nacl', name: 'NaCl', short: 'NaCl'}, ...ROWS], cols: [{id: 'km', name: 'Baeyer test (C.1)', short: 'KMnO₄ test', reagent: '1% KMnO₄ (purple)'}],
   hood: () => true,
   steps: r => [{id: 's', kind: 'do', label: r.id === 'nacl' ? 'Place a few crystals of NaCl in the tube' : `Place 5 drops of ${r.id === 'unk' ? 'your unknown' : r.name.toLowerCase()} in the tube`}, {id: 'k', kind: 'do', label: 'Add 15 drops of 1% KMnO₄ solution'}, {id: 'sh', kind: 'mix', label: 'Two layers form. Keep tapping the tube to mix them', need: 12, vals: [1, 0]}, {id: 'w', kind: 'wait', label: 'Watch for 60 seconds', secs: 15, need: 60}],
   look: kmLook = (r, c, R) => { const fam = famOf(r.id), sh = R.val.sh === 1, t = R.done.sh ? (R.t.w || 0) : 0, left0 = R.done.k ? mnLeft(fam, sh, t) : 1, left = kmOver(R) ? Math.max(.7, left0) : left0, ly = [];
@@ -333,6 +335,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   [KMG, C2].forEach(g => g.pairs().forEach(([r, c]) => { const k = g.kid(r, c); if (!L.cfg.calc[k]) bad('missing calc ' + k); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   { const T = k => kmLook({id: 'che', name: 'Cyclohexene'}, null, {done: {s: 1, k: 1, sh: 1, w: 1}, val: {k, sh: 1}, t: {w: 60}}).tubes[0]; if (T(40).ppt || !T(15).ppt) bad('C.1: an overloaded tube must not show a brown solid that the call rejects'); }
+  if (!kmVoid({id: 'che'}, null, {val: {k: 15, sh: 0}}) || !kmVoid({id: 'unk'}, null, {val: {k: 40, sh: 1}}) || kmVoid({id: 'che'}, null, {val: {k: 15, sh: 1}}) || kmVoid({id: 'tol'}, null, {val: {k: 15, sh: 0}})) bad('C.1: which tubes must be redone');
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };

@@ -262,7 +262,11 @@ const IG_CFG = {key: 'io', hood: (r, c, R) => bIn('c', r.id), rows: ROWS5, cols:
     if (CMP[id].mk && s.naoh < 5) return `No solid because ${Bench.nDrops(s.naoh)} of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.`;
     if (CMP[id].mk && s.solid <= .2) return `No solid yet: you stopped watching at ${Math.round(s.watch)} min${s.warm < 5 ? ` after only ${Math.round(s.warm)} min of warming` : ''}. A methyl ketone needs a few more minutes: redo it and watch longer.`;
     return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. ' + (s.liq === 'pale yellow' ? 'The brown iodine faded to pale yellow as the NaOH used it up. ' : 'The iodine is still brown. ') + 'A yellow or brown solution is not iodoform; only a yellow solid is.'; }};
-const IG = Bench.grid(IG_CFG);
+/* a control that gives the wrong result, or an uncertain test of the student's own unknown, must be redone. The unknown's message never says what it is. */
+const ioVoid = (r, c, R) => { const id = idOf(r.id), s = ioState(id, R); if (s.solid > .2) return '';
+  if (r.id === 'ace') return `Acetone is your positive control, and no yellow solid formed. You added ${Bench.nDrops(s.naoh)} of NaOH, warmed the tube ${Math.round(s.warm)} min and watched it ${Math.round(s.watch)} min. Use 10 drops, warm it 5 min and watch at least 3 min.`;
+  return r.id === 'unk' && (s.naoh < 5 || s.watch < 3 || s.warm < 5) ? `You added ${Bench.nDrops(s.naoh)} of NaOH, warmed this tube ${Math.round(s.warm)} min and watched it ${Math.round(s.watch)} min. That is too little for a sure negative. Use 10 drops, warm it 5 min and watch at least 3 min.` : ''; };
+const IG = Bench.grid(Object.assign(IG_CFG, {void: ioVoid}));
 function renderIodo(el){ IG.render(el, `<h2>🟡 C. Iodoform test for methyl ketones</h2><p class="tip">Use your B.3 tubes. C.1: add NaOH to every tube. C.2: warm all of them together in the bath box for at least 5 min, in the fume hood. C.3: take the rack back to your bench and add the iodine. Positive = a pale yellow <b>solid</b> (CHI₃). Do not smell these tubes.</p>`);
   putBath(el, 'c');
   if (IG.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('tol', 'Go to Part D'); el.appendChild(d); L.wireGo(d); } }
@@ -293,7 +297,11 @@ function tolTube(rid, R){ const id = idOf(rid), s = toState(id, R, rid), ly = []
   if (R.done.a) ly.push({mL: R.done.tr ? 2.5 : .5, c: R.done.tr ? Art.mix(TOL, '#52525b', black ? silver * .7 : s.haze * .3) : CMP[id].ald ? '#f5f0d8' : TOL, op: .55, cloud: s.haze > 0 && s.haze <= .5 ? .25 : 0, cc: '#d4d4d8'});
   const tag = !R.done.tr ? '' : mirror ? 'shiny silver coating on the glass' : black ? 'gray-black solid' : s.haze ? 'faint gray haze' : 'clear, colorless';
   return {s, tag, spec: {layers: ly, mirror: mirror ? AG : null, ppt: black ? {mL: .15, c: AGB} : null}}; }
-const TG = Bench.grid({key: 'to', hood: (r, c, R) => R.at >= 2, rows: ROWS4, cols: [{id: 'to', name: 'D.4 Tollens’ test', short: 'Tollens’', reagent: 'Tollens’ reagent, freshly made: Ag(NH₃)₂⁺ (colorless)'}],
+const toVoid = (r, c, R) => { const s = toState(idOf(r.id), R, r.id), m = Math.round(s.t);
+  if (r.id === 'ace') return s.pos ? `Acetone is your negative control, and silver formed. The tube was in the bath ${m} min, so the reagent broke down by itself. Heat it 5 min, no longer.` : '';
+  if (r.id === 'bz') return s.pos ? '' : `Benzaldehyde is your positive control, and no silver formed. The tube was in the bath only ${m} min. Heat it 5 min.`;
+  return r.id === 'unk' && (s.t < 5 || s.t > 5.5) ? `This tube was in the bath ${m} min, so the result is not certain. Heat it 5 min, no longer.` : ''; };
+const TG = Bench.grid({key: 'to', void: toVoid, hood: (r, c, R) => R.at >= 2, rows: ROWS4, cols: [{id: 'to', name: 'D.4 Tollens’ test', short: 'Tollens’', reagent: 'Tollens’ reagent, freshly made: Ag(NH₃)₂⁺ (colorless)'}],
   steps: r => [{id: 'tb', kind: 'pick', label: 'D.1 Pick a test tube', choices: [['A clean test tube', 'clean'], ['One from the drawer, not washed', 'dirty']]}, {id: 'a', kind: 'do', label: `Add 10 drops of ${sampleOf(r)}`},
     {id: 'tr', kind: 'do', label: 'D.2 Add 2 mL of Tollens’ reagent and mix gently'}, {id: 'bh', kind: 'do', label: 'D.3 Heat in the warm-water bath (50–60 °C) with the other tubes: 5 min, no longer', button: 'Use the bath box'}],
   look: (r, c, R) => { const k = tolTube(r.id, R), inBath = inBathNow(r.id), s = k.s;
@@ -563,6 +571,8 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   if (/No H on|no H to replace/.test(carbonylSVG('one', 0))) bad('A.4: the picture must not answer the question');
   if (L.S && !modelsDone() && !oldB() && !oldD() && L.cfg.stations.some(m => ['props', 'tol'].includes(m.id) && m.open())) bad('Parts B and D open before Part A');
+  { const Rt = m => ({done: {tr: 1, bh: 1}, t: {bh: m * 60}, val: {}}), V = (id, m) => !!toVoid({id}, null, Rt(m)); if (!V('ace', 9) || V('ace', 5) || !V('bz', 1) || V('bz', 5) || !V('unk', 1) || !V('unk', 8) || V('unk', 5) || V('unk2', 9)) bad('D.4: which tubes must be redone');
+    const I = (id, n, w, t) => !!ioVoid({id}, null, R({na: n}, {wm: w * 60, ws: t * 60})); if (!I('ace', 10, 2, 1) || I('ace', 10, 5, 3) || !I('ace', 2, 5, 3) || I('unk', 10, 5, 3) || I('bz', 10, 1, 1)) bad('C.3: which tubes must be redone'); }
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };

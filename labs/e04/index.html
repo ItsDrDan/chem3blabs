@@ -161,7 +161,8 @@ function b2Look(id, R){ const cm = CMP[id], ly = []; let tag = '';
   if (cm.sol){ if (tap || !R.done.mx) ly.push(tap ? {mL: 2.25, c: Art.mix(WATER, ALC, .2), op: .6} : {mL: 2, c: WATER, op: .6}, ...(tap ? [] : [{mL: .25, c: ALC, op: .5}])); else ly.push({mL: 2, c: WATER, op: .6}, {mL: .25, c: ALC, op: .5}); tag = tap ? 'one clear layer' : 'two layers (not mixed)'; }
   else { if (tap) ly.push({mL: 2.25, c: WATER, op: .6, cloud: .6, cc: '#f1f5f9'}); else ly.push({mL: 2, c: WATER, op: .6}, {mL: .25, c: ALC, op: .55}); tag = tap ? 'cloudy, oily drops' : 'two layers'; }
   return {ly, tag}; }
-const B2 = Bench.grid({key: 'b2', rows: ROWSB, cols: [{id: 'w', name: 'B.3 Soluble in water?', short: 'B.2–B.3 Water'}],
+const b2Void = (r, c, R) => R.val.mx !== 'tap' ? 'You did not mix this tube, so it does not show the real solubility. It does not count as a result.' : '';
+const B2 = Bench.grid({key: 'b2', void: b2Void, rows: ROWSB, cols: [{id: 'w', name: 'B.3 Soluble in water?', short: 'B.2–B.3 Water'}],
   hood: () => true,
   steps: r => [{id: 'dr', kind: 'do', label: `Place 5 drops of ${r.id === 'unk' ? 'your unknown' : r.name.toLowerCase()} in its own tube`}, {id: 'w', kind: 'do', label: 'Add 2 mL of water, about 2 finger-widths in the tube'}, {id: 'mx', kind: 'mix', label: 'Mix it: gently tap the bottom of the tube', need: 8, vals: ['tap', 'none']}, {id: 'st', kind: 'wait', label: 'Let it stand and look', secs: 15, need: 30, noSay: true}],
   look: (r, c, R) => { const k = b2Look(idOf(r.id), R); return {tubes: [{layers: k.ly, px: 34, label: rowName(r), tag: k.tag}], alt: `${rowName(r)} with water: ${k.tag || 'not mixed yet'}.`}; },
@@ -364,6 +365,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m), see = id => LT
   if (UNKS.some(id => !UNK.calc[UNK.kid({id: 'n'}, {id: 'a'})].choice.includes(CMP[id].name))) bad('unknown names');
   [B2, OXG].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  if (!b2Void(null, null, {val: {mx: 'none'}}) || b2Void(null, null, {val: {mx: 'tap'}})) bad('B.3: an unmixed tube must be redone');
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
