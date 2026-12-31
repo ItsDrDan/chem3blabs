@@ -144,14 +144,15 @@ const A3 = Bench.choiceTable({key: 'a3', rows: [{id: 'AT', name: 'A–T'}, {id: 
   cols: [{id: 'n', name: 'Number of hydrogen bonds', choice: ['0', '1', '2', '3'], want: r => String(pairHB(r.id[0], r.id[1]).n), open: r => pairDone(r.id), hints: () => ['Count the hydrogen bonds you drew for this pair.'],
     why: r => r.id === 'AC' ? {'1': 'The faces clash: N–H meets N–H and a lone pair meets a lone pair, so the bases cannot get close enough.', '2': 'A pairs with T through 2; with C the groups clash.', '3': 'Only G–C has 3.'} : {}},
    {id: 'f', name: 'Do the N–H groups and the O or N atoms line up?', choice: ['Yes', 'No'], want: r => pairHB(r.id[0], r.id[1]).fit ? 'Yes' : 'No', why: r => pairHB(r.id[0], r.id[1]).fit ? {No: 'Look again: every N–H on one base points at an O or N on the other, so they line up and hydrogen bond.'} : {Yes: 'Somewhere an N–H faces another N–H (or an O faces an O or N with no H between them): the faces clash, so these two bases do not pair.'}, open: r => pairDone(r.id), right: r => r.id === 'AC' ? 'That is why A pairs only with T (or U in RNA).' : 'Every N–H points at an O or N.'}]});
+/* menus whose choices all hold a digit (5′, 3′, C5′) are not shuffled by the shared page, so the right answer is never listed first in A4, A5 and Q3S */
 const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'e5', name: 'B.4 The 5′ end of a strand has a free'}, {id: 'e3', name: 'The 3′ end has a free'}, {id: 'bd', name: 'The bond between two nucleotides joins'}, {id: 'an', name: 'The two strands of DNA run'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({e5: ['phosphate on C5′', '–OH on C3′', 'base on C1′'], e3: ['–OH on C3′', 'phosphate on C5′', '–H on C2′'], bd: ['the phosphate on C5′ to the O on C3′ of the next sugar', 'base to base (hydrogen bond)', 'C1′ to C1′'], an: ['in opposite directions (antiparallel)', 'in the same direction (parallel)']})[r.id],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({e5: ['–OH on C3′', 'phosphate on C5′', 'base on C1′'], e3: ['–H on C2′', 'phosphate on C5′', '–OH on C3′'], bd: ['the phosphate on C5′ to the O on C3′ of the next sugar', 'base to base (hydrogen bond)', 'C1′ to C1′'], an: ['in opposite directions (antiparallel)', 'in the same direction (parallel)']})[r.id],
     want: r => ({e5: 'phosphate on C5′', e3: '–OH on C3′', bd: 'the phosphate on C5′ to the O on C3′ of the next sugar', an: 'in opposite directions (antiparallel)'})[r.id],
     why: r => ({e5: {'–OH on C3′': 'That is the 3′ end.'}, e3: {'phosphate on C5′': 'That is the 5′ end.'}, bd: {'base to base (hydrogen bond)': 'Hydrogen bonds hold the two strands together; within a strand, a phosphodiester bond joins the nucleotides.'}, an: {'in the same direction (parallel)': 'Turn the partner strand: in the parallel picture the bases do not pair.'}})[r.id],
     hints: () => ['Use the strand you built and Figure 5.'], open: () => GFT.allDone()}]});
 const SEQ = 'GATTCAGC';
 const A5 = Bench.choiceTable({key: 'a5', rows: [{id: 'd', name: 'B.5(a) Complementary DNA strand of 5′-GATTCAGC-3′'}, {id: 'r', name: 'B.5(b) RNA strand that pairs with it'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'd' ? ['3′-CTAAGTCG-5′', '5′-CTAAGTCG-3′', '3′-CUAAGUCG-5′', '3′-GATTCAGC-5′'] : ['3′-CUAAGUCG-5′', '3′-CTAAGTCG-5′', '5′-CUAAGUCG-3′', '3′-GAUUCAGC-5′'],
+  cols: [{id: 'a', name: 'Your answer', choice: r => r.id === 'd' ? ['5′-CTAAGTCG-3′', '3′-CUAAGUCG-5′', '3′-CTAAGTCG-5′', '3′-GATTCAGC-5′'] : ['3′-GAUUCAGC-5′', '3′-CUAAGUCG-5′', '5′-CUAAGUCG-3′', '3′-CTAAGTCG-5′'],
     want: r => r.id === 'd' ? `3′-${compDNA(SEQ)}-5′` : `3′-${compRNA(SEQ)}-5′`,
     why: r => r.id === 'd' ? {'5′-CTAAGTCG-3′': 'Right bases, wrong ends: the partner runs the other way (antiparallel).', '3′-CUAAGUCG-5′': 'U is in RNA; DNA uses T.', '3′-GATTCAGC-5′': 'That is the same sequence. Pair each base: A–T, G–C.'} : {'3′-CTAAGTCG-5′': 'RNA has U in place of T.', '5′-CUAAGUCG-3′': 'Right bases, wrong ends: antiparallel.', '3′-GAUUCAGC-5′': 'Pair each base: A–U, T–A, G–C.'},
     right: r => r.id === 'd' ? 'Read from its own 5′ end it is 5′-GCTGAATC-3′.' : 'In RNA, A on the DNA pairs with U.', hints: () => ['A pairs with T (U in RNA), G with C, and the partner strand runs 3′→5′ under the 5′→3′ strand.']}]});
@@ -215,7 +216,7 @@ const DNA = Bench.grid({key: 'dna', rows: TUBES, cols: [{id: 'sp', name: 'A.8–
   ask: () => 'What do you see, and where is it? What is on the stick?',
   keys: () => [[/white|cloud|string|strand|thread|fleck|fiber|clump|glob|nothing|none|no |layer|bubble|slim|goo|snot|fluff|wisp/i, 'What did you see in the tube (white strands, cloudiness, nothing)?'], [/stick|spool|wound|wrap|collect|lift|on it|nothing|none/i, 'What came up on the stick?']],
   choices: () => ['A lot', 'A little', 'None'], want: (r, c, R) => amount(yOf(r, R)),
-  wrong: (r, c, R) => { const a = amount(yOf(r, R)); return {'A lot': a === 'None' ? 'There is nothing (or almost nothing) on the stick.' : 'Compare with tube 1: this stick holds much less.', 'A little': a === 'A lot' ? 'The stick holds a big, slimy white clump: that is a lot.' : 'Look again: nothing white came up on the stick.', 'None': 'There is some white material on the stick.'}; },
+  wrong: (r, c, R) => { const a = amount(yOf(r, R)); return {'A lot': a === 'None' ? 'There is nothing (or almost nothing) on the stick.' : 'Compare with tube 1: this stick holds much less.', 'A little': a === 'A lot' ? 'Look at how much of the stick is covered, then choose again.' : 'Look again: nothing white came up on the stick.', 'None': 'There is some white material on the stick.'}; },
   hint: () => ['Call the amount on your stick: none, a little, or a lot.', 'Compare it with tube 1.'],
   why: (r, c, R) => { const o = condOf(r, R), m = [];
     if (r.water) return 'DNA dissolves in water, so it stays in solution and nothing comes out. The ethanol is what makes DNA precipitate.';
@@ -364,7 +365,7 @@ function renderGene(el){ const g = GN(), m = GENE().m, tpl = tplOf(m), ans = cod
   on('gnBk', () => set(normSeq(inp.value).slice(0, -1))); on('gnChk', repCheck);
   on('gnHint', () => { const H = ['A pairs with T and G pairs with C. DNA has no U.', 'Under the template’s 3′ end the new strand starts with its 5′ end. Write one partner base under each template base, left to right.', `The first codon: under ${tpl.slice(0, 3)} write ${ans.slice(0, 3)}.`];
     g.h = Math.min(H.length, g.h + 1); g.fb = `<div class="hintbox">${H.slice(0, g.h).join('<br>')}${g.h < H.length ? '<br><small>Tap 💡 Hint again for the next step.</small>' : ''}</div>`; save(); $('gnFb').innerHTML = g.fb; L.announce(g.fb); });
-  on('gnShow', () => { Object.assign(g, {rep: ans, ok: true, shown: true, fb: fb(`👀 5′-${ans}-3′ (your report marks it “(shown)”).`, 'info')}); save(); rer(); }); }
+  on('gnShow', () => { L.S.calc.as.gn_rep = true; Object.assign(g, {rep: ans, ok: true, shown: true, fb: fb(`👀 5′-${ans}-3′ (your report marks it “(shown)”).`, 'info')}); save(); rer(); }); }
 function repCheck(){ const g = GN(), tpl = tplOf(GENE().m), inp = $('gnRep'); if (inp) g.rep = inp.value; const s = normSeq(g.rep);
   if (!s) g.fb = fb('Type or tap the bases first.', 'bad');
   else { const w = repWhy(s, tpl); if (!w){ g.ok = true; g.fb = fb('✅ Each new base pairs with the template: A–T, G–C. The new strand runs 5′→3′, antiparallel to the template.', 'good'); }
@@ -390,8 +391,8 @@ const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Return the model kit, and put the DNA cutouts back in their envelope.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
-const Q3S = {gag: {lab: 'Q.3(a) DNA strand that pairs with 5′-GAG-3′', choice: ['3′-CTC-5′', '5′-CTC-3′', '3′-CUC-5′', '3′-GAG-5′'], want: () => '3′-' + compDNA('GAG') + '-5′'},
-  gtg: {lab: 'Q.3(a) DNA strand that pairs with 5′-GTG-3′', choice: ['3′-CAC-5′', '5′-CAC-3′', '3′-CUC-5′', '3′-GTG-5′'], want: () => '3′-' + compDNA('GTG') + '-5′'}};
+const Q3S = {gag: {lab: 'Q.3(a) DNA strand that pairs with 5′-GAG-3′', choice: ['5′-CTC-3′', '3′-CTC-5′', '3′-CUC-5′', '3′-GAG-5′'], want: () => '3′-' + compDNA('GAG') + '-5′'},
+  gtg: {lab: 'Q.3(a) DNA strand that pairs with 5′-GTG-3′', choice: ['5′-CAC-3′', '3′-GTG-5′', '3′-CUC-5′', '3′-CAC-5′'], want: () => '3′-' + compDNA('GTG') + '-5′'}};
 Object.values(Q3S).forEach(d => { d.hints = () => ['A pairs with T, and G pairs with C.', 'The strands are antiparallel: under a 5′ end, write a 3′ end.'];
   d.why = Object.fromEntries(d.choice.filter(c => c !== d.want()).map(c => [c, c.startsWith('5′') ? 'Check the ends: the two strands run in opposite directions.' : /U/.test(c) ? 'DNA has T, not U.' : 'That is the same sequence. Pair each base: A with T, G with C.'])); });
 const QW = [

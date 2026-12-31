@@ -369,11 +369,14 @@ function sumTable(){ const row = (h, f) => `<tr><th>${h}</th>${LET.map(l => `<td
   return `<div class="tablewrap" tabindex="0" role="region" aria-label="Your results (scrolls sideways)"><table><tr><th>Your result</th>${LET.map(l => `<th>${l}</th>`).join('')}</tr>${row('Strip glucose', pad('glu'))}${row('Strip ketones', pad('ket'))}${row('Strip pH', pad('ph'))}${row('Strip protein', pad('pro'))}${row('Strip specific gravity', pad('sg'))}${row('B.1 Benedict’s', bk('ben'))}${row('B.2 Sulfosalicylic acid', bk('ssa'))}${row('B.4 Specific gravity', l => L.cdone('sg_' + l) ? esc(L.S.calc.v['sg_' + l]) : '—')}</table></div>`; }
 const patTable = () => `<div class="tablewrap" tabindex="0" role="region" aria-label="Table 5 (scrolls sideways)"><table><tr><th>Patient</th><th>Information (fictional)</th></tr>${[1, 2, 3, 4].map(n => `<tr><th>${n}</th><td>${esc(PAT[n].info)}</td></tr>`).join('')}</table></div>`;
 const p5Table = () => `<div class="tablewrap" tabindex="0" role="region" aria-label="Table 6 (scrolls sideways)"><table class="pt5"><caption><b>Table 6: Patient 5 strip readings (provided data, not real measurements)</b></caption><tr>${['Glucose', 'Ketones', 'Spec. gravity', 'Blood', 'pH', 'Protein', 'Urobilinogen'].map(h => `<th>${h}</th>`).join('')}</tr><tr>${P5[0].map(v => `<td>${v}</td>`).join('')}</tr></table></div><p class="tip">Bilirubin pad: moderate (positive). Nitrite and leukocyte pads: negative.</p>`;
+const c2HTML = () => C1.done() && L.discDone(sub([0])) ? `<h3>C.2 Patient 5 (provided data)</h3><p>A 45-year-old has yellow skin and eyes (jaundice) after a viral infection of the liver (hepatitis), and the urine is dark. You do not test a sample for Patient 5.</p>${p5Table()}${C2.html()}` : '';
 function renderC(el){ el.innerHTML = `<h2>🩺 C. Identifying the patients</h2><p class="tip">All four patients are fictional. Match each sample to one patient using all of your results.</p>
   <h3>Table 5: the patients</h3>${patTable()}<h3>Your results</h3>${sumTable()}<h3>C.1 Match each sample</h3>${C1.html()}${C1.done() ? L.discHTML(sub([0])) : ''}
-  ${C1.done() && L.discDone(sub([0])) ? `<h3>C.2 Patient 5 (provided data)</h3><p>A 45-year-old has yellow skin and eyes (jaundice) after a viral infection of the liver (hepatitis), and the urine is dark. You do not test a sample for Patient 5.</p>${p5Table()}${C2.html()}` : ''}
+  <div id="c2box">${c2HTML()}</div>
   <div id="cnext">${cDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('met', 'Go to the metabolism station') : ''}</div>`;
-  C1.wire(el); C2.wire(el); L.wireDisc(el, QW, () => { if (L.discDone(sub([0])) && !el.querySelector('[id^="c_c2_"]')) rer(); }); }
+  C1.wire(el); C2.wire(el); 
+  /* C.2 opens in place: drawing the station again while the student types moves the cursor */
+  L.wireDisc(el, QW, () => { if (L.discDone(sub([0])) && !el.querySelector('[id^="c_c2_"]')){ $('c2box').innerHTML = c2HTML(); C2.wire(el); } }); }
 
 /* ======================= COR objective 5: what the results say about metabolism ======================= */
 const MCH = {k: ['Glycolysis: glucose is split into acetone and acetoacetate', 'Ketogenesis in the liver: β-oxidation of fatty acids makes more acetyl-CoA than the citric acid cycle can use', 'The urea cycle: amino groups are turned into ketone bodies', 'Heme breakdown in old red blood cells'],
