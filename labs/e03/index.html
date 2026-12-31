@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
-<meta name="description" content="Virtual Experiment 3: you build alkene models, compare organic and inorganic compounds, test solubility and combustion, run the bromine and KMnO₄ tests, and identify an unknown hydrocarbon.">
+<meta name="description" content="Virtual Experiment 2: you build cis and trans alkenes, compare organic and inorganic compounds, test solubility, run the Baeyer (KMnO₄) test, and decide whether an unknown is an alkene.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<title>Exp 3 Hydrocarbons · CHEM 3B Virtual Lab Hub</title>
+<title>Exp 2 Hydrocarbons · CHEM 3B Virtual Lab Hub</title>
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
-<!-- Experiment 3 Hydrocarbons (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+<!-- Experiment 2 Hydrocarbons (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0). The folder stays e03.
+     Parts A-D follow the manual. The "Extra:" stations (four more models, combustion, bromine, the unknown's family) are not in the manual.
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube: Br2 + alkene decolorizes at once (light or dark); alkane in bright light fades as exp(-t/240 s) and gives HBr,
      in the dark it stays; toluene starts a little paler (0.88) and in light fades at least as fast (0.88·exp(-t/180 s), benzylic CH3 substitution); moist blue litmus turns red over HBr,
@@ -21,13 +22,14 @@
 .vial svg{width:100%;max-width:140px;height:auto}
 .vial .odor{min-height:40px;font-size:14px}
 .dish svg{max-width:100%}
+.ldraw{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:8px 0}.ldraw figure{margin:0;text-align:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}.ldraw figcaption{font-size:14px;font-weight:700}
 .molrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=15"></script>
-<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/lab.js?v=16"></script>
+<script src="../../shared/bench.js?v=10"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -39,7 +41,7 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 const BR = '#d9541e', KMN = '#7e22ce', MNO2 = '#7c4a1e', HC = '#e2ecf3', WATER = '#cfe6fb', TOL = '#f6f4e9';
 const FAM = {alkane: 'Alkane (saturated)', alkene: 'Alkene (unsaturated)', aromatic: 'Aromatic'};
 const HCS = [{id: 'chx', name: 'Cyclohexane', fam: 'alkane'}, {id: 'che', name: 'Cyclohexene', fam: 'alkene'}, {id: 'tol', name: 'Toluene', fam: 'aromatic'}];
-const famOf = id => id === 'unk' ? S().unk.fam : HCS.find(h => h.id === id).fam;
+const famOf = id => id === 'unk' ? S().unk.fam : id === 'nacl' ? 'salt' : HCS.find(h => h.id === id).fam;
 /* bromine color left (1 = full red-orange) after t s; light = bright lamp */
 function brLeft(fam, light, t){ if (fam === 'alkene') return 0; const t0 = fam === 'aromatic' ? .88 : 1; if (!light) return t0; return t0 * Math.exp(-t / (fam === 'alkane' ? 240 : 180)); }
 /* enough HBr to turn moist litmus red; in a wet tube the water drops take up HBr first, so it shows later */
@@ -57,30 +59,32 @@ const KM_CH = ['Purple turned brown (positive)', 'Stayed purple (negative)'];
 const fresh = () => ({unk: {num: L.rint(11, 39), fam: pick(['alkane', 'alkene', 'aromatic'])}, introSeen: false, safety: false, twist: 0, trans: false, waft: {}, look: {}, lit: {}});
 
 /* ======================= intro + safety ======================= */
-const SAF = Bench.choiceTable({key: 'saf', rows: [
-  {id: 'hood', name: 'Where do you dispense and use the bromine solution?'},
-  {id: 'smell', name: 'How do you check for HBr gas over a tube from the bromine test?'},
-  {id: 'burn', name: 'Who lights the hydrocarbons in Part D?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({hood: ['At my bench', 'In the fume hood', 'Next to the sink'], smell: ['Hold moist blue litmus above the mouth', 'Waft it toward my nose', 'Dip litmus in the liquid'], burn: ['Each student, at the bench', 'Nobody: Part D is skipped', 'The instructor, in the fume hood']})[r.id],
-    want: r => ({hood: 'In the fume hood', smell: 'Hold moist blue litmus above the mouth', burn: 'The instructor, in the fume hood'})[r.id],
-    why: r => ({hood: {'At my bench': 'Bromine and CH₂Cl₂ fumes would spread over the room. They stay in the fume hood.', 'Next to the sink': 'A sink has no ventilation. Bromine fumes need the fume hood.'},
-      smell: {'Waft it toward my nose': 'HBr is a corrosive gas. Never smell the tubes from the bromine test. Test the gas with litmus instead.', 'Dip litmus in the liquid': 'Dipped paper is bleached by the bromine solution, so it shows nothing about HBr. Hold moist paper above the mouth.'},
-      burn: {'Each student, at the bench': 'Hydrocarbon vapors travel to flames. Only the instructor lights them, in the fume hood.', 'Nobody: Part D is skipped': 'Part D is done, as an instructor demonstration in the fume hood.'}})[r.id],
-    hints: r => [({hood: 'Bromine fumes burn the throat and sinuses, and CH₂Cl₂ vapor is harmful.', smell: 'HBr is corrosive. Never smell the bromine tubes. HBr is an acid: what does an acid do to blue litmus?', burn: 'Hydrocarbon vapors travel to flames. Read the caution in Part D.'})[r.id]]}]});
+const SAF = Bench.choiceTable({key: 'saf2', rows: [
+  {id: 'fire', name: 'Which flames or hot plates may you use in this lab?'},
+  {id: 'hood', name: 'Where do you keep the hydrocarbon bottles, the tubes and the waste?'},
+  {id: 'smell', name: 'How do you check an odor?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({fire: ['A hot plate on low', 'None', 'A match, to light the samples'], hood: ['At my bench', 'In the fume hood', 'Next to the sink'], smell: ['Put my nose over the tube', 'Gently waft the vapor toward me', 'Shake the tube, then sniff it']})[r.id],
+    want: r => ({fire: 'None', hood: 'In the fume hood', smell: 'Gently waft the vapor toward me'})[r.id],
+    why: r => ({fire: {'A hot plate on low': 'The vapors of these liquids can catch fire on a hot surface. No flames or hot plates are allowed.', 'A match, to light the samples': 'You do not burn anything in this lab. The vapors can travel to a flame.'},
+      hood: {'At my bench': 'The vapors would spread over the room. The bottles, tubes and waste stay in the fume hood.', 'Next to the sink': 'A sink has no ventilation. The bottles, tubes and waste stay in the fume hood.'},
+      smell: {'Put my nose over the tube': 'You would breathe too much vapor. It can make you drowsy or dizzy.', 'Shake the tube, then sniff it': 'Shaking puts more vapor in the air above the tube. Never put your nose over a tube.'}})[r.id],
+    hints: r => [({fire: 'Cyclohexane, cyclohexene and toluene burn easily, and their vapors travel.', hood: 'Where are harmful vapors pulled away from you?', smell: 'Use your hand to bring a little vapor to you.'})[r.id]]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
-  <p>Hydrocarbons contain only carbon and hydrogen. <b>Alkanes</b> have only single bonds (saturated). <b>Alkenes</b> have a C=C double bond (unsaturated), and that double bond is what the bromine and KMnO₄ tests detect. <b>Aromatic</b> compounds have a benzene ring, which does not react like an alkene.</p>
-  <p class="tip">In this lab you will: build models; compare organic and inorganic compounds; test solubility; watch combustion; run two tests on three known hydrocarbons; and use the results to identify <b>Unknown #${S().unk.num}</b>.</p>
+  <p>Hydrocarbons contain only carbon and hydrogen. <b>Alkanes</b> have only single bonds (saturated). <b>Alkenes</b> have a C=C double bond (unsaturated), and that double bond is what the Baeyer (KMnO₄) test detects. <b>Aromatic</b> compounds have a benzene ring, which does not react like an alkene.</p>
+  <p class="tip">In this lab you will build cis and trans models, compare organic and inorganic compounds, run the Baeyer test on known samples, and decide whether <b>Unknown #${S().unk.num}</b> is an alkene. The stations named “Extra” are not in the lab manual.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles, lab coat and gloves on. Bromine stays in the fume hood. KMnO₄ is a strong oxidizer and stains skin brown. Toluene may harm an unborn child, so keep it capped.', 'good') + L.nextBtn('models', 'Go to the models') : ''}`;
+  ${SAF.done() ? fb('✅ Goggles, lab coat and gloves on. The three liquids are flammable and harmful if swallowed. KMnO₄ is a strong oxidizer and stains skin. Toluene may harm an unborn child. Squeeze droppers gently and keep the tip pointed down.', 'good') + L.nextBtn('models', 'Go to the models') : ''}`;
   SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
 /* ======================= A. model kits ======================= */
-/* A.1: each model is built in Lewis Structure Studio, pre-set to that molecule (shared/gameframe.js); its A.2 row opens once it is right */
-const MID = {ethene: 'ethene', propene: 'propene', cbut: 'cyclobutene', c2b: 'cis-2-butene', ethyne: 'ethyne'};
-const GFA = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [['ethene', 'Ethene'], ['propene', 'Propene'], ['cyclobutene', 'Cyclobutene'], ['cis-2-butene', 'cis-2-Butene'], ['ethyne', 'Ethyne']].map(([id, label]) => ({id, label}))});
-const built = () => Object.keys(MID).filter(k => GFA.done(MID[k]));
-const MOD = Bench.choiceTable({key: 'mod', rows: [{id: 'ethene', name: 'Ethene'}, {id: 'propene', name: 'Propene'}, {id: 'cbut', name: 'Cyclobutene'}, {id: 'c2b', name: 'cis-2-Butene'}, {id: 'ethyne', name: 'Ethyne (acetylene)'}],
-  cols: [{id: 's', name: 'A.2 Structure', open: r => GFA.done(MID[r.id]), choice: ['CH₂=CH₂', 'CH₃–CH₃', 'CH₂=CH–CH₃', 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)', 'HC≡CH', 'four-carbon ring with one C=C', 'four-carbon ring, all single bonds'],
+/* each model is built in Lewis Structure Studio, pre-set to that molecule (shared/gameframe.js). A.1 needs cis- and trans-2-butene;
+   the other four are the Extra models station, and a model's structure row opens once it is right */
+const MID = {ethene: 'ethene', propene: 'propene', cbut: 'cyclobutene', ethyne: 'ethyne'};
+const GFA = GameFrame.make({key: 'a1', game: 'lewisstructures', param: 'mol', items: [{id: 'cis-2-butene', label: 'cis-2-Butene'}]});
+const GFX = GameFrame.make({key: 'a1x', game: 'lewisstructures', param: 'mol', items: [['ethene', 'Ethene'], ['propene', 'Propene'], ['cyclobutene', 'Cyclobutene'], ['ethyne', 'Ethyne']].map(([id, label]) => ({id, label}))});
+const built = () => Object.keys(MID).filter(k => GFX.done(MID[k]));
+const MOD = Bench.choiceTable({key: 'mod', rows: [{id: 'ethene', name: 'Ethene'}, {id: 'propene', name: 'Propene'}, {id: 'cbut', name: 'Cyclobutene'}, {id: 'ethyne', name: 'Ethyne (acetylene)'}],
+  cols: [{id: 's', name: 'Structure', open: r => GFX.done(MID[r.id]), choice: ['CH₂=CH₂', 'CH₃–CH₃', 'CH₂=CH–CH₃', 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)', 'HC≡CH', 'four-carbon ring with one C=C', 'four-carbon ring, all single bonds'],
     want: r => ({ethene: 'CH₂=CH₂', propene: 'CH₂=CH–CH₃', cbut: 'four-carbon ring with one C=C', c2b: 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', ethyne: 'HC≡CH'})[r.id],
     why: r => { const W = {'CH₂=CH₂': 'CH₂=CH₂ is ethene: two carbons joined by a double bond.', 'CH₃–CH₃': 'CH₃–CH₃ has only single bonds: that is ethane, an alkane (-ane), not an alkene.', 'CH₂=CH–CH₃': 'CH₂=CH–CH₃ is propene: three carbons with one C=C.',
         'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)': 'That is cis-2-butene: four carbons in a chain, CH₃ groups on the same side.', 'CH₃–CH=CH–CH₃ (CH₃ groups on opposite sides)': 'CH₃ groups on opposite sides is trans-2-butene. cis means the same side.',
@@ -88,7 +92,7 @@ const MOD = Bench.choiceTable({key: 'mod', rows: [{id: 'ethene', name: 'Ethene'}
       const want = ({ethene: 'CH₂=CH₂', propene: 'CH₂=CH–CH₃', cbut: 'four-carbon ring with one C=C', c2b: 'CH₃–CH=CH–CH₃ (CH₃ groups on the same side)', ethyne: 'HC≡CH'})[r.id];
       return Object.fromEntries(Object.keys(W).filter(k => k !== want).map(k => [k, W[k] + ` Find the structure that matches the name ${r.name}.`])); },
     hints: r => ['The ending tells you the bond: -ane all single, -ene one C=C, -yne one C≡C.', ({ethene: 'eth = 2 carbons.', propene: 'prop = 3 carbons.', cbut: 'cyclo = a ring; but = 4 carbons.', c2b: 'cis = the two CH₃ groups on the same side of the C=C.', ethyne: 'eth = 2 carbons with a triple bond.'})[r.id]]}]});
-const A3 = Bench.choiceTable({key: 'a3', rows: [{id: 'q', name: 'A.3 Can cis-2-butene become trans-2-butene without breaking a bond?'}],
+const A3 = Bench.choiceTable({key: 'a3', rows: [{id: 'q', name: 'A.1 Can cis-2-butene become trans-2-butene without breaking a bond?'}],
   cols: [{id: 'a', name: 'Your answer', choice: ['Yes: it turns freely, like a single bond', 'No: the double bond cannot rotate, so a bond must break', 'Yes, but only when it is heated gently'], want: () => 'No: the double bond cannot rotate, so a bond must break', why: () => ({'Yes: it turns freely, like a single bond': 'Only a single bond turns freely. When you twisted the model, the two springs of the C=C stretched and pulled it back.', 'Yes, but only when it is heated gently': 'Gentle heat does not turn a C=C. The second bond of the double bond has to break first.'}), hints: () => ['What happened when you tried to twist the model?']}]});
 function butSVG(twist, trans){ const K = Art.kit(); let o = K.room(360, 200, 176); const a = twist * 1.0;
   const C = (x, y, r = 13) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1f2937" stroke="#0b1220"/>`, H = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#f8fafc" stroke="#64748b"/>`;
@@ -101,94 +105,115 @@ function butSVG(twist, trans){ const K = Art.kit(); let o = K.room(360, 200, 176
   o += C(L1, y) + C(R1, y) + K.label(180, 24, trans ? 'trans-2-butene' : 'cis-2-butene', {fs: 12, fw: 750});
   if (twist >= 60) o += K.label(180, 166, 'The two bonds of C=C would have to stretch apart (break)', {fs: 10.5, fill: '#b3261e'});
   return `<svg viewBox="0 0 360 200" role="img" aria-label="Model of ${trans ? 'trans' : 'cis'}-2-butene${twist ? ', twisted ' + twist + ' degrees: the double-bond springs are stretched' : ''}.">${K.defs()}${o}</svg>`; }
-/* A.3 instructor check (2026-12-03, INTERACTIVE-2026-12-03.md; it was a "pull a bond out" button and a confirm): trans-2-butene is built in the studio's
+/* A.2 instructor check (it was step A.3 in the older manual; 2026-12-03, INTERACTIVE-2026-12-03.md; it was a "pull a bond out" button and a confirm): trans-2-butene is built in the studio's
    model kit from the student's own cis-2-butene (&from=cis-2-butene), checked against the key (the CH₃ groups on opposite sides), then both models
    are shown side by side. The twist demonstration stays. */
 const GFT = GameFrame.make({key: 'a3', game: 'lewisstructures', param: 'mol', items: [{id: 'trans-2-butene', label: 'trans-2-Butene, from your cis-2-butene model', from: 'cis-2-butene'}]});
-function renderModels(el){ const s = S();
-  el.innerHTML = `<h2>🧩 A. Types of hydrocarbons with model kits</h2><p class="tip">A.1: build each model with the model kit, then draw it (lone pairs included). A.2: once a model is right, pick its condensed or skeletal structure.</p>${GFA.html()}${MOD.html(built())}
-   <h3>A.3 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, false)}</div><div class="ctl">
-   <p>Hold the left carbon still and twist the right one.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button></div>
+/* zigzag line drawings: each is a list of points; dbl = index of the C=C bond */
+function lineSVG(pts, dbl, alt){ const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), w = Math.max(...xs) + 14, h = Math.max(...ys) + 14; let o = '';
+  for (let i = 0; i + 1 < pts.length; i++){ const [a, b] = pts[i], [c, d] = pts[i + 1]; o += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+    if (i === dbl){ const L0 = Math.hypot(c - a, d - b), nx = -(d - b) / L0 * 6, ny = (c - a) / L0 * 6, k = .14; o += `<line x1="${a + (c - a) * k + nx}" y1="${b + (d - b) * k + ny}" x2="${c - (c - a) * k + nx}" y2="${d - (d - b) * k + ny}"/>`; } }
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:${Math.round(w * 1.1)}px;max-width:100%;height:auto;display:block" role="img" aria-label="${esc(alt)}"><g stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" fill="none">${o}</g></svg>`; }
+const LD = {
+  cis: lineSVG([[14, 58], [36, 20], [80, 20], [102, 58]], 1, 'Drawing 1: a four-carbon chain with a double bond in the middle. Both ends point down.'),
+  trans: lineSVG([[14, 58], [36, 20], [80, 20], [102, -18]].map(([x, y]) => [x, y + 34]), 1, 'Drawing 2: a four-carbon chain with a double bond in the middle. One end points down and the other points up.'),
+  end: lineSVG([[14, 48], [48, 20], [82, 48], [116, 20]], 2, 'Drawing 3: a four-carbon zigzag chain with a double bond at one end.')};
+const A2 = Bench.choiceTable({key: 'a2n', rows: [{id: 'cis', name: 'cis-2-Butene'}, {id: 'trans', name: 'trans-2-Butene'}], cols: [
+  {id: 's', name: 'A.2 Line structure', choice: ['Drawing 1', 'Drawing 2', 'Drawing 3'], want: r => r.id === 'cis' ? 'Drawing 1' : 'Drawing 2',
+    why: r => ({'Drawing 1': 'In Drawing 1, both CH₃ groups are on the same side of the C=C. That is cis.', 'Drawing 2': 'In Drawing 2, the CH₃ groups are on opposite sides of the C=C. That is trans.', 'Drawing 3': 'In Drawing 3, the C=C is at the end of the chain. That is 1-butene.'}), hints: () => ['The 2 in 2-butene puts the C=C in the middle of the chain.', 'cis means the same side. trans means opposite sides.']},
+  {id: 'side', name: 'A.2 Are the carbon groups on the same side or opposite sides?', choice: ['Same side', 'Opposite sides'], want: r => r.id === 'cis' ? 'Same side' : 'Opposite sides',
+    why: r => r.id === 'cis' ? {'Opposite sides': 'Look at your cis model: both CH₃ groups are on one side of the C=C.'} : {'Same side': 'Look at your trans model: the CH₃ groups are on opposite sides of the C=C.'}, hints: () => ['Look at the two CH₃ groups in the models side by side.']}]});
+const M4 = [
+  {id: 'm1', name: 'Molecule 1', sat: 'Unsaturated', ct: 'cis', svg: lineSVG([[14, 20], [44, 58], [78, 20], [122, 20], [156, 58], [186, 20]], 2, 'Molecule 1: a six-carbon chain with a double bond in the middle. The chain leaves the double bond on the same side at both ends.')},
+  {id: 'm2', name: 'Molecule 2', sat: 'Saturated', ct: 'Neither', svg: '<img src="../../img/mol/e3_cyclohexane.svg" alt="Molecule 2: a six-carbon ring with only single bonds" style="max-width:90px">'},
+  {id: 'm3', name: 'Molecule 3', sat: 'Unsaturated', ct: 'trans', svg: lineSVG([[14, 74], [44, 36], [78, 74], [118, 52], [152, 90], [182, 52]].map(([x, y]) => [x, y - 20]), 2, 'Molecule 3: a six-carbon chain with a double bond in the middle. The chain leaves the double bond on opposite sides.')},
+  {id: 'm4', name: 'Molecule 4', sat: 'Unsaturated', ct: 'Neither', svg: lineSVG([[14, 48], [48, 20], [82, 48]], 1, 'Molecule 4: a three-carbon chain with a double bond at one end.')}];
+const A3T = Bench.choiceTable({key: 'a3t', rows: M4.map(m => ({id: m.id, name: m.name, note: m.svg})), cols: [
+  {id: 's', name: 'A.3 Saturated or unsaturated?', choice: ['Saturated', 'Unsaturated'], want: r => M4.find(m => m.id === r.id).sat, why: r => ({Saturated: 'Look for a double line. This molecule has a C=C, so it is unsaturated.', Unsaturated: 'Every line in the ring is a single bond, so it is saturated.'}), hints: () => ['Saturated means only single bonds.']},
+  {id: 'c', name: 'A.3 cis, trans, or neither?', choice: ['cis', 'trans', 'Neither'], want: r => M4.find(m => m.id === r.id).ct,
+    why: r => ({m1: {trans: 'The chain leaves the C=C on the same side at both ends. That is cis.', Neither: 'Each C of the C=C holds one H and one carbon group, so this can be cis or trans.'}, m2: {cis: 'There is no C=C in this ring.', trans: 'There is no C=C in this ring.'},
+      m3: {cis: 'The chain leaves the C=C on opposite sides. That is trans.', Neither: 'Each C of the C=C holds one H and one carbon group, so this can be cis or trans.'}, m4: {cis: 'The end carbon holds two H atoms, so it is neither cis nor trans.', trans: 'The end carbon holds two H atoms, so it is neither cis nor trans.'}})[r.id],
+    hints: () => ['Is there a C=C? If not, it is neither.', 'If either carbon of the C=C holds two identical groups, it is neither cis nor trans.']}]});
+function renderModels(el){ const s = S(), cis = GFA.done('cis-2-butene');
+  el.innerHTML = `<h2>🧩 A. Saturation and cis–trans isomers</h2><p class="tip">A.1: build cis-2-butene, then trans-2-butene. In the lab, one pair builds each model.</p>${GFA.html()}${cis ? GFT.html() : ''}
+   <h3>A.1 Try to twist the double bond</h3><div class="bench"><div class="scene">${butSVG(s.twist, false)}</div><div class="ctl">
+   <p>Hold one carbon of the double bond and try to twist the other.</p><div class="btnrow"><button class="btn go" id="tw">↻ Twist 30°</button><button class="btn" id="tw0">Let go</button></div>
    ${s.twist >= 60 ? fb('The springs of the double bond stretch and pull the carbon back. It will not turn without breaking a bond.', 'warn') : ''}${A3.html()}</div></div>
-   ${A3.done() ? (GFA.done('cis-2-butene') ? `${GFT.allDone() ? '' : '<p class="tip">Now build trans-2-butene. Instructor check: your cis-2-butene and trans-2-butene models side by side.</p>'}${GFT.html()}` : '<p class="tip">Build cis-2-butene in A.1 first: trans-2-butene is made from it.</p>') : ''}
-   ${GFT.allDone() ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, false)}</div><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, true)}</div></div>` + L.gameCard('ct', 'stereochemistry', '?topic=ct', 'Practice telling cis from trans on more alkenes in the game.') : ''}
+   ${GFT.allDone() ? `<h3>A.2 Compare the two models</h3><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, false)}</div><div class="scene" style="flex:1 1 160px;max-width:300px">${butSVG(0, true)}</div></div>
+   <div class="ldraw">${[['1', LD.cis], ['2', LD.trans], ['3', LD.end]].map(([k, g]) => `<figure>${g}<figcaption>Drawing ${k}</figcaption></figure>`).join('')}</div>${A2.html()}` + L.gameCard('ct', 'stereochemistry', '?topic=ct', 'Practice telling cis from trans on more alkenes in the game.') : ''}
+   <h3>A.3 Saturated or unsaturated? cis, trans, or neither?</h3>${A3T.html()}
    ${modelsDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
-  GFA.wire(el, rer); GFT.wire(el, rer); MOD.wire(el); A3.wire(el);
+  GFA.wire(el, rer); GFT.wire(el, rer); A2.wire(el);
   $('tw').onclick = () => { s.twist = Math.min(90, s.twist + 30); save(); rer(); }; $('tw0').onclick = () => { s.twist = 0; save(); rer(); };
   L.scene(el.querySelector('.bench .scene'), [{box: [228, 44, 92, 112], label: 'Right carbon', tap: '#tw', verb: 'tap to twist it 30°'}]); }
-const modelsDone = () => GFA.allDone() && MOD.done() && A3.done() && GFT.allDone();
+const modelsDone = () => GFA.allDone() && A3.done() && GFT.allDone() && A2.done() && A3T.done();
+const NOTIN = '<p class="tip"><b>Extra.</b> This part is not in the lab manual.</p>';
+function renderXmod(el){ el.innerHTML = `<h2>🧩 Extra: Four more models</h2>${NOTIN}<p class="tip">Build each model with the model kit, then draw it (lone pairs included). Once a model is right, pick its structure.</p>${GFX.html()}${MOD.html(built())}${xmodDone() ? L.nextBtn('comb', 'Go to the combustion demo') : ''}`; GFX.wire(el, rer); MOD.wire(el); }
+const xmodDone = () => GFX.allDone() && MOD.done();
 
 /* ======================= B. color, odor, state ======================= */
 const SUBS = [
-  {id: 'nacl', name: 'Sodium chloride', f: 'NaCl', state: 'White solid', odor: 'No odor', bond: 'Ionic', org: 'Inorganic', mp: 801, solid: '#f8fafc'},
-  {id: 'ki', name: 'Potassium iodide', f: 'KI', state: 'White solid', odor: 'No odor', bond: 'Ionic', org: 'Inorganic', mp: 681, solid: '#fbfbf5'},
-  {id: 'bz', name: 'Benzoic acid', f: 'C₇H₆O₂', state: 'White solid', odor: 'Faint odor', bond: 'Covalent', org: 'Organic', mp: 122, solid: '#fffdf6', powder: 1},
-  {id: 'chx', name: 'Cyclohexane', f: 'C₆H₁₂', state: 'Colorless liquid', odor: 'Strong, gasoline-like odor', bond: 'Covalent', org: 'Organic', mp: 6.5, liq: HC},
-  {id: 'tol', name: 'Toluene', f: 'C₇H₈', state: 'Colorless liquid', odor: 'Strong, sweet paint-thinner odor', bond: 'Covalent', org: 'Organic', mp: -95, liq: TOL},
-  {id: 'h2o', name: 'Water', f: 'H₂O', state: 'Colorless liquid', odor: 'No odor', bond: 'Covalent', org: 'Inorganic', mp: 0, liq: WATER}];
-const ODOR_TXT = {nacl: 'You smell nothing.', ki: 'You smell nothing.', bz: 'A very faint smell, hard to notice.', chx: 'A strong smell, like gasoline.', tol: 'A strong, sweet smell, like paint thinner.', h2o: 'You smell nothing.'};
+  {id: 'nacl', name: 'NaCl', f: 'NaCl', state: 'White solid', odor: 'No odor', bond: 'Ionic', org: 'Inorganic', mp: '801 °C', burn: 'Does not burn', solid: '#f8fafc'},
+  {id: 'chx', name: 'Cyclohexane', f: 'C₆H₁₂', state: 'Colorless liquid', odor: 'Strong, gasoline-like odor', bond: 'Covalent', org: 'Organic', mp: '6 °C', burn: 'Burns with little or no soot', liq: HC},
+  {id: 'che', name: 'Cyclohexene', f: 'C₆H₁₀', state: 'Colorless liquid', odor: 'Strong, sharp and unpleasant odor', bond: 'Covalent', org: 'Organic', mp: '−104 °C', burn: 'Burns with some soot', liq: HC},
+  {id: 'tol', name: 'Toluene', f: 'C₇H₈', state: 'Colorless liquid', odor: 'Strong, sweet paint-thinner odor', bond: 'Covalent', org: 'Organic', mp: '−95 °C', burn: 'Burns with heavy black soot', liq: TOL}];
+const ODOR_TXT = {nacl: 'You smell nothing.', chx: 'A strong smell, like gasoline.', che: 'A strong, sharp, unpleasant smell.', tol: 'A strong, sweet smell, like paint thinner.'};
 const PROP = Bench.choiceTable({key: 'prop', rows: SUBS, cols: [
-  {id: 'f', name: 'B.3 Formula', choice: ['NaCl', 'KI', 'C₇H₆O₂', 'C₆H₁₂', 'C₇H₈', 'H₂O', 'C₆H₆', 'C₆H₁₀'], want: r => r.f, why: r => ({NaCl: 'NaCl is sodium chloride.', KI: 'KI is potassium iodide.', 'C₇H₆O₂': 'C₇H₆O₂ is benzoic acid.', 'C₆H₁₂': 'C₆H₁₂ is cyclohexane.', 'C₇H₈': 'C₇H₈ is toluene.', 'H₂O': 'H₂O is water.', 'C₆H₆': 'C₆H₆ is benzene, which is not one of these samples.', 'C₆H₁₀': 'C₆H₁₀ is cyclohexene, which is not one of these samples.'}), hints: r => ['Write the formula from the name. For the organic samples, count the C, H and O atoms in the Structures box (References). Each corner of a ring is a C.']},
-  {id: 'st', name: 'B.3 Color and physical state', choice: ['White solid', 'Colorless liquid', 'Yellow liquid', 'Colorless gas'], want: r => r.state, open: r => !!S().look[r.id], why: r => ({'White solid': 'The vial does not hold a white solid: look at the picture again.', 'Colorless liquid': 'The vial does not hold a liquid: look at the picture again.', 'Yellow liquid': 'None of these samples is yellow. Look at the vial again.', 'Colorless gas': 'A gas would not stay in an open vial. The sample is a solid or a liquid.'}), hints: () => ['Look at the picture of the vial.']},
-  {id: 'od', name: 'B.3 Odor', choice: ['No odor', 'Faint odor', 'Strong, gasoline-like odor', 'Strong, sweet paint-thinner odor'], want: r => r.odor, open: r => !!S().waft[r.id], why: r => ({'No odor': 'You did smell something when you wafted: ' + ODOR_TXT[r.id], 'Faint odor': 'When you wafted: ' + ODOR_TXT[r.id], 'Strong, gasoline-like odor': 'When you wafted: ' + ODOR_TXT[r.id] + ' Gasoline-like is cyclohexane.', 'Strong, sweet paint-thinner odor': 'When you wafted: ' + ODOR_TXT[r.id] + ' Paint thinner is toluene.'}), hints: () => ['Use what you noticed when you wafted.']},
-  {id: 'bd', name: 'B.4 Ionic or covalent?', choice: ['Ionic', 'Covalent'], want: r => r.bond, why: r => ({Ionic: `${r.f} has only nonmetals (${[...new Set(r.f.match(/[A-Z][a-z]?/g))].join(', ')}), which share electrons: covalent.`, Covalent: `${r.f} is a metal with a nonmetal, which transfer electrons: ionic.`}), hints: () => ['A metal with a nonmetal is ionic. Nonmetals only (C, H, O) share electrons: covalent.']},
-  {id: 'og', name: 'B.4 Organic or inorganic?', choice: ['Organic', 'Inorganic'], want: r => r.org, why: r => ({Organic: `${r.f} has no carbon-hydrogen framework, so it is inorganic.`, Inorganic: `${r.f} is built on carbon and hydrogen, so it is organic.`}), hints: () => ['Organic compounds are built on carbon and hydrogen. Water has no carbon.']}]});
-const MP = {}; SUBS.forEach(r => { MP['mp_' + r.id] = {lab: r.name + ': melting point', tolAbs: 3, /* no sci:false: the iPhone decimal keypad has no minus key, so the ± button must show */ want: () => r.mp, hints: () => ['Look it up in the Handbook table in 📋 References.', 'A negative melting point needs the ± button or a minus sign.'], wrong: v => Math.abs(v + r.mp) <= 3 && r.mp ? 'Check the sign.' : ''}; });
+  {id: 'st', name: 'B.1 Color and physical state', choice: ['White solid', 'Colorless liquid', 'Yellow liquid', 'Colorless gas'], want: r => r.state, open: r => !!S().look[r.id], why: r => ({'White solid': 'The vial does not hold a white solid: look at the picture again.', 'Colorless liquid': 'The vial does not hold a liquid: look at the picture again.', 'Yellow liquid': 'None of these samples is yellow. Look at the vial again.', 'Colorless gas': 'A gas would not stay in an open vial. The sample is a solid or a liquid.'}), hints: () => ['Look at the picture of the vial.']},
+  {id: 'od', name: 'B.2 Odor', choice: ['No odor', 'Strong, gasoline-like odor', 'Strong, sharp and unpleasant odor', 'Strong, sweet paint-thinner odor'], want: r => r.odor, open: r => !!S().waft[r.id], why: r => Object.fromEntries(['No odor', 'Strong, gasoline-like odor', 'Strong, sharp and unpleasant odor', 'Strong, sweet paint-thinner odor'].map(k => [k, 'When you wafted: ' + ODOR_TXT[r.id]])), hints: () => ['Use what you noticed when you wafted.']}]});
+/* same key as PROP, so a call saved before the B.5 columns moved to the solubility station still counts */
+const B5 = Bench.choiceTable({key: 'prop', rows: SUBS, cols: [
+  {id: 'bd', name: 'B.5 Ionic or covalent?', choice: ['Ionic', 'Covalent'], want: r => r.bond, why: r => ({Ionic: `${r.f} has only nonmetals (C and H), which share electrons: covalent.`, Covalent: `${r.f} is a metal with a nonmetal, which transfer electrons: ionic.`}), hints: () => ['A metal with a nonmetal is ionic. Nonmetals only (C and H) share electrons: covalent.', 'Which samples dissolved in water? Which melt very high?']},
+  {id: 'og', name: 'B.5 Organic or inorganic?', choice: ['Organic', 'Inorganic'], want: r => r.org, why: r => ({Organic: `${r.f} has no carbon. It dissolved in water, melts very high and does not burn: inorganic.`, Inorganic: `${r.f} is built on carbon and hydrogen. It did not dissolve in water, and it burns: organic.`}), hints: () => ['Compare your results with Table 1 in 📋 References.']}]});
 function vialSVG(r){ const K = Art.kit(); let o = K.room(140, 150, 128);
   o += Bench.tube(K, {x: 52, top: 28, bot: 122, w: 34, px: 13, layers: r.liq ? [{mL: 3, c: r.liq, op: .6}] : [], solid: r.liq ? null : {c: r.solid, kind: r.powder ? 'powder' : 'chunks', n: 7}});
   return `<svg viewBox="0 0 140 150" role="img" aria-label="Vial of ${esc(r.name)}: ${r.state.toLowerCase()}.">${K.defs()}${o}</svg>`; }
-/* phone length (2026-12-02): the B.3–B.4 boxes show for one sample at a time (the vial last tapped, else the first one not finished) */
-const propRowDone = r => PROP_COLS.every(c => L.cdone(PROP.kid(r, {id: c}))) && L.cdone('mp_' + r.id);
-const PROP_COLS = ['f', 'st', 'od', 'bd', 'og'];
+/* phone length (2026-12-02): the boxes show for one sample at a time (the vial last tapped, else the first one not finished) */
+const propRowDone = r => ['st', 'od'].every(c => L.cdone(PROP.kid(r, {id: c})));
 function renderProps(el){ const s = S(), pick1 = SUBS.find(r => r.id === s.bq && !propRowDone(r)), cur = pick1 || SUBS.find(r => !propRowDone(r));
-  el.innerHTML = `<h2>👃 B. Color, odor, and physical state</h2><p class="tip">The six samples are set out as capped display vials. Tap <b>Look</b> to uncap a vial, then smell each one the safe way: a breath of fresh air first, then waft.</p>
+  el.innerHTML = `<h2>👃 B. Organic and inorganic compounds</h2><p class="tip">In the fume hood. The four samples are set out as capped vials. B.1: tap <b>Look</b> to uncap a vial. B.2: take a breath of fresh air, then waft each one only once.</p>
    <div class="vials">${SUBS.map(r => `<div class="vial" style="position:relative" data-v="${r.id}">${s.look[r.id] ? vialSVG(r) : '<div style="height:110px;display:grid;place-items:center" class="tip">(capped)</div>'}<b>${esc(r.name)}</b>
      <div class="btnrow">${s.look[r.id] ? (s.waft[r.id] ? '' : s.fresh === r.id ? `<button class="btn go" data-wf="${r.id}">👋 Waft toward your nose</button>` : `<button class="btn go" data-fa="${r.id}">🌬 Breath of fresh air</button>`) : `<button class="btn go" data-lk="${r.id}">👀 Look</button>`}</div>
      <div class="odor" aria-live="polite">${s.waft[r.id] ? '👃 ' + ODOR_TXT[r.id] : ''}</div></div>`).join('')}</div>
-   ${cur ? `<h3>B.3–B.4 ${esc(cur.name)}</h3><p class="tip">One sample at a time: tap a vial's button to switch. Look up the melting point (°C) in the Handbook table in 📋 References.</p>${PROP.html([cur.id])}${L.cInput('mp_' + cur.id, cur.name + ': melting point (°C)')}` : ''}
+   ${cur ? `<h3>B.1–B.2 ${esc(cur.name)}</h3><p class="tip">One sample at a time: tap a vial's button to switch.</p>${PROP.html([cur.id])}` : ''}
    ${SUBS.some(propRowDone) ? `<div class="gf-done">${SUBS.filter(propRowDone).map(r => `<span>✓ ${esc(r.name)}</span>`).join('')}</div>` : ''}
-   ${propsDone() ? fb('✅ Part B recorded. The two salts are solids that melt very high; the organic liquids smell and melt low.', 'good') + L.nextBtn('sol', 'Go to Part C') : ''}`;
+   ${propsDone() ? fb('✅ B.1 and B.2 recorded. NaCl is a solid with no odor. The three hydrocarbons are liquids with a strong odor.', 'good') + L.nextBtn('sol', 'Go to B.3') : ''}`;
   PROP.wire(el);
   el.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { s.look[b.dataset.lk] = 1; s.bq = b.dataset.lk; save(); rer(); });
   el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { s.fresh = b.dataset.fa; s.bq = b.dataset.fa; save(); rer(); });
   el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { s.waft[b.dataset.wf] = 1; s.bq = b.dataset.wf; s.fresh = null; save(); rer(); });
   el.querySelectorAll('.vial[data-v]').forEach(v => { const id = v.dataset.v; if (v.querySelector(':scope > svg') && !s.waft[id]) L.scene(v, [{box: [36, 20, 68, 108], label: '', tap: [`[data-fa="${id}"]`, `[data-wf="${id}"]`], verb: s.fresh === id ? 'Tap to waft' : 'Tap: fresh air first'}]); }); }
-const propsDone = () => PROP.done() && SUBS.every(r => L.cdone('mp_' + r.id));
+const propsDone = () => PROP.done();
 
-/* ======================= C. solubility ======================= */
+/* ======================= B.3–B.5 solubility ======================= */
 const SOLV = {chx: {name: 'cyclohexane', c: HC, d: .78}, h2o: {name: 'water', c: WATER, d: 1.0}};
-const C1 = Bench.grid({key: 'c1', rows: [{id: 'mix', name: 'Cyclohexane + water', short: 'C.1'}], cols: [{id: 'lay', name: 'Layers', short: 'Mix and stand'}],
-  steps: () => [{id: 'a', kind: 'do', label: 'Add 10 drops of cyclohexane'}, {id: 'b', kind: 'do', label: 'Add 10 drops of water'}, {id: 'mx', kind: 'do', label: 'Tap the bottom of the tube to mix'}, {id: 'st', kind: 'wait', label: 'Let it stand', secs: 15, need: 30}],
-  look: (r, c, R) => { const sep = (R.t.st || 0) >= 30 || !R.done.mx, mixed = R.done.mx && !sep; const ly = [];
-    if (R.done.a && !R.done.b) ly.push({mL: .5, c: HC, op: .5}); if (R.done.b) ly.push(mixed ? {mL: 1, c: WATER, op: .6, cloud: .55, cc: '#eef4f8'} : {mL: .5, c: WATER, op: .6}, ...(mixed ? [] : [{mL: .5, c: HC, op: .45}]));
-    return {tubes: [{layers: ly, px: 40, label: 'C.1', tag: R.done.b ? (mixed ? 'cloudy, droplets' : 'two layers') : ''}], alt: R.done.b ? (mixed ? 'Cloudy mixture of droplets just after tapping.' : 'Two clear layers with a line between them.') : 'Test tube.'}; },
-  ask: () => 'How many layers? Which liquid is on top?', keys: () => [[/layer|separat|two|2/i, 'Did the liquids mix, or form layers?'], [/top|float|above|upper|bottom/i, 'Which one is on top?']],
-  choices: () => ['Cyclohexane on top (organic layer); water on the bottom (aqueous layer)', 'Water on top (aqueous layer); cyclohexane on the bottom (organic layer)', 'One layer: they mixed'],
-  want: () => 'Cyclohexane on top (organic layer); water on the bottom (aqueous layer)', hint: () => ['Cyclohexane 0.78 g/mL, water 1.00 g/mL. The less dense liquid floats.'],
-  wrong: () => ({'Water on top (aqueous layer); cyclohexane on the bottom (organic layer)': 'Water (1.00 g/mL) is denser than cyclohexane (0.78 g/mL), so water sinks to the bottom.', 'One layer: they mixed': 'After standing, your tube shows two layers with a line between them: nonpolar cyclohexane and polar water do not mix.'}),
-  why: () => 'Nonpolar cyclohexane and polar water do not mix ("like dissolves like"). Cyclohexane is less dense, so the organic layer is on top.'});
-const C2 = Bench.grid({key: 'c2', rows: [{id: 'nacl', name: 'NaCl', short: 'NaCl'}, {id: 'tol', name: 'Toluene', short: 'Toluene'}], cols: [{id: 'chx', name: 'Cyclohexane (C.2)', short: 'in cyclohexane'}, {id: 'h2o', name: 'Water (C.3)', short: 'in water'}],
-  steps: (r, c) => [{id: 'a', kind: 'do', label: r.id === 'nacl' ? 'Add a few crystals of NaCl' : 'Add 10 drops of toluene'}, {id: 'b', kind: 'do', label: `Add 15 drops of ${SOLV[c.id].name}`}, {id: 'mx', kind: 'do', label: 'Tap the bottom of the tube to mix'}, {id: 'st', kind: 'wait', label: 'Let it stand', secs: 15, need: 30}],
-  look: (r, c, R) => { const sol = soluble(r.id, c.id), sv = SOLV[c.id], ly = [], t = R.t.st || 0; let solid = null;
+const soluble = (sol, solv) => sol === 'nacl' ? solv === 'h2o' : solv === 'chx';
+const TUBENO = {'nacl|h2o': 1, 'nacl|chx': 2, 'chx|h2o': 3, 'che|h2o': 4, 'che|chx': 5, 'tol|h2o': 6, 'tol|chx': 7};
+const LIQC = {chx: HC, che: HC, tol: TOL};
+const C2 = Bench.grid({key: 'c2', rows: SUBS.map(r => ({id: r.id, name: r.name, short: r.name})), cols: [{id: 'h2o', name: 'Water (B.3)', short: 'in water'}, {id: 'chx', name: 'Cyclohexane (B.3)', short: 'in cyclohexane'}],
+  skip: (r, c) => r.id === 'chx' && c.id === 'chx',
+  steps: (r, c) => [{id: 'a', kind: 'do', label: r.id === 'nacl' ? 'Place a few crystals of NaCl in the tube' : `Place 10 drops of ${r.name.toLowerCase()} in the tube`}, {id: 'b', kind: 'do', label: `Add 15 drops of ${SOLV[c.id].name}`}, {id: 'mx', kind: 'do', label: 'Tap the tube to mix'}, {id: 'st', kind: 'wait', label: 'Let it stand', secs: 15, need: 30}],
+  look: (r, c, R) => { const sol = soluble(r.id, c.id), sv = SOLV[c.id], ly = [], t = R.t.st || 0, lq = LIQC[r.id]; let solid = null;
     if (r.id === 'nacl'){ if (R.done.a && (!sol || !R.done.mx)) solid = {c: '#f8fafc', kind: 'chunks', n: sol && t ? 3 : 7}; if (R.done.b) ly.push({mL: 1.2, c: sv.c, op: .55}); }
-    else { if (R.done.a && !R.done.b) ly.push({mL: .6, c: TOL, op: .5});
-      if (R.done.b){ if (sol) ly.push({mL: 1.8, c: Art.mix(TOL, HC, .5), op: .5}); else if (R.done.mx && t < 30) ly.push({mL: 1.8, c: WATER, op: .6, cloud: .5}); else ly.push({mL: 1.2, c: WATER, op: .6}, {mL: .6, c: TOL, op: .5}); } }
+    else { if (R.done.a && !R.done.b) ly.push({mL: .6, c: lq, op: .5});
+      if (R.done.b){ if (sol) ly.push({mL: 1.8, c: Art.mix(lq, HC, .5), op: .5}); else if (R.done.mx && t < 30) ly.push({mL: 1.8, c: WATER, op: .6, cloud: .5}); else ly.push({mL: 1.2, c: WATER, op: .6}, {mL: .6, c: lq, op: .5}); } }
     const tag = !R.done.b ? '' : r.id === 'nacl' ? (sol ? (R.done.mx ? 'crystals gone' : 'crystals') : 'crystals stay') : (sol ? 'one clear layer' : (R.done.mx && t < 30 ? 'cloudy' : 'two layers'));
-    return {tubes: [{layers: ly, solid, px: 30, label: r.name + ' + ' + sv.name, tag}], alt: `${r.name} with ${sv.name}: ${tag || 'not mixed yet'}.`}; },
+    return {tubes: [{layers: ly, solid, px: 30, label: `Tube ${TUBENO[r.id + '|' + c.id]}: ${r.name} + ${sv.name}`, tag}], alt: `Tube ${TUBENO[r.id + '|' + c.id]}, ${r.name} with ${sv.name}: ${tag || 'not mixed yet'}.`}; },
   ask: (r) => r.id === 'nacl' ? 'Did the crystals dissolve?' : 'One layer or two?', keys: r => r.id === 'nacl' ? [[/dissolv|disappear|gone|stay|remain|crystal|solid|clear/i, 'What happened to the crystals?']] : [[/layer|mix|one|two|separat|clear/i, 'One layer or two?']],
   choices: () => ['Soluble (S)', 'Insoluble (I)'], want: (r, c) => soluble(r.id, c.id) ? 'Soluble (S)' : 'Insoluble (I)',
-  hint: () => ['Like dissolves like: polar with polar (and ionic), nonpolar with nonpolar.'],
-  wrong: (r, c) => soluble(r.id, c.id) ? {'Insoluble (I)': r.id === 'nacl' ? 'Look again: the crystals disappeared in the water. Ionic NaCl dissolves in polar water.' : 'Look again: one clear layer. Nonpolar toluene mixes with nonpolar cyclohexane.'}
-    : {'Soluble (S)': r.id === 'nacl' ? 'Look again: the crystals stayed in the cyclohexane. Ionic NaCl does not dissolve in a nonpolar liquid.' : 'Look again: two layers formed. Nonpolar toluene does not mix with polar water.'},
-  why: (r, c) => soluble(r.id, c.id) ? `${r.name} and ${SOLV[c.id].name} are alike in polarity, so they mix.` : `${r.name} and ${SOLV[c.id].name} differ in polarity, so they do not mix.`});
-const soluble = (sol, solv) => sol === 'nacl' ? solv === 'h2o' : solv === 'chx';
-const ORGC = Bench.choiceTable({key: 'orgc', rows: [{id: 'nacl', name: 'NaCl'}, {id: 'tol', name: 'Toluene'}], cols: [{id: 'o', name: 'C.3 Organic or inorganic?', choice: ['Organic', 'Inorganic'], want: r => r.id === 'tol' ? 'Organic' : 'Inorganic', why: r => r.id === 'tol' ? {Inorganic: 'Toluene dissolved in nonpolar cyclohexane, not in water, and it is built on C and H: organic.'} : {Organic: 'NaCl dissolved in polar water, not in cyclohexane, and it has no carbon: inorganic.'}}]});
-function renderSol(el){ C1.render(el, `<h2>💧 C. Solubility</h2><p class="tip">In the fume hood. C.1: mix cyclohexane and water. C.2–C.3: test NaCl and toluene in cyclohexane (nonpolar) and in water (polar).</p>`);
-  if (C1.allDone()){ const d = document.createElement('div'); el.appendChild(d); C2.render(d, '<h3>C.2–C.3</h3>');
-    if (C2.allDone()){ const e = document.createElement('div'); e.innerHTML = ORGC.html() + (solDone() ? L.nextBtn('comb', 'Go to Part D') : ''); d.appendChild(e); ORGC.wire(e); L.wireGo(e); } } }
-const solDone = () => C1.allDone() && C2.allDone() && ORGC.done();
+  hint: () => ['Soluble: one clear liquid. Insoluble: solid remains, or a separate layer forms.', 'Like dissolves like: polar with polar (and ionic), nonpolar with nonpolar.'],
+  wrong: (r, c) => soluble(r.id, c.id) ? {'Insoluble (I)': r.id === 'nacl' ? 'Look again: the crystals disappeared in the water. Ionic NaCl dissolves in polar water.' : `Look again: one clear layer. Nonpolar ${r.name.toLowerCase()} mixes with nonpolar cyclohexane.`}
+    : {'Soluble (S)': r.id === 'nacl' ? 'Look again: the crystals stayed in the cyclohexane. Ionic NaCl does not dissolve in a nonpolar liquid.' : `Look again: two layers formed. Nonpolar ${r.name.toLowerCase()} does not mix with polar water.`},
+  why: (r, c) => r.id === 'nacl' ? (c.id === 'h2o' ? 'Ionic NaCl dissolves in polar water.' : 'Ionic NaCl does not dissolve in a nonpolar liquid.') : c.id === 'chx' ? `${r.name} and cyclohexane are both nonpolar, so they mix.` : `${r.name} is nonpolar and water is polar, so they do not mix.`});
+const B4 = Bench.choiceTable({key: 'b4', rows: [{id: 'h2o', name: 'Water'}, {id: 'tol', name: 'Toluene'}], cols: [
+  {id: 'p', name: 'B.4 Top or bottom?', choice: ['Top', 'Bottom'], want: r => r.id === 'tol' ? 'Top' : 'Bottom', why: r => r.id === 'tol' ? {Bottom: 'Toluene (0.87 g/mL) is less dense than water (1.00 g/mL), so it floats.'} : {Top: 'Water (1.00 g/mL) is denser than toluene (0.87 g/mL), so it sinks.'}, hints: () => ['Toluene 0.87 g/mL, water 1.00 g/mL. The less dense liquid floats.']},
+  {id: 'k', name: 'B.4 Aqueous (polar) or organic (nonpolar)?', choice: ['Aqueous (polar)', 'Organic (nonpolar)'], want: r => r.id === 'tol' ? 'Organic (nonpolar)' : 'Aqueous (polar)', why: r => r.id === 'tol' ? {'Aqueous (polar)': 'Aqueous means water. Toluene is a hydrocarbon.'} : {'Organic (nonpolar)': 'Water is polar. The hydrocarbon is the organic layer.'}, hints: () => ['Aqueous means water.']}]});
+const givenHTML = () => `<p class="tip">Your Report Sheet gives these values:</p><div class="tablewrap" tabindex="0" role="region" aria-label="Given values (scrolls sideways)"><table><tr><th scope="col">Sample</th><th scope="col">Formula</th><th scope="col">Melting point</th><th scope="col">Combustion</th></tr>${SUBS.map(r => `<tr><th scope="row">${esc(r.name)}</th><td>${r.f}</td><td>${r.mp}</td><td>${r.burn}</td></tr>`).join('')}</table></div>`;
+function renderSol(el){ C2.render(el, `<h2>💧 B.3–B.5 Solubility</h2><p class="tip">In the fume hood. Seven tubes: water (polar) goes in tubes 1, 3, 4 and 6. Cyclohexane (nonpolar) goes in tubes 2, 5 and 7. Cyclohexane needs only one tube, because it is also the solvent.</p>`);
+  if (C2.allDone()){ const d = document.createElement('div'); d.innerHTML = `<h3>B.4 The layers in tube 6 (toluene and water)</h3>${B4.html()}<h3>B.5 Ionic or covalent? Organic or inorganic?</h3>${givenHTML()}${B5.html()}${solDone() ? L.nextBtn('kmn', 'Go to Part C') : ''}`; el.appendChild(d); L.wireCalc(d); L.wireGo(d); } }
+const solDone = () => C2.allDone() && B4.done() && B5.done();
 
-/* ======================= D. combustion (instructor demo) ======================= */
+/* ======================= Extra: combustion (simulated demo) ======================= */
 const DISH = [{id: 'nacl', name: 'NaCl'}, ...HCS, {id: 'unk', name: 'Unknown'}];
 const COMB = Bench.choiceTable({key: 'comb', rows: DISH, cols: [
   {id: 'b', name: 'Burns?', choice: ['Yes', 'No'], want: r => r.id === 'nacl' ? 'No' : 'Yes', open: r => !!S().lit[r.id], why: r => r.id === 'nacl' ? {Yes: 'The NaCl dish never caught fire: there was no flame in the picture. Salts do not burn.'} : {No: 'The dish had a flame in the picture: hydrocarbons burn.'}},
@@ -198,7 +223,7 @@ const COMB = Bench.choiceTable({key: 'comb', rows: DISH, cols: [
     why: r => { const a = SOOTOK[r.id === 'unk' ? S().unk.fam : r.fam].includes('A lot');
     if (r.id === 'unk') return {None: 'There was smoke above the dish. Every hydrocarbon gives some soot in an open flame.', 'A little': 'Look at the black on the rim: this dish gave heavy black soot.', 'A lot': a ? '' : 'Look again: this dish gave only a little smoke.'};   /* the unknown's note never names its family */
     return {None: 'There was smoke above the dish. Every hydrocarbon gives some soot in an open flame.', 'A little': 'Look at the black on the rim: this one gave heavy black soot (high carbon-to-hydrogen ratio, like an aromatic).', 'A lot': a ? '' : 'Look again: this one gave only a little smoke. Heavy soot comes from aromatic rings.'}; }, hints: () => ['Look at the smoke above the dish and the black on the dish rim.', 'More carbon per hydrogen means more soot.']},
-  {id: 'o', name: 'D.3 Organic or inorganic?', choice: ['Organic', 'Inorganic'], want: r => r.id === 'nacl' ? 'Inorganic' : 'Organic', open: r => !!S().lit[r.id], why: r => r.id === 'nacl' ? {Organic: 'NaCl did not burn: inorganic salts are not flammable.'} : {Inorganic: 'It burned: flammability is a mark of an organic compound.'}}]});
+  {id: 'o', name: 'Organic or inorganic?', choice: ['Organic', 'Inorganic'], want: r => r.id === 'nacl' ? 'Inorganic' : 'Organic', open: r => !!S().lit[r.id], why: r => r.id === 'nacl' ? {Organic: 'NaCl did not burn: inorganic salts are not flammable.'} : {Inorganic: 'It burned: flammability is a mark of an organic compound.'}}]});
 function dishSVG(r){ const K = Art.kit(); let o = K.room(220, 160, 138); const lit = S().lit[r.id], fam = r.id === 'unk' ? S().unk.fam : r.fam, soot = r.id === 'nacl' ? 0 : SOOTLV[fam];
   o += K.shadow(110, 138, 44, 3) + `<path d="M64 120 Q110 146 156 120 Z" fill="${K.porcelain()}" stroke="#8a8478"/><ellipse cx="110" cy="120" rx="46" ry="7" fill="#f4f0e8" stroke="#8a8478"/>`;
   if (r.id === 'nacl') o += `<ellipse cx="110" cy="121" rx="10" ry="3" fill="#f8fafc" stroke="#94a3b8"/>`;
@@ -210,17 +235,17 @@ function dishSVG(r){ const K = Art.kit(); let o = K.room(220, 160, 138); const l
   if (lit && r.id === 'nacl') o += K.label(110, 96, 'match held to the salt', {fs: 11});
   return `<svg viewBox="0 0 220 160" role="img" aria-label="Evaporating dish of ${esc(r.name)}${lit ? (r.id === 'nacl' ? ': it does not burn' : `: yellow flame, ${soot > .6 ? 'heavy black smoke and soot' : soot > .45 ? 'a fair amount of dark smoke' : 'a little smoke'}`) : ''}.">${K.defs()}${o}</svg>`; }
 function renderComb(el){ const s = S();
-  el.innerHTML = `<h2>🔥 D. Combustion (instructor demonstration)</h2><p class="tip">Your instructor lights 5 drops of each in the fume hood, one dish at a time. You stay behind the sash with your bottles capped.</p>
+  el.innerHTML = `<h2>🔥 Extra: Combustion demonstration</h2>${NOTIN}<p class="tip">You burn nothing in the real lab: no flames are allowed there. Here, a simulated instructor lights 5 drops of each sample in the fume hood, one dish at a time.</p>
    <div class="vials">${DISH.map(r => `<div class="vial dish" style="position:relative" data-d="${r.id}">${dishSVG(r)}<b>${esc(r.name === 'Unknown' ? 'Unknown #' + s.unk.num : r.name)}</b><div class="btnrow">${s.lit[r.id] ? '' : `<button class="btn go" data-lt="${r.id}">🔥 Light it</button>`}</div></div>`).join('')}</div>
-   ${COMB.html()}${COMB.done() ? fb('✅ Every hydrocarbon burns; NaCl does not. The more carbon per hydrogen, the sootier the flame.', 'good') + L.nextBtn('br', 'Go to Part E') : ''}`;
+   ${COMB.html()}${COMB.done() ? fb('✅ Every hydrocarbon burns; NaCl does not. The more carbon per hydrogen, the sootier the flame.', 'good') + L.nextBtn('br', 'Go to the bromine test') : ''}`;
   COMB.wire(el); el.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { s.lit[b.dataset.lt] = 1; save(); rer(); });
   el.querySelectorAll('.vial[data-d]').forEach(v => { const id = v.dataset.d; if (!s.lit[id]) L.scene(v, [{box: [60, 96, 100, 40], label: 'Dish', tap: `[data-lt="${id}"]`, verb: 'tap to light it'}]); }); }
 
-/* ======================= E. bromine test ======================= */
+/* ======================= Extra: bromine test ======================= */
 const ROWS = [...HCS, {id: 'unk', name: 'Unknown', short: 'Unknown'}];
 const BRG = Bench.grid({key: 'br', rows: ROWS.map(r => ({id: r.id, name: r.id === 'unk' ? 'Unknown' : r.name, short: r.id === 'unk' ? 'Unknown' : r.name})), cols: [{id: 'br', name: 'Bromine test', short: 'Br₂ test', reagent: '1% Br₂ in CH₂Cl₂ (fume hood)'}],
   steps: () => [{id: 's', kind: 'pick', label: 'Add 15 drops of the hydrocarbon to a test tube', choices: [['A dry test tube', 'dry'], ['A tube still wet from rinsing', 'wet']]}, {id: 'b', kind: 'do', label: 'Add 3–4 drops of bromine solution and swirl'}, {id: 'w1', kind: 'wait', label: 'Watch the first minute', secs: 20, need: 60},
-    {id: 'li', kind: 'pick', label: 'E.2 Tubes still red-orange go in bright light', choices: [['Put it under the bright lamp', 'light'], ['Leave it in the fume hood, away from the lamp', 'dark'], ['Not needed: the color is already gone', 'none']]},
+    {id: 'li', kind: 'pick', label: 'Tubes still red-orange go in bright light', choices: [['Put it under the bright lamp', 'light'], ['Leave it in the fume hood, away from the lamp', 'dark'], ['Not needed: the color is already gone', 'none']]},
     {id: 'w2', kind: 'wait', label: 'Leave it 5–10 minutes, then test for HBr', secs: 20, need: 300}, {id: 'lt', kind: 'pick', label: 'Test for HBr above the tube', choices: [['Moistened blue litmus, held just above the mouth', 'moist'], ['Dry blue litmus, held above the mouth', 'dry'], ['Dip the litmus into the liquid', 'dip']]}],
   look: (r, c, R) => brLook(r.id, R), ask: () => 'Did the red-orange color disappear right away, fade slowly, or stay? What color was the litmus?',
   keys: () => [[/orange|red|color|colou|clear|colorless|fade/i, 'What happened to the red-orange color?'], [/litmus|blue|red|pink|bleach|white/i, 'What did the litmus paper do?']],
@@ -247,12 +272,12 @@ function brLook(id, R){ const {fam, light, t, left} = brState(id, R), tubes = []
   let alt = `Tube of ${nm}: ${chips.concat(lit ? ['litmus paper ' + (lit === 'bleached' ? 'bleached white' : lit)] : []).join(', ') || 'empty'}${wet ? '; a few cloudy water drops at the bottom' : ''}.`;
   const extra = (K, g) => (R.val.li === 'light' ? Bench.lamp(g.xs[0] + g.tw + 90, 20) : '') + (lit ? Bench.litmus(g.xs[0] + g.tw + 8, g.top + 2, {red: '#d9536f', blue: '#4c78d0', bleached: '#f8fafc'}[lit]) : '');
   return {tubes, chips: chips.slice(1), bottles: [['Br₂', BR]], alt, extra}; }
-/* E.3 asks what happens in bright light. A cyclohexane or toluene tube whose color stayed (no lamp, or too short) cannot answer it:
+/* The product table asks what happens in bright light. A cyclohexane or toluene tube whose color stayed (no lamp, or too short) cannot answer it:
    its menus wait, with a note to redo the tube, so the lab never marks the student's own honest "no reaction" wrong. */
 const noLight = id => { if (famOf(id) === 'alkene') return false; const R = BRG.rec({id}, {id: 'br'}); return BRG.benchDone({id}, {id: 'br'}) && brWant(id, R) === BR_CH[2]; };
-const E3ROWS = HCS.map(h => Object.defineProperty(Object.assign({}, h), 'note', {get: () => noLight(h.id) ? fb('Your tube showed no change, so it cannot answer this yet. E.3 asks what happens in bright light (5–10 min under the lamp). Tap the ' + esc(h.name) + ' square above, tap ↺ Redo this tube, and use the lamp.', 'warn') : ''}));
+const E3ROWS = HCS.map(h => Object.defineProperty(Object.assign({}, h), 'note', {get: () => noLight(h.id) ? fb('Your tube showed no change, so it cannot answer this yet. This table asks what happens in bright light (5–10 min under the lamp). Tap the ' + esc(h.name) + ' square above, tap ↺ Redo this tube, and use the lamp.', 'warn') : ''}));
 const E3 = Bench.choiceTable({key: 'e3', rows: E3ROWS, cols: [
-  {id: 'p', name: 'E.3 Product(s) with Br₂', open: r => !noLight(r.id), choice: ['1,2-dibromocyclohexane', 'bromocyclohexane + HBr', 'bromomethylbenzene (benzyl bromide) + HBr, in light', 'No reaction (NR)'], want: r => ({chx: 'bromocyclohexane + HBr', che: '1,2-dibromocyclohexane', tol: 'bromomethylbenzene (benzyl bromide) + HBr, in light'})[r.id], why: r => { const W = {'1,2-dibromocyclohexane': 'Two Br atoms add across a C=C. ' + (r.id === 'chx' ? 'Cyclohexane has no C=C.' : 'Toluene has no C=C to add to (the ring does not react like an alkene).'),
+  {id: 'p', name: 'Product(s) with Br₂', open: r => !noLight(r.id), choice: ['1,2-dibromocyclohexane', 'bromocyclohexane + HBr', 'bromomethylbenzene (benzyl bromide) + HBr, in light', 'No reaction (NR)'], want: r => ({chx: 'bromocyclohexane + HBr', che: '1,2-dibromocyclohexane', tol: 'bromomethylbenzene (benzyl bromide) + HBr, in light'})[r.id], why: r => { const W = {'1,2-dibromocyclohexane': 'Two Br atoms add across a C=C. ' + (r.id === 'chx' ? 'Cyclohexane has no C=C.' : 'Toluene has no C=C to add to (the ring does not react like an alkene).'),
     'bromocyclohexane + HBr': r.id === 'che' ? 'Cyclohexene has a C=C: the color went right away by addition, with no HBr.' : 'Toluene is not cyclohexane: its CH₃ group, not a ring CH₂, is substituted.',
     'bromomethylbenzene (benzyl bromide) + HBr, in light': r.id === 'che' ? 'That is the toluene product. Cyclohexene adds Br₂ across its C=C.' : 'That is the toluene product. Cyclohexane has no CH₃ group and no benzene ring; one of its H is replaced by Br.',
     'No reaction (NR)': 'In bright light the color faded and HBr turned the litmus red (or the color went right away): there was a reaction.'}; return W; },
@@ -260,71 +285,81 @@ const E3 = Bench.choiceTable({key: 'e3', rows: E3ROWS, cols: [
   {id: 't', name: 'Type of reaction', open: r => !noLight(r.id), choice: ['Addition', 'Substitution', 'No reaction'], want: r => r.id === 'che' ? 'Addition' : 'Substitution', why: r => r.id === 'che' ? {Substitution: 'No HBr formed and the color went right away: Br₂ added across the C=C.', 'No reaction': 'The red-orange color disappeared right away: that is a reaction (addition).'} : {Addition: 'There is no C=C to add to. One H was replaced by Br and HBr turned the litmus red: substitution.', 'No reaction': 'In bright light the color faded and HBr formed: slow substitution.'}, hints: () => ['Addition: two atoms add across a double bond. Substitution: one atom replaces another.']}]});
 function renderBr(el){ const s = S();
   if (!s.brWhere){ const W = [['In the fume hood', 'hood'], ['At my bench, next to an open window', 'bench']];
-    el.innerHTML = `<h2>🟠 E. Bromine test</h2><p class="tip">The bromine solution is Br₂ in CH₂Cl₂. Both give off harmful vapor.</p><h3>Where do you work with the bromine solution?</h3><div class="chips" role="group" aria-label="Where do you work with the bromine solution?">${L.order(2, 'e03where').map(j => `<button type="button" class="btn" data-brwhere="${W[j][1]}">${W[j][0]}</button>`).join('')}</div>`;
+    el.innerHTML = `<h2>🟠 Extra: Bromine test</h2>${NOTIN}<p class="tip">The bromine solution is Br₂ in CH₂Cl₂. Both give off harmful vapor.</p><h3>Where do you work with the bromine solution?</h3><div class="chips" role="group" aria-label="Where do you work with the bromine solution?">${L.order(2, 'e03where').map(j => `<button type="button" class="btn" data-brwhere="${W[j][1]}">${W[j][0]}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-brwhere]').forEach(b => b.onclick = () => { if (b.dataset.brwhere === 'bench'){ s.brSlip = 1; s.notes.push('Technique: started the bromine test at the bench, not in the fume hood.'); L.toast('⚠️ Bromine fumes burn your eyes and throat. Move to the fume hood.'); } s.brWhere = 'hood'; save(); rer(); }); return; }
-  BRG.render(el, `<h2>🟠 E. Bromine test</h2>${s.brSlip ? fb('⚠️ At the bench, bromine fumes stung your eyes and throat. You moved to the fume hood. Always use the fume hood for bromine.', 'warn') : ''}<p class="tip">All in the fume hood. Never smell these tubes. Use <b>dry</b> tubes. Record what happens in the first minute, then what happens in bright light.</p>`);
-  if (BRG.allDone()){ const d = document.createElement('div'); d.innerHTML = `<h3>E.3 Products and reaction types (in bright light)</h3>${E3.html()}${E3.done() ? L.nextBtn('kmn', 'Go to Part F') : ''}`; el.appendChild(d); E3.wire(d); L.wireGo(d); } }
+  BRG.render(el, `<h2>🟠 Extra: Bromine test</h2>${NOTIN}${s.brSlip ? fb('⚠️ At the bench, bromine fumes stung your eyes and throat. You moved to the fume hood. Always use the fume hood for bromine.', 'warn') : ''}<p class="tip">All in the fume hood. Never smell these tubes. Use <b>dry</b> tubes. Record what happens in the first minute, then what happens in bright light.</p>`);
+  if (BRG.allDone()){ const d = document.createElement('div'); d.innerHTML = `<h3>Products and reaction types (in bright light)</h3>${E3.html()}${E3.done() ? L.nextBtn('fam', 'Name the family of your unknown') : ''}`; el.appendChild(d); E3.wire(d); L.wireGo(d); } }
 
-/* ======================= F. KMnO4 test ======================= */
-const KMG = Bench.grid({key: 'km', rows: BRG.pairs().map(([r]) => r), cols: [{id: 'km', name: 'KMnO₄ test', short: 'KMnO₄ test', reagent: '1% KMnO₄ (purple)'}],
-  steps: () => [{id: 's', kind: 'do', label: 'Add 5 drops of the hydrocarbon'}, {id: 'k', kind: 'do', label: 'Add 15 drops of 1% KMnO₄'}, {id: 'sh', kind: 'pick', label: 'Mix the two layers', choices: [['Tap or gently shake the tube', 1], ['Leave it standing (do not shake)', 0]]}, {id: 'w', kind: 'wait', label: 'Watch for 60 seconds', secs: 15, need: 60}],
+/* ======================= C. Baeyer (KMnO4) test ======================= */
+const KMG = Bench.grid({key: 'km', rows: [{id: 'nacl', name: 'NaCl', short: 'NaCl'}, ...BRG.pairs().map(([r]) => r)], cols: [{id: 'km', name: 'Baeyer test (C.1)', short: 'KMnO₄ test', reagent: '1% KMnO₄ (purple)'}],
+  steps: r => [{id: 's', kind: 'do', label: r.id === 'nacl' ? 'Place a few crystals of NaCl in the tube' : `Place 5 drops of ${r.id === 'unk' ? 'your unknown' : r.name.toLowerCase()} in the tube`}, {id: 'k', kind: 'do', label: 'Add 15 drops of 1% KMnO₄ solution'}, {id: 'sh', kind: 'pick', label: 'Mix', choices: [['Keep tapping the tube for the whole 60 seconds', 1], ['Leave the tube standing', 0]]}, {id: 'w', kind: 'wait', label: 'Watch for 60 seconds', secs: 15, need: 60}],
   look: (r, c, R) => { const fam = famOf(r.id), sh = R.val.sh === 1, t = R.done.sh ? (R.t.w || 0) : 0, left = R.done.k ? mnLeft(fam, sh, t) : 1, ly = [];
     if (R.done.k){ ly.push({mL: 1.5, c: Art.mix(MNO2, KMN, left), op: .85, cloud: sh && fam === 'alkene' ? (1 - left) * .9 : 0, cc: '#8b5a2b'}); }
-    if (R.done.s) ly.push({mL: .4, c: HC, op: .45});
+    if (R.done.s && r.id !== 'nacl') ly.push({mL: .4, c: HC, op: .45}); const solid = r.id === 'nacl' && R.done.s && !(R.done.k && sh) ? {c: '#f8fafc', kind: 'chunks', n: 6} : null;
     const ppt = R.done.k && fam === 'alkene' && sh ? {mL: .25 * (1 - left), c: MNO2} : null; const thin = R.done.k && fam === 'alkene' && !sh && t > 20;
     const tag = !R.done.k ? '' : left < .3 ? 'brown' : thin ? 'purple, thin brown line' : 'purple';
-    return {tubes: [{layers: ly, ppt, px: 34, label: r.name === 'Unknown' ? 'Unknown #' + S().unk.num : r.name, tag}], chips: R.done.sh ? [sh ? 'shaken' : 'not mixed: two layers'] : [], bottles: [['KMnO₄', KMN]], alt: `KMnO₄ tube: ${tag || 'empty'}.`}; },
+    return {tubes: [{layers: ly, ppt, solid, px: 34, label: r.name === 'Unknown' ? 'Unknown #' + S().unk.num : r.name, tag}], chips: R.done.sh ? [sh ? 'tapped to mix' : r.id === 'nacl' ? 'not mixed' : 'not mixed: two layers'] : [], bottles: [['KMnO₄', KMN]], alt: `KMnO₄ tube: ${tag || 'empty'}.`}; },
   ask: () => 'What color is the tube after 60 seconds? Is there a brown solid?', keys: () => [[/purple|brown|violet|color|colou|mud/i, 'What color is it after 60 s?']],
   wrong: (r, c, R) => ({[KM_CH[0]]: famOf(r.id) === 'alkene' && R.val.sh !== 1 ? 'Your tube is still purple after 60 s. The thin brown line is only where the two unmixed layers touch; the purple did not turn brown.' : 'Your tube is still purple after 60 s: no brown MnO₂ formed.', [KM_CH[1]]: 'Look again: the purple turned muddy brown, the MnO₂ that forms when KMnO₄ oxidizes a C=C.'}),
   choices: () => KM_CH, want: (r, c, R) => famOf(r.id) === 'alkene' && R.val.sh === 1 && (R.t.w || 0) >= 60 ? KM_CH[0] : KM_CH[1],
   hint: () => ['Call what you see after 60 s: brown (MnO₂) is positive, still purple is negative.', 'The two layers do not mix by themselves. Unmixed, an alkene barely touches the KMnO₄ in 60 s.'],
-  why: (r, c, R) => r.id === 'unk' ? (R.val.sh !== 1 ? 'The layers never mixed, so this tube cannot tell you anything yet. Tap ↺ Redo this tube and shake it.' : famOf(r.id) === 'alkene' ? 'The purple turned brown: MnO₂ formed.' : 'It stayed purple for 60 s.') : famOf(r.id) === 'alkene' && R.val.sh === 1 ? 'KMnO₄ oxidized the C=C to a diol and was reduced to brown MnO₂.' : famOf(r.id) === 'alkene' ? 'It looks purple because the layers never mixed. An alkene should be positive: redo this tube and shake it.' : 'No C=C, so no reaction in 60 s: it stays purple.'});
-function renderKm(el){ KMG.render(el, `<h2>🟣 F. Potassium permanganate (Baeyer) test</h2><p class="tip">Brown within 60 s = a C=C double bond. Shake to bring the two layers together.</p>`);
-  if (KMG.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('unk', 'Identify your unknown'); el.appendChild(d); L.wireGo(d); } }
+  why: (r, c, R) => r.id === 'nacl' ? 'NaCl is the negative control: its ions are not easily oxidized. This is what a negative result looks like.' : r.id === 'unk' ? (R.val.sh !== 1 ? 'The layers never mixed, so this tube cannot tell you anything yet. Tap ↺ Redo this tube and keep tapping it.' : famOf(r.id) === 'alkene' ? 'The purple turned brown: MnO₂ formed.' : 'It stayed purple for 60 s.') : famOf(r.id) === 'alkene' && R.val.sh === 1 ? 'KMnO₄ oxidized the C=C to a diol and was reduced to brown MnO₂.' : famOf(r.id) === 'alkene' ? 'It looks purple because the layers never mixed. An alkene should be positive: redo this tube and keep tapping it.' : 'No C=C, so no reaction in 60 s: it stays purple.'});
+const C2F = {nacl: 'Ionic compound', chx: 'Alkane', che: 'Alkene', tol: 'Aromatic'}, C2P = {nacl: 'No reaction (NR)', chx: 'No reaction (NR)', che: '1,2-cyclohexanediol (–OH on two neighboring carbons) + MnO₂', tol: 'No reaction (NR)'};
+const FAMC = ['Alkane', 'Alkene', 'Aromatic', 'Ionic compound'];
+const kmCall = id => L.S.calc.v[KMG.kid({id}, {id: 'km'})], kmIdeal = id => famOf(id) === 'alkene' ? KM_CH[0] : KM_CH[1];
+const C2T = Bench.choiceTable({key: 'c2t', rows: SUBS.map(r => ({id: r.id, name: r.name, note: `What forms with KMnO₄: ${C2P[r.id]}`})), cols: [
+  {id: 'f', name: 'C.2 Family', skip: r => r.id === 'nacl', choice: FAMC, want: r => C2F[r.id], why: r => ({Alkane: 'An alkane has only single bonds.', Alkene: 'An alkene has a C=C that is not part of a benzene ring.', Aromatic: 'An aromatic compound has a benzene ring.', 'Ionic compound': 'This is a hydrocarbon: only C and H, with covalent bonds.'}), hints: () => ['See Structures in 📋 References. Look for a C=C or a benzene ring.']},
+  {id: 'o', name: 'C.2 Is it oxidized?', choice: ['Yes', 'No'], want: r => r.id === 'che' ? 'Yes' : 'No', why: r => r.id === 'che' ? {No: 'A diol forms: each carbon of the C=C gains an –OH group. A carbon that gains a bond to O loses electrons.'} : {Yes: 'There is no reaction, so nothing is oxidized.'}, hints: () => ['LEO goes GER: Lose Electrons = Oxidation.', 'No reaction means no oxidation.']},
+  {id: 'm', name: 'C.2 Do your results match?', choice: ['Yes', 'No'], want: r => kmCall(r.id) === kmIdeal(r.id) ? 'Yes' : 'No', why: r => kmCall(r.id) === kmIdeal(r.id) ? {No: 'Look at your C.1 result: it agrees with this row.'} : {Yes: 'Look at your C.1 result: it does not agree with this row. Was that tube mixed for 60 seconds?'}, hints: () => ['A reaction should be a positive test (brown). No reaction should stay purple.']}]});
+function renderKm(el){ KMG.render(el, `<h2>🟣 C. Baeyer test (KMnO₄)</h2><p class="tip">C.1, in the fume hood. Brown is positive. Purple is negative. The hydrocarbons and the solution form two layers, so they need mixing. ⚠️ KMnO₄ stains skin and clothing.</p>`);
+  if (KMG.allDone()){ const d = document.createElement('div'); d.innerHTML = `<h3>C.2 What forms with KMnO₄</h3>${C2T.html()}${kmDone() ? L.nextBtn('unk', 'Go to Part D') : ''}`; el.appendChild(d); C2T.wire(d); L.wireGo(d); } }
+const kmDone = () => KMG.allDone() && C2T.done();
 
-/* ======================= G. unknown ======================= */
+/* ======================= D. testing an unknown ======================= */
+const D1 = Bench.choiceTable({key: 'd1', rows: [{id: 'u', name: 'D.1 My unknown'}], cols: [{id: 'a', name: 'Circle one', choice: ['is an alkene', 'is not an alkene'], want: () => S().unk.fam === 'alkene' ? 'is an alkene' : 'is not an alkene', why: () => ({'is an alkene': 'An alkene turns purple KMnO₄ brown within 60 seconds when the tube is mixed. Look at your unknown again.', 'is not an alkene': 'Only a C=C turned KMnO₄ brown in C.1. If your unknown tube was not mixed, redo it and keep tapping it.'}), hints: () => ['Purple turned brown = positive = alkene. Stayed purple = negative = not an alkene.', 'If the result is not clear, compare it with the knowns, or repeat the test in Part C.']}]});
+function renderUnk1(el){ const s = S();
+  el.innerHTML = `<h2>🔎 D. Testing an unknown</h2><p class="tip">The label fell off a bottle in the stockroom. Alkenes must be stored away from oxidizers, so the lab tech needs to know if the bottle holds one. Your unknown is a sample from that bottle.</p>
+   <table><tr><th>Unknown #${s.unk.num}: Baeyer test (C.1)</th><td>${esc(kmCall('unk') || '—')}</td></tr></table>${D1.html()}${L.discHTML(QW, [20])}<p class="tip">This test cannot tell an alkane from an aromatic compound, but soot can. When they burn, aromatic compounds make heavy black soot, and alkanes make little or no soot.</p>${unk1Done() ? L.nextBtn('xmod', 'Go to the extra stations') : ''}`;
+  D1.wire(el); L.wireDisc(el, QW, () => {}); }
+const unk1Done = () => { const q = []; q[20] = QW[20]; return D1.done() && L.discDone(q); };
+
+/* ======================= Extra: the unknown's family ======================= */
 const rc = (g, id) => L.S.calc.v[g.kid({id}, {id: g === BRG ? 'br' : 'km'})];
-const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'f', name: 'G.1 Your unknown is'}], cols: [{id: 'a', name: 'Family', choice: Object.values(FAM), want: () => FAM[S().unk.fam], why: () => ({[FAM.alkane]: 'An alkane is negative in both tests and burns with only a little soot. Compare that with your results above.', [FAM.alkene]: 'An alkene decolorizes bromine right away and turns KMnO₄ brown. Compare that with your results above.', [FAM.aromatic]: 'An aromatic compound is negative in both tests but burns with heavy black soot. Compare that with your results above.'}), hints: () => ['Positive bromine (color gone right away) and positive KMnO₄ = alkene.', 'Both negative: heavy soot = aromatic, little soot = alkane.']}]});
+const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'f', name: 'Your unknown is'}], cols: [{id: 'a', name: 'Family', choice: Object.values(FAM), want: () => FAM[S().unk.fam], why: () => ({[FAM.alkane]: 'An alkane is negative in both tests and burns with only a little soot. Compare that with your results above.', [FAM.alkene]: 'An alkene decolorizes bromine right away and turns KMnO₄ brown. Compare that with your results above.', [FAM.aromatic]: 'An aromatic compound is negative in both tests but burns with heavy black soot. Compare that with your results above.'}), hints: () => ['Positive bromine (color gone right away) and positive KMnO₄ = alkene.', 'Both negative: heavy soot = aromatic, little soot = alkane.']}]});
 function conflict(){ const b = rc(BRG, 'unk'), k = rc(KMG, 'unk'); return b && k && ((b === BR_CH[0]) !== (k === KM_CH[0])); }
-function renderUnk(el){ const s = S(), b = rc(BRG, 'unk'), k = rc(KMG, 'unk'), so = L.S.calc.v[COMB.kid({id: 'unk'}, {id: 's'})];
-  el.innerHTML = `<h2>🔎 G. Identify Unknown #${s.unk.num}</h2><table><tr><th>Combustion (D)</th><td>${esc(so || '—')} soot</td></tr><tr><th>Bromine (E)</th><td>${esc(b || '—')}</td></tr><tr><th>KMnO₄ (F)</th><td>${esc(k || '—')}</td></tr></table>
+function renderFam(el){ const s = S(), b = rc(BRG, 'unk'), k = rc(KMG, 'unk'), so = L.S.calc.v[COMB.kid({id: 'unk'}, {id: 's'})];
+  el.innerHTML = `<h2>🔎 Extra: The family of Unknown #${s.unk.num}</h2>${NOTIN}<table><tr><th>Combustion</th><td>${esc(so || '—')} soot</td></tr><tr><th>Bromine</th><td>${esc(b || '—')}</td></tr><tr><th>Baeyer, KMnO₄ (C.1)</th><td>${esc(k || '—')}</td></tr></table>
    ${conflict() ? fb('⚠️ Your bromine and KMnO₄ results disagree. Each family gives the same answer in both tests. Go back and redo the tube that looks wrong.', 'warn') : ''}
-   ${UNK.html()}<p class="tip">Write your reasoning in the Questions station (G.1).</p>${UNK.done() ? L.nextBtn('clean', 'Clean up') : ''}`;
+   ${UNK.html()}${UNK.done() ? L.nextBtn('clean', 'Clean up') : ''}`;
   UNK.wire(el); }
 
 /* ======================= clean-up ======================= */
-const WST = Bench.waste({key: 'w', items: [
-  {id: 'br', q: 'Every tube from the bromine test (Part E)', want: 'hal', because: 'they hold Br₂, CH₂Cl₂ and brominated products.'},
-  {id: 'km', q: 'The KMnO₄ tubes (Part F)', want: 'non', because: 'they hold hydrocarbons; the manganese is mixed in with organic compounds.', why: {aq: 'These tubes still hold the hydrocarbons, so they are organic waste.'}},
-  {id: 'c1', q: 'The cyclohexane and water tube (C.1) and the toluene tubes (C.2–C.3)', want: 'non'},
-  {id: 'nw', q: 'The NaCl and water tube (C.3)', want: 'aq', because: 'no organic compound in it.'},
-  {id: 'nc', q: 'The NaCl crystals in cyclohexane (C.2)', want: 'non', because: 'the cyclohexane makes it organic waste.'},
-  {id: 'li', q: 'Used litmus paper', want: 'trash'}]});
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'drain', 'trash'], items: [
+  {id: 'nw', q: 'Tube 1 from Part B (NaCl and water)', want: 'drain', because: 'it holds only NaCl and water. Rinse it down with water.', why: {aq: 'The lab manual sends this tube, which holds only salt water, somewhere simpler.'}},
+  {id: 'c1', q: 'Tubes 2 to 7 from Part B', want: 'non', because: 'each one holds a hydrocarbon.', why: {drain: 'These tubes hold hydrocarbons. They never go down the drain.'}},
+  {id: 'km', q: 'All of the Baeyer test tubes (Part C)', want: 'non', because: 'the manual collects every Part C tube in this container.', why: {aq: 'Most of these tubes still hold a hydrocarbon, so they are organic waste.', drain: 'These tubes hold KMnO₄ and hydrocarbons. They never go down the drain.'}},
+  {id: 'gl', q: 'Gloves and dry paper towels', want: 'trash'},
+  {id: 'br', q: 'Extra: every tube from the bromine test', want: 'hal', because: 'they hold Br₂, CH₂Cl₂ and brominated products.'},
+  {id: 'li', q: 'Extra: used litmus paper', want: 'trash'}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
-const QN = Bench.choiceTable({key: 'q1', rows: [{id: 'a', name: 'A. CH₃–CH=CH₂'}, {id: 'b', name: 'B. CH₃–CH=CH–CH₃'}, {id: 'c', name: 'C. CH₂=C(CH₃)–CH₂–CH₂–CH₃'}, {id: 'd', name: 'D. a six-carbon ring with one C=C'}, {id: 'e', name: 'E. a benzene ring'}, {id: 'f', name: 'F. HC≡CH'}],
-  cols: [{id: 'n', name: 'Q.1 Name', choice: ['propene', '1-butene', '2-butene', '2-methyl-1-pentene', '2-methylpentane', '4-methyl-4-pentene', 'cyclohexene', 'cyclohexane', 'benzene', 'ethyne (acetylene)', 'ethene'],
-    want: r => ({a: 'propene', b: '2-butene', c: '2-methyl-1-pentene', d: 'cyclohexene', e: 'benzene', f: 'ethyne (acetylene)'})[r.id],
-    why: () => ({propene: 'Propene has 3 carbons in a chain with one C=C.', '1-butene': '1-Butene has 4 carbons with the C=C at the end (CH₂=CH–CH₂–CH₃).', '2-butene': '2-Butene has 4 carbons with the C=C in the middle.', '2-methyl-1-pentene': '2-Methyl-1-pentene has a 5-carbon chain, a C=C at carbon 1 and a CH₃ on carbon 2.', '2-methylpentane': 'The -ane ending means no C=C. This compound has a double bond.', '4-methyl-4-pentene': 'Number from the end nearer the C=C: the double bond gets the lowest number (1-, not 4-).', cyclohexene: 'Cyclohexene is a six-carbon ring with one C=C.', cyclohexane: 'Cyclohexane is a six-carbon ring with only single bonds.', benzene: 'Benzene is the aromatic six-carbon ring.', 'ethyne (acetylene)': 'Ethyne has a C≡C triple bond.', ethene: 'Ethene is CH₂=CH₂, only two carbons.'}), hints: r => ['Longest chain that contains the C=C; number from the end nearer the double bond.']}]});
-const Q5C = {a: ['CH₃–CHBr–CHBr–CH₃', 'CH₃–CH=CBr–CH₃ + HBr', 'CH₂Br–CH=CH–CH₃ + HBr', 'No reaction'], b: ['1,2-dichlorocyclopentane', '1-chlorocyclopentene + HCl', '3-chlorocyclopentene + HCl', 'No reaction']};
-const Q5 = Bench.choiceTable({key: 'q5', rows: [{id: 'a', name: 'Q.5 A. CH₃–CH=CH–CH₃ + Br₂ →'}, {id: 'b', name: 'Q.5 B. cyclopentene (a five-carbon ring with one C=C) + Cl₂ →'}], cols: [{id: 'p', name: 'Product', choice: r => Q5C[r.id], want: r => Q5C[r.id][0],
-  why: r => r.id === 'a' ? {'CH₃–CH=CBr–CH₃ + HBr': 'That is substitution, which keeps the C=C. An alkene adds Br₂ across the C=C instead.', 'CH₂Br–CH=CH–CH₃ + HBr': 'That is substitution on a CH₃. With an alkene, Br₂ adds across the C=C right away.', 'No reaction': '2-Butene has a C=C, so it decolorizes bromine right away.'}
-    : {'1-chlorocyclopentene + HCl': 'That is substitution, which keeps the C=C. An alkene adds Cl₂ across the C=C instead.', '3-chlorocyclopentene + HCl': 'That is substitution on a ring CH₂. With an alkene, Cl₂ adds across the C=C.', 'No reaction': 'Cyclopentene has a C=C, so Cl₂ adds across it, just like Br₂.'},
-  hints: r => r.id === 'a' ? ['Addition: one Br on each carbon of the C=C.'] : ['Cl₂ reacts with a C=C the same way Br₂ does.', 'Addition: one Cl on each carbon of the C=C. The ring stays; the C=C becomes a single bond.']}]});
-/* G.1 sample answer for the student's own unknown, matching what this sim shows for that family */
-const G1S = {alkane: 'In the bromine test, the red-orange color stayed for the first minute. So nothing added to a C=C. Under the bright lamp, the color faded slowly. The moist blue litmus turned red from HBr. That is substitution. The KMnO₄ stayed purple after 60 seconds, so there is no C=C. It burned with only a little soot. So it has a low carbon-to-hydrogen ratio. It is an alkane.',
-  alkene: 'In the bromine test, the red-orange color disappeared right away. That was before any light, and with no HBr. So Br₂ added across a C=C double bond. The KMnO₄ turned from purple to brown within about 15 seconds of shaking. That also shows a C=C. It burned with more soot than the alkane but less than toluene. Both tests are positive, so it is an alkene.',
-  aromatic: 'In the bromine test, the red-orange color stayed for the first minute. So nothing added to a C=C. It looked a little paler than cyclohexane, but it stayed orange in the dark. Under the bright lamp, it faded at least as fast as cyclohexane. The moist blue litmus turned red from HBr. That comes from substitution on the CH₃ group. The KMnO₄ stayed purple after 60 seconds, so there is no C=C. It burned with heavy black soot. So it has a high carbon-to-hydrogen ratio. It is aromatic.'};
-const QW = [
-  {t: 'G.1 Reasoning', q: () => `Explain how your results from Parts D, E and F identify Unknown #${S().unk.num} as ${S().unk.fam === 'alkene' ? 'an alkene' : S().unk.fam === 'alkane' ? 'an alkane' : 'an aromatic compound'}.`, hint: 'Name each test, what your unknown did, and what that result means.', ideas: [['the bromine result', /bromine|br/i], ['the KMnO₄ result', /kmno|permanganate|purple|brown/i], ['the soot', /soot|smoke|flame/i]],
-    get sample(){ return G1S[S().unk.fam]; }},
-  {t: 'Q.2', q: 'Using Parts B, C and D, name three properties you can use to tell organic from inorganic compounds.', hint: 'Think odor, melting point, solubility in water, and flammability.', ideas: [['odor', /odor|smell/i], ['solubility', /solub|dissolv|water|layer/i], ['burning or melting point', /burn|flam|melt/i]], sample: 'Organic compounds like toluene have a strong odor, do not dissolve in water, melt low and burn. Inorganic salts like NaCl have no odor, dissolve in water, melt very high and do not burn.'},
-  {t: 'Q.3', q: 'A white solid has no odor, is soluble in water, and is not flammable. Organic or inorganic? Explain.', hint: 'Compare with NaCl and KI.', ideas: [['inorganic', /inorganic/i], ['a reason', /odor|water|solub|flam|burn|ionic/i]], sample: 'It is probably inorganic. Like NaCl, it has no odor, dissolves in water and does not burn. That fits an ionic compound.'},
-  {t: 'Q.4', q: 'A clear liquid with a gasoline-like odor forms a layer when added to water. Organic or inorganic? Explain.', hint: 'Compare with cyclohexane.', ideas: [['organic', /\borganic/i], ['a reason', /odor|layer|nonpolar|insolub|water/i]], sample: 'It is organic. Like cyclohexane, it has a strong odor and is nonpolar. So it does not mix with water. It forms a separate layer.'}];
-QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}${QN.html()}${L.discHTML(QW, [1, 2, 3])}${Q5.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); Q5.wire(el); }
-const qsDone = () => L.discDone(QW) && QN.done() && Q5.done();
+const NAMEW = {pentane: 'Pentane is a chain of five carbons with only single bonds.', hexane: 'Count the longest chain again. Hexane has six carbons in one chain.', '2-methylpentane': '2-Methylpentane has a five-carbon chain with a CH₃ on carbon 2.', '4-methylpentane': 'Number the chain from the end nearer the branch, so the CH₃ gets the lowest number.', '1-pentene': '1-Pentene has a five-carbon chain with the C=C at carbon 1.', '4-pentene': 'Number the chain from the end nearer the C=C, so the double bond gets the lowest number.', propyne: 'Propyne has three carbons and a C≡C.', propene: 'The ending -ene means a C=C.', ethyne: 'Ethyne has only two carbons.'};
+const QN = Bench.choiceTable({key: 'nam', rows: [{id: 'a', name: 'CH₃CH₂CH₂CH₂CH₃'}, {id: 'b', name: 'CH₃CH(CH₃)CH₂CH₂CH₃'}, {id: 'c', name: 'CH₂=CHCH₂CH₂CH₃'}, {id: 'd', name: 'CH₃C≡CH'}],
+  cols: [{id: 'n', name: 'E.1 Name', choice: Object.keys(NAMEW), want: r => ({a: 'pentane', b: '2-methylpentane', c: '1-pentene', d: 'propyne'})[r.id], why: () => NAMEW,
+    hints: () => ['Find the longest chain. The ending tells you the bond: -ane, -ene (C=C) or -yne (C≡C).', 'Number from the end nearer the double or triple bond, or the branch.']}]});
+const Q3 = Bench.choiceTable({key: 'q3b', rows: [{id: 'w', name: 'Bottle W: stays purple, burns with heavy black soot'}, {id: 'x', name: 'Bottle X: turns brown, burns with some soot'}, {id: 'y', name: 'Bottle Y: stays purple, burns with little or no soot'}],
+  cols: [{id: 'c', name: 'Q.3 Compound', choice: ['Cyclohexane', 'Cyclohexene', 'Toluene'], want: r => ({w: 'Toluene', x: 'Cyclohexene', y: 'Cyclohexane'})[r.id], why: () => ({Cyclohexane: 'Cyclohexane is an alkane. It stays purple and burns with little or no soot.', Cyclohexene: 'Cyclohexene is an alkene. It turns KMnO₄ brown.', Toluene: 'Toluene is aromatic. It stays purple and burns with heavy black soot.'}), hints: () => ['Only an alkene turns purple KMnO₄ brown.', 'Heavy black soot comes from an aromatic compound.']}]});
+/* D.2 sample answer for the student's own unknown */
+const D2S = f => f === 'alkene' ? 'The purple color was gone within 60 seconds of tapping. A brown solid formed. That solid is MnO₂. The test is positive, so my unknown is an alkene.' : 'The solution stayed purple for the whole 60 seconds of tapping. No brown solid formed. It looked like the cyclohexane and toluene tubes. The test is negative, so my unknown is not an alkene.';
+/* new questions start at position 20: S.ans is stored by position, so an answer saved for an older question never shows under a new one */
+const QW = []; [
+  {t: 'D.2', q: 'Describe what you saw that tells you.', hint: 'Use the color after 60 seconds and any solid.', ideas: [['the color you saw', /purple|brown|violet/i], ['what it means', /alkene|positive|negative|double bond|c=c/i]], get sample(){ return D2S(S().unk.fam); }},
+  {t: 'Q.1', q: 'Orthodontic wax is a mixture of hydrocarbons. Saliva is mostly water, but the wax stays on a patient’s braces for hours. Use “like dissolves like” to explain why. Would hexane or salt water dissolve the wax better? Explain.', hint: 'Which of these are polar? Which are nonpolar?', ideas: [['wax is nonpolar', /non-?polar/i], ['water or saliva is polar', /(water|saliva)[^.]*\bpolar|\bpolar[^.]*(water|saliva)/i], ['which one dissolves the wax better', /hexane/i]], sample: 'Wax is made of nonpolar hydrocarbons. Saliva is mostly water, which is polar. Like dissolves like, so the wax does not dissolve in saliva. Hexane would dissolve the wax better, because hexane is also a nonpolar hydrocarbon. Salt water is polar.'},
+  {t: 'Q.2', q: 'A technician sees that a natural gas (methane) furnace has a yellow, sooty flame instead of a blue one. What does this tell you about the air supply? Name one dangerous product, and explain how to fix the problem.', hint: 'Soot is unburned carbon. What does the flame need to burn completely?', ideas: [['the air supply', /(not enough|too little|low|less|lack|insufficient|limited)[^.]*(air|oxygen|o2|o₂)|(air|oxygen|o2|o₂)[^.]*(low|blocked|limited|not enough|too little)/i], ['a dangerous product', /carbon monoxide|\bCO\b/], ['the fix', /(more|increase|add|open|clean|adjust|unblock)/i]], sample: 'There is not enough air, so the methane does not burn completely. One dangerous product is carbon monoxide, CO. The technician should shut the furnace off. Then they should clean or open the air supply so more oxygen reaches the flame. A blue flame shows that the gas burns completely.'}
+].forEach((q, i) => { QW[20 + i] = q; });
+function renderQs(el){ el.innerHTML = `<h2>❓ Naming practice and questions</h2><h3>E. Naming practice</h3><p class="tip">Name each compound. Example: CH₃CH₂CH₃ is propane.</p>${QN.html()}<h3>Apply what you learned</h3>${L.discHTML(QW, [21, 22])}${Q3.html()}${qsDone() ? L.nextBtn('det', 'See what really happened') : ''}`; L.wireDisc(el, QW, () => {}); QN.wire(el); }
+const qsDone = () => L.discDone(QW) && QN.done() && Q3.done();
 
 /* ======================= lab detective ======================= */
 /* after the Questions: what was really in each tube, what a careful test shows, the student's own calls and technique slips.
@@ -338,7 +373,7 @@ function slips(id){ const B = BRG.rec({id}, {id: 'br'}), K = KMG.rec({id}, {id: 
   if (B.done.s && B.val.s === 'wet') out.push('wet tube: the water drops took up HBr, so the litmus showed it later');
   if (B.done.lt && B.val.lt === 'dry') out.push('dry litmus: HBr only shows on moist paper');
   if (B.done.lt && B.val.lt === 'dip') out.push('litmus dipped in the liquid: the bromine bleaches it');
-  if (K.done.sh && K.val.sh !== 1) out.push('KMnO₄ tube not shaken, so the layers barely touched');
+  if (K.done.sh && K.val.sh !== 1) out.push('Baeyer tube not mixed, so the layers barely touched');
   return out; }
 const rowLab = r => r.id === 'unk' ? 'Unknown #' + S().unk.num : r.name;
 function missList(){ const c = L.S.calc; return Object.keys(L.cfg.calc).filter(k => (c.tries[k] || 0) || c.as[k]).map(k => `<li><b>${esc(L.cfg.calc[k].lab)}</b>: ${c.as[k] ? '👀 answer shown' + ((c.tries[k] || 0) > 0 ? ` after ${c.tries[k]} wrong tries` : '') : `${c.tries[k]} wrong ${c.tries[k] === 1 ? 'try' : 'tries'}`}, then <b>${esc(L.answerFor(k))}</b>.</li>`); }
@@ -351,7 +386,7 @@ function detHTML(){ const s = S(), u = s.unk, v = L.S.calc.v, cl = (g, id) => v[
    <li>KMnO₄, careful test: ${esc(ideal('unk', KMG))}. ${u.fam === 'alkene' ? 'The C=C is oxidized and brown MnO₂ forms.' : 'No C=C, so it stays purple.'}</li>
    <li>Combustion: ${u.fam === 'alkene' ? 'some soot, between the alkane and toluene (“A little” or “A lot” both fit)' : soot.toLowerCase() + ' soot'}. ${u.fam === 'aromatic' ? 'Heavy soot is what sets an aromatic apart from an alkane when both tests are negative.' : u.fam === 'alkane' ? 'Little soot plus two negative tests points to an alkane.' : 'The two positive tests already pin it down.'}</li></ul>
    <h3>Tube by tube</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Tube by tube (scrolls sideways)"><table style="min-width:640px"><tr><th scope="col">Tube</th><th scope="col">Really in it</th><th scope="col">A careful test shows</th><th scope="col">Your call</th><th scope="col">Technique slips</th></tr>${rows}</table></div>
-   <p class="tip">“Careful test”: tube in bright light for 5 minutes, moist litmus held above the mouth, KMnO₄ tube shaken and watched for 60 s.</p>
+   <p class="tip">“Careful test”: tube in bright light for 5 minutes, moist litmus held above the mouth, Baeyer tube tapped for 60 s. The bromine rows are from the extra bromine test.</p>
    <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
 function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), nonAlk = ROWS.filter(r => famOf(r.id) !== 'alkene'), B = id => BRG.rec({id}, {id: 'br'}), K = id => KMG.rec({id}, {id: 'km'});
   chk(!S().brSlip, 'Worked with bromine in the fume hood', 'Started the bromine test at the bench');
@@ -359,7 +394,7 @@ function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g 
   chk(nonAlk.every(r => B(r.id).val.li === 'light'), 'Put every still-colored bromine tube under the lamp', 'A still-colored bromine tube stayed out of the light');
   chk(nonAlk.every(r => B(r.id).val.li !== 'light' || (B(r.id).t.w2 || 0) >= 300), 'Left the lamp tubes in the light for at least 5 minutes', 'A lamp tube came out before 5 minutes');
   chk(ROWS.every(r => B(r.id).val.lt === 'moist'), 'Tested for HBr with moist litmus held above the tube', 'Used dry litmus or dipped the litmus into a tube');
-  chk(ROWS.every(r => K(r.id).val.sh === 1), 'Shook every KMnO₄ tube', 'Left a KMnO₄ tube unshaken');
+  chk([{id: 'nacl'}, ...ROWS].every(r => K(r.id).val.sh === 1), 'Mixed every Baeyer tube for 60 seconds', 'Left a Baeyer tube unmixed');
   chk(!S().notes.some(n => /^Waste:/.test(n)), 'Sorted every waste item right the first time', 'Chose the wrong waste container at least once');
   const g = [...BRG.pairs().map(([r, c]) => BRG.kid(r, c)), ...KMG.pairs().map(([r, c]) => KMG.kid(r, c))], first = g.filter(k => !(L.S.calc.tries[k] || L.S.calc.as[k])).length;
   chk(first === g.length, 'Called every test tube right on the first try', `Called ${first} of ${g.length} test tubes right on the first try`);
@@ -371,28 +406,31 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ return L.reportHeader('Data') + sec('A. Model kits', `<p>A.1 ${GFA.line()}</p>` + MOD.table() + A3.table() + `<p>A.3 ${GFT.line()}</p>`) + sec('B. Color, odor and physical state', PROP.table() + `<p>Melting points (°C): ${SUBS.map(r => `${esc(r.name)} ${L.cv('mp_' + r.id) || '—'}${L.SA('mp_' + r.id)}`).join('; ')}</p>`)
-  + sec('C. Solubility', C1.table() + C2.table() + ORGC.table()) + sec('D. Combustion (Unknown #' + S().unk.num + ')', COMB.table()) + sec('E. Bromine test', BRG.table() + E3.table()) + sec('F. KMnO₄ test', KMG.table())
-  + sec('G. Unknown #' + S().unk.num, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1 Names', QN.table()) + sec('Q.5', Q5.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+const givenLine = () => givenHTML().replace(/ tabindex="0" role="region" aria-label="[^"]*"/, '');
+function dataHTML(){ return L.reportHeader('Data') + sec('A. Saturation and cis–trans isomers', `<p>A.1 ${GFA.line()} ${GFT.line()}</p>` + A3.table() + A2.table() + '<p>Molecule 1 is a six-carbon chain with a cis C=C, 2 is cyclohexane, 3 is a six-carbon chain with a trans C=C, 4 is a three-carbon chain with a C=C at one end.</p>' + A3T.table()) + sec('B. Organic and inorganic compounds', PROP.table() + C2.table() + B4.table() + givenLine() + B5.table())
+  + sec('C. Baeyer test', KMG.table() + C2T.table()) + sec('D. Testing Unknown #' + S().unk.num, D1.table()) + sec('Extra: Four more models', `<p>${GFX.line()}</p>` + MOD.table()) + sec('Extra: Combustion', COMB.table()) + sec('Extra: Bromine test', BRG.table() + E3.table())
+  + sec('Extra: Family of Unknown #' + S().unk.num, UNK.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
+function calcHTML(){ return L.reportHeader('Questions') + sec('E. Naming practice', QN.table()) + L.answersHTML(QW, 'Written answers') + sec('Q.3', Q3.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-L.start({id: 'e03', code: 'Exp 3', title: 'Hydrocarbons', key: 'chem3b.e03.v1', source: 'CHEM 3B Laboratory Manual',
-  blurb: 'Build alkene models and compare organic and inorganic compounds. Test solubility and combustion. Run the bromine and KMnO₄ tests, then identify an unknown hydrocarbon.', fresh,
-  calc: Object.assign({}, SAF.calc, MOD.calc, A3.calc, PROP.calc, MP, C1.calc, C2.calc, ORGC.calc, COMB.calc, BRG.calc, E3.calc, KMG.calc, UNK.calc, QN.calc, Q5.calc),
+L.start({id: 'e03', code: 'Exp 2', title: 'Hydrocarbons', key: 'chem3b.e03.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Build cis and trans alkenes. Compare organic and inorganic compounds. Run the Baeyer test, then decide whether an unknown is an alkene.', fresh,
+  calc: Object.assign({}, SAF.calc, A3.calc, A2.calc, A3T.calc, PROP.calc, C2.calc, B4.calc, B5.calc, KMG.calc, C2T.calc, D1.calc, MOD.calc, COMB.calc, BRG.calc, E3.calc, UNK.calc, QN.calc, Q3.calc),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'models', title: 'A. Models', short: 'cis and trans', done: modelsDone, open: () => SAF.done(), render: renderModels},
-    {id: 'props', title: 'B. Properties', short: 'Color, odor, state', done: propsDone, open: () => SAF.done(), render: renderProps},
-    {id: 'sol', title: 'C. Solubility', short: 'Like dissolves like', done: solDone, open: () => SAF.done(), render: renderSol},
-    {id: 'comb', title: 'D. Combustion', short: 'Demo', done: () => COMB.done(), open: () => SAF.done(), render: renderComb},
-    {id: 'br', title: 'E. Bromine', short: 'Br₂ test', done: () => BRG.allDone() && E3.done(), open: () => SAF.done(), render: renderBr},
-    {id: 'kmn', title: 'F. KMnO₄', short: 'Baeyer test', done: () => KMG.allDone(), open: () => SAF.done(), render: renderKm},
-    {id: 'unk', title: 'G. Unknown', short: 'Identify it', done: () => UNK.done(), open: () => COMB.done() && BRG.allDone() && KMG.allDone(), render: renderUnk},
+    {id: 'props', title: 'B.1–B.2 Samples', short: 'Color, state, odor', done: propsDone, open: () => SAF.done(), render: renderProps},
+    {id: 'sol', title: 'B.3–B.5 Solubility', short: 'Like dissolves like', done: solDone, open: () => SAF.done(), render: renderSol},
+    {id: 'kmn', title: 'C. Baeyer test', short: 'KMnO₄', done: kmDone, open: () => SAF.done(), render: renderKm},
+    {id: 'unk', title: 'D. Unknown', short: 'Alkene or not?', done: unk1Done, open: kmDone, render: renderUnk1},
+    {id: 'xmod', title: 'Extra: Models', short: 'Four more', done: xmodDone, open: () => SAF.done(), render: renderXmod},
+    {id: 'comb', title: 'Extra: Combustion', short: 'Demo', done: () => COMB.done(), open: () => SAF.done(), render: renderComb},
+    {id: 'br', title: 'Extra: Bromine', short: 'Br₂ test', done: () => BRG.allDone() && E3.done(), open: () => SAF.done(), render: renderBr},
+    {id: 'fam', title: 'Extra: Family', short: 'Your unknown', done: () => UNK.done(), open: () => COMB.done() && BRG.allDone() && KMG.allDone(), render: renderFam},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => BRG.allDone() && KMG.allDone(), render: renderClean},
-    {id: 'qs', title: 'Questions', short: 'G.1, Q.1–Q.5', done: qsDone, open: () => UNK.done(), render: renderQs},
+    {id: 'qs', title: 'Questions', short: 'E.1, Q.1–Q.3', done: qsDone, open: unk1Done, render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'models', 'props', 'sol', 'comb', 'br', 'kmn', 'unk', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Parts A–F in any order. Part G opens when D, E and F are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'models', 'props', 'sol', 'kmn', 'unk', 'xmod', 'comb', 'br', 'fam', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Parts A, B and C in any order. Do Part C before Part D. The Extra stations are not in the lab manual.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 Hint gives the next step. 👀 Show answer opens after 3 tries. Your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown #${S().unk.num}: ${L.S.calc.v[UNK.kid({id: 'f'}, {id: 'a'})] || '?'} (actual ${S().unk.fam})`,
     payload: () => ({unk: S().unk, br: BRG.payload(), km: KMG.payload(), as: L.S.calc.as, notes: S().notes, technique: techList()})},
   media: [
@@ -407,18 +445,19 @@ L.start({id: 'e03', code: 'Exp 3', title: 'Hydrocarbons', key: 'chem3b.e03.v1', 
     <tr><td>Bonding</td><td>covalent</td><td>ionic</td></tr><tr><td>Solubility</td><td>most hydrocarbons dissolve in nonpolar solvents, not in water</td><td>many dissolve in water, not in nonpolar solvents</td></tr>
     <tr><td>Odor</td><td>many have a strong odor</td><td>usually no odor</td></tr><tr><td>Melting and boiling points</td><td>low (many are liquids or gases)</td><td>high (usually solids)</td></tr>
     <tr><td>Electrical conductivity</td><td>poor or none</td><td>conduct when melted or dissolved in water</td></tr><tr><td>Flammability</td><td>usually flammable</td><td>usually not flammable</td></tr></table></div><small>These are trends, not rules.</small></div>
-   <div class="ref"><b>Table 2: expected results</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Family</th><th>Combustion</th><th>Br₂</th><th>KMnO₄</th></tr>
-    <tr><td>Alkane</td><td>little smoke</td><td>stays; fades slowly in bright light, HBr turns moist blue litmus red</td><td>stays purple</td></tr>
-    <tr><td>Alkene</td><td>some smoke</td><td><b>color gone right away</b></td><td><b>brown within 60 s</b></td></tr>
-    <tr><td>Aromatic</td><td>yellow, heavy black soot</td><td>stays in the dark; in bright light the CH₃ group can be substituted, giving HBr</td><td>stays purple</td></tr></table></div></div>
-   <div class="ref"><b>D. Combustion</b><br>CH₄ + 2 O₂ → CO₂ + 2 H₂O + heat (methane)<br>C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O + heat (propane)<br>More carbon per hydrogen (like an aromatic ring) means a yellow, smoky flame with black soot.</div>
-   <div class="ref"><b>E. Bromine test (Br₂ in CH₂Cl₂, red-orange)</b><br><b>Addition</b> (alkene): Br₂ adds across the C=C, one Br on each carbon of the double bond. The product is colorless, so the color is gone right away, even in the dark. No HBr forms.<br><b>Substitution</b> (alkane or the CH₃ of toluene, bright light only): one Br replaces one H, and HBr gas forms: R–H + Br₂ → R–Br + HBr. HBr is an acid: it turns <b>moist</b> blue litmus red.<br>A benzene ring does not react (it needs a catalyst).</div>
-   <div class="ref"><b>F. KMnO₄ (Baeyer) test</b><br>Purple KMnO₄ oxidizes a C=C: two –OH groups add, one on each carbon of the double bond (a diol forms). The KMnO₄ becomes MnO₂, a <b>brown solid</b>. Shake the tube: the layers do not mix by themselves.</div>
-   <div class="ref"><b>Structures</b><div class="rgrid"><figure><img src="../../img/mol/e3_cyclohexane.svg" alt="Six carbons in a ring, all single bonds" loading="lazy"><figcaption>cyclohexane</figcaption></figure><figure><img src="../../img/mol/e3_toluene.svg" alt="Benzene ring with one CH3 group" loading="lazy"><figcaption>toluene</figcaption></figure><figure><img src="../../img/mol/benzoic.svg" alt="Benzene ring with one COOH group" loading="lazy"><figcaption>benzoic acid</figcaption></figure></div></div>
-   <div class="ref"><b>📋 Handbook: melting points</b><br>NaCl 801 °C · KI 681 °C · benzoic acid 122 °C · cyclohexane 6.5 °C · toluene −95 °C · water 0 °C</div>
+   <div class="ref"><b>Table 2: expected results</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Family</th><th>Combustion</th><th>Baeyer (KMnO₄)</th><th>Extra: Br₂</th></tr>
+    <tr><td>Alkane</td><td>little or no soot</td><td>stays purple</td><td>stays; fades slowly in bright light, HBr turns moist blue litmus red</td></tr>
+    <tr><td>Alkene</td><td>some soot</td><td><b>brown within 60 s</b></td><td><b>color gone right away</b></td></tr>
+    <tr><td>Aromatic</td><td>yellow, heavy black soot</td><td>stays purple</td><td>stays in the dark; in bright light the CH₃ group of toluene can be substituted, giving HBr</td></tr></table></div></div>
+   <div class="ref"><b>Combustion</b><br>CH₄ + 2 O₂ → CO₂ + 2 H₂O + heat (methane)<br>C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O + heat (propane)<br>More carbon per hydrogen (like an aromatic ring) means a yellow, smoky flame with black soot.</div>
+   <div class="ref"><b>Extra: Bromine test (Br₂ in CH₂Cl₂, red-orange)</b><br><b>Addition</b> (alkene): Br₂ adds across the C=C, one Br on each carbon of the double bond. The product is colorless, so the color is gone right away, even in the dark. No HBr forms.<br><b>Substitution</b> (alkane or the CH₃ of toluene, bright light only): one Br replaces one H, and HBr gas forms: R–H + Br₂ → R–Br + HBr. HBr is an acid: it turns <b>moist</b> blue litmus red.<br>A benzene ring does not react (it needs a catalyst).</div>
+   <div class="ref"><b>C. Baeyer test (KMnO₄)</b><br>Purple KMnO₄ oxidizes a C=C: two –OH groups add, one on each carbon of the double bond (a diol forms). The KMnO₄ is reduced to MnO₂, a <b>brown solid</b>. Remember LEO goes GER: Lose Electrons = Oxidation, Gain Electrons = Reduction. Tap the tube the whole time: the layers do not mix by themselves.</div>
+   <div class="ref"><b>Structures</b><div class="rgrid"><figure><img src="../../img/mol/e3_cyclohexane.svg" alt="Six carbons in a ring, all single bonds" loading="lazy"><figcaption>cyclohexane</figcaption></figure><figure><img src="../../img/mol/e3_toluene.svg" alt="Benzene ring with one CH3 group" loading="lazy"><figcaption>toluene</figcaption></figure><figure><img src="../../img/mol/e3_cyclohexene.svg" alt="Six carbons in a ring with one double bond" loading="lazy"><figcaption>cyclohexene</figcaption></figure></div></div>
    <div class="ref"><b>Densities</b><br>cyclohexane 0.78 · toluene 0.87 · water 1.00 g/mL</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: Br₂, CH₂Cl₂ and organic halides only. Non-halogenated organic waste: any tube with organic compounds. Aqueous waste: dissolved chemicals in water, no organics. Solid waste: solids. Trash: litmus paper, burnt matches.</div>`,
-  sources: '<p>Procedure, tables and questions follow Experiment 3 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The bromine fades in bright light by substitution on a few-minute scale; the KMnO₄ only reacts quickly when the two layers are shaken together.</p>'});
+   <div class="ref"><b>Waste</b><br>Non-halogenated organic waste: tubes 2 to 7 from Part B and all of the tubes from Part C. Drain, with water: tube 1 from Part B (only NaCl and water). Trash: gloves and dry paper towels. Extra stations: the bromine tubes go in halogenated waste, and used litmus paper goes in the trash.</div>`,
+  sources: '<p>Parts A–E, tables and questions follow Experiment 2 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The Extra stations are not in the manual. The bromine fades in bright light by substitution on a few-minute scale; the KMnO₄ only reacts quickly when the two layers are mixed.</p>'});
+/* the four extra models used to share the key a1: copy what a returning student already built */
+{ const g = L.S.gf || {}, o = (g.a1 || {}).done || {}; Object.values(MID).forEach(id => { if (o[id]){ g.a1x = g.a1x || {done: {}}; g.a1x.done[id] = g.a1x.done[id] || o[id]; } }); if (g.a1x) L.render(); }
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
@@ -438,23 +477,27 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (brWant('chx', R({li: 'dark', lt: 'moist'}, {w2: 300})) !== BR_CH[2]) bad('alkane in dark = no reaction seen');
   if (brWant('che', R({li: 'none', lt: 'dry'}, {})) !== BR_CH[0]) bad('alkene = addition');
   if (brWant('chx', R({li: 'light', lt: 'dry'}, {w2: 300})) !== BR_CH[1] || brWant('tol', R({li: 'light', lt: 'dip'}, {w2: 300})) !== BR_CH[1]) bad('key follows the faded tube even with the wrong litmus');
-  if (['alkane', 'alkene', 'aromatic'].some(f => !G1S[f] || !/soot/.test(G1S[f]))) bad('G.1 sample per family');
-  [BRG, KMG, C1, C2].forEach(g => g.pairs().forEach(([r, c]) => { const k = g.kid(r, c); if (!L.cfg.calc[k]) bad('missing calc ' + k); }));
+  if (!/brown/.test(D2S('alkene')) || !/stayed purple/.test(D2S('alkane'))) bad('D.2 sample per family');
+  if (mnLeft('salt', true, 60) !== 1) bad('NaCl control stays purple'); if (C2.pairs().length !== 7) bad('Part B has seven tubes');
+  [BRG, KMG, C2].forEach(g => g.pairs().forEach(([r, c]) => { const k = g.kid(r, c); if (!L.cfg.calc[k]) bad('missing calc ' + k); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
-  const solve = () => { for (let i = 0; i < 80; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
+  const solve = () => { for (let i = 0; i < 80; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`)?.click(); } };
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 60; j++){ const w = q('[data-bwait]'), lamp = w && /5–10 minutes/.test(w.closest('li').textContent), cur = lamp && (S().bench.br || {}).cur, R = cur ? BRG.rec({id: cur.split('|')[0]}, {id: 'br'}) : null;
       const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || (R && (R.t.w2 || 0) < 300 ? w : null) || q('[data-bnext]') || w; if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
-  L.go('intro'); solve(); L.go('models'); Object.values(MID).forEach(id => GFA.mark(id, 'y')); solve(); q('#tw').click(); q('#tw').click(); solve(); GFT.mark('trans-2-butene', 'y'); L.go('models'); solve();
-  L.go('props'); SUBS.forEach(r => { q(`[data-lk="${r.id}"]`).click(); q(`[data-fa="${r.id}"]`).click(); q(`[data-wf="${r.id}"]`).click(); });
-  SUBS.forEach(r => { S().bq = r.id; L.go('props'); solve(); q('#c_mp_' + r.id).value = r.mp; q(`[data-ck="mp_${r.id}"]`).click(); });
-  grid('sol', 'two layers cyclohexane top, crystals dissolve clear one layer mix'); L.go('sol'); solve();
-  L.go('comb'); DISH.forEach(r => q(`[data-lt="${r.id}"]`).click()); solve();
-  L.go('br'); q('[data-brwhere="hood"]').click(); grid('br', 'red-orange color stayed then faded, litmus blue red'); L.go('br'); solve(); grid('kmn', 'purple stayed or turned brown color');
-  L.go('unk'); solve(); L.go('clean'); WST.list(); ['br|hal', 'km|non', 'c1|non', 'nw|aq', 'nc|non', 'li|trash'].forEach(x => q(`[data-wst="${x}"]`).click());
-  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The bromine test and the KMnO4 purple brown test and soot from the flame; organic odor solubility water burns inorganic layer nonpolar.')); solve(); L.go('det'); L.go('report'); };
+  L.go('intro'); solve(); L.go('models'); GFA.mark('cis-2-butene', 'y'); GFT.mark('trans-2-butene', 'y'); L.go('models'); q('#tw')?.click(); q('#tw')?.click(); solve();
+  L.go('props'); SUBS.forEach(r => { q(`[data-lk="${r.id}"]`)?.click(); q(`[data-fa="${r.id}"]`)?.click(); q(`[data-wf="${r.id}"]`)?.click(); });
+  SUBS.forEach(r => { S().bq = r.id; L.go('props'); solve(); });
+  grid('sol', 'two layers or crystals dissolve clear one layer mix'); L.go('sol'); solve();
+  grid('kmn', 'purple stayed or turned brown color'); L.go('kmn'); solve();
+  L.go('unk'); solve(); typeIn(q('#ans20'), 'The purple or brown color shows a positive or negative test for an alkene.');
+  L.go('xmod'); Object.values(MID).forEach(id => GFX.mark(id, 'y')); L.go('xmod'); solve();
+  L.go('comb'); DISH.forEach(r => q(`[data-lt="${r.id}"]`)?.click()); solve();
+  L.go('br'); q('[data-brwhere="hood"]')?.click(); grid('br', 'red-orange color stayed then faded, litmus blue red'); L.go('br'); solve();
+  L.go('fam'); solve(); L.go('clean'); ['nw|drain', 'c1|non', 'km|non', 'gl|trash', 'br|hal', 'li|trash'].forEach(x => q(`[data-wst="${x}"]`)?.click());
+  L.go('qs'); [21, 22].forEach(i => typeIn(q('#ans' + i), 'Wax is nonpolar and water is polar, so hexane dissolves it. Not enough air makes carbon monoxide, so add more oxygen.')); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

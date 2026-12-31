@@ -15,8 +15,8 @@
        1 drop of NaOH instead of 10 is not enough base: no solid, the brown iodine color stays. Negative tubes with enough NaOH fade from
        brown to pale yellow (a yellow solution, not a solid).
      D. Tollens' (10 drops + 2 mL reagent, 50–60 °C bath): benzaldehyde gives silver after 1 min, anisaldehyde after 1.5 min;
-       a clean tube gives a mirror, an unwashed tube a gray-black precipitate. Acetone stays clear for 5 min, shows a faint haze at 6–7 min
-       and a dark deposit from 8 min (the reagent decomposes: a false positive). Saving the tube is flagged (explosive silver compounds).
+       a clean tube gives a mirror, an unwashed tube a gray-black precipitate. D.5: 5% HCl until acidic, then the waste. Acetone stays clear for 5 min, shows a faint haze at 6–7 min
+       and a dark deposit from 8 min (the reagent decomposes: a false positive). Saving the tube, or pouring it out without the HCl, is flagged (explosive silver compounds).
      The unknown (random letter) is acetone, 2-butanone, benzaldehyde or anisaldehyde. Pure functions are tested by selfTest(). -->
 <style>
 .vials{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
@@ -28,8 +28,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=15"></script>
-<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/lab.js?v=16"></script>
+<script src="../../shared/bench.js?v=10"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -60,40 +60,36 @@ const SOL_CH = ['Soluble (one clear layer)', 'Insoluble (two layers, droplets, o
 
 /* ======================= state ======================= */
 const fresh = () => ({unk: {letter: pick('ABCDEFGH'.split('')), id: pick(UNKS)}, introSeen: false, look: {}, waft: {}, open: {}, fresh: null, demo: {}});
-const ROWS5 = [...['anis', 'bz', 'ace', 'chx'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}];
+const ROWS5 = [...['ace', 'bz'].map(id => ({id, name: CMP[id].name, short: CMP[id].name})), {id: 'unk', name: 'Unknown', short: 'Unknown'}, ...['anis', 'chx'].map(id => ({id, name: CMP[id].name, short: CMP[id].name}))];
 const ROWS4 = ROWS5.filter(r => r.id !== 'chx');
 const rowName = r => r.id === 'unk' ? 'Unknown ' + S().unk.letter : r.name;
 const sampleOf = r => r.id === 'unk' ? 'your unknown' : r.name.toLowerCase();
 
 /* ======================= intro + safety ======================= */
 const SAF = Bench.choiceTable({key: 'saf', rows: [
-  {id: 'tol', name: 'When does the Tollens’ reagent go in the waste?'},
+  {id: 'tol2', name: 'What do you do with the Tollens’ tubes after you look at them?'},
   {id: 'io', name: 'Where do the Part C (iodoform) tubes go?'},
   {id: 'vial', name: 'How do you smell the B.1 vials?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({tol: ['Right after D.4, into the non-halogenated organic waste', 'Save it in a capped bottle for next week', 'Down the sink with lots of water'], io: ['Halogenated waste', 'Non-halogenated organic waste', 'Aqueous waste'], vial: ['Uncap, sniff over the open vial, leave it open for the next group', 'Breath of fresh air, waft from 15 cm away, recap right away', 'Pour a little into a tube and smell that']})[r.id],
-    want: r => ({tol: 'Right after D.4, into the non-halogenated organic waste', io: 'Halogenated waste', vial: 'Breath of fresh air, waft from 15 cm away, recap right away'})[r.id],
-    why: r => ({tol: {'Save it in a capped bottle for next week': 'Stored or dried Tollens’ reagent can form explosive silver compounds. It is never saved.', 'Down the sink with lots of water': 'Never: it holds silver and organic compounds.'},
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({tol2: ['Add 5% HCl until acidic right after D.4, then into the non-halogenated organic waste', 'Save them in a capped bottle for next week', 'Pour them down the sink with lots of water'], io: ['Halogenated waste', 'Non-halogenated organic waste', 'Aqueous waste'], vial: ['Uncap, sniff over the open vial, leave it open for the next group', 'Breath of fresh air, waft from 15 cm away, recap right away', 'Pour a little into a tube and smell that']})[r.id],
+    want: r => ({tol2: 'Add 5% HCl until acidic right after D.4, then into the non-halogenated organic waste', io: 'Halogenated waste', vial: 'Breath of fresh air, waft from 15 cm away, recap right away'})[r.id],
+    why: r => ({tol2: {'Save them in a capped bottle for next week': 'Stored or dried Tollens’ reagent can form explosive silver compounds. It is never saved.', 'Pour them down the sink with lots of water': 'Never: it holds silver and organic compounds.'},
       io: {'Non-halogenated organic waste': 'These tubes hold iodine and iodoform (CHI₃), which contain a halogen.', 'Aqueous waste': 'They hold iodine and iodoform, an organic halide.'},
-      vial: {'Uncap, sniff over the open vial, leave it open for the next group': 'Never put your nose over a vial. Put the cap back on right away. 2,3-Butanedione vapor can cause a lung disease that does not heal.', 'Pour a little into a tube and smell that': 'The vials stay capped and full for the next group. You waft from the vial itself.'}})[r.id],
-    right: r => ({tol: 'Make it fresh, use it right away, and pour it out right away.', io: 'Iodine and iodoform are halogen compounds.', vial: 'A small, safe whiff, and the vapor does not fill the room.'})[r.id],
-    hints: r => [({tol: 'Read the Tollens’ Reagent (Silver) bullet in Hazards.', io: 'What element is in I₂ and CHI₃?', vial: 'Read the Odors and Vapors bullet.'})[r.id]]}]});
+      vial: {'Uncap, sniff over the open vial, leave it open for the next group': 'Never put your nose over a vial. Put the cap back on right away. Aldehyde vapors irritate the eyes and nose.', 'Pour a little into a tube and smell that': 'The vials stay capped and full for the next group. You waft from the vial itself.'}})[r.id],
+    right: r => ({tol2: 'The acid breaks up the silver compound, so explosive compounds are much less likely to form.', io: 'Iodine and iodoform are halogen compounds.', vial: 'A small, safe whiff, and the vapor does not fill the room.'})[r.id],
+    hints: r => [({tol2: 'Read the Tollens’ Reagent (Silver) bullet in Hazards.', io: 'What element is in I₂ and CHI₃?', vial: 'Read the Odors and Vapors bullet.'})[r.id]]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Aldehydes and ketones both have a <b>carbonyl group</b> (C=O). In an <b>aldehyde</b> the carbonyl carbon holds an H; in a <b>ketone</b> it holds two carbons. That H is why aldehydes are easy to oxidize.</p>
   <p class="tip">You model isomers, oxidation and reduction, compare odors and solubility, run the <b>iodoform</b> test (methyl ketones) and <b>Tollens’</b> test (aldehydes), and classify <b>Unknown ${S().unk.letter}</b>.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles and nitrile gloves on for NaOH, iodine and Tollens’ reagent. Hot plates only, no flames.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
+  ${SAF.done() ? fb('✅ Goggles on the whole lab. Nitrile gloves on for NaOH, iodine and Tollens’ reagent. The samples can burn: heat them only in the water bath.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
   SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
 /* ======================= A. models ======================= */
-const AK = [{id: 'form', name: 'Formaldehyde', t: 'Aldehyde', f: 'H–CHO', iu: 'methanal', cn: 'formaldehyde'}, {id: 'acet', name: 'Acetaldehyde', t: 'Aldehyde', f: 'CH₃–CHO', iu: 'ethanal', cn: 'acetaldehyde'},
-  {id: 'anis', name: 'Anisaldehyde', t: 'Aldehyde', f: 'CH₃O–C₆H₄–CHO (para)', iu: '4-methoxybenzaldehyde', cn: 'anisaldehyde'}, {id: 'ace', name: 'Acetone', t: 'Ketone', f: 'CH₃–CO–CH₃', iu: 'propanone', cn: 'acetone (dimethyl ketone)'},
-  {id: 'mek', name: '2-Butanone', t: 'Ketone', f: 'CH₃–CO–CH₂–CH₃', iu: 'butanone', cn: 'methyl ethyl ketone'}, {id: 'chx', name: 'Cyclohexanone', t: 'Ketone', f: 'six-carbon ring with C=O', iu: 'cyclohexanone', cn: '(none)'}];
+const AK = [{id: 'form', name: 'Methanal (formaldehyde)', t: 'Aldehyde', f: 'HCHO'}, {id: 'acet', name: 'Ethanal (acetaldehyde)', t: 'Aldehyde', f: 'CH₃CHO'},
+  {id: 'mek', name: '2-Butanone (ethyl methyl ketone)', t: 'Ketone', f: 'CH₃COCH₂CH₃'}, {id: 'chx', name: 'Cyclohexanone', t: 'Ketone', f: 'a six-carbon ring with C=O on one ring carbon'}];
 const A13 = Bench.choiceTable({key: 'a13', rows: AK, cols: [
   {id: 't', name: 'A.1 Aldehyde or ketone?', choice: ['Aldehyde', 'Ketone'], want: r => r.t, right: r => r.t === 'Aldehyde' ? 'The carbonyl carbon holds an H: –CHO at the end of the chain.' : 'The carbonyl carbon is bonded to two carbons: C=O inside the chain or ring.',
-    why: r => r.t === 'Aldehyde' ? {Ketone: 'Look at the carbonyl carbon in your model: it has an H on it.'} : {Aldehyde: 'The carbonyl carbon in your model has no H: it sits between two carbons.'}, hints: () => ['Find the C=O. Does its carbon have an H?']},
-  {id: 'f', name: 'A.2 Condensed formula', choice: AK.map(x => x.f), want: r => r.f, why: r => Object.fromEntries(AK.filter(x => x.id !== r.id).map(x => [x.f, `${x.f} is ${x.name.toLowerCase()}, not ${r.name.toLowerCase()}. Count the carbons in your model and find the C=O.`])), hints: () => ['Count the carbons and find where the C=O sits.']},
-  {id: 'iu', name: 'A.3 IUPAC name', choice: AK.map(x => x.iu), want: r => r.iu, why: r => Object.fromEntries(AK.filter(x => x.id !== r.id).map(x => [x.iu, `${x.iu} is the IUPAC name of ${x.name.toLowerCase()}.` + (r.t === 'Aldehyde' && /one$/.test(x.iu) ? ' An aldehyde name ends in -al, not -one.' : r.t === 'Ketone' && /al$/.test(x.iu) ? ' A ketone name ends in -one, not -al.' : ' Count the carbons in the main chain or ring.')])), hints: () => ['Aldehydes end in -al, ketones in -one. Number a benzaldehyde ring from the –CHO carbon.']},
-  {id: 'cn', name: 'A.3 Common name', choice: [...new Set(AK.map(x => x.cn))], want: r => r.cn, why: r => Object.fromEntries(AK.filter(x => x.cn !== r.cn).map(x => [x.cn, x.cn === '(none)' ? `${r.name} does have a common name: ${r.cn}.` : `“${x.cn}” is the common name of ${x.name.toLowerCase()}.`])), hints: () => ['form- (1 C), acet- (2 C); ketones: name the two alkyl groups, then “ketone”. A ring ketone here has no common name.']}]});
+    why: r => r.t === 'Aldehyde' ? {Ketone: 'Look at the carbonyl carbon: it has an H on it.'} : {Aldehyde: 'The carbonyl carbon has no H: it sits between two carbons.'}, hints: () => ['Find the C=O. Does its carbon have an H?']}]});
 /* model demos: propanal / propanone as ball models */
 function carbonylSVG(kind, stage){ const K = Art.kit(); let o = K.room(420, 200, 176);
   const ball = (x, y, r, c, t, tc = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#0b1220"/><text x="${x}" y="${y + 4}" font-size="${r > 12 ? 11 : 9}" font-weight="750" text-anchor="middle" fill="${tc}">${t}</text>`;
@@ -110,37 +106,38 @@ function carbonylSVG(kind, stage){ const K = Art.kit(); let o = K.room(420, 200,
     lab = red ? '2-propanol (2° alcohol)' : 'propanone (acetone)'; alt = red ? 'Propanone reduced: an H on the oxygen and an H on the middle carbon give 2-propanol.' : tried ? 'Propanone: the carbonyl carbon is bonded to two carbons and has no H to replace.' : 'Propanone: the C=O is on the middle carbon.'; }
   o += B(X[0]) + B(X[1]) + B(X[2]) + K.label(210, 18, lab, {fs: 12, fw: 750});
   return `<svg viewBox="0 0 420 200" role="img" aria-label="${esc(alt)}">${K.defs()}${o}</svg>`; }
-const AQ_ROWS = [{id: 'mf', name: 'A.4 Molecular formula of propanal and of propanone'}, {id: 'iso', name: 'A.4 Why are they isomers?'}, {id: 'ox', name: 'A.5 Product of propanal + [O]'},
-  {id: 'k', name: 'A.6 Why is propanone not oxidized this way?'}, {id: 'pred', name: 'A.6 Which Part D samples should give a silver mirror?'}, {id: 'red', name: 'A.7 Product of propanone + [H]'}];
+const CFS = ['CH₃CH₂CHO', 'CH₃COCH₃', 'CH₃CH₂CH₂OH', 'CH₃CH₂COOH'];
+const AQ_ROWS = [{id: 'cf1', name: 'A.2 Condensed structural formula of propanal'}, {id: 'cf2', name: 'A.2 Condensed structural formula of propanone'}, {id: 'ty', name: 'A.2 Which one is the aldehyde?'}, {id: 'mf', name: 'A.2 Molecular formula of propanal and of propanone'}, {id: 'iso', name: 'A.2 Why are they isomers?'}, {id: 'ox', name: 'A.3 Product of propanal + [O], and its functional group'},
+  {id: 'k', name: 'A.4 Why is propanone not oxidized this way?'}, {id: 'pred', name: 'A.4 Which Part D samples should give a silver mirror?'}, {id: 'red', name: 'A.5 Product of propanone + [H]'}];
 const AQ = Bench.choiceTable({key: 'aq', rows: AQ_ROWS,
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({mf: ['C₃H₆O (both)', 'C₃H₈O (both)', 'C₃H₆O and C₃H₈O'], iso: ['Same molecular formula, different arrangement of atoms', 'Same structure drawn two ways', 'Different molecular formulas'],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({cf1: CFS, cf2: CFS, ty: ['Propanal: its carbonyl carbon holds an H', 'Propanone: its carbonyl carbon holds an H', 'Both are aldehydes'], mf: ['C₃H₆O (both)', 'C₃H₈O (both)', 'C₃H₆O and C₃H₈O'], iso: ['Same molecular formula, different arrangement of atoms', 'Same structure drawn two ways', 'Different molecular formulas'],
       ox: ['Propanoic acid (a carboxylic acid)', '1-Propanol (a 1° alcohol)', 'Propanone (a ketone)'], k: ['Its carbonyl carbon has no H; an O can only go in by breaking a C–C bond', 'Its C=O is too polar', 'It has no oxygen to lose'],
       pred: ['Anisaldehyde and benzaldehyde', 'Acetone only', 'All three', 'None of them'], red: ['2-Propanol, a 2° alcohol', '1-Propanol, a 1° alcohol', 'Propanoic acid']})[r.id],
-    want: r => ({mf: 'C₃H₆O (both)', iso: 'Same molecular formula, different arrangement of atoms', ox: 'Propanoic acid (a carboxylic acid)', k: 'Its carbonyl carbon has no H; an O can only go in by breaking a C–C bond', pred: 'Anisaldehyde and benzaldehyde', red: '2-Propanol, a 2° alcohol'})[r.id],
-    right: r => ({mf: '3 C, 6 H, 1 O in each model.', iso: 'C=O at the end (aldehyde) versus in the middle (ketone).', ox: 'The –CHO became –COOH.', k: 'Mild oxidizing agents like Tollens’ do not break C–C bonds.', pred: 'Both are aldehydes; acetone is a ketone.', red: 'The C–OH carbon has two carbon neighbors.'})[r.id],
-    why: r => ({mf: {'C₃H₈O (both)': 'Count the H atoms on your models again: 6, not 8.', 'C₃H₆O and C₃H₈O': 'Both models have the same atoms: count them.'}, iso: {'Same structure drawn two ways': 'The C=O is in a different place: these are two different compounds.', 'Different molecular formulas': 'Both are C₃H₆O.'},
+    want: r => ({cf1: 'CH₃CH₂CHO', cf2: 'CH₃COCH₃', ty: 'Propanal: its carbonyl carbon holds an H', mf: 'C₃H₆O (both)', iso: 'Same molecular formula, different arrangement of atoms', ox: 'Propanoic acid (a carboxylic acid)', k: 'Its carbonyl carbon has no H; an O can only go in by breaking a C–C bond', pred: 'Anisaldehyde and benzaldehyde', red: '2-Propanol, a 2° alcohol'})[r.id],
+    right: r => ({cf1: 'The –CHO group is at the end of the chain.', cf2: 'The C=O is on the middle carbon, between two CH₃ groups.', ty: 'Propanone is the ketone: its carbonyl carbon is bonded to two carbons.', mf: '3 C, 6 H, 1 O in each model.', iso: 'C=O at the end (aldehyde) versus in the middle (ketone).', ox: 'The –CHO became –COOH.', k: 'Mild oxidizing agents like Tollens’ do not break C–C bonds.', pred: 'Both are aldehydes; acetone is a ketone.', red: 'The C–OH carbon has two carbon neighbors.'})[r.id],
+    why: r => ({cf1: {'CH₃COCH₃': 'That is propanone: its C=O is in the middle.', 'CH₃CH₂CH₂OH': 'That is an alcohol: it has no C=O.', 'CH₃CH₂COOH': 'That has a second O: it is a carboxylic acid.'}, cf2: {'CH₃CH₂CHO': 'That is propanal: its C=O is at the end.', 'CH₃CH₂CH₂OH': 'That is an alcohol: it has no C=O.', 'CH₃CH₂COOH': 'That has a second O: it is a carboxylic acid.'},
+      ty: {'Propanone: its carbonyl carbon holds an H': 'Look at the middle carbon of propanone: it is bonded to two carbons and an O.', 'Both are aldehydes': 'Only one of the two models has an H on its carbonyl carbon.'}, mf: {'C₃H₈O (both)': 'Count the H atoms on your models again: 6, not 8.', 'C₃H₆O and C₃H₈O': 'Both models have the same atoms: count them.'}, iso: {'Same structure drawn two ways': 'The C=O is in a different place: these are two different compounds.', 'Different molecular formulas': 'Both are C₃H₆O.'},
       ox: {'1-Propanol (a 1° alcohol)': 'That would be a reduction ([H]): adding H atoms, not an O.', 'Propanone (a ketone)': 'An O went in between the C and the H: that makes –COOH.'}, k: {'Its C=O is too polar': 'Both C=O groups are polar. The difference is the H on the carbonyl carbon.', 'It has no oxygen to lose': 'Oxidation here adds an O; look for an H on the carbonyl carbon.'},
       pred: {'Acetone only': 'Acetone is the ketone: it should not react.', 'All three': 'Acetone has no H on its carbonyl carbon.', 'None of them': 'Two of them are aldehydes.'}, red: {'1-Propanol, a 1° alcohol': 'The new –OH is on the middle carbon.', 'Propanoic acid': 'That is oxidation, not reduction.'}})[r.id],
-    hints: r => [({mf: 'Count C, H, O on each model.', iso: 'Isomers: same formula, different structure.', ox: 'Insert O between the carbonyl C and its H.', k: 'Look at what is bonded to the carbonyl carbon of propanone.', pred: 'Tollens’ oxidizes aldehydes only.', red: 'Add H to the O and H to the C.'})[r.id]]}]});
-const DEMOS = [{id: 'iso', t: 'A.4 Isomers', kind: 'both', btn: '🧩 Build both and count atoms', msg: 'Both models are on the bench. Count the C, H and O atoms in each.'}, {id: 'ox', t: 'A.5 Oxidize propanal', kind: 'al', btn: '➕ Insert an O between the carbonyl C and its H', msg: 'The –CHO is now –COOH.'},
-  {id: 'k', t: 'A.6 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'Model done. Use the atoms you marked to explain A.6 below.'}, {id: 'red', t: 'A.7 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
-/* Part A is shown one step at a time (phones): the A.1–A.3 table one compound at a time, then each model demonstration with its own
+    hints: r => [({cf1: 'Three carbons, with –CHO at the end.', cf2: 'Three carbons, with C=O in the middle.', ty: 'Find the H on the carbonyl carbon.', mf: 'Count C, H, O on each model.', iso: 'Isomers: same formula, different structure.', ox: 'Insert O between the carbonyl C and its H.', k: 'Look at what is bonded to the carbonyl carbon of propanone.', pred: 'Tollens’ oxidizes aldehydes only.', red: 'Add H to the O and H to the C.'})[r.id]]}]});
+const DEMOS = [{id: 'iso', t: 'A.2 Isomers', kind: 'both', btn: '🧩 Build both and count atoms', msg: 'Both models are on the bench. Count the C, H and O atoms in each.'}, {id: 'ox', t: 'A.3 Oxidize propanal', kind: 'al', btn: '➕ Insert an O between the carbonyl C and its H', msg: 'The –CHO is now –COOH.'},
+  {id: 'k', t: 'A.4 Try to oxidize propanone', kind: 'one', btn: '🔍 Look for an H on the carbonyl carbon', msg: 'Model done. Use the atoms you marked to explain A.4 below.'}, {id: 'red', t: 'A.5 Reduce propanone', kind: 'one', btn: '➕ Add H to the O and H to the carbon', msg: 'C=O became C–OH: 2-propanol.'}];
+/* Part A is shown one step at a time (phones): the A.1 table one compound at a time, then each model step with its own
    questions. A finished row folds into one line, so the report-sheet content is all still there (and all of it is in the report). */
-const A13C = [['t', 'A.1 Aldehyde or ketone?'], ['f', 'A.2 Condensed formula'], ['iu', 'A.3 IUPAC name'], ['cn', 'A.3 Common name']];
-/* A.5 and A.7 (round C, 2026-12-02): the product is drawn in Bond Voyage! (shared/gameframe.js, ?embed=1&rx=propanalOx / propanoneRed, lab-only
-   reactions pinned to propanal and propanone). The demonstration counts as done once the drawing is right.
-   A.4 and A.6 (2026-12-03, INTERACTIVE-2026-12-03.md; they were one confirm button each): A.4 builds propanal and propanone in the studio's model
-   kit. A.6 (Dr. Dan 2026-12-03: "whatever makes it the closest to drawing it and creating it on paper"; NUCLEIC-2026-12-03.md): the manual asks
-   the student to try the propanal oxidation on the propanone model and look at the atoms bonded to its carbonyl carbon (nothing is drawn; the
-   report sheet asks for an explanation). So the student's own propanone model opens in the studio's kit (&from=propanone, look task): the kit
-   refuses an O on the carbonyl carbon (no open hole), and the student marks (🔍 Mark) the atoms bonded to the carbonyl carbon, checked against
-   the key (the two C and the O). The methyl acetate end build is gone. */
+const A13C = [['t', 'A.1 Aldehyde or ketone?']];
+/* A.3 and A.5: the product is drawn in Bond Voyage! (shared/gameframe.js, ?embed=1&rx=propanalOx / propanoneRed, lab-only
+   reactions pinned to propanal and propanone). The step counts as done once the drawing is right.
+   A.2 builds propanal and propanone in the studio's model kit. A.4: the manual asks the student to try the propanal oxidation on the
+   propanone model and look at the atoms bonded to its carbonyl carbon. The student's own propanone model opens in the kit
+   (&from=propanone, look task): the kit refuses an O on the carbonyl carbon (no open hole), and the student marks (🔍 Mark) the atoms
+   bonded to the carbonyl carbon, checked against the key (the two C and the O).
+   The GameFrame keys 'a4' to 'a7' are saved-work keys from an older numbering. Do not rename them. */
 DEMOS.find(m => m.id === 'iso').gf = GameFrame.make({key: 'a4', game: 'lewisstructures', param: 'mol', items: [{id: 'propanal', label: 'Propanal (an aldehyde)'}, {id: 'propanone', label: 'Propanone (a ketone)'}]});
 DEMOS.find(m => m.id === 'k').gf = GameFrame.make({key: 'a6', game: 'lewisstructures', param: 'mol', items: [{id: 'propanone-try', label: 'Try to oxidize your propanone model', from: 'propanone',
   tip: 'Your propanone model is in the kit below. Try the same oxidation you did on propanal, then tap 🔍 Mark, mark each atom bonded to the carbonyl carbon, and tap Check Answer.'}]});
 DEMOS.find(m => m.id === 'ox').gf = GameFrame.make({key: 'a5', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanalOx', label: 'Propanal + [O]: draw the product'}]});
 DEMOS.find(m => m.id === 'red').gf = GameFrame.make({key: 'a7', game: 'organicreactions', param: 'rx', noun: 'reaction', items: [{id: 'propanoneRed', label: 'Propanone + [H]: draw the product'}]});
-const DEMOQ = {iso: ['mf', 'iso'], ox: ['ox'], k: ['k', 'pred'], red: ['red']};   /* the AQ rows that go with each demonstration */
+const DEMOQ = {iso: ['cf1', 'cf2', 'mf', 'ty', 'iso'], ox: ['ox'], k: ['k', 'pred'], red: ['red']};   /* the AQ rows that go with each demonstration */
 const cellDone = (T, r, c) => L.cdone(T.kid(r, {id: c}));
 const a13RowDone = r => A13C.every(([c]) => cellDone(A13, r, c));
 const aqRowDone = id => cellDone(AQ, {id}, 'a');
@@ -151,10 +148,10 @@ function renderModels(el){ const s = S(), d = s.demo; DEMOS.forEach(m => { if (m
   const pic = m => m.id === 'iso' ? (d.iso ? carbonylSVG('al', 0) + carbonylSVG('one', 0) : '') : m.id === 'ox' ? carbonylSVG('al', d.ox ? 1 : 0) : m.id === 'k' ? carbonylSVG('one', d.k ? 1 : 0) : carbonylSVG('one', d.red ? 2 : 0);
   const aqRow = id => { const r = AQ_ROWS.find(x => x.id === id); return aqRowDone(id) ? doneLine(r.name, [valOf(AQ, r, 'a')]) : `<div class="qbox"><b>${esc(r.name)}</b>${L.cInput(AQ.kid(r, {id: 'a'}), 'Your answer')}</div>`; };
   const nextA = AK.find(r => !a13RowDone(r)), left = AK.filter(r => !a13RowDone(r)).length;
-  let h = `<h2>🧩 A. Structures of aldehydes and ketones</h2><p class="tip">A.1–A.3: build each model, then classify, draw and name it. One compound at a time.</p>`
+  let h = `<h2>🧩 A. Structures of aldehydes and ketones</h2><p class="tip">A.1: find the carbonyl group in each structure and classify it. One compound at a time.</p>`
     + AK.filter(a13RowDone).map(r => doneLine(r.name, A13C.map(([c]) => valOf(A13, r, c)))).join('')
-    + (nextA ? `<div class="qbox"><b>${esc(nextA.name)}</b>${A13C.map(([c, n]) => L.cInput(A13.kid(nextA, {id: c}), n)).join('')}</div>${left > 1 ? `<p class="tip">${left - 1} more after this one.</p>` : ''}` : '');
-  if (!nextA){ h += '<h3>Model demonstrations</h3>';
+    + (nextA ? `<div class="qbox"><b>${esc(nextA.name)}</b><p style="margin:2px 0">Structure: ${esc(nextA.f)}</p>${A13C.map(([c, n]) => L.cInput(A13.kid(nextA, {id: c}), n)).join('')}</div>${left > 1 ? `<p class="tip">${left - 1} more after this one.</p>` : ''}` : '');
+  if (!nextA){ h += '<h3>Models: isomers, oxidation and reduction</h3>';
     for (const m of DEMOS){ const qs = DEMOQ[m.id];
       if (demoDone(m)){ h += doneLine(m.t, ['Done ✓', ...qs.map(id => valOf(AQ, {id}, 'a'))]); continue; }
       if (m.gf) h += `<h3>${m.t}</h3>${pic(m) ? `<div class="scene" style="max-width:420px;margin:0 auto">${pic(m)}</div>` : ''}${d[m.id] ? fb('✅ ' + m.msg, 'good') : ''}${m.gf.html()}`;
@@ -172,16 +169,16 @@ const modelsDone = () => A13.done() && AQ.done() && DEMOS.every(m => S().demo[m.
 
 /* ======================= B. odors and solubility ======================= */
 const VIALS = [{id: 'ace', name: 'Acetone', odor: 'Sweet, like nail polish remover', t: 'Ketone', f: 'CH₃–CO–CH₃', c: '#eef3f7'}, {id: 'bz', name: 'Benzaldehyde', odor: 'Almond (cherry)', t: 'Aldehyde', f: 'C₆H₅–CHO', c: '#f5f0d8'},
-  {id: 'anis', name: 'Anisaldehyde', odor: 'Sweet, like licorice (anise)', t: 'Aldehyde', f: 'CH₃O–C₆H₄–CHO', c: '#f4eccc'}, {id: 'cam', name: 'Camphor', odor: 'Medicinal, like vapor rub', t: 'Ketone', f: 'C₁₀H₁₆O: a bridged bicyclic ring with a C=O', c: '#ffffff', solid: 1},
-  {id: 'van', name: 'Vanillin', odor: 'Vanilla', t: 'Aldehyde', f: 'HO–C₆H₃(OCH₃)–CHO', c: '#fbf6e6', solid: 1}, {id: 'cin', name: 'Cinnamaldehyde', odor: 'Cinnamon', t: 'Aldehyde', f: 'C₆H₅–CH=CH–CHO', c: '#f2d98a'},
-  {id: 'dk', name: '2,3-Butanedione', odor: 'Butter (movie popcorn)', t: 'Ketone', f: 'CH₃–CO–CO–CH₃', c: '#e9e36a'}, {id: 'unk', name: 'Unknown', c: '#eef3f7'}];
+  {id: 'anis', name: 'Anisaldehyde', odor: 'Sweet, like licorice (anise)', t: 'Aldehyde', f: 'CH₃O–C₆H₄–CHO', c: '#f4eccc'}, {id: 'cam', name: 'Camphor', odor: 'Medicinal, like vapor rub', t: 'Ketone', f: 'two joined rings with three CH₃ groups and a C=O on a ring carbon', c: '#ffffff', solid: 1, img: 'e5_camphor', alt: 'Two rings sharing carbons, three CH3 groups and a C=O on a ring carbon'},
+  {id: 'van', name: 'Vanillin', odor: 'Vanilla', t: 'Aldehyde', f: 'HO–C₆H₃(OCH₃)–CHO', c: '#fbf6e6', solid: 1, img: 'e5_vanillin', alt: 'Benzene ring with an OH, an OCH3 and a CHO group'}, {id: 'cin', name: 'Cinnamaldehyde', odor: 'Cinnamon', t: 'Aldehyde', f: 'C₆H₅–CH=CH–CHO', c: '#f2d98a', img: 'e5_cinnamaldehyde', alt: 'Benzene ring joined to CH=CH–CHO'},
+  {id: 'unk', name: 'Unknown', c: '#eef3f7'}];
+VIALS.forEach(v => { if (v.f) v.note = (v.img ? `<img src="../../img/mol/${v.img}.svg" alt="${v.alt}" loading="lazy" style="display:block;max-width:150px;max-height:110px;margin:4px 0">` : '') + 'Structure: ' + v.f; });
 const vOdor = v => v.id === 'unk' ? C('unk').odor : v.odor;
 const ODORS = [...new Set(VIALS.filter(v => v.odor).map(v => v.odor)), 'Sharp, like peppermint'];
 const B12 = Bench.choiceTable({key: 'b12', rows: VIALS, cols: [
   {id: 'od', name: 'B.1 Odor', choice: ODORS, want: r => vOdor(r), open: r => !!S().waft[r.id], why: r => Object.fromEntries(ODORS.filter(o => o !== vOdor(r)).map(o => { const v = VIALS.find(x => x.odor === o); return [o, `That is not what you smelled when you wafted this vial.${v && r.id !== 'unk' ? ` “${o}” is ${v.name.toLowerCase()}.` : ''}`]; })), hints: () => ['Use what you noted when you wafted.']},
-  {id: 'f', name: 'B.2 Condensed formula', skip: r => r.id === 'unk', choice: VIALS.filter(v => v.f).map(v => v.f), want: r => r.f, why: r => Object.fromEntries(VIALS.filter(v => v.f && v.id !== r.id).map(v => [v.f, `${v.f} is ${v.name.toLowerCase()}, not ${r.name.toLowerCase()}.`])), hints: r => ['Look it up (📋 References, or PubChem).', r.id === 'dk' ? 'Butane with C=O on carbons 2 and 3.' : 'Find the C=O first.']},
   {id: 't', name: 'B.2 Aldehyde or ketone?', skip: r => r.id === 'unk', choice: ['Aldehyde', 'Ketone'], want: r => r.t, right: r => r.t === 'Aldehyde' ? 'It has a –CHO group.' : 'Its C=O carbon is between two carbons.',
-    why: r => r.t === 'Aldehyde' ? {Ketone: 'Look at the formula: it ends in –CHO.'} : {Aldehyde: 'No –CHO here: each C=O carbon has two carbon neighbors.'}, hints: () => ['–CHO = aldehyde; C–CO–C = ketone.']}]});
+    why: r => r.t === 'Aldehyde' ? {Ketone: 'Look at the structure: it has a –CHO group.'} : {Aldehyde: 'No –CHO here: each C=O carbon has two carbon neighbors.'}, hints: () => ['–CHO = aldehyde; C–CO–C = ketone.']}]});
 function vialSVG(v){ const K = Art.kit(); let o = K.room(140, 150, 128), open = S().open[v.id];
   o += Bench.tube(K, {x: 52, top: 28, bot: 122, w: 34, px: 13, layers: v.solid ? [] : [{mL: 3, c: v.c, op: .6}], solid: v.solid ? {c: v.c, kind: 'chunks', n: 7} : null, stopper: !open, smoke: !!open});
   return `<svg viewBox="0 0 140 150" role="img" aria-label="Vial of ${esc(v.id === 'unk' ? 'the unknown' : v.name)}${open ? ', uncapped, vapor rising' : ', capped'}.">${K.defs()}${o}</svg>`; }
@@ -193,8 +190,8 @@ function b3Look(id, R){ const c = CMP[id], ly = [], t = R.t.st || 0, fl = R.val.
     else { drops = 1; tag = 'oily drops on the bottom'; } }
   return {ly, ppt: drops ? {mL: .12, c: ORG} : null, tag}; }
 const B3 = Bench.grid({key: 'b3', rows: ROWS5, cols: [{id: 'w', name: 'B.3 Solubility', short: 'B.3 Water'}],
-  steps: r => [{id: 'w', kind: 'do', label: 'Put 2 mL of distilled water in a labeled tube'}, {id: 'a', kind: 'do', label: `Add 5 drops of ${sampleOf(r)}`},
-    {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Flick or gently shake the tube', 'flick'], ['Leave it standing', 'none']]}, {id: 'st', kind: 'wait', label: 'Look closely', secs: 15, need: 30}],
+  steps: r => [{id: 'w', kind: 'do', label: 'Label a test tube and place 2 mL of distilled water in it'}, {id: 'a', kind: 'do', label: `Add 5 drops of ${sampleOf(r)}`},
+    {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Flick the tube gently', 'flick'], ['Leave it standing', 'none']]}, {id: 'st', kind: 'wait', label: 'Look closely', secs: 15, need: 30}],
   look: (r, c, R) => { const k = b3Look(idOf(r.id), R); return {tubes: [{layers: k.ly, ppt: k.ppt, px: 30, label: rowName(r), tag: k.tag}], alt: `${rowName(r)} in water: ${k.tag || 'not mixed yet'}.`}; },
   ask: () => 'One clear layer, or two layers, droplets, or cloudiness?', keys: () => [[/layer|clear|cloud|drop|oily|mix|dissolv/i, 'Say whether you see one clear layer, or layers, drops or cloudiness.']],
   choices: () => SOL_CH, want: (r, c, R) => C(r.id).sol && R.val.mx === 'flick' ? SOL_CH[0] : SOL_CH[1],
@@ -202,11 +199,11 @@ const B3 = Bench.grid({key: 'b3', rows: ROWS5, cols: [{id: 'w', name: 'B.3 Solub
   hint: () => ['Call what your tube shows.', 'Small carbonyl compounds (4 C or fewer) dissolve; a benzene ring makes them insoluble.'],
   why: (r, c, R) => C(r.id).sol && R.val.mx !== 'flick' ? 'It shows a layer only because it was never mixed. Small ketones accept hydrogen bonds from water and mix: redo it and flick the tube.' : C(r.id).sol ? 'A small ketone: its C=O oxygen accepts hydrogen bonds from water.' : `${C(r.id).name} has a large nonpolar part (${C(r.id).size.toLowerCase().replace(/^large \(|\)$/g, '')}), so it does not mix.`});
 function renderProps(el){ const s = S();
-  el.innerHTML = `<h2>👃 B. Properties of aldehydes and ketones</h2><p class="tip">B.1: for each capped vial, take a breath of fresh air, uncap, waft from about 15 cm away, and recap right away. B.2: look up the structures.</p>
+  el.innerHTML = `<h2>👃 B. Properties of aldehydes and ketones</h2><p class="tip">B.1: for each capped vial, take a breath of fresh air, uncap, waft from about 15 cm away, and recap right away. B.2: find the carbonyl group in each structure and classify the compound.</p>
    <div class="vials">${VIALS.map(v => `<div class="vial" style="position:relative" data-v="${v.id}">${vialSVG(v)}<b>${esc(v.id === 'unk' ? 'Unknown ' + s.unk.letter : v.name)}</b>
      <div class="btnrow">${s.open[v.id] ? `<button class="btn primary" data-rc="${v.id}">🧢 Recap it</button>` : s.waft[v.id] ? '' : s.fresh === v.id ? `<button class="btn go" data-wf="${v.id}">👋 Uncap and waft</button>` : `<button class="btn go" data-fa="${v.id}">🌬 Breath of fresh air</button>`}</div>
      <div class="odor" aria-live="polite">${s.waft[v.id] ? '👃 ' + esc(vOdor(v)) : ''}</div></div>`).join('')}</div>
-   ${Object.keys(s.open).some(k => s.open[k]) ? fb('⚠️ A vial is still open. Recap it before you move on: the vapor spreads through the room.', 'warn') : ''}
+   ${VIALS.some(v => s.open[v.id]) ? fb('⚠️ A vial is still open. Recap it before you move on: the vapor spreads through the room.', 'warn') : ''}
    ${B12.html()}`;
   B12.wire(el);
   el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { s.fresh = b.dataset.fa; save(); rer(); });
@@ -214,7 +211,7 @@ function renderProps(el){ const s = S();
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { s.open[b.dataset.rc] = 0; save(); rer(); });
   el.querySelectorAll('.vial[data-v]').forEach(vd => { const id = vd.dataset.v; if (s.waft[id] && !s.open[id]) return;
     L.scene(vd, [{box: [40, 20, 60, 108], label: '', tap: [`[data-fa="${id}"]`, `[data-wf="${id}"]`, `[data-rc="${id}"]`], verb: s.open[id] ? 'Tap to recap' : s.fresh === id ? 'Tap to waft' : 'Tap: fresh air first'}]); });
-  if (b1Done()){ const d = document.createElement('div'); el.appendChild(d); B3.render(d, '<h3>B.3 Solubility</h3><p class="tip">2 mL of water and 5 drops of sample per tube. Flick to mix. <b>Save the tubes for Part C.</b></p>');
+  if (b1Done()){ const d = document.createElement('div'); el.appendChild(d); B3.render(d, '<h3>B.3 Solubility</h3><p class="tip">2 mL of water and 5 drops of sample per tube. Flick each tube gently to mix. You run both bench samples yourself (anisaldehyde and cyclohexanone). <b>Save the tubes for Part C.</b></p>');
     if (B3.allDone()){ const e = document.createElement('div'); e.innerHTML = L.nextBtn('iodo', 'Go to Part C'); d.appendChild(e); L.wireGo(e); } } }
 const b1Done = () => B12.done() && VIALS.every(v => S().waft[v.id] && !S().open[v.id]);
 const propsDone = () => b1Done() && B3.allDone();
@@ -226,7 +223,7 @@ function ioState(id, R){ const warm = (R.t.wm || 0) / 60, watch = (R.t.ws || 0) 
   return {warm, watch, naoh, on, solid, liq}; }
 const IG = Bench.grid({key: 'io', rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodoform test', short: 'Iodoform', reagent: '10% NaOH, then iodine test reagent (I₂ in KI, dark red-brown)'}],
   steps: () => [{id: 'na', kind: 'pick', label: 'C.1 Add 10% NaOH to the B.3 tube and mix', choices: [['10 drops', 10], ['1 drop', 1]]},
-    {id: 'wm', kind: 'wait', label: 'C.2 Warm in the warm-water bath (50–60 °C), at least 5 min', secs: 60, doneLabel: 'Take it out'},
+    {id: 'wm', kind: 'wait', label: 'C.2 Warm in the water bath in the fume hood (50–60 °C), at least 5 min', secs: 60, doneLabel: 'Take it out'},
     {id: 'i2', kind: 'do', label: 'C.3 Add 20 drops of iodine test reagent and mix'}, {id: 'ws', kind: 'wait', label: 'Watch for a few minutes', secs: 60, doneLabel: 'Done watching'}],
   look: (r, c, R) => { const id = idOf(r.id), k = b3Look(id, B3.rec(r, {id: 'w'})), s = ioState(id, R), ly = [];
     let base = k.ly.length ? k.ly : [{mL: 2.25, c: WATER, op: .6}]; base = base.map(l => Object.assign({}, l));
@@ -245,11 +242,11 @@ const IG = Bench.grid({key: 'io', rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodo
     if (CMP[id].mk && s.naoh < 10) return 'No solid because 1 drop of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.';
     if (CMP[id].mk && s.solid <= .2) return `No solid yet: you stopped watching at ${Math.round(s.watch)} min${s.warm < 5 ? ` after only ${Math.round(s.warm)} min of warming` : ''}. A methyl ketone needs a few more minutes: redo it and watch longer.`;
     return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. ' + (s.liq === 'pale yellow' ? 'The brown iodine faded to pale yellow as the NaOH used it up. ' : 'The iodine is still brown. ') + 'A yellow or brown solution is not iodoform; only a yellow solid is.'; }});
-function renderIodo(el){ IG.render(el, `<h2>🟡 C. Iodoform test for methyl ketones</h2><p class="tip">Use your B.3 tubes. NaOH, warm at least 5 min, then iodine. Positive = a pale yellow <b>solid</b> (CHI₃).</p>`);
+function renderIodo(el){ IG.render(el, `<h2>🟡 C. Iodoform test for methyl ketones</h2><p class="tip">Use your B.3 tubes. NaOH, warm at least 5 min in the fume hood, then iodine at your bench. Positive = a pale yellow <b>solid</b> (CHI₃). Do not smell these tubes.</p>`);
   if (IG.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('tol', 'Go to Part D'); el.appendChild(d); L.wireGo(d); } }
 
 /* ======================= D. Tollens ======================= */
-/* D.3 is one shared bath (manual D.3: all four tubes together, acetone beside the aldehydes as the control). A tube is "ready" once its
+/* D.3 is one shared bath (manual D.3: all tubes together, acetone beside the aldehydes as the control). A tube is "ready" once its
    reagent is in (step index 3). The bath box above the grid puts every ready tube in at the same time and takes them out together;
    S().tbath = {in: [row ids], t: seconds, runs: number of bath runs}. Each tube keeps its own minutes in R.t.bh and its run in R.val.run. */
 const TB = () => { const s = S(); return s.tbath = s.tbath || {in: [], t: 0, runs: 0}; };
@@ -268,20 +265,21 @@ function tolTube(rid, R){ const id = idOf(rid), s = toState(id, R, rid), ly = []
 const TG = Bench.grid({key: 'to', rows: ROWS4, cols: [{id: 'to', name: 'D.4 Tollens’ test', short: 'Tollens’', reagent: 'Tollens’ reagent, freshly made: Ag(NH₃)₂⁺ (colorless)'}],
   steps: r => [{id: 'tb', kind: 'pick', label: 'D.1 Pick a test tube', choices: [['A clean test tube', 'clean'], ['One from the drawer, not washed', 'dirty']]}, {id: 'a', kind: 'do', label: `Add 10 drops of ${sampleOf(r)}`},
     {id: 'tr', kind: 'do', label: 'D.2 Add 2 mL of Tollens’ reagent and mix gently'}, {id: 'bh', kind: 'do', label: 'D.3 Heat in the warm-water bath (50–60 °C) with the other tubes: 5 min, no longer', button: 'Use the bath box above'},
-    {id: 'pr', kind: 'pick', label: 'D.4 Look, then empty the tube', choices: [['Pour it into non-halogenated organic waste now', 'now'], ['Leave it in the rack for later', 'save']]}],
+    {id: 'pr', kind: 'pick', label: 'D.4 Look at the tube. D.5 Then treat it right away', choices: [['Add 5% HCl, a few drops at a time, until a drop turns blue litmus red. Then pour it into non-halogenated organic waste', 'acid'], ['Pour it into non-halogenated organic waste as it is', 'noacid'], ['Leave it in the rack for later', 'save'],
+      ...(((S().bench || {}).to || {rec: {}}).rec[r.id + '|to'] || {val: {}}).val.pr === 'now' ? [['Poured into non-halogenated organic waste right away', 'now']] : []]}],
   look: (r, c, R) => { const k = tolTube(r.id, R), inBath = inBathNow(r.id), s = k.s;
-    const chips = []; if (R.done.bh || inBath) chips.push(`🔥 ${Math.round(s.t)} min in bath`); if (R.done.bh && R.val.run) chips.push(`bath run ${R.val.run}`); if (R.val.pr === 'save') chips.push('⚠️ pour it out now!'); if (R.val.pr === 'now') chips.push('poured into waste');
+    const chips = []; if (R.done.bh || inBath) chips.push(`🔥 ${Math.round(s.t)} min in bath`); if (R.done.bh && R.val.run) chips.push(`bath run ${R.val.run}`); if (R.val.pr === 'save') chips.push('⚠️ treat it now!'); if (R.val.pr === 'noacid') chips.push('⚠️ no HCl added'); if (R.val.pr === 'acid') chips.push('acidic, then waste'); if (R.val.pr === 'now') chips.push('poured into waste');
     return {tubes: [Object.assign({px: 34, label: rowName(r), tag: k.tag, inBath}, k.spec)], bath: inBath ? {T: BATH_T} : null, extra: side(chips), alt: `Tollens’ tube of ${rowName(r)}: ${k.tag || 'not started'}${chips.length ? '; ' + chips.join('; ') : ''}.`}; },
   ask: () => 'Is there a silver mirror or a gray-black deposit, or is it clear? Compare with the acetone tube.', keys: () => [[/silver|mirror|gray|grey|black|clear|colorless|haze|dark|deposit/i, 'Describe the tube: mirror, dark deposit, haze, or clear.']],
   choices: () => TO_CH, want: (r, c, R) => toState(idOf(r.id), R).pos ? TO_CH[0] : TO_CH[1],
   wrong: (r, c, R) => toState(idOf(r.id), R).pos ? {[TO_CH[1]]: 'Your tube has silver on the glass or a dark deposit, well beyond a faint haze.'} : {[TO_CH[0]]: 'Your tube is clear and colorless (at most a faint haze): no silver formed.'},
   hint: () => ['Compare with your acetone tube from the same bath run. A positive is a silver coating or a heavy dark deposit.', 'Every tube should be in the bath together for the same 5 minutes.'],
-  why: (r, c, R) => { const id = idOf(r.id), s = toState(id, R); let t = R.val.pr === 'save' ? '⚠️ Never leave Tollens’ reagent standing: it can form explosive silver compounds. ' : '';
+  why: (r, c, R) => { const id = idOf(r.id), s = toState(id, R); let t = R.val.pr === 'save' ? '⚠️ Never leave Tollens’ reagent standing: it can form explosive silver compounds. ' : R.val.pr === 'noacid' ? '⚠️ Make the tube acidic with 5% HCl before you pour it out. The acid breaks up the silver compound, so explosive compounds are much less likely to form. ' : R.val.pr === 'acid' ? 'A white solid (silver chloride) may form with the HCl. ' : '';
     if (!CMP[id].ald && s.pos) return t + `This is a false positive: after ${Math.round(s.t)} min the reagent itself decomposed and dropped silver. A ketone is not oxidized. Redo it and heat it 5 min, no longer.`;
     if (CMP[id].ald && !s.pos) return t + `No silver yet because the tube was in the bath only ${Math.round(s.t)} min. This aldehyde needs the full 5 min. Redo it.`;
     if (CMP[id].ald) return t + (s.dirty ? 'The aldehyde was oxidized and Ag⁺ was reduced to silver; on unwashed glass it comes out as a gray-black powder instead of a mirror.' : 'The aldehyde was oxidized to a carboxylate, and Ag⁺ was reduced to silver metal, which plated on the clean glass.');
     return t + 'A ketone has no H on its carbonyl carbon, so Tollens’ reagent cannot oxidize it.'; }});
-const D4 = Bench.choiceTable({key: 'd4', rows: [{id: 'p', name: 'D.4 Does your result agree with your A.6 prediction?'}], cols: [{id: 'a', name: 'Your answer', choice: ['Yes: the two aldehydes gave silver and acetone did not', 'No: acetone gave a mirror too, so ketones are oxidized', 'No: neither aldehyde reacted'],
+const D4 = Bench.choiceTable({key: 'd4', rows: [{id: 'p', name: 'D.4 Does your result agree with your A.4 prediction?'}], cols: [{id: 'a', name: 'Your answer', choice: ['Yes: the two aldehydes gave silver and acetone did not', 'No: acetone gave a mirror too, so ketones are oxidized', 'No: neither aldehyde reacted'],
   want: () => 'Yes: the two aldehydes gave silver and acetone did not', why: {'No: acetone gave a mirror too, so ketones are oxidized': 'A dark acetone tube after a long heat is a false positive from the reagent breaking down; at 5 min acetone stays clear.', 'No: neither aldehyde reacted': 'With the full 5 min both aldehydes deposit silver. Check your heating time.'},
   hints: () => ['Use your tubes heated for the full 5 minutes.']}]});
 /* the shared D.3 bath: which tubes are ready, which are in, the minutes so far */
@@ -313,7 +311,7 @@ function wireBath(el){ const B = TB(), q = s => el.querySelector(s);
     L.announce(`Out of the bath after ${Math.round(B.t / 60)} min.`); B.in = []; B.t = 0; save(); rer(); };
   const sc = q('#tbScene'); if (sc && L.scene){ if (q('#tbWait')) L.scene(sc, [{box: [72, 120, 236, 100], label: 'Water bath', tap: '#tbWait', verb: 'tap to wait 1 min'}]); else if (q('#tbIn')) L.scene(sc, [{box: [40, 50, 300, 170], label: 'Ready tubes', tap: '#tbIn', verb: 'tap to put them in the bath'}]); } }
 function renderTol(el){ const bh = bathHTML();
-  TG.render(el, `<h2>🪞 D. Tollens’ test</h2><p class="tip">D.1–D.2: get all four tubes ready (clean tube, sample, Tollens’ reagent). D.3: heat them together in the bath box for 5 minutes, no longer. D.4: pour each tube into the waste right after you look.</p>`);
+  TG.render(el, `<h2>🪞 D. Tollens’ test</h2><p class="tip">Do D.2 to D.5 in the fume hood. D.1–D.2: get all four tubes ready (clean tube, sample, Tollens’ reagent). D.3: heat them together in the bath box for 5 minutes, no longer. D.4: look. D.5: make each tube acidic with 5% HCl right away, then pour it into the waste.</p>`);
   /* the D.3 step of a ready tube points to the bath box instead of finishing on its own */
   const li = el.querySelector('.steps li.now'), b = li && li.querySelector('[data-bdo]');
   if (b && /^D\.3/.test(li.textContent)){ const p = document.createElement('p'); p.className = 'tip'; p.style.margin = '4px 0 0'; p.textContent = TB().in.some(inBathNow) && b ? 'This tube is ready. It goes in with the next bath run (bath box above).' : 'This tube is ready. Use the bath box above.'; b.closest('.btnrow').replaceWith(p);
@@ -329,51 +327,48 @@ const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'n', name: 'E.2 Your unkn
   {id: 'm', name: 'Methyl ketone?', choice: ['Yes: it has CH₃–CO–', 'No'], want: () => C('unk').mk ? 'Yes: it has CH₃–CO–' : 'No', why: () => ({'Yes: it has CH₃–CO–': 'A methyl ketone gives the pale yellow iodoform solid. Check your C.3 result for the unknown.', No: 'A pale yellow iodoform solid means CH₃–CO–. Check your C.3 result for the unknown.'}), hints: () => ['Iodoform positive (yellow solid) = methyl ketone.']},
   {id: 's', name: 'Small or large molecule?', choice: ['Small (few carbons)', 'Large (benzene ring)', 'Large (6-carbon ring)'], want: () => C('unk').size, why: () => ({'Small (few carbons)': 'Small aldehydes and ketones dissolve in water. Check your B.3 result for the unknown.', 'Large (benzene ring)': 'A large nonpolar part makes it insoluble in water. Check your B.3 result and the odor.', 'Large (6-carbon ring)': 'A large nonpolar part makes it insoluble in water. Check your B.3 result and the odor (cyclohexanone smells like peppermint).'}), hints: () => ['Soluble in water = small. Insoluble = a large nonpolar part. Odor helps you guess which.']}]});
 function renderUnk(el){ const s = S(), u = calls();
-  el.innerHTML = `<h2>🔎 E. Classify Unknown ${s.unk.letter}</h2><p class="tip">E.1: your results.</p>
+  el.innerHTML = `<h2>🔎 E. Classify Unknown ${s.unk.letter}</h2><p class="tip">E.2: use your results from B.1, B.3, C.3 and D.4.</p>
    <table><tr><th>B.1 Odor</th><td>${esc(u.od)}</td></tr><tr><th>B.3 Water</th><td>${esc(u.sol)}</td></tr><tr><th>C.3 Iodoform</th><td>${esc(u.io)}</td></tr><tr><th>D.4 Tollens’</th><td>${esc(u.to)}</td></tr></table>
-   ${UNK.html()}<p class="tip">Explain your conclusion in the Questions station (E.2, Q.5).</p>${UNK.done() ? L.nextBtn('clean', 'Clean up') : ''}`;
+   ${UNK.html()}<p class="tip">Explain your conclusion in the Questions station (E.2).</p>${UNK.done() ? L.nextBtn('clean', 'Clean up') : ''}`;
   UNK.wire(el); }
 
 /* ======================= clean-up ======================= */
 const WST = Bench.waste({key: 'w', items: [
   {id: 'c', q: 'The Part C tubes (NaOH, iodine, iodoform and the samples)', want: 'hal', because: 'iodine and iodoform are halogen compounds.', why: {non: 'Iodine (I₂) and iodoform (CHI₃) contain a halogen.', aq: 'They hold iodine, iodoform and organic samples.'}},
-  {id: 'd', q: 'The Part D tubes (Tollens’ reagent with the samples), right after D.4', want: 'non', because: 'pour it out right away. Never save it.', why: {aq: 'The manual sends the Part D tubes to the non-halogenated organic waste: they hold the aldehyde and ketone samples.'}},
+  {id: 'd', q: 'The Part D tubes (Tollens’ reagent with the samples), right after you make them acidic with 5% HCl (D.5)', want: 'non', because: 'treat and empty them right away. Never save Tollens’ reagent.', why: {aq: 'The manual sends the Part D tubes to the non-halogenated organic waste: they hold the aldehyde and ketone samples.'}},
   {id: 's', q: 'Unused aldehyde or ketone left in your droppers or tubes', want: 'non'},
-  {id: 'g', q: 'Used gloves and paper towels', want: 'trash'}]});
-const CLQ = Bench.choiceTable({key: 'clq', rows: [{id: 'm', name: 'Tubes with a silver mirror'}, {id: 'v', name: 'The B.1 odor vials'}], cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'm' ? ['Put them where your instructor directs (the mirror is removed with nitric acid in the fume hood)', 'Scrub the mirror off with a brush at the sink', 'Throw them in the broken-glass box'] : ['Recap them and leave them for the next group', 'Empty them into the waste', 'Take them home'],
-  want: r => r.id === 'm' ? 'Put them where your instructor directs (the mirror is removed with nitric acid in the fume hood)' : 'Recap them and leave them for the next group',
-  why: r => r.id === 'm' ? {'Scrub the mirror off with a brush at the sink': 'Silver residue must not go down the drain. The instructor removes it with nitric acid in the fume hood.', 'Throw them in the broken-glass box': 'The tubes are not broken and still hold silver. The instructor cleans them.'} : {'Empty them into the waste': 'The vials are a shared display for every group. Recap them and leave them.', 'Take them home': 'Chemicals never leave the lab.'}, hints: () => ['Read the Waste Instructions.']}]});
+  {id: 'g', q: 'Used gloves and plastic pipets', want: 'trash'}]});
+const CLQ = Bench.choiceTable({key: 'clq', rows: [{id: 'm2', name: 'Emptied tubes with a silver mirror'}, {id: 'v', name: 'The B.1 odor vials'}], cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'm2' ? ['Put them in the labeled rack. Do not try to clean them', 'Scrub the mirror off with a brush at the sink', 'Throw them in the broken-glass box'] : ['Recap them and leave them for the next group', 'Empty them into the waste', 'Take them home'],
+  want: r => r.id === 'm2' ? 'Put them in the labeled rack. Do not try to clean them' : 'Recap them and leave them for the next group',
+  why: r => r.id === 'm2' ? {'Scrub the mirror off with a brush at the sink': 'Silver residue must not go down the drain. Leave the tubes in the labeled rack.', 'Throw them in the broken-glass box': 'The tubes are not broken and still hold silver. They go in the labeled rack.'} : {'Empty them into the waste': 'The vials are a shared display for every group. Recap them and leave them.', 'Take them home': 'Chemicals never leave the lab.'}, hints: () => ['Read the Waste Instructions.']}]});
 function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2>${WST.html()}${CLQ.html()}${cleanDone() ? fb('✅ Bench clean. Models taken apart and returned to the kit.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); CLQ.wire(el); }
 const cleanDone = () => WST.done() && CLQ.done();
 
 /* ======================= questions ======================= */
-const Q1 = Bench.choiceTable({key: 'q1', rows: [{id: 'a', name: 'a. Artificial butter flavor in popcorn'}, {id: 'b', name: 'b. Almond-flavored cookies'}, {id: 'c', name: 'c. Cinnamon-flavored candies'}, {id: 'd', name: 'd. Nail polish remover'}],
-  cols: [{id: 'a', name: 'Q.1 Compound', choice: ['2,3-butanedione (ketone)', 'benzaldehyde (aldehyde)', 'cinnamaldehyde (aldehyde)', 'acetone (ketone)', 'vanillin (aldehyde)'], want: r => ({a: '2,3-butanedione (ketone)', b: 'benzaldehyde (aldehyde)', c: 'cinnamaldehyde (aldehyde)', d: 'acetone (ketone)'})[r.id], why: () => ({'2,3-butanedione (ketone)': '2,3-Butanedione smells like butter.', 'benzaldehyde (aldehyde)': 'Benzaldehyde smells like almond (cherry).', 'cinnamaldehyde (aldehyde)': 'Cinnamaldehyde smells like cinnamon.', 'acetone (ketone)': 'Acetone smells like nail polish remover.', 'vanillin (aldehyde)': 'Vanillin smells like vanilla.'}), hints: () => ['Match the smell with your B.1 vials.']}]});
-const Q2 = Bench.choiceTable({key: 'q2', rows: [{id: 's', name: 'Aldehydes and ketones with 1–4 carbons are … in water'}, {id: 'l', name: 'Aldehydes and ketones with 5 or more carbons are … in water'}], cols: [{id: 'a', name: 'Q.2', choice: ['soluble', 'insoluble'], want: r => r.id === 's' ? 'soluble' : 'insoluble', why: r => r.id === 's' ? {insoluble: 'Small ones like acetone dissolved in B.3: the C=O hydrogen-bonds to water and the nonpolar part is small.'} : {soluble: 'Large ones like benzaldehyde made two layers in B.3: the big nonpolar part outweighs the C=O.'}, hints: () => ['Think of acetone versus benzaldehyde in B.3.']}]});
-const Q3R = [{id: 'a', name: 'CH₃–CO–CH₂CH₃ (2-butanone)', io: 'Positive: CHI₃ + propanoate', to: 'NR'}, {id: 'b', name: 'CH₃–CHO (acetaldehyde)', io: 'Positive: CHI₃ + formate', to: 'Positive: acetic acid (acetate) + silver'},
-  {id: 'c', name: 'CH₃CH₂–CO–CH₂CH₃ (3-pentanone)', io: 'NR', to: 'NR'}, {id: 'd', name: 'CH₃CH₂–CHO (propanal)', io: 'NR', to: 'Positive: propanoic acid (propanoate) + silver'}];
-const Q3 = Bench.choiceTable({key: 'q3', rows: Q3R, cols: [
-  {id: 'io', name: 'Iodoform test', choice: ['Positive: CHI₃ + propanoate', 'Positive: CHI₃ + formate', 'Positive: CHI₃ + acetate', 'NR'], want: r => r.io, why: r => ({'Positive: CHI₃ + propanoate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', 'Positive: CHI₃ + formate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', 'Positive: CHI₃ + acetate': r.io === 'NR' ? 'This compound has no CH₃–CO– group, so no iodoform forms.' : 'The carboxylate has one carbon fewer than the starting compound. Count again.', NR: 'This compound has a CH₃–CO– group (or is acetaldehyde), so it gives iodoform.'}), hints: () => ['Positive only with CH₃–CO– (and acetaldehyde). The rest of the molecule becomes a carboxylate with one carbon fewer.']},
-  {id: 'to', name: 'Tollens’ test', choice: ['Positive: acetic acid (acetate) + silver', 'Positive: propanoic acid (propanoate) + silver', 'Positive: butanoic acid (butanoate) + silver', 'NR'], want: r => r.to, why: r => { const ox = 'This is a ketone: it is not oxidized by Tollens’ reagent, so NR.', cnt = 'The acid keeps every carbon of the aldehyde. Count the carbons again.'; return {'Positive: acetic acid (acetate) + silver': r.to === 'NR' ? ox : cnt, 'Positive: propanoic acid (propanoate) + silver': r.to === 'NR' ? ox : cnt, 'Positive: butanoic acid (butanoate) + silver': r.to === 'NR' ? ox : cnt, NR: 'This is an aldehyde: Tollens’ oxidizes –CHO to –COOH and makes silver.'}; }, hints: () => ['Only aldehydes are oxidized: –CHO becomes –COOH (–COO⁻ in base).']}]});
-const Q4 = Bench.choiceTable({key: 'q4', rows: [{id: 'A', name: 'Q.4 Compound A: C₄H₈O, straight chain; silver mirror, no iodoform'}, {id: 'B', name: 'Q.4 Compound B: C₄H₈O, straight chain; iodoform, no Tollens’'}], cols: [{id: 'a', name: 'Name', choice: ['butanal', '2-butanone', '2-methylpropanal', 'butanoic acid'], want: r => r.id === 'A' ? 'butanal' : '2-butanone',
-  why: r => r.id === 'A' ? {'2-methylpropanal': 'The chain is unbranched.', '2-butanone': 'A ketone gives no silver mirror.', 'butanoic acid': 'Not C₄H₈O, and not oxidized further.'} : {butanal: 'An aldehyde (other than acetaldehyde) gives no iodoform.', '2-methylpropanal': 'An aldehyde would react with Tollens’.', 'butanoic acid': 'Not C₄H₈O.'}, hints: r => ['C₄H₈O, unbranched. Mirror = aldehyde; iodoform = methyl ketone.']}]});
+const FNP_CH = ['hexanal', 'pentanal', '3-methylbutanal', '2-methylbutanal', '2-heptanone', '3-heptanone', '5-heptanone', '6-heptanone'];
+const FNP = Bench.choiceTable({key: 'fnp', rows: [{id: 'a', name: 'CH₃CH₂CH₂CH₂CH₂CHO', w: 'hexanal'}, {id: 'b', name: '(CH₃)₂CHCH₂CHO', w: '3-methylbutanal'}, {id: 'c', name: 'CH₃COCH₂CH₂CH₂CH₂CH₃', w: '2-heptanone'}, {id: 'd', name: 'CH₃CH₂COCH₂CH₂CH₂CH₃', w: '3-heptanone'}],
+  cols: [{id: 'n', name: 'Name', choice: FNP_CH, want: r => r.w, why: r => Object.fromEntries(FNP_CH.filter(x => x !== r.w).map(x => [x, /al$/.test(x) !== /al$/.test(r.w) ? (/al$/.test(r.w) ? 'This compound ends in –CHO, so it is an aldehyde: its name ends in -al.' : 'The C=O is between two carbons, so it is a ketone: its name ends in -one.')
+      : r.id === 'a' ? (x === 'pentanal' ? 'Count again: the –CHO carbon is part of the chain.' : 'This chain has no branch.') : r.id === 'b' ? (x === '2-methylbutanal' ? 'Number from the –CHO carbon. It is C1.' : '(CH₃)₂CH– means there is a CH₃ branch. Find the longest chain that includes the –CHO carbon.') : 'Number the chain from the end nearer the C=O, and count the C=O carbon.'])),
+    hints: r => ['Count the longest chain with the C=O carbon in it.', /al$/.test(r.w) ? 'Aldehyde: -e becomes -al. The –CHO carbon is C1.' : 'Ketone: -e becomes -one. Give the C=O carbon the lowest number.']}]});
 /* sample answers follow this student's unknown */
 const E2S = {ace: 'My unknown gave no silver mirror in Tollens’ test. So it is a ketone, not an aldehyde. It gave a pale yellow solid in the iodoform test. So it is a methyl ketone (CH₃–CO–). It dissolved in water, so it is a small molecule. Its nail-polish-remover odor fits a small methyl ketone such as acetone or 2-butanone.',
   bz: 'My unknown gave a silver mirror in Tollens’ test. So it is an aldehyde. It gave no yellow solid in the iodoform test. So it is not a methyl ketone. It made oily drops in water, so it is a large molecule. Its almond odor matches benzaldehyde.',
   anis: 'My unknown gave a silver mirror in Tollens’ test. So it is an aldehyde. It gave no yellow solid in the iodoform test. So it is not a methyl ketone. It made oily drops in water, so it is a large molecule. Its licorice (anise) odor matches anisaldehyde.'};
 E2S.mek = E2S.ace;
-const Q5S = {ald: 'My unknown has a carbonyl group (C=O). It gave a silver mirror, so the carbonyl carbon has an H. That makes it an aldehyde. It did not dissolve in water. So it has a large nonpolar part, such as a benzene ring.',
-  ket: 'My unknown has a carbonyl group (C=O). It gave no silver mirror, so the carbonyl carbon has no H. That makes it a ketone. It gave iodoform, so a CH₃ group sits on the C=O: a methyl ketone. It dissolved in water, so it is small, with only a few carbons.'};
-const QW = [
-  {t: 'E.2 Conclusion', q: () => `Is Unknown ${S().unk.letter} an aldehyde or a ketone? A methyl ketone? Small or large? Explain using your evidence.`, hint: 'Use each test: Tollens’ for aldehyde, iodoform for methyl ketone, solubility for size.', ideas: [['Tollens’ result', /tollen|silver|mirror/i], ['iodoform result', /iodoform|yellow solid|chi/i], ['solubility', /solub|dissolv|layer|water/i]],
-    get sample(){ return E2S[S().unk.id]; }},
-  {t: 'Q.5', q: 'What can you conclude about the structure and functional group of your unknown? Explain in complete sentences.', hint: 'Name the functional group and what part of the structure each test showed.', ideas: [['functional group', /aldehyde|ketone|carbonyl/i], ['structure detail', /ch3|methyl|ring|benzene|small|carbon/i]],
-    get sample(){ return Q5S[CMP[S().unk.id].ald ? 'ald' : 'ket']; }},
-  {t: 'Q.6', q: '2-Pentanone and 3-pentanone are isomers. Which test from this experiment tells them apart? Describe what you would see for each.', hint: 'Which one has CH₃–CO–?', ideas: [['the iodoform test', /iodoform/i], ['2-pentanone positive', /2-pentanone.*(yellow|positive|solid)|yellow.*2-pentanone/i], ['3-pentanone negative', /3-pentanone.*(no|negative|clear)/i]],
-    sample: 'The iodoform test tells them apart. 2-Pentanone is a methyl ketone (CH₃–CO–). It forms a pale yellow solid of iodoform. 3-Pentanone has an ethyl group on each side of the C=O. No solid forms, and the liquid stays yellow or brown.'}];
+/* written answers are saved by position: E.2 keeps position 0, and Q.1–Q.3 use new positions so an answer to an older question never shows here */
+const QW = [];
+[[0,   {t: 'E.2 Conclusion', q: () => `Is Unknown ${S().unk.letter} an aldehyde or a ketone? A methyl ketone? Small or large? Explain using your evidence.`, hint: 'Use each test: Tollens’ for aldehyde, iodoform for methyl ketone, solubility for size.', ideas: [['Tollens’ result', /tollen|silver|mirror/i], ['iodoform result', /iodoform|yellow solid|chi/i], ['solubility', /solub|dissolv|layer|water/i]],
+    get sample(){ return E2S[S().unk.id]; }}],
+  [21, {t: 'Q.1', q: 'A nurse notices that the breath of a patient with diabetes smells like acetone. Predict the result of the iodoform test and of Tollens’ test for acetone, and describe what you would see in each tube.', hint: 'Acetone is CH₃–CO–CH₃. Look at your two acetone tubes.', ideas: [['the iodoform tube', /yellow/i], ['the Tollens’ tube', /clear|colou?rless|no (silver|mirror|reaction|change)|negative|not react|haze/i]],
+    sample: 'Acetone is a methyl ketone, so the iodoform test is positive. A pale yellow solid forms. Acetone has no H on its carbonyl carbon, so Tollens’ test is negative. The liquid stays clear and colorless, with no silver mirror.'}],
+  [22, {t: 'Q.2', q: 'A patient’s gums become irritated after they change to a cinnamon toothpaste that contains cinnamaldehyde. Name the functional group that gives this compound its “-aldehyde” ending. Which test from this lab would detect it, and what would you see?', hint: 'Which test oxidizes this functional group?', ideas: [['the functional group', /aldehyde (group|functional)|–?-?cho\b|carbonyl/i], ['the test', /tollen/i], ['what you would see', /silver|mirror|gr[ae]y|black/i]],
+    sample: 'Cinnamaldehyde has an aldehyde group, –CHO. Tollens’ test would detect it. The aldehyde is oxidized, and the silver ions become silver metal. A silver mirror or a gray-black solid would form.'}],
+  [23, {t: 'Q.3', q: 'An engineer uses acetone to clean sticky, uncured resin off a tool, and then rinses the tool with water. Use the structure of acetone to explain why the water can rinse the acetone away.', hint: 'What can the O of the C=O do with water? How big is the rest of the molecule?', ideas: [['hydrogen bonds with water', /hydrogen|h-?\s?bond/i], ['the C=O oxygen, or the small size', /oxygen|carbonyl|c=o|small|three carbon|3 carbon|short/i]],
+    sample: 'Acetone has a polar C=O group. Its oxygen accepts hydrogen bonds from water. The molecule has only three carbons, so its nonpolar part is small. Acetone dissolves in water, and the water carries it away.'}]
+].forEach(([i, q]) => { QW[i] = q; });
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}${Q1.html()}${Q2.html()}<h3>Q.3 Predict the tests</h3>${Q3.html()}${Q4.html()}${L.discHTML(QW, [1, 2])}${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}`; L.wireDisc(el, QW, () => {}); [Q1, Q2, Q3, Q4].forEach(t => t.wire(el)); }
-const qsDone = () => L.discDone(QW) && Q1.done() && Q2.done() && Q3.done() && Q4.done();
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions</h2>${L.discHTML(QW, [0])}<h3>F. Naming Practice</h3><p class="tip">Use the naming rules in 📋 References. At the bench you do this while your tubes warm.</p>${FNP.html()}<h3>Follow-up questions</h3>${L.discHTML(QW, [21, 22, 23])}${qsDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}`; L.wireDisc(el, QW, () => {}); FNP.wire(el); }
+const qsDone = () => L.discDone(QW) && FNP.done();
 
 /* ======================= lab detective ======================= */
 /* after the Questions: what was really in each tube, what a careful test shows, the student's own calls and technique slips.
@@ -388,7 +383,7 @@ function slips(rid){ const id = idOf(rid), out = [], b = B3.rec({id: rid}, {id: 
     if (T.done.tb && T.val.tb === 'dirty') out.push('D. unwashed tube: silver came out gray-black, not a mirror');
     if (T.done.bh && t.t < 5) out.push(`D. only ${Math.round(t.t)} min in the bath`);
     if (T.done.bh && t.t > 5) out.push(`D. ${Math.round(t.t)} min in the bath: the reagent starts to break down after 5 min`);
-    if (T.val.pr === 'save') out.push('D. Tollens’ tube left standing instead of poured out');
+    if (T.val.pr === 'save') out.push('D. Tollens’ tube left standing instead of treated'); if (T.val.pr === 'noacid') out.push('D. Tollens’ tube poured out without 5% HCl');
     if (T.done.bh && ROWS4.some(r => { const o = TG.rec(r, {id: 'to'}); return o.done.bh && o.val.run !== T.val.run; })) out.push(`D. heated in bath run ${T.val.run}, not with all the other tubes`); }
   return out; }
 const rowLab = r => r.id === 'unk' ? 'Unknown ' + S().unk.letter : r.name;
@@ -409,7 +404,7 @@ function detHTML(){ const s = S(), u = s.unk, cm = CMP[u.id], v = L.S.calc.v, k 
    <li>Water: ${cm.sol ? 'one clear layer once flicked: a small molecule.' : 'oily drops: a large nonpolar part (a benzene ring).'}</li>
    <li>Odor: ${esc(cm.odor.toLowerCase())}${u.id === 'ace' || u.id === 'mek' ? '. Acetone and 2-butanone give the same test results; the tests show a small methyl ketone.' : '.'}</li></ul>
    <h3>Tube by tube</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Tube by tube (scrolls sideways)"><table style="min-width:640px"><tr><th scope="col">Tube</th><th scope="col">Really in it</th><th scope="col">A careful test shows</th><th scope="col">Your tube showed</th><th scope="col">Technique slips</th></tr>${rows}</table></div>
-   <p class="tip">Cyclohexanone is not run in Part D (it gave a false-positive Tollens’ result in stockroom trials).</p>
+   <p class="tip">Cyclohexanone is not tested in Part D.</p>
    <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
 function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), I = r => IG.rec(r, {id: 'io'}), T = r => TG.rec(r, {id: 'to'});
   chk(ROWS5.every(r => B3.rec(r, {id: 'w'}).val.mx === 'flick'), 'Flicked every B.3 tube to mix', 'Left a B.3 tube unmixed');
@@ -418,7 +413,7 @@ function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g 
   chk(ROWS4.every(r => T(r).val.tb === 'clean'), 'Used clean tubes for Tollens’', 'Used an unwashed tube for Tollens’');
   chk(ROWS4.every(r => (T(r).t.bh || 0) === 300), 'Heated every Tollens’ tube exactly 5 minutes', 'A Tollens’ tube was heated shorter or longer than 5 minutes');
   chk(ROWS4.every(r => T(r).val.run && T(r).val.run === T(ROWS4[0]).val.run), 'Heated all four Tollens’ tubes together, with acetone as the control', 'Tollens’ tubes were heated in separate bath runs');
-  chk(ROWS4.every(r => T(r).val.pr === 'now'), 'Poured every Tollens’ tube out right after looking', 'Left a Tollens’ tube standing');
+  chk(ROWS4.every(r => ['acid', 'now'].includes(T(r).val.pr)), 'Treated every Tollens’ tube right after looking', 'Left a Tollens’ tube standing, or poured it out without 5% HCl');   /* 'now' = saved work from before the HCl step */
   chk(!S().notes.some(n => /^Waste:/.test(n)), 'Sorted every waste item right the first time', 'Chose the wrong waste container at least once');
   const g = [B3, IG, TG].flatMap(G => G.pairs().map(([r, c]) => G.kid(r, c))), first = g.filter(k => !(L.S.calc.tries[k] || L.S.calc.as[k])).length;
   chk(first === g.length, 'Called every test tube right on the first try', `Called ${first} of ${g.length} test tubes right on the first try`);
@@ -430,14 +425,14 @@ function renderDet(el){ S().detSeen = true; save();
 
 /* ======================= report ======================= */
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
-function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures and model demonstrations', A13.table() + `<p>Model demonstrations: ${DEMOS.map(m => `${m.t.split(' ')[0]} ${s.demo[m.id] ? '✓' : '—'}`).join(', ')}. A.4 ${DEMOS[0].gf.line()} A.5 ${DEMOS[1].gf.line()} A.6 ${DEMOS[2].gf.line()} A.7 ${DEMOS[3].gf.line()} ${L.gameLine('carbrx', 'organicreactions')}.</p>` + AQ.table())
+function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Structures and models', A13.table() + `<p>Models: ${DEMOS.map(m => `${m.t.split(' ')[0]} ${s.demo[m.id] ? '✓' : '—'}`).join(', ')}. A.2 ${DEMOS[0].gf.line()} A.3 ${DEMOS[1].gf.line()} A.4 ${DEMOS[2].gf.line()} A.5 ${DEMOS[3].gf.line()} ${L.gameLine('carbrx', 'organicreactions')}.</p>` + AQ.table())
   + sec('B. Odors, structures and solubility (Unknown ' + s.unk.letter + ')', B12.table() + B3.table()) + sec('C. Iodoform test', IG.table()) + sec('D. Tollens’ test', TG.table() + D4.table())
   + sec('E. Unknown ' + s.unk.letter, UNK.table()) + sec('Clean-up', `<p>${cleanDone() ? 'Done.' : 'Not finished.'} ${esc(s.notes.join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.1–Q.4', Q1.table() + Q2.table() + Q3.table() + Q4.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('F. Naming Practice', FNP.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e05', code: 'Exp 5', title: 'Aldehydes and Ketones', key: 'chem3b.e05.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Model carbonyl isomers, oxidation and reduction, compare odors and solubility, run the iodoform and Tollens’ tests, and classify an unknown.', fresh,
-  calc: Object.assign({}, SAF.calc, A13.calc, AQ.calc, B12.calc, B3.calc, IG.calc, TG.calc, D4.calc, UNK.calc, CLQ.calc, Q1.calc, Q2.calc, Q3.calc, Q4.calc),
+  calc: Object.assign({}, SAF.calc, A13.calc, AQ.calc, B12.calc, B3.calc, IG.calc, TG.calc, D4.calc, UNK.calc, CLQ.calc, FNP.calc),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'models', title: 'A. Models', short: '[O] and [H]', done: modelsDone, open: () => SAF.done(), render: renderModels},
@@ -446,10 +441,10 @@ L.start({id: 'e05', code: 'Exp 5', title: 'Aldehydes and Ketones', key: 'chem3b.
     {id: 'tol', title: 'D. Tollens’', short: 'Aldehydes', done: () => TG.allDone() && D4.done(), open: () => SAF.done(), render: renderTol},
     {id: 'unk', title: 'E. Unknown', short: 'Classify it', done: () => UNK.done(), open: () => propsDone() && IG.allDone() && TG.allDone(), render: renderUnk},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: () => IG.allDone() && TG.allDone(), render: renderClean},
-    {id: 'qs', title: 'Questions', short: 'E.2, Q.1–Q.6', done: qsDone, open: () => UNK.done(), render: renderQs},
+    {id: 'qs', title: 'Questions', short: 'E.2, F, Q.1–Q.3', done: qsDone, open: () => UNK.done(), render: renderQs},
     {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: qsDone, render: renderDet},
     {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'models', 'props', 'iodo', 'tol', 'unk', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Parts A, B and D in any order. Part C uses your B.3 tubes. Part E opens when B, C and D are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result from your tube.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  howto: '<li>Do the safety check, then Part A. Do Part B before Part C, because Part C uses your B.3 tubes. Part D can come before or after them. Part E opens when B, C and D are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result from your tube.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown ${S().unk.letter}: ${['t', 'm', 's'].map(c => L.S.calc.v[UNK.kid({id: 'n'}, {id: c})] || '?').join(', ')} (actual ${C('unk').name})`,
     payload: () => ({unk: S().unk, b3: B3.payload(), io: IG.payload(), to: TG.payload(), as: L.S.calc.as, notes: S().notes, technique: techList()})},
   media: [
@@ -458,18 +453,18 @@ L.start({id: 'e05', code: 'Exp 5', title: 'Aldehydes and Ketones', key: 'chem3b.
     {t: 'Bond Voyage! Draw the Product', u: 'https://itsdrdan.github.io/organicreactions/?mode=product', k: 'game', d: 'Draw oxidation and reduction products; it checks your drawing.'},
     {t: 'Spot It: functional groups', u: 'https://itsdrdan.github.io/organic/?mode=spot&view=lab', k: 'sim', d: 'Tap the aldehyde or ketone group in real molecules.'}],
   refs: `<div class="ref"><b>The carbonyl group</b><br>Aldehydes and ketones both have a C=O. In an <b>aldehyde</b> the carbonyl carbon has at least one H (–CHO, at the end of a chain). In a <b>ketone</b> it is bonded to two carbons.</div>
-   <div class="ref"><b>Naming</b><br>Aldehyde: change the final -e of the alkane name to <b>-al</b> (hexane → hexanal). The –CHO carbon is always C1, so no number is needed.<br>Ketone: change the -e to <b>-one</b> and give the C=O carbon the lowest number (hexane → 3-hexanone). In a ring, the C=O carbon is C1 (cyclopentanone).<br>Common names: form- (1 C), acet- (2 C), propion- (3 C), butyr- (4 C) + -aldehyde. Ketones: name the two groups on the C=O, then “ketone”.</div>
+   <div class="ref"><b>Naming</b><br>Aldehyde: find the longest chain with the –CHO carbon and change the final -e of the alkane name to <b>-al</b> (pentane → pentanal). The –CHO carbon is always C1, so no number is needed.<br>Ketone: change the -e to <b>-one</b> and give the C=O carbon the lowest number (pentane → 2-pentanone). In a ring, the C=O carbon is C1 (cyclopentanone).<br>Common names: form- (1 C), acet- (2 C), propion- (3 C), butyr- (4 C) + -aldehyde. Ketones: name the two groups on the C=O in alphabetical order, then “ketone”.</div>
    <div class="ref"><b>Solubility in water</b><br>The C=O oxygen accepts a hydrogen bond from water. Aldehydes and ketones with about 4 carbons or fewer dissolve. A benzene ring is a large nonpolar group, so aromatic aldehydes are much less soluble.</div>
    <div class="ref"><b>Oxidation [O] and reduction [H]</b><br>[O]: an aldehyde gains an O and becomes a <b>carboxylic acid</b> (–CHO → –COOH; –COO⁻ in base). A ketone has no H on its carbonyl carbon, so mild oxidizing agents do not react with it.<br>[H]: one H adds to the O and one H to the carbonyl carbon (C=O → C–OH). An aldehyde gives a 1° alcohol; a ketone gives a 2° alcohol.</div>
    <div class="ref"><b>Table 1: tests in this experiment</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Test</th><th>Positive</th><th>Negative</th><th>Positive means</th></tr>
-    <tr><td>B.3 Water</td><td>one clear layer</td><td>two layers, drops, cloudy</td><td>small molecule</td></tr>
-    <tr><td>C. Iodoform (I₂/KI + NaOH)</td><td>pale yellow <b>solid</b> (CHI₃)</td><td>no solid; brown or pale yellow liquid</td><td>CH₃–CO– (or acetaldehyde)</td></tr>
-    <tr><td>D. Tollens’ (Ag(NH₃)₂⁺)</td><td>silver mirror or gray-black silver</td><td>clear, colorless (faint haze at most)</td><td>aldehyde</td></tr></table></div></div>
+    <tr><td>B.3 Solubility (water)</td><td>one clear layer</td><td>two layers, drops, cloudy</td><td>small molecule</td></tr>
+    <tr><td>C.3 Iodoform (I₂ in KI, with NaOH)</td><td>pale yellow <b>solid</b> (CHI₃)</td><td>no solid; brown or pale yellow liquid</td><td>CH₃–CO– (or acetaldehyde)</td></tr>
+    <tr><td>D.4 Tollens’ (Ag(NH₃)₂⁺)</td><td>silver mirror or gray-black solid</td><td>clear, colorless (faint haze at most)</td><td>aldehyde</td></tr></table></div></div>
    <div class="ref"><b>C. Iodoform test</b><br>In NaOH, iodine replaces the three H of the CH₃ next to the C=O, and that carbon is cut off as iodoform (CHI₃), a pale yellow solid. The rest becomes a carboxylate ion that stays dissolved. A yellow <i>solution</i> alone is not positive.<div class="rxn" style="flex-direction:column">R–CO–CH₃ + 3 I₂ + 4 OH⁻<span class="ar">↓ warm (50–60 °C)</span>R–COO⁻ (stays dissolved) + CHI₃(s) (yellow solid) + 3 I⁻ + 3 H₂O</div>R is a carbon group (or H, in acetaldehyde). Only a compound with CH₃ on the C=O carbon gives the solid.</div>
    <div class="ref"><b>D. Tollens’ test</b><br>Tollens’ reagent, Ag(NH₃)₂⁺, is colorless. Warmed with an aldehyde, the aldehyde is oxidized and Ag⁺ is reduced to silver metal (Ag), which plates on clean glass:<div class="rxn" style="flex-direction:column">R–CHO + 2 Ag(NH₃)₂⁺ + 3 OH⁻<span class="ar">↓ warm</span>R–COO⁻ + 2 Ag(s) + 4 NH₃ + 2 H₂O</div>A ketone does not react.</div>
    <div class="ref"><b>False positives in Tollens’</b><br>Long heating decomposes the reagent and deposits silver even with a ketone. Heat every tube 5 min together and compare with the acetone tube.</div>
-   <div class="ref"><b>B.2 Look-up structures</b><div class="rgrid"><figure><img src="../../img/mol/e5_camphor.svg" alt="Two rings sharing carbons (a bridged ring), three CH3 groups and a C=O on a ring carbon" loading="lazy"><figcaption>camphor</figcaption></figure><figure><img src="../../img/mol/e5_vanillin.svg" alt="Benzene ring with an OH, an OCH3, and a CHO group" loading="lazy"><figcaption>vanillin</figcaption></figure><figure><img src="../../img/mol/e5_cinnamaldehyde.svg" alt="Benzene ring joined to CH=CH–CHO" loading="lazy"><figcaption>cinnamaldehyde</figcaption></figure></div></div>
-   <div class="ref"><b>Waste</b><br>Halogenated: Part C tubes. Non-halogenated organic: Part D tubes, right after D.4. Mirror tubes: where your instructor directs. Odor vials: recap and leave.</div>`,
+   <div class="ref"><b>B.2 Ring structures</b><div class="rgrid"><figure><img src="../../img/mol/e5_camphor.svg" alt="Two rings sharing carbons (a bridged ring), three CH3 groups and a C=O on a ring carbon" loading="lazy"><figcaption>camphor</figcaption></figure><figure><img src="../../img/mol/e5_vanillin.svg" alt="Benzene ring with an OH, an OCH3, and a CHO group" loading="lazy"><figcaption>vanillin</figcaption></figure><figure><img src="../../img/mol/e5_cinnamaldehyde.svg" alt="Benzene ring joined to CH=CH–CHO" loading="lazy"><figcaption>cinnamaldehyde</figcaption></figure></div></div>
+   <div class="ref"><b>Waste</b><br>Halogenated: Part C tubes. Non-halogenated organic: Part D tubes, right after you make them acidic with 5% HCl (D.5), and unused aldehyde or ketone samples. Trash: gloves and used plastic pipets. Labeled rack: emptied tubes with a silver mirror. Odor vials: recap and leave for the next group.</div>`,
   sources: '<p>Procedure, tables and questions follow Experiment 5 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Times are typical classroom values: iodoform forms within minutes from a warm methyl ketone; Tollens’ silver forms from an aldehyde within the 5-minute bath, and longer heating can darken a ketone tube.</p>'});
 
 /* ======================= self test ======================= */
@@ -481,6 +476,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   const R = (val, t) => ({done: {na: 1, wm: 1, i2: 1, ws: 1}, val, t});
   if (ioState('ace', R({na: 10}, {wm: 300, ws: 180})).solid < .5 || ioState('ace', R({na: 1}, {wm: 300, ws: 180})).solid !== 0) bad('iodoform tube states');
   if (ioState('bz', R({na: 10}, {wm: 300, ws: 180})).liq !== 'pale yellow') bad('negative iodoform fades to pale yellow');
+  if (QW[1] || QW[2] || !QW[0] || !QW[21]) bad('written answers must not reuse the old positions 1 and 2');
   if (UNKS.some(id => !['Aldehyde', 'Ketone'].includes(CMP[id].type))) bad('unknown types');
   [B3, IG, TG].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
@@ -505,6 +501,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   for (const r of ROWS4){ q(`[data-bcell="${r.id}|to"]`).click(); const p = q('[data-bpick][data-bv="0"]'); if (p) p.click(); const ta = q('#bobs'); if (ta) typeIn(ta, 'silver mirror on the glass, or clear and colorless'); solve(); }
   L.go('tol'); solve(); L.go('unk'); solve();
   L.go('clean'); ['c|hal', 'd|non', 's|non', 'g|trash'].forEach(x => q(`[data-wst="${x}"]`).click()); solve();
-  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The Tollens silver mirror and the iodoform yellow solid test; it is soluble in water, an aldehyde carbonyl with a CH3 methyl ring. 2-pentanone gives a yellow solid; 3-pentanone gives no solid.')); solve(); L.go('det'); L.go('report'); };
+  L.go('qs'); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The Tollens test gives a silver mirror with an aldehyde group. Acetone gives a yellow solid in the iodoform test and stays clear with Tollens. It is soluble in water because the carbonyl oxygen accepts a hydrogen bond.')); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

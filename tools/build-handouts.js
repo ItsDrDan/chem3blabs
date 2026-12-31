@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Builds handouts/index.html from every handouts/*.md (instructor handouts, CC BY 4.0).
    No dependencies: a small Markdown-to-HTML step for headings, lists, bold, italics, code, tables, links and paragraphs.
-   Order: lab-manual order e01…e15, wcarb, wchir, then any other handouts by name.
+   Order: the hub's order (Spring 2027 lab manual, workshops, Extra Labs, drafts), then any other handouts by name.
    Usage (from github/):  ~/.local/node/bin/node chem3blabs/tools/build-handouts.js */
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), DIR = path.join(ROOT, 'handouts');
 const LICENSE = 'CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0';
-const ORDER = [...Array.from({length: 15}, (_, i) => 'e' + String(i + 1).padStart(2, '0')), 'wcarb', 'wchir'];
+const ORDER = ['e03', 'e04', 'e07', 'e05', 'e06', 'e08', 'e09', 'e10', 'e15', 'e12', 'e14', 'wcarb', 'wchir', 'e01', 'e02', 'e11', 'e13', 'soap', 'digest', 'urine'];
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

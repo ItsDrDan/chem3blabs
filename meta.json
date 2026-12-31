@@ -2,7 +2,7 @@
   "title": "FCC CHEM 3B Virtual Lab Hub",
   "author": "Dr. Dan (ItsDrDan)",
   "course": "CHEM 3B",
-  "description": "Interactive simulations of every CHEM 3B lab manual experiment and workshop.",
+  "description": "Interactive simulations of CHEM 3B lab manual experiments and workshops, numbered as in the current edition.",
   "version": "1.0",
   "status": "working",
   "display": false,

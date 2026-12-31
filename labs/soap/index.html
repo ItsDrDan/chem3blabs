@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
-<meta name="description" content="Virtual lab: you make soap from coconut oil and sodium hydroxide, salt it out and filter it, then compare its pH, foam, hard-water and acid tests and emulsions with a commercial soap and a dish detergent.">
+<meta name="description" content="Virtual Extra Lab (draft): you make soap from coconut oil and sodium hydroxide, salt it out and filter it, then compare its pH, foam, hard-water and acid tests and emulsions with a commercial soap and a dish detergent.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Saponification: Making and Testing Soap · CHEM 3B Virtual Lab Hub</title>
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
-<!-- Draft lab "Saponification: Making and Testing Soap" (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0; not yet run in a teaching lab,
+<!-- Draft extra lab "Saponification: Making and Testing Soap" (Aloia and Kwasniewski, CC BY 4.0; not in the CHEM 3B Laboratory Manual and not yet run in a teaching lab,
      so there is no class data: every number below is a modeled value from the draft's NOTES and is listed as a call for Dr. Dan).
      Part A (custom flow, live clock at the shared lab speed, Lab.CLOCK_RATE: 15 lab minutes in about 9 real seconds):
        Coconut oil needs 0.182 g NaOH per g (saponification value about 255 mg KOH/g). 6 M NaOH gives 0.24 g NaOH per mL, so 5.0 mL (1.20 g)
@@ -44,8 +44,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=15"></script>
-<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/lab.js?v=16"></script>
+<script src="../../shared/bench.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, rnd} = L;
@@ -131,6 +131,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'naoh', name: 'You heat 6
     right: r => ({naoh: 'Hot 6 M NaOH causes severe burns. If it gets in your eyes, use the eyewash for 15 minutes.', fire: 'Ethanol is flammable, so this lab leaves it out. Coconut oil reacts fast enough without it, and the water bath keeps the mixture below 100 °C.', soap: 'Homemade soap must be tested and cured before anyone uses it. Yours still holds NaOH.'})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>You make soap by heating coconut oil with sodium hydroxide (NaOH). Then you test it next to a commercial soap and a dish detergent.</p>
+  <p class="tip">This is a draft extra lab. It is not in the lab manual.</p>
   <p class="tip">Part A takes the longest. In a real lab one partner stirs while the other runs Parts B and C with the commercial soap and the detergent. You can do the same here: test your own soap when Part A is done.</p>
   <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your bench has a hot plate, a 600-mL beaker for the water bath, a ring stand and a clamp.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
 
@@ -508,10 +509,10 @@ const QW = [
   {t: 'Q.2', q: 'Explain why soap forms a scum in hard water.', hint: 'What do Ca²⁺ and Mg²⁺ ions do to the carboxylate heads? Use your tube 2 and 3 results.', ideas: [['Ca²⁺ or Mg²⁺ replaces Na⁺', /ca|mg|calcium|magnesium/i], ['the salt is insoluble', /insoluble|not dissolve|precipitat|solid|scum/i]], sample: 'Hard water has Ca²⁺ and Mg²⁺ ions. They replace Na⁺ on the soap. The calcium and magnesium salts do not dissolve. They come out as scum, so less soap is left to foam.'},
   {t: 'Q.3', q: 'Sodium lauryl sulfate is CH₃(CH₂)₁₁OSO₃⁻ Na⁺. How is it like soap, and how is it different? Use your Part B results to explain why detergents work in hard water and in acid.', hint: 'Compare the tails and the heads.', ideas: [['same long nonpolar tail', /tail|nonpolar|chain|hydrocarbon/i], ['sulfate head, not carboxylate', /sulfate|head/i], ['your Part B results', /hard|acid|foam|solid|scum|clear/i]], sample: 'It has the same long nonpolar tail as soap. Its head is a sulfate, not a carboxylate. Sulfate does not pick up H⁺, so acid does not change it. Its calcium salts stay dissolved. My detergent stayed clear and kept foaming in both tests.'},
   {t: 'Q.4', q: 'Picture a micelle of soap molecules around a droplet of oil in water. Use it to explain why the oil stayed mixed in tubes 2–4 of Part C but separated in tube 1.', hint: 'Where do the tails go? Where do the heads face?', ideas: [['tails in the oil', /tail/i], ['charged heads face the water', /head|charge|polar|ionic/i], ['water alone cannot hold oil', /water|tube 1|separat/i]], sample: 'The nonpolar tails stick into the oil droplet. The charged heads face the water. The coated droplets repel each other, so they stay spread out. Water alone has no emulsifier, so the oil drops join and float.'},
-  {t: 'Q.5b', q: () => `Compare the pH of your soap (${bCall('our', 'p') || '?'}) with the commercial soap (${bCall('com', 'p') || '?'}). If yours was higher, give a reason.`, hint: 'The draft used extra NaOH. Where can it end up?', ideas: [['compare your two numbers', /\d|higher|same|lower/i], ['leftover NaOH', /naoh|base|excess|leftover|hydroxide/i]], sample: 'My soap read pH 11. The commercial soap read 9. My soap still holds some unreacted NaOH. The recipe uses extra NaOH, and the rinse did not remove all of it.'},
+  {t: 'Q.5b', q: () => `Compare the pH of your soap (${bCall('our', 'p') || '?'}) with the commercial soap (${bCall('com', 'p') || '?'}). If yours was higher, give a reason.`, hint: 'The recipe uses extra NaOH. Where can it end up?', ideas: [['compare your two numbers', /\d|higher|same|lower/i], ['leftover NaOH', /naoh|base|excess|leftover|hydroxide/i]], sample: 'My soap read pH 11. The commercial soap read 9. My soap still holds some unreacted NaOH. The recipe uses extra NaOH, and the rinse did not remove all of it.'},
   {t: 'Q.5c', q: 'Why does soap not clean well in acidic water?', hint: 'What did HCl do to your soap tubes in B.3?', ideas: [['H⁺ makes the fatty acid', /fatty acid|COOH|H\+|H⁺|proton/i], ['it does not dissolve or foam', /insoluble|not dissolve|solid|foam|micelle/i]], sample: 'Acid adds H⁺ to the carboxylate head. That makes the free fatty acid. The fatty acid does not dissolve, so it cannot form micelles or foam.'},
   {t: 'Q.6', q: 'In the small intestine, bile salts emulsify dietary fats before lipase hydrolyzes them. Using your Part C results, explain why breaking fat into tiny droplets makes digestion faster.', hint: 'Lipase is in the water. Where can it reach the fat?', ideas: [['tiny droplets', /droplet|small|tiny|emuls/i], ['more surface area', /surface|area/i], ['lipase works at the surface', /lipase|enzyme/i]], sample: 'Bile salts break the fat into tiny droplets, like my bile salts tube. Many small droplets have far more surface area than one big drop. Lipase works only at the surface, so it digests the fat faster.'},
-  {t: 'Q.7', q: 'In the hand lotion of Experiment 9, stearic acid reacts with triethanolamine, N(CH₂CH₂OH)₃. Explain why the product is a soap and what job it does in the lotion.', hint: 'An acid plus a base gives a salt. What kind of salt?', ideas: [['acid–base reaction', /acid|base|neutraliz/i], ['a fatty acid salt', /salt|carboxylate|stearate/i], ['emulsifier', /emulsif|micelle|mix|oil|water/i]], sample: 'Stearic acid gives H⁺ to the amine. The product is a salt of a fatty acid, so it is a soap. In the lotion it is the emulsifier. It holds the oil droplets in the water.'}];
+  {t: 'Q.7', q: 'In the hand lotion of Experiment 8, stearic acid reacts with triethanolamine, N(CH₂CH₂OH)₃. Explain why the product is a soap and what job it does in the lotion.', hint: 'An acid plus a base gives a salt. What kind of salt?', ideas: [['acid–base reaction', /acid|base|neutraliz/i], ['a fatty acid salt', /salt|carboxylate|stearate/i], ['emulsifier', /emulsif|micelle|mix|oil|water/i]], sample: 'Stearic acid gives H⁺ to the amine. The product is a salt of a fatty acid, so it is a soap. In the lotion it is the emulsifier. It holds the oil droplets in the water.'}];
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
 function sub(ids){ const a = new Array(QW.length); ids.forEach(i => { a[i] = QW[i]; }); return a; }
 const QCH = {q1b: ['Sodium stearate, CH₃(CH₂)₁₆COO⁻ Na⁺', 'Glycerol', 'Stearic acid, CH₃(CH₂)₁₆COOH', 'Sodium hydroxide'],
@@ -584,7 +585,7 @@ function dataHTML(){ const a = A(), rows = [['A.2 Mass of coconut oil (g); appea
     + sec('B. Properties of soap and detergent', bT + B4.table()) + sec('C. Emulsions (3 mL + 10 drops oil)', C.table() + C2.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Short answers', QC.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-L.start({id: 'soap', code: 'New lab', title: 'Saponification: Making and Testing Soap', key: 'chem3b.soap.v1', source: 'CHEM 3B Laboratory Manual (draft lab)',
+L.start({id: 'soap', code: 'Extra Lab', title: 'Saponification: Making and Testing Soap', key: 'chem3b.soap.v1', source: 'Draft lab, not in the CHEM 3B Laboratory Manual',
   blurb: 'Make soap from coconut oil and NaOH, salt it out and filter it. Then compare its pH, foam, hard-water and acid tests and emulsions with a commercial soap and a detergent.', fresh,
   calc: trackFirst(Object.assign({}, SAF.calc, ACALC, B.calc, B2.calc, B4.calc, C.calc, C2.calc, QC.calc)),
   stations: [
@@ -611,11 +612,11 @@ L.start({id: 'soap', code: 'New lab', title: 'Saponification: Making and Testing
    <div class="ref"><b>A.5 Done test</b><br>A pea-size sample of paste in hot distilled water. Dissolves and foams with no oil drops: done. Oil drops on top: unreacted fat, so heat and stir 10 more minutes and test again (up to 45 minutes in all).</div>
    <div class="ref"><b>Reactions</b><br>Soap in water: RCOO⁻ + H₂O ⇌ RCOOH + OH⁻ (basic)<br>Hard water: 2 RCOO⁻ Na⁺ + Ca²⁺ → (RCOO⁻)₂Ca²⁺(s) + 2 Na⁺<br>Acid: RCOO⁻ + H⁺ → RCOOH (fatty acid, does not dissolve)</div>
    <div class="ref"><b>Hazards</b><br>Corrosive base: 6 M NaOH causes severe burns and can blind, worse when hot. Pour slowly, stir gently, never lean over the beaker. Eyes: eyewash for 15 minutes.<br>Caustic soap: your soap holds NaOH. Never touch it, never take it home.<br>Corrosive acid: 10% HCl. Test with a drop on a rod; never dip the paper.<br>Heat: use beaker tongs and a test tube holder. Vacuum: clamp the filter flask. Stoppered tubes: thumb on the stopper, point it away from everyone.</div>
-   <div class="ref"><b>Waste (his rule)</b><br>Aqueous waste: the salty filtrate and leftover NaOH, HCl, CaCl₂, MgSO₄. Non-halogenated organic waste: every tube from Parts B and C. Solid waste: your soap and filter paper. Trash: used pH and litmus paper, clean gloves and dry paper towels. Down the drain: only the plain tap water from the bath.</div>`,
+   <div class="ref"><b>Waste</b><br>Aqueous waste: the salty filtrate and leftover NaOH, HCl, CaCl₂, MgSO₄. Non-halogenated organic waste: every tube from Parts B and C. Solid waste: your soap and filter paper. Trash: used pH and litmus paper, clean gloves and dry paper towels. Down the drain: only the plain tap water from the bath.</div>`,
   media: [{t: 'Lipids: saponification (making soap)', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10&q=saponification', k: 'lecture', d: 'How a soap holds oil in water.'},
     {t: 'Unit 10 Lipids: all lectures', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=10', k: 'lecture', d: 'The whole lipids unit in the Demo Library.'},
     {t: 'Lipid Lab: build and break fats', u: 'https://itsdrdan.github.io/lipids/?topic=lab&view=lab', k: 'game', d: 'Tap the bonds to build a fat, wax or soap, or hydrolyze one.'}],
-  sources: '<p>Procedure, tables and questions follow the draft lab “Saponification: Making and Testing Soap” in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0), draft lab, not yet run in a teaching lab. Reaction times, yields, pH values and foam heights are modeled from the draft’s notes, not from class data.</p>'});
+  sources: '<p>Procedure, tables and questions follow the draft extra lab “Saponification: Making and Testing Soap” by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). It is not in the CHEM 3B Laboratory Manual, and it has not been run in a teaching lab. Reaction times, yields, pH values and foam heights are modeled from the draft’s notes, not from class data.</p>'});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
