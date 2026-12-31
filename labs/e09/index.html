@@ -115,13 +115,13 @@ const OWT = [{id: 't1', name: 'Tube 1: olive oil and water'}, {id: 't2', name: '
 const hasLec = id => id === 't2' || OWF.rec().val.lec === 'both';
 const owWant = (lec, shaken, min) => !shaken ? OW[3] : lec ? OW[2] : min >= 5 ? OW[3] : OW[1];
 const shook = () => ['same', 'loose'].includes(OWF.rec().val.mx);
-const OWF = LabKit.Flow({key: 'ow', steps: () => [
+const OWF = LabKit.Flow({key: 'ow', steps: R => [
   {id: 'oil', kind: 'do', label: '<b>A.2</b> At the lipid hood: add 20 drops (about 1 mL) of olive oil to two more tubes, labeled 1 and 2.', button: 'Add the olive oil'},
   {id: 'lec', kind: 'pick', label: 'Now the lecithin: a rice-sized piece. Where does it go?', choices: [['Tube 2 only', 'two', true], ['Both tubes', 'both']]},
   {id: 'wat', kind: 'do', label: '<b>A.4</b> Add 2 mL of water to Tubes 1 and 2.', button: 'Add 2 mL of water to each'},
   {id: 'mx', kind: 'pick', label: 'Mix the oil and water.', choices: [['Stopper both, hold the stoppers in place, and shake them the same way for 30 seconds', 'same', true], ['Stopper both and shake for 30 seconds, without holding the stoppers', 'loose'], ['Leave both tubes still', 'none']]},
   {id: 'now', kind: 'custom', label: 'Describe both tubes right away. Use the A.4 boxes below.', html: () => `<div class="btnrow"><button type="button" class="btn go" id="owNow" ${owAt('n') ? '' : 'disabled'}>Both described: start the clock</button></div>`, wire: (el, adv) => { $('owNow').onclick = () => adv(); }},
-  {id: 'st', kind: 'wait', unit: 'min', adds: [5, 1], need: 5, label: '<b>A.5</b> Let both tubes stand for 5 minutes. Do not shake them again.', doneLabel: 'Look again'}],
+  {id: 'st', kind: 'wait', unit: 'min', adds: R.t.st >= 5 ? [] : R.t.st ? [1] : [5, 1], need: 5, label: '<b>A.5</b> Let both tubes stand for 5 minutes. Do not shake them again.', doneLabel: 'Look again'}],
   on: (id, v) => { if (id === 'lec' && v === 'both') note('Put lecithin in both oil and water tubes.'); if (id === 'mx' && v === 'loose') note('Shook the oil and water tubes without holding the stoppers.'); if (id === 'mx' && v === 'none') note('Did not shake the oil and water tubes.'); }});
 const owWhy = (r, min) => { const w = owWant(hasLec(r.id), shook(), min); return {[OW[0]]: 'Look at your tube: it is not one clear liquid.', [OW[1]]: w === OW[2] ? 'Look for drops of oil near the top. Do you see any?' : 'This tube is not cloudy.', [OW[2]]: w === OW[1] ? 'It is cloudy, but look near the top of the liquid. What is collecting there?' : 'Look again: this tube has two layers.', [OW[3]]: 'Look again: is there a clear line between oil and water?'}; };
 const owRight = (r, min) => !shook() ? 'Nothing mixed the two liquids, so the oil still floats on the water.' : hasLec(r.id) ? 'Lecithin holds the oil in tiny droplets, so they stay spread through the water.' : min >= 5 ? 'Oil is nonpolar and less dense than water. The drops joined and floated to the top.' : 'Shaking broke the oil into drops, but nothing holds them apart.';
@@ -151,19 +151,20 @@ function renderWater(el){ const R = OWF.rec(), bad = R.val.lec === 'both' || (R.
 
 /* ======================= B. Baeyer test ======================= */
 const BAL = ['ste', 'ole', 'olv', 'saf'], BAC = ['Purple', 'Purple and brown', 'Brown'];
+/* each clock stops at the manual's time, so the tubes always match the question */
 /* fraction of the KMnO4 still purple after t minutes. Swirled: the two layers mix a little every 30 s, so the change takes minutes. Not swirled: only a thin line reacts */
 const kmLeft = (unsat, swirled, t) => !unsat ? 1 : Math.exp(-t / (swirled ? 2 : 60));
 const bayWant = (id, swirled, t) => { const f = kmLeft(BYID[id].unsat, swirled, t); return f > .85 ? BAC[0] : f > .25 ? BAC[1] : BAC[2]; };
 const swirled = () => BAF.rec().val.sw === 'yes';
-const BAF = LabKit.Flow({key: 'bay', steps: () => [
+const BAF = LabKit.Flow({key: 'bay', steps: R => [
   {id: 'go', kind: 'pick', label: '<b>B.1</b> A spot at the cyclohexane hood is open. What do you do?', choices: [['Carry the four dry tubes to the hood in a beaker, and stand them in a rack there', 'hood', true], ['Bring the cyclohexane bottle back to my bench', 'bench']]},
   {id: 'cy', kind: 'do', label: 'Add 1 mL (about 20 drops) of cyclohexane to each tube.', button: 'Add cyclohexane to each tube'},
   {id: 'mx', kind: 'pick', label: 'Dissolve the lipid.', choices: [['Swirl gently until it dissolves, with no stopper', 'swirl', true], ['Stopper each tube and shake it', 'stop']]},
   {id: 'km', kind: 'do', label: '<b>B.2</b> Add 10 drops of 1% KMnO₄ to each tube. Then move your rack to the side of the hood.', button: 'Add KMnO₄ to each tube'},
   {id: 'sw', kind: 'pick', label: 'The clock is running. What do you do while you wait?', choices: [['Swirl each tube every 30 seconds', 'yes', true], ['Leave the rack still', 'no']]},
-  {id: 'w1', kind: 'wait', unit: 'min', adds: [1], need: 1, label: '<b>B.3</b> Watch until 1 minute.', doneLabel: 'Record the colors'},
+  {id: 'w1', kind: 'wait', unit: 'min', adds: R.t.w1 ? [] : [1], need: 1, label: '<b>B.3</b> Watch until 1 minute.', doneLabel: 'Record the colors'},
   {id: 'r1', kind: 'custom', label: 'Record each color after 1 minute. Use the boxes below.', html: () => `<div class="btnrow"><button type="button" class="btn go" id="bay1" ${bayAt('one') ? '' : 'disabled'}>All four recorded: keep going</button></div>`, wire: (el, adv) => { $('bay1').onclick = () => adv(); }},
-  {id: 'w5', kind: 'wait', unit: 'min', adds: [4, 1], need: 4, label: 'Keep going until 5 minutes (4 more).', doneLabel: 'Record the colors'},
+  {id: 'w5', kind: 'wait', unit: 'min', adds: R.t.w5 ? [] : [4], need: 4, info: R => R.t.w5 ? 'That makes 5 min in all.' : '', label: 'Keep going until 5 minutes (4 more).', doneLabel: 'Record the colors'},
   {id: 'r5', kind: 'custom', label: 'Record each color after 5 minutes. Use the boxes below.', html: () => `<div class="btnrow"><button type="button" class="btn go" id="bay5" ${bayAt('five') ? '' : 'disabled'}>All four recorded: clean up</button></div>`, wire: (el, adv) => { $('bay5').onclick = () => adv(); }},
   {id: 'out', kind: 'pick', label: '<b>B.4</b> You are done with the tubes. What do you do?', choices: [['Empty them into the waste container in this hood, and close it', 'hood', true], ['Carry the tubes back to my bench, and empty them later', 'bench']]}],
   on: (id, v) => { if (id === 'go' && v === 'bench') note('Took the cyclohexane bottle out of the hood. Its vapor can reach a hot plate and catch fire.'); if (id === 'mx' && v === 'stop') note('Stoppered the cyclohexane tubes. The vapor can pop a stopper out.'); if (id === 'sw' && v === 'no') note('Did not swirl the KMnO₄ tubes, so the two layers did not mix.'); if (id === 'out' && v === 'bench') note('Carried cyclohexane tubes out of the hood.'); }});
