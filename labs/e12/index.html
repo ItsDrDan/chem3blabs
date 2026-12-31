@@ -35,8 +35,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=18"></script>
-<script src="../../shared/bench.js?v=12"></script>
+<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/bench.js?v=13"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -317,7 +317,7 @@ const swatchHTML = () => `<div class="swatch" role="img" aria-label="pH paper co
 /* the balance box is taller than the next step's button: after Record the page shrinks and iOS left the next step under the top edge */
 const nowInView = () => { const n = document.querySelector('#station .steps .now'); if (!n) return; const r = n.getBoundingClientRect(); if (r.top < 50 || r.bottom > innerHeight - 60) scrollTo(0, Math.max(0, scrollY + r.top - innerHeight * .3)); };
 function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
-  const stepsH = `<ol class="steps">${CST.map((x, i) => `<li class="${i < C.at ? 'ok' : i === C.at ? 'now' : ''}">${esc(x.label)}${x.kind === 'pick' && C[x.field] ? ` <b>(${PICKW[C[x.field]]})</b>` : x.id === 'dry' && C.dryMin ? ` <b>(${C.dryMin} min)</b>` : x.id === 'acid' && C.drops ? ` <b>(${C.drops} drops)</b>` : ''}</li>`).join('')}</ol>`;
+  const stepsH = `<ol class="steps">${CST.map((x, i) => `<li class="${i < C.at ? 'ok' : i === C.at ? 'now' : ''}">${esc(x.label)}${x.kind === 'pick' && C[x.field] ? ` <b>(${PICKW[C[x.field]]})</b>` : x.id === 'dry' && C.dryMin ? ` <b>(${C.dryMin} min)</b>` : x.id === 'acid' && C.drops ? ` <b>(${Bench.nDrops(C.drops)})</b>` : ''}</li>`).join('')}</ol>`;
   if (st){ if (st.kind === 'bal'){ BAL.label = st.label.replace(/^B\.\d /, '').replace(/\. Then .*$/, ''); ctl = L.balanceHTML(BAL);
       /* the reading is kept as recorded, mistakes included (his rule: let them make mistakes). A pan tared with the item on (reads 0)
          or not zeroed while empty gives a wrong mass; it shows up in the masses, the percent casein and the report notes, not as a block here. */
@@ -328,7 +328,7 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
     else if (st.kind === 'pick') ctl = `<div class="chips">${sOrd(st.id, st.choices).map(([t, v]) => `<button class="btn" data-cpk="${v}">${esc(t)}</button>`).join('')}</div>`;
     else if (st.kind === 'heat') ctl = `<p class="tip">Thermometer in the milk: <b>${Math.round(C.T)} °C</b></p><div class="btnrow"><button class="btn" id="cht">🔥 Leave it in the bath 1 min</button><button class="btn" id="coff" ${C.heatMin ? '' : 'disabled'}>Take the milk out of the bath</button></div>`;
     else if (st.kind === 'acid'){ const cg = coagOf(C.ph0, C.drops, C.T);
-      ctl = `<p class="tip">${C.drops} drops added (${(C.drops / 20).toFixed(1)} mL). ${!C.drops ? 'Still smooth white milk.' : cg < .3 ? 'Still milky; a few fine specks.' : cg < .95 ? 'White curds forming; the liquid is still milky.' : 'White curds in a thin, pale yellow-green liquid.'}</p>
+      ctl = `<p class="tip">${Bench.nDrops(C.drops)} added (${(C.drops / 20).toFixed(1)} mL). ${!C.drops ? 'Still smooth white milk.' : cg < .3 ? 'Still milky; a few fine specks.' : cg < .95 ? 'White curds forming; the liquid is still milky.' : 'White curds in a thin, pale yellow-green liquid.'}</p>
       <div class="btnrow"><button class="btn" id="ca1">💧 +1 drop, stir</button><button class="btn" id="ca10">💧 +10 drops, one at a time, stirring</button>${C.T < 40 && C.drops >= 40 ? '<button class="btn" id="cwm">🔥 Put it back in the bath for 2 more minutes</button>' : ''}<button class="btn" id="cstop" ${C.drops ? '' : 'disabled'}>No more solid forms: stop</button></div>`; }
     else if (st.kind === 'dry') ctl = `<div class="btnrow"><button class="btn" id="cdry">⏱ Let it dry 10 min</button><button class="btn" id="cdn">Weigh it now</button></div>`; }
   const ph = (C.at === cIdx('ph1') + 1 || C.at === cIdx('ph2') + 1 || phShown(C.at) != null) ? swatchHTML() : '';
@@ -347,7 +347,7 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
   on('coff', () => { if (C.T < 40) note(`B.3: took the milk out of the bath at ${Math.round(C.T)} °C (the procedure says about 50 °C).`); if (C.T > 70) note(`B.3: heated the milk to ${Math.round(C.T)} °C (about 50 °C was asked).`); nx(); });
   on('ca1', () => { C.drops++; }); on('ca10', () => { C.drops += 10; }); on('cwm', () => { C.T = Math.min(55, C.T + 14); C.Tmax = Math.max(C.Tmax, C.T); });
   on('cstop', () => { const cg = coagOf(C.ph0, C.drops, C.T); if (cg < .3){ C.msg = 'Hardly any solid has formed yet. Keep adding acid.'; return; }
-    C.coag = cg; C.phEnd = +phOf(C.ph0, C.drops).toFixed(2); if (cg < .95) note(`B.4: stopped adding acid while the whey was still milky (${C.drops} drops); some casein stayed in solution.`); if (C.phEnd < 4) note('B.4: added much more acid than needed (pH below 4); some casein redissolved.'); nx(); });
+    C.coag = cg; C.phEnd = +phOf(C.ph0, C.drops).toFixed(2); if (cg < .95) note(`B.4: stopped adding acid while the whey was still milky (${Bench.nDrops(C.drops)}); some casein stayed in solution.`); if (C.phEnd < 4) note('B.4: added much more acid than needed (pH below 4); some casein redissolved.'); nx(); });
   on('cdry', () => { C.dryMin += 10; }); on('cdn', () => { if (!C.dryMin) note('B.6: weighed the casein without letting it dry.'); nx(); });
   casHands(el, st); }
 /* hands-on picture: tap the beaker, hot plate, funnel or watch glass to do the step in front of you (each presses the same button) */
@@ -432,7 +432,7 @@ function dHow(r, c){ const R = DG.rec(r, c); return c.id === 'biu' ? (R.val.na =
 function detHTML(){ const s = S(), C = s.C, T = casTruth(), m1 = numV('c1m'), m4 = numV('c4m'), p5 = numV('c5p'), causes = [];
   const dryPct = T.solid / C.milkG * 100;
   causes.push(`<b>Water still in the casein.</b> About ${T.water.toFixed(2)} g of the ${T.wet.toFixed(2)} g on your watch glass was water (${C.press === 'press' ? 'you left the vacuum on for 5 minutes' : 'you stopped the vacuum early'}, then let it dry ${C.dryMin} min). Damp casein made your percent about ${(T.wet / C.milkG * 100).toFixed(1)} % instead of ${dryPct.toFixed(1)} % for the solid alone. Casein needs hours (or overnight) to dry completely, so every same-day result is high.`);
-  if ((C.coag || 0) < 0.95) causes.push(`<b>Stopped adding acid early</b> (${C.drops} drops, the whey still milky): only about ${Math.round(C.coag * 100)} % of the casein came out of solution.`);
+  if ((C.coag || 0) < 0.95) causes.push(`<b>Stopped adding acid early</b> (${Bench.nDrops(C.drops)}, the whey still milky): only about ${Math.round(C.coag * 100)} % of the casein came out of solution.`);
   if (C.Tmax < 40) causes.push(`<b>Milk not warmed to about 50 °C</b> (it reached ${Math.round(C.Tmax)} °C): cold curds come out less completely.`);
   if (C.Tmax > 70) causes.push(`<b>Milk heated to ${Math.round(C.Tmax)} °C</b>: whey proteins came out with the casein and added about ${T.whey.toFixed(2)} g.`);
   if (C.paper === 'pdry') causes.push(`<b>Dry filter paper</b>: it did not seal to the funnel, so fine curds ran past it (the liquid below was cloudy). You lost about 5 % of the casein.`);
@@ -481,7 +481,7 @@ const cv = k => (L.S.calc.v[k] ? esc(L.S.calc.v[k]) : '—') + L.SA(k);
 function dataHTML(){ const s = S(), A = s.A, C = s.C, m = A.mine ? aa(A.mine) : null;
   const ta = `<table><tr><th>A.1 Your amino acid</th><td>${m ? `${m.nm} (${m.ab}), R = –${esc(m.R)}. ${gfA1().line()}` : '—'}</td></tr><tr><th>A.3 Your amino acid joined to the one next to it</th><td>${cv('a2s')}; bond: ${cv('a2b')}</td></tr><tr><th>A.3 Condensation</th><td>${A.c >= 4 ? '✓ ' + (A.ord ? gfPep('join').line() : '') : '—'}</td></tr>
     <tr><th>A.3 Equation</th><td>${A.ord ? boardHTML(A).replace(/<\/?div[^>]*>/g, '') : '—'}</td></tr><tr><th>A.3 Sequence</th><td>${cv('a3seq')}</td></tr><tr><th>Amino acids, peptide bonds, waters</th><td>${cv('a3n')}, ${cv('a3b')}, ${cv('a3w')}</td></tr><tr><th>A.3 Hydrolysis</th><td>${A.h >= 2 ? '✓ ' + (A.ord ? gfPep('cut').line() : '') : '—'}</td></tr><tr><th>Game</th><td>${L.gameLine('pep', 'aminoacids')}</td></tr></table>`;
-  const tc = `<table><tr><th>B.1 Mass of beaker</th><td>${C.recs.beaker || '—'} g</td></tr><tr><th>Mass of beaker and milk</th><td>${C.recs.bm || '—'} g</td></tr><tr><th>Mass of milk</th><td>${cv('c1m')} g</td></tr><tr><th>B.2 pH of milk</th><td>${cv('c2ph')}</td></tr><tr><th>B.4 pH after adding acid</th><td>${cv('c3ph')} (${C.drops} drops of 10% acetic acid; milk at ${Math.round(C.Tmax)} °C)</td></tr>
+  const tc = `<table><tr><th>B.1 Mass of beaker</th><td>${C.recs.beaker || '—'} g</td></tr><tr><th>Mass of beaker and milk</th><td>${C.recs.bm || '—'} g</td></tr><tr><th>Mass of milk</th><td>${cv('c1m')} g</td></tr><tr><th>B.2 pH of milk</th><td>${cv('c2ph')}</td></tr><tr><th>B.4 pH after adding acid</th><td>${cv('c3ph')} (${Bench.nDrops(C.drops)} of 10% acetic acid; milk at ${Math.round(C.Tmax)} °C)</td></tr>
     <tr><th>B.6 Mass of watch glass</th><td>${C.recs.wg || '—'} g</td></tr><tr><th>Mass of watch glass and solid</th><td>${C.recs.wgc || '—'} g (${C.press === 'press' ? 'vacuum left on 5 min' : 'vacuum stopped early'}, dried ${C.dryMin} min)</td></tr><tr><th>Mass of solid</th><td>${cv('c4m')} g</td></tr></table>`;
   return L.reportHeader('Data') + sec('A. Building and breaking a peptide', ta + SC.table() + (A.ord ? '<h3>A.2 The other pairs (simulated)</h3>' + benchTable() : '')) + sec('B. Isolation of casein', tc) + sec('C. Protein denaturation', BG.table() + EXP.table()) + sec('D. Color tests', RC.table() + DG.table())
     + sec('Notes', `<p>${WST.done() ? 'Clean-up done.' : 'Clean-up not finished.'} ${esc(s.notes.join(' '))}</p>`); }

@@ -434,7 +434,10 @@ function hold(btn, h){ if (!btn) return;
   btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); stopHold(); } });
   btn.addEventListener('blur', stopHold); btn.addEventListener('contextmenu', e => e.preventDefault());
   btn.addEventListener('pointerdown', () => { btn._pd = performance.now(); }, true);
-  btn.onclick = e => { e.preventDefault(); if (HOLD || btn.disabled || performance.now() - (btn._pd || 0) < 1500) return; start(); setTimeout(stopHold, 300); }; }
+  /* a click without a press (a tap on the picture, or a screen reader) works as a short press. A second quick tap ends the first one and counts too. */
+  btn.onclick = e => { e.preventDefault(); if (btn.disabled || performance.now() - (btn._pd || 0) < 1500) return;
+    if (HOLD){ if (HOLD.btn !== btn || !HOLD.tap) return; stopHold(); }
+    start(); const H0 = HOLD; if (!H0) return; H0.tap = true; setTimeout(() => { if (HOLD === H0) stopHold(); }, 300); }; }
 window.addEventListener('blur', stopHold); document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 

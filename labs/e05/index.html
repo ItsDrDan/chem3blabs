@@ -31,8 +31,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=18"></script>
-<script src="../../shared/bench.js?v=12"></script>
+<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/bench.js?v=13"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -257,8 +257,8 @@ const IG_CFG = {key: 'io', hood: (r, c, R) => bIn('c', r.id), rows: ROWS5, cols:
   wrong: (r, c, R) => ioState(idOf(r.id), R).solid > .2 ? {[IO_CH[1]]: 'Look at the bottom of your tube: a pale yellow solid is settling there.'} : {[IO_CH[0]]: 'Your tube has a yellow or brown liquid but no solid. A yellow solution alone is not positive.'},
   hint: () => ['Only a yellow SOLID counts. A yellow or brown solution with no solid is negative.', 'The test needs enough NaOH, warming, and a few minutes of watching.'],
   why: (r, c, R) => { const id = idOf(r.id), s = ioState(id, R);
-    if (isUnk(r.id)) return s.solid > .2 ? 'A pale yellow solid is a positive test. Compare it with your acetone tube.' : s.naoh < 5 ? `Only ${s.naoh} drops of NaOH went in. That is too little base, so a negative does not count. Redo it with 10 drops.` : s.watch < 3 || s.warm < 5 ? `You warmed it ${Math.round(s.warm)} min and watched it ${Math.round(s.watch)} min. That is short, so a negative is not certain. Redo it and watch longer.` : 'No yellow solid is a negative test. Compare it with your benzaldehyde tube.';
-    if (CMP[id].mk && s.naoh < 5) return `No solid because ${s.naoh} drops of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.`;
+    if (isUnk(r.id)) return s.solid > .2 ? 'A pale yellow solid is a positive test. Compare it with your acetone tube.' : s.naoh < 5 ? `Only ${Bench.nDrops(s.naoh)} of NaOH went in. That is too little base, so a negative does not count. Redo it with 10 drops.` : s.watch < 3 || s.warm < 5 ? `You warmed it ${Math.round(s.warm)} min and watched it ${Math.round(s.watch)} min. That is short, so a negative is not certain. Redo it and watch longer.` : 'No yellow solid is a negative test. Compare it with your benzaldehyde tube.';
+    if (CMP[id].mk && s.naoh < 5) return `No solid because ${Bench.nDrops(s.naoh)} of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.`;
     if (CMP[id].mk && s.solid <= .2) return `No solid yet: you stopped watching at ${Math.round(s.watch)} min${s.warm < 5 ? ` after only ${Math.round(s.warm)} min of warming` : ''}. A methyl ketone needs a few more minutes: redo it and watch longer.`;
     return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. ' + (s.liq === 'pale yellow' ? 'The brown iodine faded to pale yellow as the NaOH used it up. ' : 'The iodine is still brown. ') + 'A yellow or brown solution is not iodoform; only a yellow solid is.'; }};
 const IG = Bench.grid(IG_CFG);

@@ -32,8 +32,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=18"></script>
-<script src="../../shared/bench.js?v=12"></script>
+<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/bench.js?v=13"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -346,7 +346,7 @@ const C3_CH = ['Oily layer gone; wintergreen odor gone', 'Oily drops still there
 const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH and heat', short: 'C.3 NaOH, heat'}],
   steps: () => [{id: 'na', kind: 'drops', n: 20, label: 'C.3 Add 1 mL (about 20 drops) of 10% NaOH'}, {id: 'bh', kind: 'wait', label: 'In the 80–85 °C water bath, 30 min. If you still see an oily layer, heat it 5 more minutes', secs: 300, says: 1800, max: 2400, doneLabel: 'Take it out'},
     {id: 'cl', kind: 'do', label: 'Cool it in cold water, then waft'}],
-  look: (r, c, R) => { const s = cState(), inBath = R.done.na && !R.done.bh; if (R.done.bh && s.oily) slip('c3', s.nb < MS ? `C.3: only ${R.val.na} drops of NaOH were used, not enough base to split all the ester.` : `C.3: the tube came out of the bath after ${Math.round(s.t)} min with oily drops still left.`);
+  look: (r, c, R) => { const s = cState(), inBath = R.done.na && !R.done.bh; if (R.done.bh && s.oily) slip('c3', s.nb < MS ? `C.3: only ${Bench.nDrops(R.val.na)} of NaOH were used, not enough base to split all the ester.` : `C.3: the tube came out of the bath after ${Math.round(s.t)} min with oily drops still left.`);
     const tag = !R.done.na ? 'oily drops' : s.oily ? (s.pheno ? 'white solid + oily drops' : R.t.bh ? 'oily drops left' : 'oily drops') : 'one clear layer';
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6, cloud: s.pheno ? .35 : 0, cc: '#f8fafc'}], ppt: s.oily ? {mL: .15 * s.left, c: OIL} : null, solid: s.pheno ? {c: '#f8fafc', kind: 'powder'} : null, px: 30, label: 'Methyl salicylate', tag, inBath}], bath: inBath ? {T: BATH_A} : null,
       extra: side([R.done.na ? (s.pheno ? '⚪ white solid formed with the NaOH' : '⚪ white solid dissolved') : '', R.t.bh ? `🔥 ${Math.round(s.t)} min in bath` : '', R.done.cl ? (s.oily ? '👃 wintergreen' : '👃 almost no odor') : ''].filter(Boolean)), alt: `Saponification tube: ${tag}${R.done.na ? (s.pheno ? '; a white solid formed when the NaOH went in' : '; the white solid from the NaOH has dissolved') : ''}.`}; },
@@ -354,7 +354,7 @@ const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH
   choices: () => C3_CH, want: () => cState().oily ? C3_CH[1] : C3_CH[0],
   wrong: () => cState().oily ? {[C3_CH[0]]: 'Look at the bottom of your tube: oily drops are still there.'} : {[C3_CH[1]]: 'Your tube is one clear layer now, and the odor is gone.'},
   hint: () => ['Look at the bottom of the tube, and use what you smelled.', 'It takes about 30 min in the bath, and it needs the full 1 mL of NaOH.'],
-  why: (r, c, R) => { const s = cState(); if (s.oily) return s.nb < MS ? `Only ${R.val.na} drops of NaOH is not enough base to split all the ester. Redo it with 1 mL.` : `After ${Math.round(s.t)} min some ester is left. Redo it and heat it for 30 min, then 5 more minutes if you still see oil.`;
+  why: (r, c, R) => { const s = cState(); if (s.oily) return s.nb < MS ? `Only ${Bench.nDrops(R.val.na)} of NaOH is not enough base to split all the ester. Redo it with 1 mL.` : `After ${Math.round(s.t)} min some ester is left. Redo it and heat it for 30 min, then 5 more minutes if you still see oil.`;
     return 'NaOH split the ester into sodium salicylate and methanol, which both dissolve, so the oil and its odor are gone. The white solid that formed when the NaOH went in was the sodium salt of the ester’s phenol –OH; it dissolved as the ester was used up.'; }});
 const C5_CH = ['White solid formed; blue litmus turned red', 'No solid; blue litmus still blue'];
 const GC5 = Bench.grid({key: 'c5', rows: ROWC, cols: [{id: 'hc', name: 'C.5 Add HCl', short: 'C.5 HCl'}],

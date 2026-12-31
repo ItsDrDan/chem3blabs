@@ -31,8 +31,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=18"></script>
-<script src="../../shared/bench.js?v=12"></script>
+<script src="../../shared/lab.js?v=19"></script>
+<script src="../../shared/bench.js?v=13"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, pick} = L;
@@ -223,9 +223,9 @@ const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2
       {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in'}, {id: 'h', kind: 'wait', label: 'Heat for 10 minutes', secs: 120, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out of the bath and let it cool'}];
     if (r.acid) for (let k = 1; k <= 16; k++){ st.push({id: 'n' + k, kind: 'pick', label: 'Add 10% NaOH, mix, then touch the rod to red litmus', choices: [['+5 drops, mix, test', 5], ['+1 drop, mix, test', 1], ['Stop adding NaOH', 0]]}); if (R.val['n' + k] == null || R.val['n' + k] === 0) break; }
     return st; },
-  look: (r, c, R) => { const d0 = naoh(R), stopped = Object.keys(R.val).some(k => /^n\d+$/.test(k) && R.val[k] === 0), ex0 = d0 - S().needE; if (r.acid && stopped && ex0 < 0) slip('eshort', `E.2: NaOH was stopped at ${d0} drops in the “${r.name}” tube, while it was still acidic.`); if (r.acid && ex0 >= 3) slip('eover', `E.2: ${ex0} drops of NaOH went past the litmus endpoint in the “${r.name}” tube.`);
+  look: (r, c, R) => { const d0 = naoh(R), stopped = Object.keys(R.val).some(k => /^n\d+$/.test(k) && R.val[k] === 0), ex0 = d0 - S().needE; if (r.acid && stopped && ex0 < 0) slip('eshort', `E.2: NaOH was stopped at ${Bench.nDrops(d0)} in the “${r.name}” tube, while it was still acidic.`); if (r.acid && ex0 >= 3) slip('eover', `E.2: ${ex0} drops of NaOH went past the litmus endpoint in the “${r.name}” tube.`);
     const d = naoh(R), blue = d >= S().needE, inB = R.done.in && !R.done.out, chips = []; if (R.done.h && R.t.h < 570) slip('hshort', `E.1: the “${r.name}” tube was heated only ${+(R.t.h / 60).toFixed(1)} min (the manual says 10 min).`); if (R.t.h) chips.push(`heated ${+(R.t.h / 60).toFixed(1)} min`);
-    if (r.acid && d) chips.push(`${d} drops NaOH`);
+    if (r.acid && d) chips.push(`${Bench.nDrops(d)} NaOH`);
     const ly = R.done.s ? [{mL: 3 + (R.done.a ? 1 : 0) + d * .05, c: r.s === 'sta' ? '#f1f1ec' : SOLN, op: .6, cloud: r.s === 'sta' ? .25 : 0, cc: '#fafaf5'}] : [];
     return {tubes: [{layers: ly, px: 22, label: r.short, inBath: inB, bubbles: inB ? 5 : 0}], bath: {T: BATHT}, bottles: [['NaOH', '#e2e8f0'], ['HCl', '#e2e8f0']], chips,
       alt: `${r.name}${inB ? ' in the hot water bath' : ''}. ${chips.join('; ')}.`, extra: r.acid && d ? (K, g) => Bench.litmus(g.xs[0] + g.tw + 40, g.top + 90, blue ? '#4c78d0' : '#d9536f') + K.label(g.xs[0] + g.tw + 40, g.top + 112, 'red litmus', {fs: 9}) : null}; },
@@ -235,7 +235,7 @@ const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2
   wrong: () => ({'Neutralized: the red litmus turned blue': 'Your litmus is still red.', 'Still acidic: the red litmus stayed red': 'Your litmus turned blue.'}),
   hint: (r) => r.acid ? ['Look at the last litmus test in the picture.', 'Add NaOH a few drops at a time; near the end (about 20 drops), one drop at a time.'] : ['This tube got water, not HCl.'],
   why: (r, c, R) => { if (!r.acid) return 'This is the control: it shows what heating alone does, without the acid catalyst.'; const d = naoh(R), ex = d - S().needE;
-    return ex < 0 ? `After ${d} drops the solution is still acidic. Benedict’s reagent must be basic to work: keep adding NaOH (redo the tube).` : ex >= 3 ? `The litmus turned blue, but ${ex} drops past the endpoint is excess base, which destroys the iodine color. Next time go one drop at a time near the end.` : `Neutralized after ${d} drops: the acid is used up and only a trace of base is left.`; }});
+    return ex < 0 ? `After ${Bench.nDrops(d)} the solution is still acidic. Benedict’s reagent must be basic to work: keep adding NaOH (redo the tube).` : ex >= 3 ? `The litmus turned blue, but ${ex} drops past the endpoint is excess base, which destroys the iodine color. Next time go one drop at a time near the end.` : `Neutralized after ${Bench.nDrops(d)}: the acid is used up and only a trace of base is left.`; }});
 function eState(id){ const r = erow(id), R = E1.rec(r, {id: 'p'}), t = R.t.h || 0, d = naoh(R), ex = r.acid ? d - S().needE : 0;
   return {t, acid: r.acid, sugar: r.s, excess: r.acid && ex >= 3, acidLeft: r.acid && ex <= -7,
     idx: r.s === 'sta' ? (r.acid ? Math.exp(-t / 350) : 1) : 0, red: r.s === 'suc' ? (r.acid ? 1 - Math.exp(-t / 150) : 0) : (r.acid ? .9 * (1 - Math.exp(-t / 700)) + .05 : .02)}; }
