@@ -439,11 +439,17 @@ window.addEventListener('blur', stopHold); document.addEventListener('visibility
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------------- lab clock (his call 2026-12-02: "not lab time, but not instant either") ----------------
-   One speed in every lab: CLOCK_RATE lab seconds pass each real second, so a 15-minute wait takes about 9 real seconds.
+   CLOCK_RATE lab seconds pass each real second, so a 15-minute wait takes about 9 real seconds. Waits of 2 minutes or less run at
+   SLOW_RATE, so the student can watch the change: 60 seconds takes about 6 (his call 2026-12-30). The same two speeds in every lab.
+   clockRate(target, t): the speed for a wait of `target` lab seconds, now at t. Past 2 minutes a short wait goes on at the normal speed.
+   waitSecs(step): how long the procedure says: says, then the last time named in the label, then need (0 = not known).
    clockDial(t, {per, size}) draws a round timer face (12 marks = 5 lab minutes each) whose hand makes one turn per lab hour
    (or per `per` lab seconds), at lab time t (s);
    setDial(el, t) moves the hand of a drawn dial. With reduced motion the hand still moves, in small steps, without the smooth glide. */
-const CLOCK_RATE = 100;
+const CLOCK_RATE = 100, SLOW_RATE = 10, SLOW_MAX = 120;
+const clockRate = (target, t = 0) => target > 0 && target <= SLOW_MAX && t < SLOW_MAX ? SLOW_RATE : CLOCK_RATE;
+const labelSecs = lab => { const m = [...String(lab || '').replace(/<[^>]+>/g, '').matchAll(/(\d+)[\s-]*(min|sec)/gi)]; return m.length ? Math.max(...m.map(x => +x[1] * (/min/i.test(x[2]) ? 60 : 1))) : 0; };
+const waitSecs = s => s.says || labelSecs(s.label) || s.need || 0;
 const fmtClock = t => { t = Math.max(0, Math.round(t)); const m = Math.floor(t / 60), s = t % 60; return m ? `${m} min${s ? ' ' + s + ' s' : ''}` : `${s} s`; };
 const dialAng = (t, per = 3600) => (((t || 0) / per) % 1) * 360;   /* per: lab seconds for one turn of the hand (a seconds timer uses 60) */
 function clockDial(t, o = {}){ const sz = o.size || 56, per = o.per || 3600, tr = reduceMotion() ? '' : 'transition:transform .25s linear;';
@@ -452,7 +458,7 @@ function clockDial(t, o = {}){ const sz = o.size || 56, per = o.per || 3600, tr 
   return `<svg class="dial" data-dial="1" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true" focusable="false" style="vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#334155" stroke-width="3"/>${ticks}<g data-dh="1" data-per="${per}" style="transform-origin:32px 32px;transform:rotate(${dialAng(t, per).toFixed(1)}deg);${tr}"><line x1="32" y1="36" x2="32" y2="10" stroke="#b91c1c" stroke-width="3.2" stroke-linecap="round"/></g><circle cx="32" cy="32" r="3" fill="#1e293b"/></svg>`; }
 function setDial(el, t){ const h = el && el.querySelector('[data-dh]'); if (!h) return; const a = dialAng(t, +h.dataset.per || 3600), old = parseFloat((h.style.transform.match(/-?[\d.]+/) || [0])[0]);
   h.style.transition = a < old || reduceMotion() ? 'none' : 'transform .25s linear'; h.style.transform = `rotate(${a.toFixed(1)}deg)`; }
-const clockNote = () => `The lab clock runs fast, the same in every lab: 15 lab minutes pass in about ${Math.round(900 / CLOCK_RATE)} real seconds.`;
+const clockNote = target => clockRate(target) === SLOW_RATE ? `Short waits run slower, so you can watch: 1 lab minute passes in about ${Math.round(60 / SLOW_RATE)} real seconds.` : `The lab clock runs fast, the same in every lab: 15 lab minutes pass in about ${Math.round(900 / CLOCK_RATE)} real seconds.`;
 const isAuto = () => AUTO;
 
 /* ---------------- volumetric neck (fill to the mark) ---------------- */
@@ -743,7 +749,7 @@ return {start, render, go, save, announce, toast, scene, nextBtn, wireGo, fresh,
   setCalc(c){ CALC = c; }, cInput, wireCalc, cdone, typedV, use, answerFor, calcAll: keys => keys.every(cdone),
   discHTML, wireDisc, discDone, nearSample, answersHTML,
   balanceHTML, wireBalance, balanceState, balanceShown, readScale, scaleSVG, neckSVG,
-  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion, CLOCK_RATE, fmtClock, clockDial, setDial, clockNote, isAuto,
+  eyeText, eyeScale, apparent, fillMark, neckApparent, hold, stopHold, reduceMotion, CLOCK_RATE, SLOW_RATE, clockRate, waitSecs, labelSecs, fmtClock, clockDial, setDial, clockNote, isAuto,
   reportStation, reportHeader, SA, cv, prettyNum, helpCount, techLine, sciTools, wireSci, sciParts, reportTo, order, TEST, LIC_LINE};
 })();
 /* practice calculator: the shared ddCalc (games/brand/calc.v2.js) adds a Calculator button after each Hint button in a question's button row and near the top of the page */
