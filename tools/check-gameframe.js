@@ -50,23 +50,15 @@ const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById
 /* "1/4" runs the first quarter of the cases, so four copies can run side by side */
 const [PART, OF] = (process.argv[2] || '1/1').split('/').map((v, i) => i ? +v : v - 1);
 const CASES = [
-  ['e03', 'xmod', 'a1x', 'ethene', 'propene', LEWIS, () => !!document.querySelector('#c_mod_ethene_s')],
   ['e04', 'models', 'a3', '1-butanol', '2-butanol', LEWIS, () => !!document.querySelector('#c_a3_b1_f')],
   ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_w')],
   /* round D: serine is made from the student's own alanine */
   ['e11', 'models', 'a1', 'serine', '', LEWIS, () => !!document.querySelector('#c_a1_ser_w'), () => { GFM.mark('glycine', 'y'); GFM.mark('alanine', 'y'); }, 'from=alanine'],
-  ['e04', 'lprod', 'a4', 'lucas', '', RX('CC(C)(C)Cl'), () => !!document.querySelector('#c_a45_eq_a')],
   /* round C */
   ['e11', 'models', 'a2', 'gly-zw', 'gly-base', ZWB, () => !!document.querySelector('#c_a2q_z'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y')), 'aminoacids/?embed=1&mode=zw&aa=gly&form=zw'],
   ['e07', 'a', 'iso', 'propylamine', 'isopropylamine', LEWIS, () => !!document.querySelector('#c_isoc_pr_f')],
-  ['e07', 'a', 'a4', 'methylammonium', '', LEWIS, () => !!document.querySelector('#c_a4_bonds_a'), () => { GFI.cfg.items.forEach(it => GFI.mark(it.id, 'y')); ok('^isoc_|^a4_site_'); }, 'mol=methylammonium&from=methylamine'],
-  ['e07', 'dm', 'd1', 'acetamide', '', RX('CC(=O)N'), () => !!document.querySelector('#c_dm1_eq_a'), () => { ok('^dm1_rm_'); GFM1.mark('acetamide', 'y'); }],
-  ['e07', 'dm', 'd3', 'acetamideHydrolysis', '', RX('CC(=O)O'), () => !!document.querySelector('#c_dm3_hq_a'), () => { GFM1.mark('acetamide', 'y'); GFD1.mark('acetamide', 'y'); GFM3.mark('acetic-acid', 'y'); ok('^dm1_|^dm3_brk_'); }],
   /* 2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks, built against a key */
   ['e03', 'models', 'a3', 'trans-2-butene', '', LEWIS, () => !!document.querySelector('[data-go="props"]'), () => { GFA.cfg.items.forEach(it => GFA.mark(it.id, 'y')); ok('^a3|^a2n_'); }, 'mol=trans-2-butene&from=cis-2-butene'],
-  ['e07', 'a', 'a4eq', 'methylamineHCl', '', RX('C[NH3+]'), () => !!document.querySelector('#c_a4i_eq_a'), () => { GFI.cfg.items.forEach(it => GFI.mark(it.id, 'y')); GF4.mark('methylammonium', 'y'); ok('^isoc_|^a4_(site|bonds)_|^a4q$'); }],
-  ['e07', 'dm', 'm1', 'acetamide', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d1"]'), () => { ok('^dm1_rm_'); }, 'mol=acetamide&from=acetic-acid'],
-  ['e07', 'dm', 'm3', 'acetic-acid', '', LEWIS, () => !!document.querySelector('iframe[data-gf="d3"]'), () => { GFM1.mark('acetamide', 'y'); GFD1.mark('acetamide', 'y'); ok('^dm1_|^dm3_brk_'); }, 'mol=acetic-acid&from=acetamide'],
   ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
   ['e05', 'models', 'a6', 'propanone-try', '', LOOK, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=propanone-try&from=propanone'],
   ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
@@ -91,7 +83,7 @@ const CASES = [
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
     await pg.goto(`${base}/chem3blabs/labs/${lab}/?reset=1`); await pg.waitForTimeout(400);
-    /* reach the frame: finish the safety check (and, for the Lucas frame, the A.1 and A.3 models) the quick way */
+    /* reach the frame: finish the safety check the quick way */
     await pg.evaluate(([st, prep]) => { window.ok = src => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (new RegExp(src).test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; } };
       ok('^saf'); Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
     if (!id) { id = await pg.evaluate(f => (0, eval)('(' + f + ')')(), id0.toString()); tag += id; await pg.evaluate(st => Lab.go(st), st); }

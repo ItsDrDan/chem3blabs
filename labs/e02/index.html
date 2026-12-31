@@ -258,16 +258,23 @@ const pic = (img, alt) => ({v: img, html: `<img src="../../img/mol/${img}.svg" a
 DCP.forEach((x, i) => K.regChoice('q4_' + i, () => x.img, v => `That drawing is ${DCP.find(y => y.img === v).name}. Read the numbers: they tell you which carbons hold the Cl atoms.`, 'Each line end and corner is a carbon; the Cl positions match the numbers.', () => ['In a skeletal formula each corner and line end is a carbon. Number the three carbons and find where the Cl atoms are.'], v => 'Drawing of ' + DCP.find(y => y.img === v).name));
 const C4 = [{name: '1-chlorobutane', img: 'e2_1cb', alt: 'four-carbon chain, Cl on an end carbon'}, {name: '2-chlorobutane', img: 'e2_2cb', alt: 'four-carbon chain, Cl on the second carbon'}, {name: '1-chloro-2-methylpropane', img: 'e2_1c2mp', alt: 'three-carbon chain with a methyl on the middle carbon, Cl on an end carbon'}, {name: '2-chloro-2-methylpropane', img: 'e2_2c2mp', alt: 'three-carbon chain, the middle carbon holds a methyl and a Cl'}];
 const C4X = [...C4, {name: 'chlorocyclobutane (C₄H₇Cl)', img: 'e2_ccb', alt: 'four-carbon ring with Cl'}, {name: '1-chloropentane (C₅H₁₁Cl)', img: 'e2_1cp', alt: 'five-carbon chain, Cl on an end carbon'}];
-C4.forEach((x, i) => K.regChoice('q5_' + i, () => x.img, v => { const y = C4X.find(z => z.img === v); return /C₄H₇|C₅H/.test(y.name) ? `That drawing is ${y.name}: not C₄H₉Cl.` : `That drawing is ${y.name}. Check the longest chain and where the Cl is.`; }, 'Same formula C₄H₉Cl, a different arrangement.', () => ['Count the carbons (corners and line ends) and look for a ring.', 'Longest chain four carbons: butane. Longest chain three carbons with a branch: methylpropane.'], v => 'Drawing of ' + C4X.find(y => y.img === v).name));
+/* Q.5: the student says which drawings are C₄H₉Cl and names each one */
+const Q5ROWS = [0, 4, 2, 1, 5, 3].map((j, i) => ({id: 'd' + i, name: `Drawing ${i + 1}`, x: C4X[j], iso: j < 4, nm: C4X[j].name.replace(/ \(.*/, ''), note: `<img src="../../img/mol/${C4X[j].img}.svg" alt="${esc(C4X[j].alt)}" style="max-width:130px;height:auto">`}));
+const Q5N = [...C4X.map(y => y.name.replace(/ \(.*/, '')), '3-chlorobutane', '3-chloro-2-methylpropane'];
+const Q5 = Bench.choiceTable({key: 'q5n', rows: Q5ROWS, cols: [
+  {id: 'i', name: 'Q.5 Is it an isomer with the formula C₄H₉Cl?', choice: ['Yes', 'No'], want: r => r.iso ? 'Yes' : 'No', hints: () => ['Count the carbons (corners and line ends). Then look for a ring.'],
+    why: r => r.iso ? {No: 'Count again: it has four carbons, one Cl and no ring.'} : {Yes: r.x.img === 'e2_ccb' ? 'A ring has two fewer H atoms: this is C₄H₇Cl.' : 'Count the carbons: this is C₅H₁₁Cl.'}},
+  {id: 'n', name: 'Q.5 Name', choice: Q5N, want: r => r.nm, hints: () => ['Find the longest chain, or the ring. Then number from the end nearer a substituent.', 'If both ends give the same numbers, the substituent first in the alphabet gets the lower number.'],
+    why: () => Object.fromEntries([...C4X.map(y => [y.name.replace(/ \(.*/, ''), `That name fits a ${y.alt}.`]), ['3-chlorobutane', 'Number from the end nearer the Cl.'], ['3-chloro-2-methylpropane', 'Number from the end nearer the Cl. Chloro also comes before methyl in the alphabet.']])}]});
 const ord = (a, k) => a.map((x, i) => [x, Math.sin(i * 7.3 + k * 3.1)]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
 const QW = [
   {t: 'Q.2', q: 'Using your B.3 data, which physical property is identical for the two isomers of C₄H₁₀? Why?', hint: 'Isomers share one thing exactly.', ideas: [['molar mass', /molar mass|mass/i], ['same formula', /formula|same (number|atoms)|C4H10|C₄H₁₀/i]], sample: 'The molar mass is the same, 58.12 g/mol. The two isomers have the same molecular formula, C₄H₁₀. They have the same number of carbon and hydrogen atoms.'},
   {t: 'Q.3', q: 'Which physical properties differ for the isomers in B.3 and B.5? Use your data to describe how branching affects the boiling point, and explain why.', hint: 'Compare pentane, 2-methylbutane and 2,2-dimethylpropane. Think about surface contact and London forces.', ideas: [['melting, boiling point, density differ', /boil|melt|density/i], ['more branching → lower boiling point', /branch/i], ['London forces / surface area', /london|dispersion|surface|contact/i]], sample: 'The melting points, boiling points and densities differ. The more branched the isomer, the lower its boiling point. Pentane boils at 36.1 °C, 2-methylbutane at 27.8 °C and 2,2-dimethylpropane at 9.5 °C. A branched molecule is more compact. So less of its surface touches its neighbors, and its London dispersion forces are weaker.'}];
-const q4Done = () => DCP.every((_, i) => K.CK('q4_' + i).ok), q5Done = () => C4.every((_, i) => K.CK('q5_' + i).ok);
+const q4Done = () => DCP.every((_, i) => K.CK('q4_' + i).ok), q5Done = () => Q5.done();
 const qsDone = () => Q1.done() && L.discDone(QW) && q4Done() && q5Done();
 function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><h3>Q.1 IUPAC names</h3>${Q1.html()}${L.discHTML(QW)}
   <h3>Q.4 Skeletal structures of the dichloropropanes</h3><p class="tip">Pick the skeletal (line-angle) drawing of each of your four D.4 isomers.</p>${DCP.map((x, i) => `<div class="fld">${K.choiceHTML('q4_' + i, ord(DCP, i).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
-  <h3>Q.5 The four constitutional isomers of C₄H₉Cl</h3><p class="tip">Pick the skeletal drawing of each one. Two drawings in each set are not C₄H₉Cl at all.</p>${C4.map((x, i) => `<div class="fld">${K.choiceHTML('q5_' + i, ord(C4X, i + 4).map(y => pic(y.img, y.alt)), esc(x.name), {cls: 'pic'})}</div>`).join('')}
+  <h3>Q.5 The four constitutional isomers of C₄H₉Cl</h3><p class="tip">Four of these six skeletal (line-angle) drawings are C₄H₉Cl. Find them, and name every drawing.</p>${Q5.html()}
   ${qsDone() ? L.nextBtn('det', 'See your review') : ''}`;
   Q1.wire(el); L.wireDisc(el, QW, () => {}); K.wireChoice(el); K.wireFoot(el); }
 
@@ -296,7 +303,7 @@ function detItems(){ const out = [], add = (where, what, m, ans, why, tag) => ou
     if (s === 'p') props(`B.5 ${iso || 'isomer ' + id.slice(1)}`, id, P5.find(x => x.name === iso)); }));
   Object.keys(Q1.calc).forEach(k => add('Q.1', Q1.calc[k].lab.replace(/: Q\.1 IUPAC name$/, ''), mC(k), Q1.calc[k].want(), rightOf(k), 'name'));
   DCP.forEach((x, i) => add('Q.4', x.name, mK('q4_' + i), 'its skeletal drawing', 'Number the three carbons (corners and line ends): the numbers in the name tell which carbons hold the Cl atoms.', 'draw'));
-  C4.forEach((x, i) => add('Q.5', x.name, mK('q5_' + i), 'its skeletal drawing', 'Same formula C₄H₉Cl: count the carbons in the longest chain, look for a branch, then find the Cl.', 'draw'));
+  Q5ROWS.forEach(r => { add('Q.5', r.name, mC(Q5.kid(r, {id: 'i'})), r.iso ? 'Yes, it is C₄H₉Cl' : 'No, it is not C₄H₉Cl', 'Count the carbons, and look for a ring.', 'draw'); add('Q.5', r.name + ' name', mC(Q5.kid(r, {id: 'n'})), r.nm, 'Find the longest chain, then number from the end nearer a substituent.', 'name'); });
   return out; }
 const wt = n => `${n} wrong ${n === 1 ? 'try' : 'tries'}`, tryTxt = m => m.sa ? `${m.t ? wt(m.t) + ', then ' : ''}👀 Show answer` : wt(m.t);
 /* formulas reach the review as HTML (C<sub>2</sub>H<sub>6</sub>O); show them with real subscript digits, never as tags */
@@ -334,11 +341,11 @@ function dataHTML(){ const s = S(); const w = s.wd, wsvg = `<svg viewBox="0 0 20
   + sec('D.5 Build more and clean up', `<p>${L.gameLine('expanded', 'lewisstructures')}. ${s.returned ? 'Models taken apart, pieces counted and returned.' : ''}</p>${CLN.table()}${SAF.table()}<p>${esc(Object.values(S().mol || {}).flatMap(m => m.notes).join(' '))}</p>`); }
 function calcHTML(){ return L.reportHeader('Questions and Problems') + sec('Q.1', Q1.table()) + L.answersHTML(QW, 'Q.2–Q.3')
   + sec('Q.4 Dichloropropanes', DCP.map((x, i) => `<p>${esc(x.name)}${K.SAk('q4_' + i)}: ${K.CK('q4_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join(''))
-  + sec('Q.5 Isomers of C₄H₉Cl', C4.map((x, i) => `<p>${esc(x.name)}${K.SAk('q5_' + i)}: ${K.CK('q5_' + i).ok ? `<img src="../../img/mol/${x.img}.svg" alt="${esc(x.alt)}" style="max-width:110px;vertical-align:middle">` : '—'}</p>`).join('')) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+  + sec('Q.5 Isomers of C₄H₉Cl', Q5ROWS.map(r => `<p>${r.name}: ${r.note}</p>`).join('') + Q5.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
 L.start({id: 'e02', code: 'Extra Lab', title: 'Structures of Alkanes', key: 'chem3b.e02.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build alkanes, isomers, cycloalkanes and haloalkanes with a virtual model kit. Draw them as wedge-dash, complete and condensed formulas. Name every isomer.', fresh,
-  calc: Object.assign({}, SAF.calc, PROPS, NMC, NM, PSLOT, CLN.calc, Q1.calc),
+  calc: Object.assign({}, SAF.calc, PROPS, NMC, NM, PSLOT, CLN.calc, Q5.calc, Q1.calc),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety, the kit', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'pa', title: 'A. Alkanes', short: 'CH₄, C₂H₆, C₃H₈', done: aDone, open: () => SAF.done(), render: renderA},
@@ -407,6 +414,6 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   set('pb4', 'p', P5); q('[data-pick="b5"]').click(); solve(); set('pd4', 'q', DCP);
   L.go('clean'); ['apart', 'cnt'].forEach(id => q('#' + id).click()); solve(); q('#ret').click();
   L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'The molar mass is the same because the formula is the same; boiling melting density differ, more branching gives a lower boiling point from weaker London forces and less surface.'));
-  DCP.forEach((_, i) => pickBtn('q4_' + i)); C4.forEach((_, i) => pickBtn('q5_' + i)); L.go('det'); L.go('report'); };
+  DCP.forEach((_, i) => pickBtn('q4_' + i)); solve(); L.go('det'); L.go('report'); };
 </script>
 </body></html>
