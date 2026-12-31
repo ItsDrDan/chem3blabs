@@ -135,7 +135,7 @@ function renderLucas(el){ const s = S(), at = s.look, H = `<h2>🧪 A.5–A.6 Lu
     ${ok && !last ? `<div class="btnrow"><button type="button" class="btn go" id="lgo">Look again at ${LT[at + 1]} min →</button></div>` : ''}</div></div>
    <h3>Your record</h3><div class="tablewrap" tabindex="0" role="region" aria-label="Your Lucas test record (scrolls sideways)">${LD.table()}</div>
    ${LD.done() ? `<h3>A.6 Classify and identify each tube</h3><p class="tip">Classify each tube as 1°, 2° or 3°. Then use the structures to decide which alcohol it holds.</p>${LID.html()}` : ''}${lucasDone() ? L.nextBtn('props', 'Go to Part B') : ''}`;
-  LD.wire(el); if ($('lgo')) $('lgo').onclick = () => { s.look = at + 1; save(); rer(); }; }
+  LD.wire(el); if ($('lgo')) $('lgo').onclick = () => { s.look = at + 1; save(); rer(); const sc = document.querySelector('.bench .scene'); if (sc) sc.scrollIntoView({block: 'start'}); }; }
 
 /* ======================= B. water bath and solubility ======================= */
 /* B.1: the bath for Part C. Parts B and C can be done in either order, so either station opens on it */
@@ -146,7 +146,7 @@ function bathCard(el, H){ const s = S();
    <div class="btnrow"><button class="btn go" id="hup">🔥 Heat for 1 min</button><button class="btn" id="hdn">❄️ Turn it down (1 min)</button><button class="btn primary" id="hok">The bath is ready</button></div><div id="hfb" aria-live="polite"></div></div></div>`;
   $('hup').onclick = () => { s.bathT = Math.min(98, s.bathT + 9); if (s.bathT >= 95) s.boiled = 1; save(); rer(); }; $('hdn').onclick = () => { s.bathT = Math.max(22, s.bathT - 6); save(); rer(); };
   L.scene(el.querySelector('.bench .scene'), [{box: [62, 150, 136, 34], label: 'Water bath', tap: '#hup', verb: 'tap to heat it 1 min', below: true}]);
-  $('hok').onclick = () => { if (s.bathT >= 55 && s.bathT <= 65){ s.bathOK = true; save(); rer(); } else $('hfb').innerHTML = fb(s.bathT < 55 ? `The thermometer reads ${Math.round(s.bathT)} °C. That is too cool. You need about 60 °C.` : `${Math.round(s.bathT)} °C is too hot. You need about 60 °C. Turn it down.`, 'warn'); }; }
+  $('hok').onclick = () => { if (s.bathT >= 55 && s.bathT <= 65){ s.bathOK = true; L.go(L.S.station); } else $('hfb').innerHTML = fb(s.bathT < 55 ? `The thermometer reads ${Math.round(s.bathT)} °C. That is too cool. You need about 60 °C.` : `${Math.round(s.bathT)} °C is too hot. You need about 60 °C. Turn it down.`, 'warn'); }; }
 const SOL_CH = ['Soluble (one clear layer)', 'Insoluble (cloudy, solid, or two layers)'];
 function b2Look(id, R){ const cm = CMP[id], ly = []; let tag = '';
   if (!R.done.w) return {ly, tag};
@@ -181,7 +181,7 @@ const OXG = Bench.grid({key: 'ox5', rows: [{id: 'all', name: 'All five tubes', s
   look: (r, c, R) => { const inB = !!R.done.b && !R.done.w, T = ROWSC.map(x => oxTube(idOf(x.id), R, BL[x.id], ''));
     return {tubes: inB ? [] : T, bath: R.done.mx && !R.done.w ? {T: S().bathT} : null, bottles: R.done.mx ? [] : [['KMnO₄', KMN]],
       alt: `Five KMnO₄ tubes${inB ? ' together in the water bath' : ''}: ${ROWSC.map(x => rowName(x) + (R.done.k ? ' ' + oxTag(idOf(x.id), R) : '')).join('; ')}.`,
-      extra: inB ? (K, g) => T.map((tb, i) => { const x = g.W - 82 - 57 + i * 19; return Bench.tube(K, Object.assign({w: 15}, tb, {px: 30, x, top: g.by - 150, bot: g.by - 26, label: '', tag: null})) + K.label(x + 7.5, g.by - 158, tb.label, {fs: 10}); }).join('') : null}; },
+      extra: inB ? (K, g) => T.map((tb, i) => { const x = g.W - 82 - 57 + i * 17; return Bench.tube(K, Object.assign({w: 15}, tb, {px: 30, x, top: g.by - 150, bot: g.by - 26, label: '', tag: null})) + K.label(x + 7.5, g.by - 158, tb.label, {fs: 10}); }).join('') : null}; },
   ask: () => 'What color is each tube? Which tubes have brown solid?', keys: () => [[/purple|violet|pink|brown|colou?rless/i, 'Name the colors you see.']], minWords: 6,
   choices: () => ROWSC.map(x => 'The control is: ' + x.name), want: () => 'The control is: Water',
   wrong: () => Object.fromEntries(ROWSB.map(x => ['The control is: ' + x.name, 'That tube holds a sample you are testing. The control has no alcohol in it.'])),
