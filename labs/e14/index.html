@@ -1,25 +1,24 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
-<meta name="description" content="Virtual Experiment 14: you test which vitamins dissolve in water or methylene chloride, then titrate vitamin C in a tablet, a juice, a drink powder and boiled juice with iodine.">
+<meta name="description" content="Virtual Experiment 12: you standardize an iodine solution with a vitamin C tablet, then titrate vitamin C in a juice, a powdered drink, and a heated powdered drink.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<title>Exp 14 Vitamins · CHEM 3B Virtual Lab Hub</title>
+<title>Exp 12 Vitamins · CHEM 3B Virtual Lab Hub</title>
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
-<!-- Experiment 14 Vitamins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
-     Part A (qualitative): oil-filled softgels (A, D, E) float as oil on water and dissolve in CH2Cl2; vitamin C and B-complex tablets dissolve
+<!-- Experiment 12 Vitamins (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+     Extra (optional, not in the Spring 2027 manual; qualitative): oil-filled softgels (A, D, E) float as oil on water and dissolve in CH2Cl2; vitamin C and B-complex tablets dissolve
      when mixed (filler leaves a little white solid; riboflavin colors the water yellow); folic acid dissolves only slightly and not in CH2Cl2.
      Unmixed tubes look undissolved, and the call follows the tube.
-     Parts B-D (one 25-mL buret for the whole lab): the buret tracks the meniscus position R and the strength of the iodine inside it, as mg of
-     vitamin C that 1 mL reacts with (1:1, ascorbic acid + I2). A washed buret holds a 0.5-mL water film: priming (2 x 3 mL) replaces it,
-     skipping priming dilutes the first fill; a refill mixes stock with what is left. An air bubble in the tip leaves during the first fast flow
+     Parts B-C (one 25-mL buret for the whole lab): the buret tracks the meniscus position R and the strength of the iodine inside it, as mg of
+     vitamin C that 1 mL reacts with (1:1, ascorbic acid + I2). A drained buret holds a 0.5-mL water film,
+     which dilutes the first fill a little; a refill mixes stock with what is left. An air bubble in the tip leaves during the first fast flow
      (counted in the reading, not delivered). A funnel left in the top drips 0.05-0.15 mL in after the initial reading. Running past 25.00 mL
      ruins that titration. In the flask, each drop of I2 is used up while vitamin C remains; blue flashes last longer near the endpoint
-     (0.4 s far away, ~12 s one drop before); the endpoint is the first blue-black that stays 20 s. Excess iodine in drops sets the shade.
-     Unswirled iodine pools as a blue spot under the tip. Starch boiled with the acidic juice (added before heating) partly breaks down and is less sensitive (threshold x3).
-     Heat: vitamin C is lost first order while boiling (k 0.020-0.032 per min, per student), slower while cooling on the bench; a hot flask
-     put straight into ice cracks. Each student gets their own iodine strength, juice, powder label and actual content.
-     Part D always boils orange juice (manual D.1: use a high-vitamin-C juice). A student whose Part C juice is apple or grape boils the class orange juice;
-     its unheated vitamin C (mg per 20.0 mL, the class titration) is given as data and replaces the C.5 value in D.5.
+     (0.4 s far away, ~12 s one drop before); the endpoint is the lightest color change that stays 20 s. Excess iodine in drops sets the shade.
+     Unswirled iodine pools as a blue spot under the tip. Starch heated with the acidic drink (added before heating) partly breaks down and is less sensitive (threshold x3).
+     Heat (Part A): vitamin C is lost first order in the 95-100 C bath (k 0.020-0.032 per min, per student; the k values were set from class data for
+     boiled juice), slower while cooling on the bench; a hot flask put straight into ice cracks. Each student gets their own iodine strength, juice, tablet mass, powder label and content.
+     The powder label (60 or 90 mg per 14-18 g) is still the one calibrated below, so the drinks use under 2 mL of iodine; the manual expects 2-5 mL (a stronger powder).
      Calibrated to class data FA22–FA25 (n = 21 reports, 18 teams; no FA23/FA25 scans): juice/drink titrations need 0.1–1.5 mL (median 0.6); apple juice ~1/4 of orange juice, so apple/grape lowered to 0.15–0.30 mg/mL; tablet 15 mL, 10-min loss ~25 %, 30-min ~50 % already matched.
      Pure functions are tested by selfTest(). -->
 <style>
@@ -55,12 +54,14 @@ const inBuret = Buret.vol, primeFilm = Buret.primeFilm;
 const firstFill = (b, f, R) => Buret.firstFill(b, f, R, +rnd(0.12, 0.3).toFixed(3));
 const refill = Buret.refill;
 /* the flask: drops of excess iodine past the endpoint → what you see */
+/* how much blue is mixed into the picture for each shade: the endpoint is only a light color change */
+const TINT = k => k === .66 ? .34 : k === .82 ? .66 : k;
 function shade(t){ const E = S().env, ex = (t.eq - t.mgC) / (E.drop * E.f), vis = t.starchBoiled ? 1.2 : 0.4;
   if (ex <= vis) return {k: 0, label: 'no lasting blue', truth: TRUTH[0], ex};
-  if (ex <= vis + 1.6) return {k: .66, label: 'blue-black', truth: TRUTH[1], ex};
-  if (ex <= 5) return {k: .82, label: 'deep blue-black', truth: TRUTH[2], ex};
+  if (ex <= vis + 1.6) return {k: .66, label: 'light blue', truth: TRUTH[1], ex};
+  if (ex <= 5) return {k: .82, label: 'dark blue', truth: TRUTH[2], ex};
   return {k: .95, label: 'very dark blue-black', truth: TRUTH[3], ex}; }
-const TRUTH = ['short of the endpoint', 'the first lasting blue-black (the endpoint)', 'a little past the endpoint', 'overshot'];
+const TRUTH = ['short of the endpoint', 'the lightest color change that stays (the endpoint)', 'a little past the endpoint', 'overshot'];
 /* a fixed shuffle per student (seeded from the start time), so a pick list does not reshuffle on every redraw */
 function order(n, key){ let h = 2166136261; for (const ch of String(L.S.started) + key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--){ h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -71,36 +72,37 @@ const flashSecs = f => +(0.4 + 12 * Math.pow(clamp((f - 0.85) / 0.15, 0, 1), 2.2
 const leftAfter = (k, m, cool) => Math.exp(-k * (m + (cool === 'bench' ? 6 : cool === 'mesh' ? 0.75 : 0)));
 
 /* ======================= state ======================= */
-function fresh(){ const J = pick(JUICES), lab = pick([60, 90]), sv = pick([14, 16, 18]), O = JUICES[0], oc = +rnd(O.lo, O.hi).toFixed(4);
-  return {introSeen: false, env: {f: +rnd(6.3, 8.8).toFixed(3), drop: +rnd(0.045, 0.055).toFixed(4), tab: 100, tabMass: +rnd(0.32, 0.62).toFixed(3), boat: +rnd(1.8, 2.4).toFixed(3),
-      juice: {name: J.name, conc: +rnd(J.lo, J.hi).toFixed(4), c: J.c, vol: +(20 + rnd(-0.1, 0.1)).toFixed(2)}, dj: J === O ? null : {name: O.name, conc: oc, c: O.c, vol: 20.0, ref: +(oc * 20).toFixed(2)}, pow: {mg: lab, g: sv, act: +(lab / sv * rnd(1.0, 1.2)).toFixed(4)}, k: +rnd(0.020, 0.032).toFixed(4)},
+const freshHeat = () => ({set: false, smp: {key: 'H', pw: 0, pwRec: ''}, diss: false, early: null, on: false, fl: {D30: {m: 0, off: false, cool: null}}, cracked: []});
+function fresh(){ const J = pick(JUICES), lab = pick([60, 90]), sv = pick([14, 16, 18]);
+  return {introSeen: false, qv: 27, env: {f: +rnd(6.3, 8.8).toFixed(3), drop: +rnd(0.045, 0.055).toFixed(4), tab: 500, tabMass: +rnd(0.60, 0.72).toFixed(4), pairs: [rnd(-6, 6), rnd(-6, 6)], boat: +rnd(1.8, 2.4).toFixed(3),
+      juice: {name: J.name, conc: +rnd(J.lo, J.hi).toFixed(4), c: J.c, vol: +(20 + rnd(-0.1, 0.1)).toFixed(2)}, pow: {mg: lab, g: sv, act: +(lab / sv * rnd(1.0, 1.2)).toFixed(4)}, k: +rnd(0.020, 0.032).toFixed(4)},
     bur: {primes: 0, film: 0, lowered: false, filled: false, funnel: false, funnelSet: false, R: null, c: 0, bubble: 0, bubbleSet: false, fills: 0, lastFinal: null, fresh: true, dripDone: false},
-    tr: {B: [], Cj: [], Cp: [], D10: [], D30: []}, heat: {set: false, early: null, on: false, t: 0, fl: {D10: {m: 0, off: false, cool: null}, D30: {m: 0, off: false, cool: null}}, cracked: []},
+    tr: {B: [], Cj: [], Cp: [], D30: []}, heat: freshHeat(),
     curC: 'Cj'}; }
 const E = () => S().env, bur = () => S().bur;
 
 /* ======================= intro + safety ======================= */
 const SAF = Bench.choiceTable({key: 'saf', rows: [
-  {id: 'dcm', name: 'Where do you use methylene chloride, and where do its test tubes go?'},
+  {id: 'stn', name: 'Iodine gets on your skin or in your eyes. What does it do, and what do you do?'},
   {id: 'bur', name: 'How do you fill the buret with iodine solution?'},
-  {id: 'end', name: 'Where do the titration flasks and the iodine left in your buret go at the end?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({dcm: ['At my bench; down the drain', 'In the fume hood; halogenated waste', 'In the fume hood; non-halogenated organic waste'],
+  {id: 'end', name: 'Where do the titration flasks and the unused iodine from your buret go?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({stn: ['It stains and irritates: rinse my eyes with water for 15 minutes and tell the instructor', 'Nothing: iodine solution is harmless', 'It burns like a strong acid: neutralize it with base'],
       bur: ['On the ring stand at full height, standing on a stool', 'Lowered so the top is below eye level, with a small funnel that I remove after filling', 'Straight from the stock bottle with no funnel'],
-      end: ['Halogenated waste (never back into the stock bottle)', 'Down the drain with lots of water', 'Back into the iodine stock bottle']})[r.id],
-    want: r => ({dcm: 'In the fume hood; halogenated waste', bur: 'Lowered so the top is below eye level, with a small funnel that I remove after filling', end: 'Halogenated waste (never back into the stock bottle)'})[r.id],
-    why: r => ({dcm: {'At my bench; down the drain': 'CH₂Cl₂ vapor is harmful (a suspected carcinogen), and it is an organic halide: never down the drain.', 'In the fume hood; non-halogenated organic waste': 'CH₂Cl₂ contains chlorine, so it is halogenated waste.'},
+      end: ['Flasks: halogenated waste. Unused iodine: the “Leftover Iodine” container', 'Both down the drain with plenty of water', 'Flasks: halogenated waste. Unused iodine: back into the stock bottle']})[r.id],
+    want: r => ({stn: 'It stains and irritates: rinse my eyes with water for 15 minutes and tell the instructor', bur: 'Lowered so the top is below eye level, with a small funnel that I remove after filling', end: 'Flasks: halogenated waste. Unused iodine: the “Leftover Iodine” container'})[r.id],
+    why: r => ({stn: {'Nothing: iodine solution is harmless': 'It stains skin, clothing and benches, and it can irritate skin and eyes.', 'It burns like a strong acid: neutralize it with base': 'It is not a strong acid. Never put a base in your eyes.'},
       bur: {'On the ring stand at full height, standing on a stool': 'Never fill a buret over your head: a splash of iodine falls toward your eyes.', 'Straight from the stock bottle with no funnel': 'Without a funnel the iodine spills down the outside of the buret and onto the bench.'},
-      end: {'Down the drain with lots of water': 'The flasks hold iodine, which goes in the halogenated container.', 'Back into the iodine stock bottle': 'Never pour used iodine back: it could contaminate the whole stock.'}})[r.id],
-    right: r => ({dcm: 'Its vapors are harmful, and chlorine compounds go in the halogenated container.', bur: 'Filling below eye level keeps splashes away from your face; a funnel left in drips and changes your reading.', end: 'Iodine solutions go in the halogenated container.'})[r.id],
-    hints: r => [({dcm: 'Read Hazards: toxic vapors. Does CH₂Cl₂ contain a halogen?', bur: 'Read Hazards: buret safety.', end: 'Read the Waste Instructions.'})[r.id]]}]});
+      end: {'Both down the drain with plenty of water': 'Iodine does not go down the drain.', 'Flasks: halogenated waste. Unused iodine: back into the stock bottle': 'Never pour unused iodine back into the stock bottle. It has its own container.'}})[r.id],
+    right: r => ({stn: 'Wear gloves when you handle iodine solution, and wipe up drips right away.', bur: 'Filling below eye level keeps splashes away from your face; a funnel left in drips and changes your reading.', end: 'Add nothing else to the “Leftover Iodine” container.'})[r.id],
+    hints: r => [({stn: 'Read Hazards: staining and irritating reagent.', bur: 'Read Hazards: buret safety.', end: 'Read the Waste Instructions.'})[r.id]]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
-  <p>Vitamins are organic compounds the body needs in small amounts. In <b>Part A</b> you test which ones dissolve in water and which dissolve in methylene chloride (it stands in for fat). In <b>Parts B–D</b> you measure vitamin C with an iodine titration: vitamin C reacts 1:1 with I₂, and starch turns <b>blue-black</b> with the first iodine that has nothing left to react with.</p>
+  <p>Vitamins are organic compounds the body needs in small amounts. In <b>Part A</b> you heat a powdered drink. In <b>Part B</b> you standardize an iodine solution with a vitamin C tablet. In <b>Part C</b> you titrate a juice, the unheated drink, and the heated drink. Vitamin C reacts 1:1 with I₂, and starch turns <b>blue</b> with the first iodine that has nothing left to react with.</p>
   <p class="tip">You use <b>one buret</b> of iodine for every titration. Never drain it between titrations: the final reading of one is the initial reading of the next.</p>
   <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles on, gloves for iodine and CH₂Cl₂. Never taste the juices or tablets: they are lab chemicals.', 'good') + L.nextBtn('sol', 'Go to Part A') : ''}`;
+  ${SAF.done() ? fb('✅ Goggles on, gloves for iodine. Never taste the juice, drink, or tablets: they are lab materials.', 'good') + L.nextBtn('heat', 'Go to Part A') : ''}`;
   SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
-/* ======================= A. solubility ======================= */
+/* ======================= extra (optional): solubility, Part A of the older manual ======================= */
 const VIT = [
   {id: 'a', name: 'Vitamin A (softgel)', short: 'A', kind: 'oil', oil: '#f2c230', fat: true, prep: 'Pierce the softgel and squeeze out the oil'},
   {id: 'b', name: 'Vitamin B complex (tablet)', short: 'B complex', kind: 'bcx', fat: false, prep: 'Crush a tablet with the mortar and pestle'},
@@ -124,7 +126,7 @@ function solLook(v, col, R){ const mixed = R.val.mx === 1, set = (R.t.st || 0) >
   else if (v.kind === 'bcx'){ ly.push({mL: 2, c: mixed ? '#f7e15a' : Art.mix(WAT, '#f7e15a', .2), op: .65, cloud: mixed ? .2 : 0, cc: '#fbf3c4'}); ppt = {mL: mixed ? .1 : .3, c: mixed ? '#f6f1e2' : '#e7b53a'}; tag = mixed ? 'yellow all through' : 'yellow solid at bottom'; }
   else { ly.push({mL: col === 'w' ? 2 : 1.2, c: col === 'w' && mixed ? Art.mix(liq, '#f3c64a', .22) : liq, op: .6}); ppt = {mL: mixed && col === 'w' ? .22 : .28, c: '#f0b43c'}; tag = col === 'w' && mixed ? 'faint yellow, most powder stays' : 'yellow powder stays'; }
   return {tubes: [{layers: ly, ppt, solid, drops, px: col === 'w' ? 26 : 30, label: v.short, tag}], bottles: col === 'd' ? [['CH₂Cl₂', DCM]] : [], chips: col === 'd' ? ['🌀 fume hood'] : [], alt: `${v.name} in ${col === 'w' ? 'water' : 'methylene chloride'}: ${tag}.`}; }
-const SOL = Bench.grid({key: 'sol', rows: VIT, cols: [{id: 'w', name: 'Water (A.2)', short: 'A.2 water', reagent: '2 mL of water'}, {id: 'd', name: 'CH₂Cl₂ (A.3)', short: 'A.3 CH₂Cl₂', reagent: '20 drops of CH₂Cl₂, in the fume hood'}],
+const SOL = Bench.grid({key: 'sol', rows: VIT, cols: [{id: 'w', name: 'Water', short: 'Water', reagent: '2 mL of water'}, {id: 'd', name: 'CH₂Cl₂', short: 'CH₂Cl₂', reagent: '20 drops of CH₂Cl₂, in the fume hood'}],
   skip: (r, c) => c.id === 'd' && (r.kind === 'vc' || r.kind === 'bcx'),
   steps: (r, c) => [{id: 'p', kind: 'do', label: c.id === 'w' ? r.prep : 'In the fume hood: ' + r.prep.toLowerCase()}, {id: 's', kind: 'do', label: `Put a pinch in a ${c.id === 'w' ? 'labeled' : 'clean, dry'} tube and add ${c.id === 'w' ? '2 mL of water' : '20 drops of CH₂Cl₂'}`},
     {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Mix well (flick the tube)', 1], ['Leave it standing', 0]]}, {id: 'st', kind: 'wait', label: 'Let it settle', secs: 15, need: 30}],
@@ -143,11 +145,16 @@ const FUN = {a: 'Vision in dim light (night vision)', b: 'Coenzymes for energy m
 const CLS = Bench.choiceTable({key: 'cls', rows: VIT, cols: [
   {id: 'k', name: 'Water- or fat-soluble?', choice: ['Water-soluble', 'Fat-soluble'], want: r => r.fat ? 'Fat-soluble' : 'Water-soluble', open: r => SOL.done(r, {id: 'w'}),
     why: r => r.fat ? {'Water-soluble': 'Its oil floated on water and dissolved in CH₂Cl₂.'} : {'Fat-soluble': r.kind === 'fol' ? 'It barely dissolved in water, but it did not dissolve in CH₂Cl₂ at all. Folic acid is a B vitamin.' : 'It dissolved in water.'},
-    right: r => r.fat ? 'Vitamins A, D, E and K are mostly hydrocarbon and are stored in body fat.' : 'B vitamins and vitamin C have many polar groups; extra leaves in the urine.', hints: () => ['Use your A.2 and A.3 results. The Introduction lists which letters are fat-soluble.']},
-  {id: 'f', name: 'A.4 Main function in the body', choice: Object.values(FUN), want: r => FUN[r.id], why: r => Object.fromEntries(VIT.filter(v => v.id !== r.id).map(v => [FUN[v.id], `That is the main job of ${v.name.replace(/ \(.*\)$/, '')}. Check Table 1 for ${r.name.replace(/ \(.*\)$/, '')}.`])), hints: r => ['Use Table 1 and the Introduction (📋 References).', ({a: 'Too little causes night blindness.', b: 'Thiamine, riboflavin and niacin are coenzymes in oxidation reactions.', c: 'Too little causes scurvy: bleeding gums, slow-healing wounds.', d: 'Too little causes rickets in children.', e: 'It protects fats in membranes from oxidation.', f: 'Needed to make DNA bases; low levels cause anemia.'})[r.id]]}]});
-function renderSol(el){ SOL.render(el, `<h2>💊 A. Solubility of vitamins</h2><p class="tip">A.2: each vitamin in water. A.3 (fume hood): only the vitamins that did not dissolve in water, in methylene chloride. Tablet fillers can leave a little white solid; judge the vitamin itself.</p>`);
-  const d = document.createElement('div'); el.appendChild(d); d.innerHTML = `<h3>Water- or fat-soluble? A.4 functions</h3>${CLS.html()}${solDone() ? fb('✅ Part A done. Dispose of the CH₂Cl₂ tubes in the halogenated waste (Clean-up station).', 'good') + L.nextBtn('setup', 'Set up the buret') : ''}`; CLS.wire(d); L.wireGo(d); }
-const solDone = () => SOL.allDone() && CLS.done();
+    right: r => r.fat ? 'Vitamins A, D, E and K are mostly hydrocarbon and are stored in body fat.' : 'B vitamins and vitamin C have many polar groups; extra leaves in the urine.', hints: () => ['Use your results in water and CH₂Cl₂. The Introduction lists which letters are fat-soluble.']},
+  {id: 'f', name: 'Main function in the body', choice: Object.values(FUN), want: r => FUN[r.id], why: r => Object.fromEntries(VIT.filter(v => v.id !== r.id).map(v => [FUN[v.id], `That is the main job of ${v.name.replace(/ \(.*\)$/, '')}. Check Table 1 for ${r.name.replace(/ \(.*\)$/, '')}.`])), hints: r => ['Use Table 1 and the Introduction (📋 References).', ({a: 'Too little causes night blindness.', b: 'Thiamine, riboflavin and niacin are coenzymes in oxidation reactions.', c: 'Too little causes scurvy: bleeding gums, slow-healing wounds.', d: 'Too little causes rickets in children.', e: 'It protects fats in membranes from oxidation.', f: 'Needed to make DNA bases; low levels cause anemia.'})[r.id]]}]});
+const SAFX = Bench.choiceTable({key: 'safx', rows: [{id: 'dcm', name: 'Where do you use methylene chloride, and where do its test tubes go?'}],
+  cols: [{id: 'a', name: 'Your answer', choice: ['At my bench; down the drain', 'In the fume hood; halogenated waste', 'In the fume hood; non-halogenated organic waste'], want: () => 'In the fume hood; halogenated waste',
+    why: () => ({'At my bench; down the drain': 'CH₂Cl₂ vapor is harmful (a suspected carcinogen), and it is an organic halide: never down the drain.', 'In the fume hood; non-halogenated organic waste': 'CH₂Cl₂ contains chlorine, so it is halogenated waste.'}),
+    right: () => 'Its vapors are harmful, and chlorine compounds go in the halogenated container.', hints: () => ['Does CH₂Cl₂ contain a halogen?']}]});
+function renderSol(el){ if (!SAFX.done()){ el.innerHTML = `<h2>💊 Extra (optional): solubility of vitamins</h2><p class="tip">This is not in your manual, and your report does not need it. One safety question first.</p>${SAFX.html()}`; SAFX.wire(el); return; }
+  SOL.render(el, `<h2>💊 Extra (optional): solubility of vitamins</h2><p class="tip">Test each vitamin in water. Then test only the ones that did not dissolve in methylene chloride (it stands in for fat), in the fume hood. Tablet fillers can leave a little white solid; judge the vitamin itself.</p>`);
+  const d = document.createElement('div'); el.appendChild(d); d.innerHTML = `<h3>Water- or fat-soluble? Main functions</h3>${CLS.html()}${SOL.allDone() && CLS.done() ? '<h3>Clean-up for this station</h3>' + WSTX.html() : ''}${solDone() ? fb('✅ Done.', 'good') + (L.nextBtn('heat', 'Go to Part A') || L.nextBtn('setup', 'Set up the buret') || L.nextBtn('clean', 'Clean up')) : ''}`; CLS.wire(d); if (SOL.allDone() && CLS.done()) WSTX.wire(d, rer); L.wireGo(d); }
+const solDone = () => SOL.allDone() && CLS.done() && WSTX.done();
 
 /* ======================= buret scene ======================= */
 let dropAnim = 0, SLOW = false;
@@ -155,7 +162,7 @@ const isOpen = () => !!$('hF') && $('hF').getAttribute('aria-pressed') === 'true
 function sceneSVG(t){ const b = bur(), open = isOpen();
   const flask = t && t.ph !== 'prep' ? (K, g) => { const fx = g.x, fy = g.y, P = `M${fx - 9} ${fy - 58} v16 L${fx - 40} ${fy - 8} q-3 8 7 8 h66 q10 0 7 -8 L${fx + 9} ${fy - 42} v-16 z`, cl = K.clip(P), sh = shade(t), base = SAMP[t.key].color();
     let o = `<rect x="104" y="414" width="138" height="5" fill="#fff" stroke="#cbd5e1"/>` + K.shadow(fx, fy + 1, 42, 2.5);
-    const lv = fy - 2 - 30, col = Art.mix(base, BLUE, sh.k);
+    const lv = fy - 2 - 30, col = Art.mix(base, BLUE, TINT(sh.k));
     o += `<g clip-path="${cl}"><rect x="${fx - 46}" y="${lv}" width="92" height="${fy - lv + 2}" fill="${col}" opacity=".93"/>`;
     if (SAMP[t.key].cloud) for (let i = 0; i < 26; i++) o += `<circle cx="${fx - 34 + Bench.hr(i) * 68}" cy="${lv + 3 + Bench.hr(i + 40) * 26}" r=".9" fill="#94a3b8" opacity=".6"/>`;
     const f = flashLeft(t); if (f > 0 && sh.k === 0){ const n = clamp(t.flashD / 8, 0.25, 1); o += `<ellipse cx="${fx}" cy="${lv + 9}" rx="${(6 + 22 * n) * (0.6 + 0.4 * (1 - f))}" ry="${(3 + 6 * n) * (0.6 + 0.4 * (1 - f))}" fill="${BLUE}" opacity="${(0.8 * f * (0.45 + 0.55 * n)).toFixed(2)}"/>`; }
@@ -165,13 +172,13 @@ function sceneSVG(t){ const b = bur(), open = isOpen();
   return Buret.scene(b, {color: I2C, open, slow: SLOW, drop: performance.now() - dropAnim < 450, label: ['Iodine', 'solution'], flask, note: b.lowered && !b.funnelSet ? 'buret lowered: top below eye level' : '', alt}); }
 /* replace only the picture: the hands-on layer beside it (and a finger holding the stopcock) stays in place */
 const redraw = t => { const sc = $('scn'); if (!sc) return; const old = sc.querySelector(':scope > svg'), tmp = document.createElement('div'); tmp.innerHTML = sceneSVG(t); if (old) old.replaceWith(tmp.firstElementChild); else sc.innerHTML = tmp.innerHTML; };
-/* hands-on buret: tap the bottle to prime or drag it to the buret to fill, tap the funnel to remove it, tap or hold the stopcock,
+/* hands-on buret: tap the bottle or drag it to the buret to fill, tap the funnel to remove it, tap or hold the stopcock,
    tap the tip for one drop, tap the flask to swirl and watch, tap the buret to read it. Each one presses the step button. */
 function buretHands(root){ const sc = root.querySelector('#scn'); if (!sc || !L.scene) return;
-  L.scene(sc, [{box: [20, 320, 48, 98], label: 'Iodine bottle', tap: '#prm', verb: 'tap to prime with 3 mL', drag: [{to: [146, 0, 54, 90], btn: '#fill', label: 'the buret'}], below: true},
+  L.scene(sc, [{box: [20, 320, 48, 98], label: 'Iodine bottle', tap: '#fill', verb: 'tap or drag to fill the buret', drag: [{to: [146, 0, 54, 90], btn: '#fill', label: 'the buret'}], below: true},
     {box: [124, 96, 150, 32], label: 'Buret clamp', tap: '#low', verb: 'tap to lower it'},
     {box: [148, 0, 50, 26], label: 'Funnel', tap: ['#fOff', '#fOff2'], verb: 'tap to remove it', below: true},
-    {box: [154, 302, 38, 26], label: 'Stopcock', tap: ['#bub', '#drn', '#drn2'], verb: 'tap to open it briefly'},
+    {box: [154, 302, 38, 26], label: 'Stopcock', tap: ['#prm', '#bub', '#drn', '#drn2'], verb: 'tap to open it briefly'},
     {box: [154, 302, 38, 26], label: 'Stopcock', hold: '#hF'},
     {box: [163, 328, 20, 26], label: 'Tip', tap: '#d1', verb: 'tap for 1 drop'},
     {box: [126, 352, 94, 66], label: 'Flask', tap: '#wat', verb: 'tap to swirl and watch 20 s', below: true},
@@ -180,23 +187,23 @@ function buretHands(root){ const sc = root.querySelector('#scn'); if (!sc || !L.
 /* ======================= buret setup ======================= */
 const setupDone = () => { const b = bur(); return b.filled && b.funnelSet && b.bubbleSet && b.R >= 0; };
 function renderSetup(el){ const s = S(), b = s.bur, f = s.env.f;
-  const steps = [[b.primes >= 2 || b.filled, 'Prime (rinse) the buret 2 times with a small amount of iodine, about 3 mL each time. Drain each rinse into the waste beaker.'], [b.lowered, 'Lower the clamp so the top of the buret is below eye level.'], [b.filled, 'Close the stopcock, put a small funnel in the top, and fill to just below the 0.00 mark.'],
-    [b.funnelSet, 'Remove the funnel.'], [b.bubbleSet, 'Open the stopcock briefly over the waste beaker to fill the tip and push out any air.'], [setupDone(), 'The level must be below the 0.00 mark (it does not need to be exactly 0.00).']];
+  const steps = [[b.primes >= 1 || b.filled, 'Drain any water out of the buret, and close the stopcock.'], [b.lowered, 'Lower the buret so that you fill it below eye level.'], [b.filled, 'Use a funnel to add iodine solution, to about the 0 mark.'],
+    [b.funnelSet, 'Remove the funnel.'], [b.bubbleSet, 'Run a little into the waste beaker to fill the tip.'], [setupDone(), 'The level is just below the 0 mark. It does not need to be 0.00.']];
   const now = steps.findIndex(x => !x[0]); let ctl = '';
-  if (!b.filled) ctl = `<div class="btnrow">${b.primes < 2 ? `<button class="btn" id="prm">Prime with about 3 mL (${b.primes}/2)</button>` : ''}${!b.lowered ? `<button class="btn" id="low">Lower the buret clamp</button>` : ''}<button class="btn" id="fill">Fill with iodine (funnel in the top)</button></div>`;
+  if (!b.filled) ctl = `<div class="btnrow">${b.primes < 1 ? `<button class="btn" id="prm">Drain the water out and close the stopcock</button>` : ''}${!b.lowered ? `<button class="btn" id="low">Lower the buret clamp</button>` : ''}<button class="btn" id="fill">Fill with iodine (funnel in the top)</button></div>`;
   else if (!b.funnelSet) ctl = `<div class="btnrow">${shuf(['<button class="btn" id="fOff">Remove the funnel</button>', '<button class="btn" id="fOn">Leave the funnel in</button>'], 'fun').join('')}</div>`;
   else if (!b.bubbleSet) ctl = `<p class="tip">Look at the tip below the stopcock.</p><div class="btnrow">${shuf(['<button class="btn" id="bub">Open the stopcock briefly over the waste beaker</button>', '<button class="btn" id="nobub">Leave it: the tip looks fine</button>'], 'bub').join('')}</div>`;
   else if (!setupDone()) ctl = `<p class="tip">The meniscus is above the 0.00 mark, where there is no scale.</p><div class="btnrow"><button class="btn go" id="drn">Drain a little into the waste beaker</button></div>`;
-  el.innerHTML = `<h2>🧪 Set up the iodine buret</h2><p class="tip">B.2 and “Using One Buret for the Whole Lab”: this one buret serves every titration in Parts B, C and D.</p>
+  el.innerHTML = `<h2>🧪 B.4 Fill the buret</h2><p class="tip">One full buret of iodine solution is enough for all four titrations. Do not drain it between titrations.</p>
    <div class="bench"><div class="scene" id="scn">${sceneSVG(null)}</div><div class="ctl"><ol class="steps">${steps.map(([ok, tx], i) => `<li class="${ok ? 'ok' : i === now ? 'now' : ''}">${tx}</li>`).join('')}</ol>${ctl}${L.obsHTML('Follow the step list.')}</div></div>
    ${setupDone() ? fb('✅ The buret is ready. You will record the initial reading when you start the first titration.', 'good') + L.nextBtn('std', 'Go to Part B: Standardization') : ''}`;
   buretHands(el);
-  on('prm', () => { b.primes++; b.film = primeFilm(b.film, f); L.say(`Prime ${b.primes}: about 3 mL of iodine turned to wet the walls, then drained through the tip into the waste beaker.`, ''); save(); rer(); });
+  on('prm', () => { b.primes = 1; L.say('The water ran out into the waste beaker. The stopcock is closed.', 'ok'); save(); rer(); });
   on('low', () => { b.lowered = true; L.say('The buret is lowered: you will pour below eye level.', 'ok'); save(); rer(); });
   on('fill', () => { if (!b.lowered){ L.say('⚠️ The top of the buret is above your eyes. Never fill a buret over your head: lower the clamp first.', 'bad'); s.notes.push('Tried to fill the buret above eye level.'); save(); return; }
-    if (b.primes < 2) s.notes.push(`Buret: primed ${b.primes} time${b.primes === 1 ? '' : 's'} before filling (water left on the walls dilutes the iodine a little).`);
+    if (b.primes < 1) s.notes.push('Buret: filled without draining the water out first (the water dilutes the iodine a little).');
     firstFill(b, f, +rnd(-1.4, 2.0).toFixed(3)); b.funnel = true; b.fresh = true;
-    L.say(b.primes < 2 ? 'Filled. The walls were still wet with rinse water, and that water is now mixed into the iodine. Since every titration uses this same fill, it matters most if you refill later.' : 'Filled with iodine. The funnel is still in the top.', b.primes < 2 ? 'warn' : ''); save(); rer(); });
+    L.say(b.primes < 1 ? 'Filled. The water left in the buret is now mixed into the iodine. The funnel is still in the top.' : 'Filled with iodine. The funnel is still in the top.', b.primes < 1 ? 'warn' : ''); save(); rer(); });
   on('fOff', () => { b.funnel = false; b.funnelSet = true; L.say('Funnel removed, so it cannot drip into the buret during a titration.', 'ok'); save(); rer(); });
   on('fOn', () => { b.funnelSet = true; s.notes.push('Buret: the funnel was left in the top after filling.'); L.say('The funnel stays in. A few drops still clinging inside it can drip down later.', 'warn'); save(); rer(); });
   on('bub', () => { b.R = +(b.R + rnd(0.5, 1.2) + b.bubble).toFixed(3); b.bubble = 0; b.bubbleSet = true; L.say('Iodine rushed through the tip into the waste beaker and pushed the air out.', 'ok'); save(); rer(); });
@@ -205,56 +212,58 @@ function renderSetup(el){ const s = S(), b = s.bur, f = s.env.f;
 
 /* ======================= samples ======================= */
 const J = () => E().juice;
-/* Part D juice: the Part C juice if it is orange juice, otherwise the class orange juice (manual D.1: a high-vitamin-C juice) */
-const DJ = () => E().dj || J(), djOwn = () => !E().dj, dRef = () => djOwn() ? L.use('cj_mg', 0) : E().dj.ref;
 const SAMP = {
-  B: {name: 'Vitamin C tablet (100 mg)', short: 'tablet', cloud: 1, color: () => '#eef1f2', expect: () => E().tab / bur().c},
-  Cj: {name: 'Fruit juice', short: 'juice', cloud: 1, color: () => Art.mix(J().c, '#ffffff', .45), expect: () => J().conc * J().vol / bur().c},
-  Cp: {name: 'Powdered drink', short: 'powder', cloud: 0, color: () => '#f7c78a', expect: () => E().pow.act / bur().c},
-  D10: {name: 'Juice boiled 10 min', short: '10 min', cloud: 1, color: () => Art.mix(DJ().c, '#ffffff', .42), expect: () => DJ().conc * DJ().vol * .8 / bur().c},
-  D30: {name: 'Juice boiled 30 min', short: '30 min', cloud: 1, color: () => Art.mix(DJ().c, '#ffffff', .42), expect: () => DJ().conc * DJ().vol * .5 / bur().c}};
+  B: {name: 'Tablet powder', short: 'tablet', cloud: 1, color: () => '#eef1f2', expect: () => .1 * E().tab / E().tabMass / bur().c},
+  Cj: {name: 'Juice', short: 'juice', cloud: 1, color: () => Art.mix(J().c, '#ffffff', .45), expect: () => J().conc * J().vol / bur().c},
+  Cp: {name: 'Powdered drink, unheated', short: 'unheated', cloud: 0, color: () => '#f7c78a', expect: () => E().pow.act / bur().c},
+  D30: {name: 'Powdered drink, heated', short: 'heated', cloud: 0, color: () => '#f3c48c', expect: () => E().pow.act * .5 / bur().c}};
 /* prep steps: [id, label, kind ('do'|'pick'|'bal'), choices] */
 function prepOf(t){ const first = !S().tr[t.key].some(x => x !== t), heat = S().heat;
-  if (t.key === 'B') return [['lab', 'B.1 Read the label: mg of vitamin C in the tablet', 'do'], ...(first ? [['wt', 'Weigh the whole tablet', 'bal']] : []), ['cr', 'Crush the tablet with the mortar and pestle', 'do'],
-    ['tr', 'Transfer the powder to a 250-mL flask', 'pick', [['Rinse the mortar into the flask with a few mL of the 50 mL of water', 'rinse'], ['Pour the powder in; skip rinsing the mortar', 'dry']]],
-    ['w', 'Add the rest of the 50 mL of distilled water', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid and swirl to dissolve', 'do'], ['st', 'Add 10 drops of 1% starch', 'do'], ['pl', 'Set the flask on white paper under the buret', 'do']];
-  if (t.key === 'Cj') return [['fl', 'C.1 Pour the juice through two layers of cheesecloth (removes pulp)', 'do'], ['m', 'Measure 20.0 mL of juice into a clean 250-mL flask', 'do'], ['w', 'Add 30 mL of distilled water', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch', 'do'], ['pl', 'Set the flask on white paper under the buret', 'do']];
-  if (t.key === 'Cp') return [['lab', 'C.3 Read the label: mg vitamin C per serving and serving size', 'do'], ['wt', 'Weigh 1.00 g of the powder', 'bal'], ['w', 'Add 50 mL of distilled water and swirl until it dissolves', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch', 'do'], ['pl', 'Set the flask on white paper under the buret', 'do']];
-  return [...(heat.early === 'yes' ? [] : [['ac', 'D.4 Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch', 'do']]), ['pl', 'Set the flask on white paper under the buret', 'do']]; }
+  if (t.key === 'B') return [...(first ? [['lab', 'B.1 Read the label: mg of vitamin C in the tablet', 'do'], ['wt', 'Weigh the whole tablet', 'bal'], ['cr', 'Grind it to a powder with a mortar and pestle', 'do']] : []),
+    ['pw', 'B.2 Weigh about 100 mg (0.100 g) of the powder', 'bal'], ['w', 'B.3 Put the powder in a 250-mL flask and add 50 mL of distilled water', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch solution, and swirl', 'do'], ['pl', 'B.5 Set the flask on white paper under the buret', 'do']];
+  if (t.key === 'Cj') return [['m', 'C.1 Measure 20.0 mL of juice into a 250-mL flask', 'do'], ['w', 'Add 30 mL of distilled water', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch solution', 'do'], ['pl', 'C.2 Set the flask on white paper under the buret', 'do']];
+  if (t.key === 'Cp') return [['wt', 'C.3 Weigh about 1.00 g of the same powder', 'bal'], ['w', 'Put it in a 250-mL flask, add 50 mL of distilled water, and swirl until it dissolves', 'do'], ['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch solution', 'do'], ['pl', 'C.4 Set the flask on white paper under the buret', 'do']];
+  return [['ck', 'C.5 Check that the flask from A.5 is cool', 'do'], ...(heat.early === 'yes' ? [] : [['ac', 'Add 2 mL of 0.1 M acetic acid', 'do'], ['st', 'Add 10 drops of 1% starch solution', 'do']]), ['pl', 'Set the flask on white paper under the buret', 'do']]; }
 function newTrial(key){ const A = S().tr[key]; const t = {key, n: A.length + 1, status: 'active', ph: 'prep', step: 0, val: {}, mgC: 0, init: '', Ri: null, final: '', Rf: null, eq: 0, added: 0, swirl: false, unmix: 0, swirlT: 0, flashD: 0, end: '', ranOut: false, notes: [], drip: 0, starchBoiled: false, pw: 0, onPan: false, wRec: ''};
   A.push(t); save(); return t; }
 const cur = key => S().tr[key].find(t => t.status === 'active') || null;
 const kept = key => S().tr[key].filter(t => t.status === 'kept').slice(-1)[0] || null;
 const anyTitrating = () => Object.values(S().tr).some(A => A.some(t => t.status === 'active' && ['check', 'refill', 'init', 'titr', 'end'].includes(t.ph)));
 function setMg(t){ const e = E(), h = S().heat;
-  if (t.key === 'B') t.mgC = e.tab * (t.val.tr === 'dry' ? 1 - t.lost : 1);
+  if (t.key === 'B') t.mgC = t.pw * e.tab / e.tabMass;
   else if (t.key === 'Cj') t.mgC = J().conc * J().vol;
   else if (t.key === 'Cp') t.mgC = e.pow.act * t.pw;
-  else { const fl = h.fl[t.key]; t.mgC = DJ().conc * DJ().vol * leftAfter(e.k, fl.m, fl.cool); t.starchBoiled = h.early === 'yes'; } }
+  else { const fl = h.fl.D30; t.mgC = e.pow.act * h.smp.pw * leftAfter(e.k, fl.m, fl.cool); t.pwRec = h.smp.pwRec; t.starchBoiled = h.early === 'yes'; } }
 
 /* ======================= balance ======================= */
+/* two balances: the tablet and its 100 mg of powder on the analytical one (0.0001 g), the drink powder on the top-loading one (0.01 g).
+   BT is the sample being weighed: a trial, or S().heat.smp (key 'H') in Part A */
 let BT = null;
-const BAL = {id: 'bal', type: 'top', label: 'Mass', tareWarn: false, onLabel: 'Boat on the pan', putLabel: 'Put the weighing boat on the pan',
-  item: () => !BT ? 0 : E().boat + (BT.key === 'B' ? (BT.onPan ? E().tabMass : 0) : BT.pw),
-  onRecord: (raw, v, info) => { const t = BT, want = t.key === 'B' ? E().tabMass : t.pw;
-    if (Math.abs(v - want) > 0.015){ const tab = t.key === 'B';
-      return bmsg(Math.abs(v - want - E().boat) < 0.03 ? `That number includes the weighing boat. ${tab ? 'Take the tablet out' : 'Pour the powder back'}, press Tare (zero) with the empty boat on the pan, then ${tab ? 'put the tablet back in' : 'weigh the powder again'}.`
-        : tab && t.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the tablet in the boat. Take the tablet out, press Tare (zero) with the empty boat on the pan, then put the tablet back in.' : 'Put the sample in the boat first.', 'bad'); }
-    if (t.key === 'Cp' && (v < 0.95 || v > 1.05)) return bmsg('Weigh about 1.00 g (0.95–1.05 g). Tap powder in or take a little out.', 'bad');
-    t.wRec = raw; if (t.key === 'Cp') t.pwRec = raw; else S().tabRec = raw; advance(t); } };
-const bmsg = (h, k) => { const el = $('bf_bal'); if (el) el.innerHTML = fb(h, k); };
-function balCtl(t){ if (BT !== t){ const B0 = L.balanceState('bal'); if (B0){ B0.on = false; B0.tare = 0; B0.recent = []; } } BT = t; BAL.label = t.key === 'B' ? 'Mass of the whole tablet' : 'Mass of powder'; const B = L.balanceState('bal');
-  return `${L.balanceHTML(BAL)}<div class="btnrow">${t.key === 'B' ? `<button class="btn" id="tabIn">${t.onPan ? 'Take the tablet out of the boat' : 'Put the tablet in the boat'}</button>`
+const stepId = t => t.key === 'H' ? 'wt' : (prepOf(t)[t.step] || [])[0];
+const isTab = t => t.key === 'B' && stepId(t) === 'wt';
+const mkBal = (id, type) => ({id, type, label: 'Mass', tareWarn: false, onLabel: 'Boat on the pan', putLabel: 'Put the weighing boat on the pan',
+  item: () => !BT ? 0 : E().boat + (isTab(BT) ? (BT.onPan ? E().tabMass : 0) : BT.pw),
+  onRecord: (raw, v) => { const t = BT, tab = isTab(t), want = tab ? E().tabMass : t.pw, m = (h, k) => { const el = $('bf_' + id); if (el) el.innerHTML = fb(h, k); };
+    if (Math.abs(v - want) > (type === 'ana' ? 0.003 : 0.015)) return m(Math.abs(v - want - E().boat) < 0.03 ? `That number includes the weighing boat. ${tab ? 'Take the tablet out' : 'Pour the powder back'}, press Tare (zero) with the empty boat on the pan, then ${tab ? 'put the tablet back in' : 'weigh the powder again'}.`
+        : tab && t.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the tablet in the boat. Take the tablet out, press Tare (zero) with the empty boat on the pan, then put the tablet back in.' : 'Put the sample in the boat first.', 'bad');
+    if (t.key === 'B' && !tab && (v < 0.09 || v > 0.11)) return m('Weigh about 100 mg: 0.090–0.110 g. Tap powder in or take a little out.', 'bad');
+    if (t.key !== 'B' && (v < 0.95 || v > 1.05)) return m('Weigh about 1.00 g (0.95–1.05 g). Tap powder in or take a little out.', 'bad');
+    if (tab) S().tabRec = raw; else t.pwRec = raw; BT = null; if (t.key === 'H'){ save(); rer(); } else advance(t); }});
+const BALA = mkBal('bal', 'ana'), BALT = mkBal('balt', 'top');
+const balOf = t => t.key === 'B' ? BALA : BALT;
+let BTS = '';
+function balCtl(t){ const B = balOf(t), tab = isTab(t), sig = t.key + (t.n || 0) + stepId(t); if (BT !== t || BTS !== sig){ const B0 = L.balanceState(B.id); if (B0){ B0.on = false; B0.tare = 0; B0.recent = []; } } BT = t; BTS = sig; B.label = tab ? 'Mass of the whole tablet' : 'Mass of powder';
+  return `${L.balanceHTML(B)}<div class="btnrow">${tab ? `<button class="btn" id="tabIn">${t.onPan ? 'Take the tablet out of the boat' : 'Put the tablet in the boat'}</button>`
     : `<button class="btn" id="pS">Scoop powder in</button><button class="btn" id="pT">Tap in a little</button><button class="btn" id="pR" ${t.pw > 0 ? '' : 'disabled'}>Take a little out</button>`}</div>
-    <p class="tip">Press Tare (zero) with the empty boat on the pan. Add the sample. Then record exactly what the display shows.</p>`; }
-function wireBal(t){ L.wireBalance(BAL, rer); on('tabIn', () => { t.onPan = !t.onPan; save(); rer(); });
-  on('pS', () => { t.pw = +(t.pw + rnd(0.3, 0.5)).toFixed(3); save(); rer(); }); on('pT', () => { t.pw = +(t.pw + rnd(0.02, 0.06)).toFixed(3); save(); rer(); }); on('pR', () => { t.pw = Math.max(0, +(t.pw - rnd(0.03, 0.12)).toFixed(3)); save(); rer(); }); }
+    <p class="tip">Press Tare (zero) with the empty boat on the pan. Add the sample.${t.key === 'B' ? ' Close the doors for a steady reading.' : ''} Then record exactly what the display shows.${t.key === 'B' ? ' This balance reads in g: 100 mg ÷ 1000 = 0.100 g.' : ''}</p>`; }
+function wireBal(t){ const z = t.key === 'B' ? .1 : 1; L.wireBalance(balOf(t), rer); on('tabIn', () => { t.onPan = !t.onPan; save(); rer(); }); const set = v => { t.pw = Math.max(0, +v.toFixed(4)); save(); rer(); };
+  on('pS', () => set(t.pw + z * rnd(0.3, 0.5))); on('pT', () => set(t.pw + z * rnd(0.02, 0.06))); on('pR', () => set(t.pw - z * rnd(0.03, 0.12))); }
 
 /* ======================= one titration ======================= */
 let flashAt = 0;
 const flashLeft = t => { if (!t || !t.flashD || t.unmix > 0.04) return 0; const f = 1 - (performance.now() - flashAt) / (t.flashD * 1000); return f > 0 ? f : 0; };
 function noteFlash(t){ if (shade(t).k > 0) return; t.flashD = flashSecs(t.eq / Math.max(1e-9, t.mgC)); flashAt = performance.now(); }
-function shown(t){ const sh = shade(t); if (t.unmix > 0.04 && sh.k < 0.6) return 'blue-black spot under the tip (not swirled)'; if (sh.k === 0 && flashLeft(t) > 0) return 'blue flash, fading'; return sh.k ? sh.label : 'no lasting blue'; }
+function shown(t){ const sh = shade(t); if (t.unmix > 0.04 && sh.k < 0.6) return 'dark blue spot under the tip (not swirled)'; if (sh.k === 0 && flashLeft(t) > 0) return 'blue flash, fading'; return sh.k ? sh.label : 'no lasting blue'; }
 function flow(t, dv, fast){ const b = bur();
   const r = Buret.flow(b, dv, fast);
   if (r.bubbleOut){ t.notes.push('The air bubble in the buret tip came out during this titration.'); L.say('A bubble of air shot out of the tip as the iodine rushed out.', 'warn'); }
@@ -264,9 +273,9 @@ function flow(t, dv, fast){ const b = bur();
 function advance(t){ const P = prepOf(t), s = P[t.step]; t.step++; if (t.step >= P.length){ setMg(t); t.ph = 'check'; } save(); rer(); ctlInView(); }
 /* after Record the balance box goes away and the page gets shorter: iOS left the next step above the screen. Bring the controls' heading back. */
 function ctlInView(){ const h = document.querySelector('#station .bench .ctl h3'); if (!h) return; const r = h.getBoundingClientRect(); if (r.top < 40 || r.top > innerHeight * .7) scrollTo(0, Math.max(0, scrollY + r.top - 60)); }
-function prepSay(t, id){ return ({lab: t.key === 'B' ? 'The label says <b>100 mg</b> of vitamin C per tablet.' : `The label says <b>${E().pow.mg} mg</b> vitamin C per <b>${E().pow.g} g</b> serving.`, cr: 'Crushed to a fine powder.',
-  ac: t.key === 'B' ? 'Swirled. The tablet fillers leave it cloudy; that is fine, because only vitamin C reacts with iodine.' : 'Acetic acid added: slightly acidic slows the breakdown of vitamin C by air.', st: 'Starch added.', pl: 'The flask sits on white paper under the buret tip.',
-  fl: 'Pulp stays on the cheesecloth; the juice runs through.', m: 'Measured 20.0 mL of juice in the graduated cylinder and poured it in.', w: 'Water added.'})[id] || ''; }
+function prepSay(t, id){ return ({lab: `The label says <b>${E().tab} mg</b> of vitamin C in one tablet.`, cr: 'Ground to a fine powder.', ck: 'The flask is cool to the touch.',
+  ac: t.key === 'B' ? 'Swirled. Fillers may keep it cloudy. That is fine, because only vitamin C reacts with iodine.' : 'Acetic acid added. It slows the breakdown of vitamin C by oxygen in the air.', st: 'Starch added.', pl: 'The flask sits on white paper under the buret tip.',
+  m: 'Measured 20.0 mL of juice in the graduated cylinder and poured it in.', w: 'Water added.'})[id] || ''; }
 function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
   if (t.ph === 'prep'){ const s = P[t.step]; let c = '';
     if (s[2] === 'do') c = `<div class="btnrow"><button class="btn go" id="pd">${esc(s[1])}</button></div>`;
@@ -274,22 +283,22 @@ function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
     else c = balCtl(t);
     return `<ol class="steps">${P.map((p, i) => `<li class="${i < t.step ? 'ok' : i === t.step ? 'now' : ''}">${esc(p[1])}</li>`).join('')}</ol>${c}`; }
   if (t.ph === 'check'){ const left = 25 - b.R, exp = sm.expect();
-    return `<p><b>Before this titration:</b> the buret reads about ${(Math.round(b.R * 2) / 2).toFixed(1)} mL, so it holds about <b>${left.toFixed(1)} mL</b> above the 25-mL mark. ${t.key === 'B' ? 'A 100-mg tablet uses about 10–20 mL (Instructor Notes).' : 'A juice or drink sample uses much less than the tablet, often under 2 mL.'} It must hold at least 5 mL more than you expect to use.</p>
-     <div class="btnrow">${shuf(['<button class="btn" id="ckOK">Enough iodine: start</button>', '<button class="btn" id="ckRF">Refill from the same stock bottle first</button>'], 'ck').join('')}</div>`; }
+    return `<p><b>Before this titration:</b> the buret reads about ${(Math.round(b.R * 2) / 2).toFixed(1)} mL, so it holds about <b>${left.toFixed(1)} mL</b> above the 25-mL mark. ${t.key === 'B' ? 'The tablet powder uses about 8–13 mL.' : 'This sample uses much less than the tablet powder, often under 2 mL here.'} One full buret is enough for all four titrations. If you run low, call your instructor.</p>
+     <div class="btnrow">${shuf(['<button class="btn" id="ckOK">Enough iodine: start</button>', '<button class="btn" id="ckRF">Call my instructor and refill first</button>'], 'ck').join('')}</div>`; }
   if (t.ph === 'refill'){ if (b.funnel && !t.refilled) return '';
     return b.R < 0 ? `<p class="tip">The level is above 0.00. Drain a little into the waste beaker.</p><div class="btnrow"><button class="btn go" id="drn2">Drain a little into the waste beaker</button></div>`
       : `<div class="btnrow">${shuf(['<button class="btn" id="fOff2">Remove the funnel</button>', '<button class="btn" id="fOn2">Leave the funnel in</button>'], 'fun').join('')}</div>`; }
   if (t.ph === 'init'){ const can = b.lastFinal != null && !b.fresh;
     return `<p>Record the <b>initial buret reading</b> for this titration${can ? ` (no refill since your last final reading, <b>${esc(b.lastFinal)} mL</b>)` : ' (read the buret)'}.</p><div class="btnrow">${can ? `<button class="btn" id="useLast">Use my last final reading: ${esc(b.lastFinal)} mL</button>` : ''}<button class="btn" id="rdI">🔍 Read the buret</button></div>`; }
   if (t.ph === 'titr'){ if (t.ranOut) return fb('The iodine went below the 25-mL mark, where the buret has no scale. You cannot know how much went in. Never refill in the middle of a titration: refill now, then titrate a fresh sample.', 'bad') + `<div class="btnrow"><button class="btn go" id="redoT">Start a fresh sample</button></div>`;
-    return `<p class="tip">Initial reading: <b>${esc(t.init)} mL</b>. Swirl while you add. At first a blue flash fades right away. When it takes longer to fade, go one drop (or half a drop) at a time. The endpoint is the first blue-black that stays 20 s.</p>
+    return `<p class="tip">Initial reading: <b>${esc(t.init)} mL</b>. ${t.key === 'B' ? 'Add iodine while you swirl. When the color takes longer to fade, add one drop at a time.' : 'Add one drop at a time from the start while you swirl.'} Stop at the lightest color change that stays for 20 seconds.</p>
      <div class="gauges"><div class="g"><small>Flask looks</small><b id="gC">${esc(shown(t))}</b></div><div class="g"><small>Blue lasted</small><b id="gP">${blueTxt(t)}</b></div></div>
      <div class="btnrow"><button class="btn tog" id="swT" aria-pressed="${t.swirl}">${t.swirl ? '🔄 Swirling the flask: on' : '🔄 Start swirling the flask'}</button></div>
      <div class="grp">Stopcock (press and hold)</div><div class="btnrow"><button class="btn hold" id="hF" aria-pressed="false">Hold: open wide</button><button class="btn hold" id="hS" aria-pressed="false">Hold: drop by drop</button></div>
      <div class="btnrow"><button class="btn" id="d1">1 drop</button><button class="btn" id="dh">½ drop</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 20 s</button></div>
      <p class="live" id="live" aria-live="polite">${t.added ? soFar(t.added) : ''}</p>
      <div class="btnrow"><button class="btn" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button><button class="btn" id="redoT">Start a fresh sample</button></div>`; }
-  if (t.ph === 'end'){ const C = {end: 'Endpoint: the first blue-black that lasts 20 s', notyet: 'Not yet: no blue lasts', over: 'Overshot: darker than the first lasting blue-black'};
+  if (t.ph === 'end'){ const C = {end: 'Endpoint: the lightest color change that stays 20 s', notyet: 'Not yet: no color change stays', over: 'Too far: a very dark color'};
     return `<div class="gauges"><div class="g"><small>Flask looks</small><b>${esc(t.end)}</b></div><div class="g"><small>Readings</small><b>${esc(t.init)} → ${esc(t.final)} mL</b></div></div>
      <p><b>Your call from the flask:</b></p><div class="chips" role="group" aria-label="Your call from the flask">${shuf(Object.keys(C), 'call').map(v => `<button class="btn" data-call="${v}">${esc(C[v])}</button>`).join('')}</div>
      <p class="tip">Endpoint keeps this reading for your calculations. Not yet goes back to adding iodine. Overshot starts a fresh sample from your current buret reading (no need to drain or refill).</p>`; }
@@ -297,13 +306,11 @@ function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
 const soFar = v => v < 0.25 ? 'Added so far: a few drops' : 'Added so far: about ' + (Math.round(v * 2) / 2).toFixed(1) + ' mL';
 function blueTxt(t){ if (shade(t).k > 0) return 'has not faded'; if (t.unmix > 0.04) return 'has not faded (not mixed)'; if (!t.flashD) return '—'; return flashLeft(t) > 0 ? 'fading…' : t.flashD.toFixed(1) + ' s'; }
 function live(t){ const g = $('gC'); if (g) g.textContent = shown(t); const gp = $('gP'); if (gp) gp.textContent = blueTxt(t); const lv = $('live'); if (lv) lv.textContent = t.added ? soFar(t.added) : ''; redraw(t); }
-function redo(t, why){ L.stopHold(); t.status = 'redo'; if (why) t.notes.push(why); if (t.key === 'D10' || t.key === 'D30'){ const fl = S().heat.fl[t.key]; Object.assign(fl, {m: 0, off: false, cool: null}); S().heat.redo = (S().heat.redo || 0) + 1; }
+function redo(t, why){ L.stopHold(); t.status = 'redo'; if (why) t.notes.push(why); if (t.key === 'D30'){ const c = S().heat.cracked, n = (S().heat.redo || 0) + 1; S().heat = Object.assign(freshHeat(), {set: true, cracked: c, redo: n}); }
   else newTrial(t.key); save(); rer(); }
 function wireTrial(t){ const P = prepOf(t), b = bur(), s = S(), f = s.env.f;
   if (t.ph === 'prep'){ const st = P[t.step];
     on('pd', () => { const m = prepSay(t, st[0]); t.val[st[0]] = 1; advance(t); if (m) L.say(m, ''); });
-    document.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => { const v = st[3][+x.dataset.pp][1]; t.val[st[0]] = v; if (v === 'dry'){ t.lost = +rnd(0.03, 0.06).toFixed(3); t.notes.push('Did not rinse the mortar: some tablet powder stayed behind.'); } advance(t);
-      L.say(v === 'dry' ? 'A film of white powder is still stuck in the mortar.' : 'Rinsed: all of the powder is in the flask.', v === 'dry' ? 'warn' : 'ok'); });
     if (st[2] === 'bal') wireBal(t); return; }
   if (t.ph === 'check'){ const need = SAMP[t.key].expect() + 5;
     on('ckOK', () => { if (25 - b.R < need){ t.notes.push('Started a titration with less than 5 mL extra iodine in the buret.'); L.say(`⚠️ Only about ${(25 - b.R).toFixed(1)} mL is left above the 25-mL mark, less than 5 mL more than this sample needs. Refill before you start: never refill in the middle of a titration.`, 'warn'); save(); return; }
@@ -336,7 +343,7 @@ function wireTrial(t){ const P = prepOf(t), b = bur(), s = S(), f = s.env.f;
   if (t.ph === 'end'){ const sh = shade(t), drops = Math.max(0, Math.round(sh.ex - (t.starchBoiled ? 1.2 : 0.4)));
     document.querySelectorAll('[data-call]').forEach(x => x.onclick = () => { const c = x.dataset.call; t.call = c;
       if (c === 'notyet'){ t.notes.push(sh.k > 0 ? `Called “not yet” at ${t.final} mL when the flask was already ${sh.truth}, then kept titrating.` : `Read ${t.final} mL, called “not yet”, then kept titrating.`); t.final = ''; t.end = ''; t.ph = 'titr'; L.say('Back to the buret. Your next reading replaces this one.', ''); save(); rer(); return; }
-      if (c === 'over'){ if (sh.k > 0 && sh.k < .7) t.notes.push(`Called “overshot” at ${t.final} mL, but the flask was at the first lasting blue-black.`); else if (sh.k === 0) t.notes.push(`Called “overshot” at ${t.final} mL, but no blue lasted yet.`); redo(t, `Redone (called overshot; the flask looked ${t.end}).`); return; }
+      if (c === 'over'){ if (sh.k > 0 && sh.k < .7) t.notes.push(`Called “overshot” at ${t.final} mL, but the flask was at the lightest color change that stays.`); else if (sh.k === 0) t.notes.push(`Called “overshot” at ${t.final} mL, but no blue lasted yet.`); redo(t, `Redone (called overshot; the flask looked ${t.end}).`); return; }
       if (sh.k === 0) t.notes.push(`Kept a flask with no lasting blue (${sh.truth}): the volume is too small.`); else if (sh.k > .7) t.notes.push(`Kept a flask ${sh.truth} (about ${drops} extra drop${drops === 1 ? '' : 's'}): the mg of vitamin C is too high.`);
       t.status = 'kept'; L.say('Titration kept. Your next titration starts from this final reading.', ''); save(); rer(); }); } }
 function benchHTML(key, label){ let t = cur(key); const k = kept(key);
@@ -356,116 +363,113 @@ const sfv = raw => L.sigFigs(L.readNum(raw));
 const sfMul = t => () => { const n = Math.min(3, sfv(String(Math.abs(vol(t)).toFixed(2)))); return n >= 3 ? [3] : [n, 3]; };
 const KV = key => kept(key);
 const CALC = {
-  b_lab: {lab: 'B.1 mg of vitamin C in the tablet (label)', sci: false, tolAbs: 0, want: () => E().tab, hints: () => ['Read it off the label: the tablet is sold as 100 mg.']},
-  b_vol: {lab: 'Volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('B')), hints: () => ['Final reading − initial reading.'], wrong: v => Math.abs(v + vol(KV('B'))) < .02 ? 'Subtract the initial from the final, not the other way around.' : ''},
-  b_fac: {lab: 'B.4 Standardization factor (mg/mL)', sci: false, sf: [3], want: () => L.use('b_lab', E().tab) / L.use('b_vol', vol(KV('B'))), hints: () => ['mg vitamin C in the tablet ÷ mL iodine used.', 'Keep 3 significant figures.'], wrong: v => { const w = L.use('b_lab', 100) / L.use('b_vol', vol(KV('B'))); return Math.abs(v * w - 1) < 0.02 ? 'You divided mL by mg. The factor is mg per mL.' : ''; }},
+  b_lab: {lab: 'B.1 Vitamin C in the tablet, from the label (mg)', sci: false, tolAbs: 0, want: () => E().tab, hints: () => ['Read it off the label. The step list told you the number.']},
+  b_tm: {lab: 'B.1 Mass of the whole tablet (mg)', sci: false, tol: 0.002, want: () => +S().tabRec * 1000, hints: () => ['To change g to mg, multiply by 1000.'], wrong: v => Math.abs(v - +S().tabRec) < .001 ? 'That is in grams. Multiply by 1000.' : ''},
+  b_pm: {lab: 'B.2 Mass of powder used (mg)', sci: false, tol: 0.002, want: () => +(KV('B') || {}).pwRec * 1000, hints: () => ['To change g to mg, multiply by 1000.'], wrong: v => Math.abs(v - +(KV('B') || {}).pwRec) < .001 ? 'That is in grams. Multiply by 1000.' : ''},
+  b_vol: {lab: 'B.6 Volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('B')), hints: () => ['Final reading − initial reading.'], wrong: v => Math.abs(v + vol(KV('B'))) < .02 ? 'Subtract the initial from the final, not the other way around.' : ''},
+  b_vc: {lab: 'B.6 Vitamin C in the powder (mg)', sci: false, sf: [3], want: () => L.use('b_pm', 0) * L.use('b_lab', E().tab) / L.use('b_tm', 1), hints: () => ['Powder mass (mg) × label vitamin C (mg) ÷ whole tablet mass (mg).', 'Keep 3 significant figures.'], wrong: v => Math.abs(v - L.use('b_pm', 0)) < .5 ? 'That is the mass of the powder. Part of it is filler.' : ''},
+  b_fac: {lab: 'B.6 Standardization factor (mg/mL)', sci: false, sf: [3], want: () => L.use('b_vc', 0) / L.use('b_vol', vol(KV('B'))), hints: () => ['Vitamin C in the powder (mg) ÷ iodine used (mL).', 'Keep 3 significant figures.'], wrong: v => { const w = L.use('b_vc', 1) / L.use('b_vol', vol(KV('B'))); return Math.abs(v * w - 1) < 0.02 ? 'You divided mL by mg. The factor is mg per mL.' : ''; }},
   cj_vol: {lab: 'Juice: volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('Cj')), hints: () => ['Final − initial for the juice titration.']},
-  cj_mg: {lab: 'Juice: mg vitamin C in the sample', sci: false, sf: () => sfMul(KV('Cj'))(), want: () => L.use('cj_vol', vol(KV('Cj'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor (mg/mL).']},
-  cj_per: {lab: 'Juice: mg vitamin C per mL', sci: false, sf: () => sfMul(KV('Cj'))(), want: () => L.use('cj_mg', 0) / 20.0, hints: () => ['mg in the sample ÷ 20.0 mL of juice.']},
-  cp_lmg: {lab: 'Label: mg vitamin C per serving', sci: false, tolAbs: 0, want: () => E().pow.mg, hints: () => ['Read the label card.']},
-  cp_lg: {lab: 'Label: serving size (g)', sci: false, tolAbs: 0, want: () => E().pow.g, hints: () => ['Read the label card.']},
-  cp_vol: {lab: 'Powder: volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('Cp')), hints: () => ['Final − initial for the powder titration.']},
-  cp_mg: {lab: 'Powder: mg vitamin C in the sample', sci: false, sf: () => sfMul(KV('Cp'))(), want: () => L.use('cp_vol', vol(KV('Cp'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor.']},
-  cp_per: {lab: 'Powder: mg vitamin C per g', sci: false, sf: () => sfMul(KV('Cp'))(), want: () => L.use('cp_mg', 0) / +(KV('Cp') || {}).pwRec, hints: () => ['mg in the sample ÷ the grams of powder you weighed.']},
-  cp_exp: {lab: 'Expected mg vitamin C from the label', sci: false, sf: [2, 3], want: () => L.use('cp_lmg', E().pow.mg) / L.use('cp_lg', E().pow.g) * +(KV('Cp') || {}).pwRec, hints: () => ['(mg per serving ÷ grams per serving) × grams of powder you used.']}};
-['D10', 'D30'].forEach(k => { const lo = k.toLowerCase(), nm = k === 'D10' ? '10 min' : '30 min';
-  CALC[lo + '_vol'] = {lab: nm + ': volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV(k)), hints: () => ['Final − initial.']};
-  CALC[lo + '_mg'] = {lab: nm + ': mg vitamin C remaining', sci: false, sf: () => sfMul(KV(k))(), want: () => L.use(lo + '_vol', vol(KV(k))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor.']};
-  CALC[lo + '_des'] = {lab: nm + ': mg vitamin C destroyed', sci: false, tolAbs: 0.051, want: () => dRef() - L.use(lo + '_mg', 0), hints: () => [djOwn() ? 'mg in the unheated juice (C.5) − mg remaining after heating.' : `mg in the unheated orange juice (${E().dj.ref} mg, given at the top of Part D) − mg remaining after heating.`], wrong: v => v < 0 ? 'Destroyed should be positive: unheated − heated.' : ''};
-  CALC[lo + '_pct'] = {lab: nm + ': percent destroyed', sci: false, sf: [2, 3], tol: 0.012, want: () => L.use(lo + '_des', 0) / (djOwn() ? L.use('cj_mg', 1) : E().dj.ref) * 100, hints: () => [`mg destroyed ÷ mg before heating (${djOwn() ? 'C.5' : E().dj.ref + ' mg'}) × 100%.`]}; });
-CALC.q7j = {lab: 'Q.7 mL of juice for 75 mg', sci: false, sf: [2, 3], tol: 0.01, want: () => 75 / L.use('cj_per', 1), hints: () => ['75 mg ÷ (mg per mL of juice).']};
-CALC.q7p = {lab: 'Q.7 g of powder for 75 mg', sci: false, sf: [2, 3], tol: 0.01, want: () => 75 / L.use('cp_per', 1), hints: () => ['75 mg ÷ (mg per g of powder).']};
-const Q5 = {lab: 'Q.5 Extra drops of iodine past the endpoint make the calculated mg of vitamin C', choice: ['too high', 'too low', 'no different'], want: () => 'too high',
-  why: {'too low': 'Extra drops add to the volume read on the buret, and mg = mL × factor.', 'no different': 'The buret counts every drop that went in, even the extra ones.'}, right: 'The volume used is too large, and mg = mL × factor.', hints: () => ['Do extra drops make the volume read on the buret bigger or smaller?']};
-CALC.q5 = Q5;
+  cj_mg: {lab: 'C.6 Juice: vitamin C in the sample (mg)', sci: false, sf: () => sfMul(KV('Cj'))(), want: () => L.use('cj_vol', vol(KV('Cj'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor (mg/mL).']},
+  cj_per: {lab: 'C.6 Juice: vitamin C in 1 mL (mg/mL)', sci: false, sf: () => sfMul(KV('Cj'))(), want: () => L.use('cj_mg', 0) / 20.0, hints: () => ['mg in the sample ÷ 20.0 mL of juice.']},
+  cp_lmg: {lab: 'A.2 Vitamin C in one serving (mg)', sci: false, tolAbs: 0, want: () => E().pow.mg, hints: () => ['Read the label card.']},
+  cp_lg: {lab: 'A.2 Mass of one serving (g)', sci: false, tolAbs: 0, want: () => E().pow.g, hints: () => ['Read the label card.']},
+  cp_vol: {lab: 'Unheated: volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('Cp')), hints: () => ['Final − initial for the unheated drink.']},
+  cp_mg: {lab: 'C.6 Unheated: vitamin C in the sample (mg)', sci: false, sf: () => sfMul(KV('Cp'))(), want: () => L.use('cp_vol', vol(KV('Cp'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor.']},
+  cp_per: {lab: 'C.6 Unheated: vitamin C in 1 g (mg/g)', sci: false, sf: () => sfMul(KV('Cp'))(), want: () => L.use('cp_mg', 0) / +(KV('Cp') || {}).pwRec, hints: () => ['mg in the sample ÷ the grams of powder you weighed.']},
+  cp_exp: {lab: 'A.2 Expected vitamin C in 1 g (mg/g)', sci: false, sf: [2, 3], want: () => L.use('cp_lmg', E().pow.mg) / L.use('cp_lg', E().pow.g), hints: () => ['mg in one serving ÷ grams in one serving.'], wrong: v => { const w = E().pow.g / E().pow.mg; return Math.abs(v / w - 1) < .02 ? 'You divided g by mg. You want mg per 1 g.' : ''; }},
+  d30_vol: {lab: 'Heated: volume of iodine used (mL)', sci: false, dec: 2, want: () => vol(KV('D30')), hints: () => ['Final − initial for the heated drink.']},
+  d30_mg: {lab: 'C.6 Heated: vitamin C in the sample (mg)', sci: false, sf: () => sfMul(KV('D30'))(), want: () => L.use('d30_vol', vol(KV('D30'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor.']},
+  d30_per: {lab: 'C.6 Heated: vitamin C in 1 g (mg/g)', sci: false, sf: () => sfMul(KV('D30'))(), want: () => L.use('d30_mg', 0) / +(KV('D30') || {}).pwRec, hints: () => ['mg in the sample ÷ the grams of powder you weighed in A.3.']},
+  d_pct: {lab: 'C.6 Percent destroyed by heating (%)', sci: false, sf: [1, 2, 3], tol: 0.012, want: () => (L.use('cp_per', 1) - L.use('d30_per', 0)) / L.use('cp_per', 1) * 100, hints: () => ['(mg/g before heating − mg/g after heating) ÷ mg/g before heating × 100%.'], wrong: v => Math.abs(v - L.use('d30_per', 0) / L.use('cp_per', 1) * 100) < .6 ? 'That is the percent left. You want the percent destroyed.' : ''},
+  d_avg: {lab: 'C.7 Bench average (%)', sci: false, tolAbs: 0.6, want: () => (L.use('d_pct', 0) + pairPct(0) + pairPct(1)) / 3, hints: () => ['Add the three percents, and divide by 3.']}};
+/* C.7: two other pairs at the bench (simulated): the same 30-minute heating, with the scatter of a real titration */
+const pairPct = i => Math.round((1 - leftAfter(E().k, 30, 'mesh')) * 100 + E().pairs[i]);
+CALC.q7j = {lab: 'Q.1 mL of your juice that has 75 mg', sci: false, sf: [2, 3], tol: 0.01, want: () => 75 / L.use('cj_per', 1), hints: () => ['75 mg ÷ (mg per mL of juice).']};
 function nbRow(key){ const t = kept(key); return t ? `<tr><th>${esc(SAMP[key].name)}</th><td>${esc(t.init)}</td><td>${esc(t.final)}</td><td>${esc(t.end)}</td></tr>` : ''; }
-function notebook(){ const rows = ['B', 'Cj', 'Cp', 'D10', 'D30'].map(nbRow).join(''); return rows ? `<div class="panel nb"><h3>📓 Buret readings so far</h3><div class="tablewrap"><table><tr><th>Sample</th><th>Initial (mL)</th><th>Final (mL)</th><th>Flask at the end</th></tr>${rows}</table></div></div>` : ''; }
+function notebook(){ const rows = ['B', 'Cj', 'Cp', 'D30'].map(nbRow).join(''); return rows ? `<div class="panel nb"><h3>📓 Buret readings so far</h3><div class="tablewrap"><table><tr><th>Sample</th><th>Initial (mL)</th><th>Final (mL)</th><th>Flask at the end</th></tr>${rows}</table></div></div>` : ''; }
 
 /* ======================= B station ======================= */
-const bDone = () => !!kept('B') && L.calcAll(['b_lab', 'b_vol', 'b_fac']);
-function renderStd(el){ const {html} = benchHTML('B', 'B. Titrate the 100-mg vitamin C tablet'), k = kept('B');
-  el.innerHTML = `<h2>⚗️ B. Standardization of the iodine solution</h2><p class="tip">A tablet with a known amount of vitamin C tells you how many mg of vitamin C react with 1 mL of <b>your</b> iodine.</p>${html}${notebook()}
-   ${k ? `<div class="calcsec"><h3>B.4 Standardization factor</h3>${S().tabRec ? `<p class="tip">Whole tablet mass: ${esc(S().tabRec)} g (recorded, not used in the calculation).</p>` : ''}${L.cInput('b_lab')}${L.cInput('b_vol')}${L.cInput('b_fac')}</div>` : ''}
+const bDone = () => !!kept('B') && L.calcAll(['b_lab', 'b_tm', 'b_pm', 'b_vol', 'b_vc', 'b_fac']);
+function renderStd(el){ const {html} = benchHTML('B', 'B. Titrate the tablet powder'), k = kept('B');
+  el.innerHTML = `<h2>⚗️ B. Standardization of the iodine solution</h2><p class="tip">Powder from a tablet with a known amount of vitamin C tells you how many mg of vitamin C react with 1 mL of <b>your</b> iodine.</p>${html}${notebook()}
+   ${k ? `<div class="calcsec"><h3>B.6 Standardization factor</h3><p class="tip">Whole tablet: ${esc(S().tabRec)} g. Powder used: ${esc(k.pwRec)} g.</p>${['b_lab', 'b_tm', 'b_pm', 'b_vol', 'b_vc', 'b_fac'].map(x => L.cInput(x)).join('')}</div>` : ''}
    ${bDone() ? fb('✅ Standardized. Use this factor for every titration with this buret.', 'good') + L.nextBtn('anal', 'Go to Part C') : ''}`;
   wireBench('B'); L.wireCalc(el); }
 
 /* ======================= C station ======================= */
-const cKeys = ['cj_vol', 'cj_mg', 'cj_per', 'cp_lmg', 'cp_lg', 'cp_vol', 'cp_mg', 'cp_per', 'cp_exp'];
-const cDone = () => !!kept('Cj') && !!kept('Cp') && L.calcAll(cKeys);
-function renderAnal(el){ const s = S(), key = kept('Cj') ? (s.curC || 'Cj') : 'Cj';
-  const {html} = benchHTML(key, key === 'Cj' ? `C.1–C.2 Juice: ${J().name}` : 'C.3–C.4 Powdered drink');
-  el.innerHTML = `<h2>🍊 C. Vitamin C in a fruit juice and a powdered drink</h2><p class="tip">Sample type: <b>${esc(J().name)}</b> (store brand) and an orange drink powder (store brand). These need much less iodine than the tablet: go slowly.</p>
-   <div class="sampbar"><button class="btn ${key === 'Cj' ? 'primary' : ''}" id="sJ">Juice</button><button class="btn ${key === 'Cp' ? 'primary' : ''}" id="sP" ${kept('Cj') ? '' : 'disabled'}>Powdered drink</button></div>
-   ${key === 'Cp' ? `<div class="labelcard"><b>Nutrition facts (label)</b>Serving size ${E().pow.g} g<br>Vitamin C ${E().pow.mg} mg per serving</div>` : ''}
+const cKeys = ['cj_vol', 'cj_mg', 'cj_per', 'cp_vol', 'cp_mg', 'cp_per', 'd30_vol', 'd30_mg', 'd30_per', 'd_pct', 'd_avg'];
+const cDone = () => ['Cj', 'Cp', 'D30'].every(kept) && L.calcAll(cKeys) && L.discDone([, , QW[2]]);
+const labelCard = () => `<div class="labelcard"><b>Nutrition facts (label)</b>Orange drink powder, store brand<br>Serving size ${E().pow.g} g<br>Vitamin C ${E().pow.mg} mg per serving</div>`;
+function renderAnal(el){ const s = S(), ok = {Cj: true, Cp: !!kept('Cj'), D30: !!kept('Cp')}, key = ok[s.curC] ? s.curC : 'Cj', hot = key === 'D30' && !heated('D30') && !kept('D30');
+  const {html} = hot ? {html: fb('The heated drink is not ready. Heat and cool it in Part A first.', 'info') + L.nextBtn('heat', 'Go to Part A')} : benchHTML(key, {Cj: `C.1–C.2 Juice: ${J().name}`, Cp: 'C.3–C.4 Powdered drink, unheated', D30: 'C.5 Powdered drink, heated'}[key]);
+  const tab = (k, t) => `<button class="btn ${key === k ? 'primary' : ''}" data-ck2="${k}" ${ok[k] ? '' : 'disabled'}>${t}</button>`;
+  el.innerHTML = `<h2>🍊 C. Vitamin C in the juice and the powdered drink</h2><p class="tip">Your juice: <b>${esc(J().name)}</b>. These samples need much less iodine than the tablet powder: go slowly.</p>
+   <div class="sampbar">${tab('Cj', 'Juice')}${tab('Cp', 'Unheated drink')}${tab('D30', 'Heated drink')}</div>
    ${html}${notebook()}
-   ${kept('Cj') ? `<div class="calcsec"><h3>C.5 Juice</h3>${L.cInput('cj_vol')}${L.cInput('cj_mg')}${L.cInput('cj_per')}</div>` : ''}
-   ${kept('Cp') ? `<div class="calcsec"><h3>C.5 Powdered drink</h3><p class="tip">Powder used: ${esc(kept('Cp').pwRec)} g.</p>${L.cInput('cp_lmg')}${L.cInput('cp_lg')}${L.cInput('cp_vol')}${L.cInput('cp_mg')}${L.cInput('cp_per')}${L.cInput('cp_exp')}</div>` : ''}
-   ${cDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('heat', 'Go to Part D') : ''}`;
-  on('sJ', () => { s.curC = 'Cj'; save(); rer(); }); on('sP', () => { s.curC = 'Cp'; save(); rer(); });
-  wireBench(key); L.wireCalc(el); }
+   ${kept('Cj') ? `<div class="calcsec"><h3>C.6 Juice</h3>${L.cInput('cj_vol')}${L.cInput('cj_mg')}${L.cInput('cj_per')}</div>` : ''}
+   ${kept('Cp') ? `<div class="calcsec"><h3>C.6 Powdered drink, unheated</h3><p class="tip">Powder used: ${esc(kept('Cp').pwRec)} g.</p>${L.cInput('cp_vol')}${L.cInput('cp_mg')}${L.cInput('cp_per')}</div>` : ''}
+   ${kept('D30') ? `<div class="calcsec"><h3>C.6 Powdered drink, heated</h3><p class="tip">Powder used (A.3): ${esc(kept('D30').pwRec)} g.</p>${L.cInput('d30_vol')}${L.cInput('d30_mg')}${L.cInput('d30_per')}${L.cInput('d_pct')}</div>
+     ${L.cdone('d_pct') ? `<div class="calcsec"><h3>C.7 Compare</h3><p>Percent destroyed for the other pairs at your bench (simulated): <b>${pairPct(0)}%</b> and <b>${pairPct(1)}%</b>. Average them with yours.</p>${L.cInput('d_avg')}<p class="tip">Label (A.2): ${L.cv('cp_exp') || '—'} mg/g. Your unheated drink: ${L.cv('cp_per') || '—'} mg/g.</p>${L.discHTML(QW, [2])}</div>` : ''}` : ''}
+   <div id="cnext">${cNext()}</div>`;
+  el.querySelectorAll('[data-ck2]').forEach(b => b.onclick = () => { s.curC = b.dataset.ck2; save(); rer(); });
+  if (!hot) wireBench(key); L.wireCalc(el); if ($('ans2')) L.wireDisc(el, QW, () => { const n = $('cnext'); if (n){ n.innerHTML = cNext(); L.wireGo(n); } }); }
+const cNext = () => cDone() ? fb('✅ Part C done.', 'good') + L.nextBtn('clean', 'Clean up') : '';
 
-/* ======================= D station ======================= */
-const dKeys = ['d10_vol', 'd10_mg', 'd10_des', 'd10_pct', 'd30_vol', 'd30_mg', 'd30_des', 'd30_pct'];
-const heated = k => { const f = S().heat.fl[k]; return f.off && f.cool && f.cool !== 'ice'; };
-const dDone = () => !!kept('D10') && !!kept('D30') && L.calcAll(dKeys);
-function heatHTML(){ const h = S().heat, F = h.fl, need = k => !heated(k) && !kept(k);
-  if (!h.set) return `<p>D.1 Pour 20.0 mL of the ${djOwn() ? 'juice' : 'orange juice'} into each of two 250-mL flasks, add 50 mL of distilled water to each, and label them <b>10 min</b> and <b>30 min</b>.</p><div class="btnrow"><button class="btn go" id="dSet">Pour and label both flasks</button></div>`;
-  if (h.early == null) return `<p>Add the acetic acid and starch now?</p><div class="chips">${shuf(['<button class="btn" id="eN">Not yet: add them after heating (D.4)</button>', '<button class="btn" id="eY">Add the acetic acid and starch now</button>'], 'early').join('')}</div>`;
-  const rows = ['D10', 'D30'].filter(need).map(k => { const f = F[k];
-    return `<li><b>${k === 'D10' ? '10 min' : '30 min'} flask</b>: ${f.off ? `boiled ${f.m} min, ${f.cool ? (f.cool === 'ice' ? 'cracked' : 'cooled') : 'off the heat'}` : h.on ? `boiling, ${f.m} min` : 'on the hot plate, not boiling yet'}
-      ${h.on && !f.off ? `<button class="btn" id="off_${k}">Take it off the heat</button>` : ''}
-      ${f.off && !f.cool ? `<div class="chips">${shuf([`<button class="btn" data-cl="${k}|mesh">Wire mesh 1–2 min, then the ice bath</button>`, `<button class="btn" data-cl="${k}|ice">Straight into the ice bath</button>`, `<button class="btn" data-cl="${k}|bench">Leave it on the bench to cool</button>`], 'cool').join('')}</div>` : ''}</li>`; }).join('');
-  const anyOn = ['D10', 'D30'].some(k => need(k) && !F[k].off);
-  return `<ul class="steps" style="list-style:none;padding-left:0">${rows}</ul>${anyOn ? `<div class="btnrow">${h.on ? '<button class="btn go" id="b2">⏱ Boil 2 more minutes</button>' : '<button class="btn go" id="hOn">D.2 Heat until gently boiling</button>'}</div><p class="tip">Swirl now and then with flask tongs; point the openings away from everyone.</p>` : ''}`; }
-function renderHeat(el){ const h = S().heat, F = h.fl, ready = !!kept('Cj');
-  const tk = ['D10', 'D30'].find(k => heated(k) && !kept(k) && (k === 'D10' || kept('D10')));
-  const bh = tk ? benchHTML(tk, `D.4 Titrate the ${tk === 'D10' ? '10 min' : '30 min'} flask`) : null;
-  el.innerHTML = `<h2>🔥 D. Heat destruction of vitamin C</h2><p class="tip">${djOwn() ? 'Same juice as Part C.' : `Your ${esc(J().name.replace(/ \(.*\)/, '').toLowerCase())} has too little vitamin C to show the loss clearly, so use the class orange juice (from concentrate): the manual says to boil a juice with a high vitamin C content. Before heating, 20.0 mL of this orange juice holds <b>${E().dj.ref} mg</b> of vitamin C (class titration). Use this value in place of C.5 in D.5.`} Boil one flask 10 minutes and one 30 minutes, cool them quickly, then titrate them from your current buret reading.</p>
-   <div class="panel"><h3>Hot plate</h3>${heatHTML()}<div>${L.obsHTML('What you see on the hot plate shows here.')}</div></div>
-   ${!ready && ['D10', 'D30'].some(heated) ? fb('Titrate the unheated juice in Part C first, so you can compare.', 'info') : ''}
-   ${bh && ready ? bh.html : ''}${notebook()}
-   ${kept('D10') ? `<div class="calcsec"><h3>D.5 10 min</h3>${L.cInput('d10_vol')}${L.cInput('d10_mg')}${L.cInput('d10_des')}${L.cInput('d10_pct')}</div>` : ''}
-   ${kept('D30') ? `<div class="calcsec"><h3>D.5 30 min</h3>${L.cInput('d30_vol')}${L.cInput('d30_mg')}${L.cInput('d30_des')}${L.cInput('d30_pct')}</div>` : ''}
-   ${dDone() ? fb('✅ Part D done. Drain the buret into the halogenated waste (Clean-up).', 'good') + L.nextBtn('clean', 'Clean up') : ''}`;
-  on('dSet', () => { h.set = true; L.say(`Two flasks: 20.0 mL ${djOwn() ? 'juice' : 'orange juice'} + 50 mL water each, labeled 10 min and 30 min.`, ''); save(); rer(); });
+/* ======================= A station: heat the powdered drink ======================= */
+const heated = k => { const f = S().heat.fl.D30; return f.off && f.cool && f.cool !== 'ice'; };
+const aKeys = ['cp_lmg', 'cp_lg', 'cp_exp'];
+const aDone = () => (heated() || !!kept('D30')) && L.calcAll(aKeys);
+function heatHTML(){ const h = S().heat, f = h.fl.D30, W = w => `<p><b>Sample:</b> ${esc(h.smp.pwRec)} g of powder in 50 mL of water.${w}</p>`;
+  if (!h.set) return `<div class="btnrow"><button class="btn go" id="dSet">A.1 On the benchtop, heat about 250 mL of tap water in a 600-mL beaker to 95–100 °C</button></div>`;
+  if (!h.smp.pwRec) return `<h3>A.3 Weigh about 1.00 g of the powder</h3>${balCtl(h.smp)}`;
+  if (!h.diss) return W('') + `<div class="btnrow"><button class="btn go" id="dDis">Put it in a 125-mL flask, add 50 mL of distilled water, and swirl until it dissolves</button></div>`;
+  if (h.early == null) return W('') + `<p>Add the acetic acid and starch now?</p><div class="chips">${shuf(['<button class="btn" id="eN">Not yet: add them after heating (C.5)</button>', '<button class="btn" id="eY">Add the acetic acid and starch now</button>'], 'early').join('')}</div>`;
+  if (!h.on && !f.off) return W('') + `<div class="btnrow"><button class="btn go" id="hOn">A.4 Clamp the flask in the bath, with the bath water higher than the drink</button></div>`;
+  if (!f.off) return W(` In the bath: <b>${f.m} min</b>.`) + `<div class="btnrow"><button class="btn go" id="b2">⏱ Heat 5 more minutes</button><button class="btn" id="off_D30">Take it out of the bath</button></div><p class="tip">Heat it for 30 minutes. At the bench, you do Part B while you wait.</p>`;
+  if (!f.cool) return W(` Heated ${f.m} min.`) + `<p>A.5 Cool it:</p><div class="chips">${shuf(['<button class="btn" data-cl="D30|mesh">Wire mesh for 1–2 minutes, then the ice-water bath</button>', '<button class="btn" data-cl="D30|ice">Straight into the ice-water bath</button>', '<button class="btn" data-cl="D30|bench">Leave it on the bench to cool</button>'], 'cool').join('')}</div>`;
+  return W(` Heated ${f.m} min, and cooled. Save it for C.5.`); }
+function renderHeat(el){ const h = S().heat, f = h.fl.D30;
+  el.innerHTML = `<h2>🔥 A. Heat the powdered drink</h2><p class="tip">You heat one sample of the drink now. In Part C you compare it with an unheated sample.</p>
+   <h3>A.2 Read the label</h3>${labelCard()}<div class="calcsec">${aKeys.map(k => L.cInput(k)).join('')}</div>
+   <div class="panel"><h3>Hot water bath</h3>${heatHTML()}<div>${L.obsHTML('What you see shows here.')}</div></div>
+   ${aDone() ? fb('✅ Part A done.', 'good') + (L.nextBtn('setup', 'Go to Part B: fill the buret') || L.nextBtn('anal', 'Go to Part C')) : ''}`;
+  on('dSet', () => { h.set = true; L.say('The water bath is at 97 °C.', ''); save(); rer(); });
+  on('dDis', () => { h.diss = true; L.say('The powder dissolves to a clear orange drink.', ''); save(); rer(); });
   on('eN', () => { h.early = 'no'; save(); rer(); });
-  on('eY', () => { h.early = 'yes'; S().notes.push('Part D: added the acetic acid and starch before heating.'); L.say('The manual says not yet. Starch boiled for a long time in the acidic juice starts to break down into smaller pieces, which give a weaker blue with iodine. Add the starch after the flask is cool.', 'warn'); save(); rer(); });
-  on('hOn', () => { h.on = true; L.say('Both flasks are boiling gently.', ''); save(); rer(); });
-  on('b2', () => { ['D10', 'D30'].forEach(k => { if (!F[k].off && !heated(k) && !kept(k)) F[k].m += 2; }); save(); rer(); });
-  ['D10', 'D30'].forEach(k => on('off_' + k, () => { const want = k === 'D10' ? 10 : 30; F[k].off = true; if (F[k].m !== want) S().notes.push(`Part D: the ${want} min flask boiled ${F[k].m} min.`); if (['D10', 'D30'].every(x => F[x].off || heated(x) || kept(x))) h.on = false; save(); rer(); }));
-  el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const [k, c] = b.dataset.cl.split('|'); F[k].cool = c;
-    if (c === 'ice'){ h.cracked.push(k); S().notes.push(`Part D: the ${k === 'D10' ? '10' : '30'} min flask cracked in the ice bath.`); L.say('Crack! Very hot glass put straight into ice water cracked, and the juice spilled into the ice. Prepare that flask again and reboil it.', 'bad'); Object.assign(F[k], {m: 0, off: false, cool: null}); h.on = false; }
-    else if (c === 'bench'){ S().notes.push(`Part D: the ${k === 'D10' ? '10' : '30'} min flask cooled slowly on the bench.`); L.say('It cools slowly on the bench, and vitamin C keeps breaking down while it is hot.', 'warn'); }
-    else L.say('Cooled on the wire mesh, then in the ice bath until cool to the touch. Fast cooling stops the breakdown.', 'ok'); save(); rer(); });
-  if (bh && ready) wireBench(tk); L.wireCalc(el); }
+  on('eY', () => { h.early = 'yes'; S().notes.push('Part A: added the acetic acid and starch before heating.'); L.say('The manual says not yet. Starch heated for a long time in the acidic drink starts to break down into smaller pieces, which give a weaker blue with iodine.', 'warn'); save(); rer(); });
+  on('hOn', () => { h.on = true; L.say('The flask is clamped in the bath.', ''); save(); rer(); });
+  on('b2', () => { f.m += 5; save(); rer(); });
+  on('off_D30', () => { f.off = true; h.on = false; if (f.m !== 30) S().notes.push(`Part A: the drink was heated ${f.m} min.`); save(); rer(); });
+  el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const c = b.dataset.cl.split('|')[1]; f.cool = c;
+    if (c === 'ice'){ S().notes.push('Part A: the flask cracked in the ice-water bath.'); S().heat = Object.assign(freshHeat(), {set: true, cracked: h.cracked.concat('D30')}); L.say('Crack! Very hot glass put straight into ice water cracked, and the drink spilled into the ice. Weigh a new sample and heat it again.', 'bad'); }
+    else if (c === 'bench'){ S().notes.push('Part A: the flask cooled slowly on the bench.'); L.say('It cools slowly on the bench, and vitamin C keeps breaking down while it is hot.', 'warn'); }
+    else L.say('Cooled on the wire mesh, then in the ice-water bath until cool to the touch. Fast cooling stops the breakdown.', 'ok'); save(); rer(); });
+  if (h.set && !h.smp.pwRec) wireBal(h.smp); L.wireCalc(el); }
 
 /* ======================= clean-up ======================= */
-Bench.BINS.drain = Bench.BINS.drain || 'Down the drain';
-const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
-  {id: 'dcm', q: 'The test tubes with methylene chloride (A.3)', want: 'hal', because: 'CH₂Cl₂ is an organic halide.'},
-  {id: 'vw', q: 'Test tubes with only vitamins and water (A.2)', want: 'aq', because: 'no CH₂Cl₂ and no iodine, but vitamins are dissolved in the water. Only plain water goes down the drain.', why: {non: 'There is no CH₂Cl₂ in these tubes: vitamins in water go to aqueous waste.', drain: 'Only plain water goes down the drain. These tubes have vitamins dissolved in them.'}},
-  {id: 'fl', q: 'All titration flasks (Parts B, C and D)', want: 'hal', because: 'they contain iodine.', why: {aq: 'They hold iodine, and iodine solutions go in the halogenated container.', non: 'Iodine makes these halogenated waste.', drain: 'They hold iodine: never down the drain.'}},
-  {id: 'wb', q: 'The waste beaker you used to fill the tip (and prime the buret)', want: 'hal', because: 'it holds iodine solution.', why: {aq: 'Iodine solutions go in the halogenated container.'}},
-  {id: 'bu', q: 'The iodine left in your buret at the end (then rinse the buret with water)', want: 'hal', because: 'never pour leftover iodine back into the stock bottle.', why: {aq: 'Iodine solutions go in the halogenated container.'}},
-  {id: 'ju', q: 'Leftover juice and drink that never had iodine in it', want: 'aq', because: 'it has sugar, acids and vitamin C dissolved in it. Only plain water goes down the drain.', why: {non: 'There is no organic solvent here: juice and drink go to aqueous waste.', drain: 'Only plain water goes down the drain. Juice has sugar, acids and vitamin C dissolved in it.'}},
-  {id: 'tr', q: 'Cheesecloth, empty vitamin capsules, and used weighing boats', want: 'trash'}]});
-function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Drain the buret only now, when all of your titrations are done.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+Bench.BINS.drain = Bench.BINS.drain || 'Down the drain'; Bench.BINS.lfi = 'Container labeled “Leftover Iodine”';
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'lfi', 'trash', 'drain'], items: [
+  {id: 'fl', q: 'All titration flasks, and the waste beaker', want: 'hal', because: 'they contain iodine.', why: {aq: 'They hold iodine, and iodine solutions go in the halogenated container.', non: 'Iodine makes these halogenated waste.', drain: 'They hold iodine: never down the drain.', lfi: 'Only unused iodine from the buret goes in that container.'}},
+  {id: 'bu', q: 'The unused iodine from your buret', want: 'lfi', because: 'add nothing else to that container.', why: {hal: 'Unused iodine has its own labeled container.', drain: 'Iodine does not go down the drain.', aq: 'Unused iodine has its own labeled container.'}},
+  {id: 'ri', q: 'The first water you rinse the buret with', want: 'hal', because: 'it still holds a little iodine.', why: {lfi: 'Add nothing else to the “Leftover Iodine” container, not even rinse water.', drain: 'The first rinse still holds iodine.', aq: 'The first rinse still holds iodine.'}},
+  {id: 'ju', q: 'Leftover juice and powdered drink with no iodine in them', want: 'drain', because: 'with plenty of water.', why: {non: 'There is no organic solvent here. Check the Waste Instructions.', aq: 'Juice and drink with no iodine are not hazardous. Check the Waste Instructions.', hal: 'There is no iodine in them.'}},
+  {id: 'tr', q: 'Leftover tablet powder, weigh paper, and gloves', want: 'trash'}]});
+const WSTX = Bench.waste({key: 'wx', bins: ['hal', 'non', 'aq', 'solid', 'trash'], items: [
+  {id: 'dcm', q: 'The test tubes with methylene chloride', want: 'hal', because: 'CH₂Cl₂ is an organic halide.'},
+  {id: 'vw', q: 'Test tubes with only vitamins and water', want: 'aq', because: 'vitamins are dissolved in the water.', why: {non: 'There is no CH₂Cl₂ in these tubes.'}},
+  {id: 'cp', q: 'Empty vitamin capsules', want: 'trash'}]});
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">C.8 Drain the buret only now, when all of your titrations are done.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
 const QW = [
-  {t: 'Q.1', q: 'Which of the vitamins you tested are water-soluble? Which are fat-soluble?', hint: 'Use your Part A table.', ideas: [['water-soluble: B and C (and folic acid)', /\bB\b|\bC\b|folic/i], ['fat-soluble: A, D and E', /\bA\b|\bD\b|\bE\b/]], sample: 'Vitamin C, the B complex and folic acid are water-soluble. Vitamins A, D and E are fat-soluble. Their oils floated on water but dissolved in methylene chloride.'},
-  {t: 'Q.2', q: 'Use the polar or nonpolar structure of the vitamins to explain your results in Part A.', hint: 'Like dissolves like: –OH groups and hydrogen bonds versus long hydrocarbon parts.', ideas: [['polar –OH groups / hydrogen bonds', /polar|oh|hydrogen bond/i], ['nonpolar hydrocarbon', /nonpolar|non-polar|hydrocarbon/i]], sample: 'Vitamin C and the B vitamins have many polar –OH and N–H groups. These groups hydrogen bond with water, so they dissolve in water. Vitamins A, D and E are mostly long nonpolar hydrocarbon chains and rings. So they dissolve in the low-polarity CH₂Cl₂ instead.'},
-  {t: 'Q.3', q: 'Why do water-soluble vitamins need to be eaten more regularly than fat-soluble vitamins?', hint: 'Where does the extra go?', ideas: [['extra leaves in the urine', /urine|excret|flush/i], ['fat-soluble are stored in fat', /stor|fat/i]], sample: 'The body does not store much of the water-soluble vitamins. Extra amounts leave in the urine, so we must eat them often. Fat-soluble vitamins are stored in body fat and the liver.'},
-  {t: 'Q.4', q: 'Why did you titrate a vitamin C tablet (Part B) before the juice and powdered drink? Why not use the concentration printed on the iodine bottle?', hint: 'What happens to iodine solutions over time?', ideas: [['known amount → mg per mL', /known|100|factor|standard/i], ['iodine concentration changes', /evaporat|light|air|chang|decompos/i]], sample: 'The tablet has a known 100 mg of vitamin C. It tells me how many mg react with 1 mL of my iodine. The bottle label cannot be trusted. Iodine evaporates and reacts with light and air, so its concentration changes.'},
-  {t: 'Q.5', q: 'Explain your answer to Q.5 (extra drops of iodine after the endpoint).', hint: 'mg = mL × factor.', ideas: [['volume read too large', /volume|ml|more iodine/i], ['so mg too high', /high|more|larger|over/i]], sample: 'The extra drops make the volume of iodine on the buret too large. The mg of vitamin C is that volume times the factor. So the result is too high.'},
-  {t: 'Q.6', q: 'Which of your samples had more vitamin C? For the powdered drink, how did your result compare with the label?', hint: 'Compare your C.5 values, and your measured mg with the expected mg.', ideas: [['which sample had more', /juice|powder|drink/i], ['compare with the label', /label|expect/i]], sample: 'In my data the orange juice sample had more vitamin C than the powder sample. (An apple or grape juice sample can have less.) The powder had a little more vitamin C than the label said. Makers often do this so the product still meets the label after storage.'},
-  {t: 'Q.8', q: 'Does heating affect the vitamin C content of the juice? Compare the percent destroyed after 10 and after 30 minutes.', hint: 'Use your D.5 percents.', ideas: [['heating destroys vitamin C', /destroy|less|decreas|broke|lost|lower/i], ['30 min destroyed more than 10 min', /30|longer/i]], sample: 'Yes. Boiling destroyed vitamin C. About a fifth was gone after 10 minutes and about half after 30 minutes. The longer the heating, the more vitamin C is destroyed.'},
-  {t: 'Q.9', q: 'If vitamin C tablets are stored in a warm, humid bathroom cabinet, what might happen to their vitamin C content? Explain.', hint: 'Vitamin C is easily oxidized; heat and moisture speed reactions.', ideas: [['it decreases', /decreas|less|lose|break|degrad|destroy/i], ['oxidation sped by heat and moisture', /oxid|heat|warm|moist|humid|air/i]], sample: 'The vitamin C content would slowly go down. Air easily oxidizes vitamin C. Warmth and moisture speed up that breakdown.'},
-  {t: 'Q.10', q: 'If you want to keep most of the vitamin C in your vegetables, how should you prepare them?', hint: 'Short heating, little water.', ideas: [['short or no cooking', /raw|short|quick|less time|briefly|steam|microwave/i], ['little water / low heat', /water|steam|low|cover/i]], sample: 'Eat them raw, or cook them for a short time with little water (steam or microwave them). Heat destroys vitamin C. Vitamin C also dissolves into the cooking water.'}];
+  {t: 'Q.2', q: 'A patient with bleeding gums eats very few fruits and vegetables. Which vitamin could be missing? Explain why it must be eaten regularly, although vitamin A does not need to be eaten every day.', hint: 'Use Table 1. Where does extra vitamin C go? Where does extra vitamin A go?', ideas: [['vitamin C', /vitamin c|\bC\b|ascorbic/i], ['extra vitamin C is not stored: it leaves in the urine', /urine|not stored|water.?soluble|excret/i], ['vitamin A is fat-soluble and stored', /fat|stor/i]], sample: 'Vitamin C could be missing, because too little causes scurvy, with bleeding gums. Vitamin C is water-soluble. The body does not store much of it, and any extra leaves in the urine, so it must be eaten regularly. Vitamin A is fat-soluble, so the body stores it.'},
+  {t: 'Q.3', q: 'Use your Part C results to give a school kitchen two tips for keeping the vitamin C in its vegetables.', hint: 'What did 30 minutes of heat do? What does vitamin C dissolve in?', ideas: [['heat less (short time, or raw)', /raw|short|quick|less time|less heat|briefly|steam|microwave|low/i], ['a second tip: little water, serve soon, keep air out', /water|steam|cover|air|oxygen|serve|fresh|cold|soon|just before/i]], sample: 'Heating destroyed about half of the vitamin C in my drink in 30 minutes. First, cook the vegetables for a short time, or serve them raw. Second, use little water, because vitamin C dissolves in the cooking water.'},
+  {t: 'C.7', q: 'Is your unheated result close to the label? Give one reason they could differ.', hint: 'Compare your mg/g with A.2. Then think about the endpoint, the powder, and air.', ideas: [['close or not, compared with the label', /close|higher|lower|more|less|above|below|same|not/i], ['a reason', /endpoint|drop|extra|air|oxygen|light|old|stor|reading|mix|maker|added|small|volume|label/i]], sample: 'My result is a little higher than the label. The volume of iodine was small, so one extra drop past the endpoint makes a big difference. The maker may also add a little extra vitamin C, because some breaks down in storage.'}];
 const qNext = () => qsDone() ? L.nextBtn('det', 'See what really happened') : '';
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(QW, [0, 1, 2, 3])}${L.cInput('q5', 'Q.5 Extra drops of iodine after the juice endpoint make the calculated mg of vitamin C…')}${L.discHTML(QW, [4, 5])}<div class="calcsec"><h3>Q.7 RDA of 75 mg</h3>${L.cInput('q7j')}${L.cInput('q7p')}</div>${L.discHTML(QW, [6, 7, 8])}<div id="qnext">${qNext()}</div>`;
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2><div class="calcsec"><h3>Q.1 How much juice?</h3><p>The Recommended Dietary Allowance (RDA) for vitamin C is 75 mg per day for adult women and 90 mg per day for adult men. Using 75 mg, how many milliliters of your juice would meet it?</p>${L.cInput('q7j')}</div>${L.discHTML(QW, [0, 1])}<div id="qnext">${qNext()}</div>`;
   L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qNext(); L.wireGo(n); } }); L.wireCalc(el); }
-const qsDone = () => L.discDone(QW) && L.calcAll(['q5', 'q7j', 'q7p']);
+const qsDone = () => L.discDone(QW) && L.calcAll(['q7j']);
 
 /* ======================= lab detective ======================= */
 /* Opens only after the questions are done. Compares the student's readings and results with what the buret really delivered and
@@ -479,37 +483,36 @@ function trialTruth(t){ const st = t.added > 0 ? t.eq / t.added : bur().c, need 
   return {st, need, added: t.added, read, extra: (t.added - need) / E().drop, readErr: read - t.added}; }
 function readWhy(t){ const out = []; t.notes.forEach(n => { if (/bubble/.test(n)) out.push('the air bubble left the tip (counted in the reading, not delivered)'); if (/funnel left in the buret dripped/.test(n)) out.push('the funnel dripped iodine in after your initial reading');
   if (/eye not level/.test(n)) out.push('a reading taken with the eye not level'); if (/before the flask was swirled/.test(n)) out.push('the final reading taken before swirling'); }); return out; }
-function detHTML(){ const e = E(), b = bur(), keys = ['B', 'Cj', 'Cp', 'D10', 'D30'].filter(kept);
+function detHTML(){ const e = E(), b = bur(), keys = ['B', 'Cj', 'Cp', 'D30'].filter(kept);
   const rows = keys.map(k => { const t = kept(k), T = trialTruth(t), w = readWhy(t);
     return `<tr><td>${esc(SAMP[k].name)}</td><td>${f2(T.read)} mL</td><td>${f2(T.added)} mL</td><td>${f2(T.need)} mL</td><td>${T.extra < 0.5 ? 'none' : `about ${Math.round(T.extra)} drop${Math.round(T.extra) === 1 ? '' : 's'}`}</td></tr>${Math.abs(T.readErr) >= 0.03 ? `<tr><td colspan="5"><small>⚠️ Your reading differs from what left the buret by ${T.readErr > 0 ? '+' : '−'}${Math.abs(T.readErr).toFixed(2)} mL${w.length ? ': ' + esc(w.join('; ')) : ''}.</small></td></tr>` : ''}`; }).join('');
   const tB = kept('B'), sB = tB ? trialTruth(tB).st : NaN, tCj = kept('Cj'), lab = e.pow.mg / e.pow.g;
-  const d0 = djOwn() ? (tCj ? tCj.mgC : NaN) : DJ().conc * DJ().vol, des = k => kept(k) ? (1 - kept(k).mgC / d0) * 100 : NaN, res = [];
+  const h0 = S().heat, lost = kept('D30') ? (1 - kept('D30').mgC / (h0.smp.pw * e.pow.act)) * 100 : NaN, res = [];
   res.push(['Standardization factor', `${L.cv('b_fac') || '—'} mg/mL`, `${f2(sB)} mg/mL (what 1 mL of the iodine in your buret really reacted with)`, pctOff(numV('b_fac'), sB)]);
-  if (tB && tB.val.tr === 'dry') res.push(['Vitamin C really in the tablet flask', '100 mg (label)', `${tB.mgC.toFixed(1)} mg: some powder stayed in the mortar`, '']);
+  if (tB) res.push(['Vitamin C in the tablet powder', `${L.cv('b_vc') || '—'} mg`, `${tB.mgC.toFixed(1)} mg`, pctOff(numV('b_vc'), tB.mgC)]);
   res.push([`Juice: ${esc(J().name)}`, `${L.cv('cj_per') || '—'} mg/mL`, `${J().conc.toFixed(3)} mg/mL`, pctOff(numV('cj_per'), J().conc)]);
-  res.push(['Powdered drink', `${L.cv('cp_per') || '—'} mg/g`, `${e.pow.act.toFixed(1)} mg/g (the label promises ${lab.toFixed(1)} mg/g)`, pctOff(numV('cp_per'), e.pow.act)]);
-  res.push(['Destroyed by 10 min of boiling', `${L.cv('d10_pct') || '—'} %`, `${f2(des('D10'))} %`, '']); res.push(['Destroyed by 30 min of boiling', `${L.cv('d30_pct') || '—'} %`, `${f2(des('D30'))} %`, '']);
-  const st = [`You primed the buret ${b.primes} time${b.primes === 1 ? '' : 's'}${b.primes < 2 ? ', so the rinse water on the walls diluted the first fill a little' : ''}. The stock iodine was ${e.f.toFixed(2)} mg/mL; the iodine in your buret ended at ${b.c.toFixed(2)} mg/mL (${b.fills || 1} fill${(b.fills || 1) > 1 ? 's' : ''}).`];
+  res.push(['Powdered drink, unheated', `${L.cv('cp_per') || '—'} mg/g`, `${e.pow.act.toFixed(1)} mg/g (the label promises ${lab.toFixed(1)} mg/g)`, pctOff(numV('cp_per'), e.pow.act)]);
+  if (kept('D30')) res.push([`Destroyed by ${h0.fl.D30.m} min of heating`, `${L.cv('d_pct') || '—'} %`, `${f2(lost)} %`, '']);
+  const st = [`A little water on the walls of the buret diluted the first fill. The stock iodine was ${e.f.toFixed(2)} mg/mL; the iodine in your buret ended at ${b.c.toFixed(2)} mg/mL (${b.fills || 1} fill${(b.fills || 1) > 1 ? 's' : ''}).`];
   if ((b.fills || 1) > 1) st.push('A refill mixes fresh stock with what is left. So the strength can shift a little between titrations. You measured the factor only once. So a shift after Part B moves every later result the same way.');
-  else st.push('You used the same buret fill for every titration. So the iodine strength stayed the same from Part B to Part D. Any dilution is already part of your factor, so it does not change your results.');
-  const hn = S().heat; if (hn.early === 'yes') st.push('In Part D the starch was boiled with the acidic juice and partly broke down, so it gave a weaker blue and those endpoints came late.');
+  else st.push('You used the same buret fill for every titration. So the iodine strength stayed the same from Part B to Part C. Any dilution is already part of your factor, so it does not change your results.');
+  const hn = S().heat; if (hn.early === 'yes') st.push('In Part A the starch was heated with the acidic drink and partly broke down, so it gave a weaker blue and that endpoint came late.');
   return `<h3>Your titrations: what the buret really delivered</h3>${twrap(`<tr><th>Sample</th><th>Your volume (final − initial)</th><th>Really delivered</th><th>Needed for the exact endpoint</th><th>Past the endpoint</th></tr>${rows}`)}
-   <p class="tip">One drop is about ${e.drop.toFixed(3)} mL. The first blue-black that lasts is one drop or less past the exact endpoint; every extra drop makes the mg of vitamin C too high. The juice and drink often use under 2 mL, so even one drop past the endpoint is a large percent of the volume.</p>
+   <p class="tip">One drop is about ${e.drop.toFixed(3)} mL. The lightest color change that stays is one drop or less past the exact endpoint; every extra drop makes the mg of vitamin C too high. The juice and drink often use under 2 mL, so even one drop past the endpoint is a large percent of the volume.</p>
    <h3>Your results vs. the samples on your bench</h3>${twrap(`<tr><th><span class="sr">Result</span></th><th>Yours</th><th>True</th><th>Difference</th></tr>${res.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3] || ''}</td></tr>`).join('')}`)}
    <h3>Your buret</h3><ul>${st.map(x => `<li>${x}</li>`).join('')}</ul>`; }
 function techList(){ const s = S(), b = bur(), N = trialNotes(), has = re => N.some(n => re.test(n)), out = [], chk = (ok, g, bd) => out.push([!!ok, ok ? g : bd, g]);
-  chk(b.primes >= 2, 'Primed the buret twice before filling', `Primed the buret ${b.primes} time${b.primes === 1 ? '' : 's'}`);
+  chk(b.primes >= 1, 'Drained the water out of the buret before filling', 'Filled the buret without draining the water out');
   chk(!has(/above eye level/), 'Lowered the buret before filling', 'Tried to fill the buret above eye level');
   chk(!has(/funnel was left|funnel left in|funnel was left in after/), 'Removed the funnel after filling', 'Left the funnel in the buret');
   chk(!has(/air bubble was left/), 'Pushed the air bubble out of the tip', 'Left an air bubble in the tip');
   chk(!has(/less than 5 mL extra/) && !has(/below the 25-mL mark/), 'Kept enough iodine in the buret for every titration', 'Started a titration short of iodine or ran past 25 mL');
-  chk(!has(/Kept a flask/), 'Kept only flasks at the first lasting blue-black', 'Kept a flask that was past (or short of) the endpoint');
+  chk(!has(/Kept a flask/), 'Kept only flasks at the lightest color change that stays', 'Kept a flask that was past (or short of) the endpoint');
   chk(!has(/Called “/), 'Called every flask right (endpoint, not yet, overshot)', 'Called a flask “not yet” or “overshot” when it was not');
   chk(!has(/eye not level/), 'Read the buret with the eye level with the meniscus', 'Read the buret with the eye not level');
   chk(!has(/before the flask was swirled/), 'Swirled before reading the final volume', 'Read a final volume before swirling');
-  chk(!has(/Did not rinse the mortar/), 'Rinsed all of the tablet powder into the flask', 'Left tablet powder in the mortar');
-  chk(s.heat.early !== 'yes', 'Added acetic acid and starch after heating (D.4)', 'Added the starch before boiling');
-  chk(!has(/Part D: the \d+ min flask (boiled|cooled slowly|cracked)/), 'Boiled each flask the right time and cooled it fast and safely', 'Boiled a flask the wrong time, cooled it slowly, or cracked it in ice');
+  chk(s.heat.early !== 'yes', 'Added acetic acid and starch after heating (C.5)', 'Added the starch before heating');
+  chk(!has(/Part A: the (drink was heated|flask cooled slowly|flask cracked)/), 'Heated the drink for 30 minutes and cooled it fast and safely', 'Heated the drink the wrong time, cooled it slowly, or cracked the flask in ice');
   chk(!Object.keys(((s.waste || {}).w || {}).miss || {}).length, 'Sorted all waste the first time', 'Chose a wrong waste container at least once');
   return out; }
 const techHTML = () => { const T = techList(); return `<ul class="ideas">${T.map(([ok, tx]) => `<li>${ok ? '✅' : '⚠️'} ${esc(tx)}</li>`).join('')}</ul>${L.techLine(T)}`; };
@@ -521,46 +524,52 @@ const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 const cv = k => `${L.cv(k) || '—'}${L.SA(k)}`;
 const rd = (k, f) => { const t = kept(k); return t ? esc(t[f]) : '—'; };
 function trialNotes(){ const out = []; Object.values(S().tr).forEach(A => A.forEach(t => t.notes.forEach(n => out.push(`${SAMP[t.key].name} (${t.status}): ${n}`)))); return out.concat(S().notes); }
-function dataHTML(){ const K = kept('Cp'), h = S().heat;
-  return L.reportHeader('Data') + sec('A. Solubility of vitamins', SOL.table() + CLS.table())
-  + sec('B. Standardization', `<table><tr><th>B.1 mg vitamin C in tablet (label)</th><td>${cv('b_lab')} mg</td></tr><tr><th>Mass of the whole tablet</th><td>${esc(S().tabRec || '—')} g</td></tr><tr><th>B.2 Initial buret reading</th><td>${rd('B', 'init')} mL</td></tr><tr><th>B.3 Final buret reading</th><td>${rd('B', 'final')} mL</td></tr><tr><th>Flask at the final reading</th><td>${rd('B', 'end')}</td></tr></table>`)
-  + sec('C. Analysis of vitamin C', `<table><tr><th></th><th>Fruit juice</th><th>Powdered drink</th></tr><tr><th>Type and brand</th><td>${esc(J().name)}, store brand</td><td>Orange drink powder, store brand</td></tr><tr><th>C.1 / C.3 Amount used</th><td>20.0 mL</td><td>${K ? esc(K.pwRec) : '—'} g</td></tr>
-    <tr><th>C.2 / C.4 Initial reading</th><td>${rd('Cj', 'init')} mL</td><td>${rd('Cp', 'init')} mL</td></tr><tr><th>Final reading</th><td>${rd('Cj', 'final')} mL</td><td>${rd('Cp', 'final')} mL</td></tr><tr><th>C.3 Label</th><td>—</td><td>${cv('cp_lmg')} mg per ${cv('cp_lg')} g serving</td></tr></table>`)
-  + sec('D. Heat destruction', `<p>Juice boiled: ${esc(DJ().name)}${djOwn() ? ' (same as Part C)' : `, the class juice for Part D; ${E().dj.ref} mg vitamin C in 20.0 mL before heating (class titration)`}.</p><table><tr><th></th><th>10 minutes</th><th>30 minutes</th></tr><tr><th>Minutes boiled</th><td>${h.fl.D10.m}</td><td>${h.fl.D30.m}</td></tr><tr><th>D.4 Initial reading</th><td>${rd('D10', 'init')} mL</td><td>${rd('D30', 'init')} mL</td></tr><tr><th>Final reading</th><td>${rd('D10', 'final')} mL</td><td>${rd('D30', 'final')} mL</td></tr></table>`)
+const SC3 = ['Cj', 'Cp', 'D30'];
+function dataHTML(){ const h = S().heat, row = (n, f) => `<tr><th>${n}</th>${SC3.map(k => `<td>${f(k)}</td>`).join('')}</tr>`;
+  return L.reportHeader('Data')
+  + sec('A. Powdered drink label', `<table><tr><th>A.2 Brand and flavor</th><td>Orange drink powder, store brand</td></tr><tr><th>Vitamin C in one serving</th><td>${cv('cp_lmg')} mg</td></tr><tr><th>Mass of one serving</th><td>${cv('cp_lg')} g</td></tr><tr><th>Expected vitamin C in 1 g</th><td>${cv('cp_exp')} mg/g</td></tr><tr><th>A.4 Minutes in the bath</th><td>${h.fl.D30.m}</td></tr></table>`)
+  + sec('B. Standardization of the iodine solution', `<table><tr><th>B.1 Vitamin C in the tablet (label)</th><td>${cv('b_lab')} mg</td></tr><tr><th>B.1 Mass of the whole tablet</th><td>${esc(S().tabRec || '—')} g = ${cv('b_tm')} mg</td></tr><tr><th>B.2 Mass of powder used</th><td>${rd('B', 'pwRec')} g = ${cv('b_pm')} mg</td></tr><tr><th>B.4 Initial buret reading</th><td>${rd('B', 'init')} mL</td></tr><tr><th>B.5 Final buret reading</th><td>${rd('B', 'final')} mL</td></tr><tr><th>Flask at the final reading</th><td>${rd('B', 'end')}</td></tr></table>`)
+  + sec('C. Vitamin C in the juice and the powdered drink', `<table><tr><th></th><th>Juice: ${esc(J().name)}</th><th>Powdered drink, unheated</th><th>Powdered drink, heated</th></tr>${row('Amount of sample', k => k === 'Cj' ? '20.0 mL' : rd(k, 'pwRec') + ' g')}${row('Initial buret reading', k => rd(k, 'init') + ' mL')}${row('Final buret reading', k => rd(k, 'final') + ' mL')}${row('Flask at the final reading', k => rd(k, 'end'))}</table>`)
+  + (SOL.allDone() ? sec('Extra (optional): solubility of vitamins', SOL.table() + CLS.table()) : '')
   + sec('Technique notes', `<ul>${trialNotes().map(n => `<li>${esc(n)}</li>`).join('') || '<li>None.</li>'}</ul><p>Clean-up: ${WST.done() ? 'done.' : 'not finished.'}</p>`); }
 function calcHTML(){ return L.reportHeader('Calculations, Results and Questions')
-  + sec('B.4 Standardization', `<p>Volume used: ${cv('b_vol')} mL. Factor = ${cv('b_lab')} mg ÷ ${cv('b_vol')} mL = <b>${cv('b_fac')} mg/mL</b></p>`)
-  + sec('C.5', `<table><tr><th></th><th>Fruit juice</th><th>Powdered drink</th></tr><tr><th>Volume of iodine used</th><td>${cv('cj_vol')} mL</td><td>${cv('cp_vol')} mL</td></tr><tr><th>mg vitamin C in sample</th><td>${cv('cj_mg')} mg</td><td>${cv('cp_mg')} mg</td></tr><tr><th>mg per mL juice / per g powder</th><td>${cv('cj_per')} mg/mL</td><td>${cv('cp_per')} mg/g</td></tr><tr><th>Expected from the label</th><td>—</td><td>${cv('cp_exp')} mg</td></tr></table>`)
-  + sec('D.5', `<table><tr><th></th><th>10 minutes</th><th>30 minutes</th></tr><tr><th>Volume used</th><td>${cv('d10_vol')} mL</td><td>${cv('d30_vol')} mL</td></tr><tr><th>mg remaining</th><td>${cv('d10_mg')} mg</td><td>${cv('d30_mg')} mg</td></tr><tr><th>mg destroyed</th><td>${cv('d10_des')} mg</td><td>${cv('d30_des')} mg</td></tr><tr><th>Percent destroyed</th><td>${cv('d10_pct')} %</td><td>${cv('d30_pct')} %</td></tr></table>`)
-  + sec('Q.5 and Q.7', `<p>Q.5: ${cv('q5')}. Q.7: ${cv('q7j')} mL of juice or ${cv('q7p')} g of powder for 75 mg.</p>`) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+  + sec('B.6 Standardization', `<p>Volume of iodine used: ${cv('b_vol')} mL.</p><p>Vitamin C in the powder = ${cv('b_pm')} mg × ${cv('b_lab')} mg ÷ ${cv('b_tm')} mg = <b>${cv('b_vc')} mg</b></p><p>Factor = ${cv('b_vc')} mg ÷ ${cv('b_vol')} mL = <b>${cv('b_fac')} mg/mL</b></p>`)
+  + sec('C.6 Vitamin C', `<table><tr><th></th><th>Juice</th><th>Unheated drink</th><th>Heated drink</th></tr><tr><th>Volume of iodine used</th><td>${cv('cj_vol')} mL</td><td>${cv('cp_vol')} mL</td><td>${cv('d30_vol')} mL</td></tr><tr><th>Vitamin C in the sample</th><td>${cv('cj_mg')} mg</td><td>${cv('cp_mg')} mg</td><td>${cv('d30_mg')} mg</td></tr><tr><th>Vitamin C in 1 mL or 1 g</th><td>${cv('cj_per')} mg/mL</td><td>${cv('cp_per')} mg/g</td><td>${cv('d30_per')} mg/g</td></tr></table><p>Percent destroyed by heating: <b>${cv('d_pct')} %</b></p>`)
+  + sec('C.7 Compare', `<p>Other pairs (simulated): ${pairPct(0)}%, ${pairPct(1)}%. Bench average: ${cv('d_avg')} %.</p>`)
+  + sec('Q.1', `<p>${cv('q7j')} mL of juice has 75 mg.</p>`) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-const ALLC = Object.assign({}, SAF.calc, SOL.calc, CLS.calc, CALC);
-L.start({id: 'e14', code: 'Exp 14', title: 'Vitamins', key: 'chem3b.e14.v1', source: 'CHEM 3B Laboratory Manual',
-  blurb: 'Test which vitamins are water- or fat-soluble, standardize an iodine solution with a 100-mg vitamin C tablet, titrate a juice and a powdered drink, and measure how much vitamin C boiling destroys.', fresh, calc: ALLC,
+const ALLC = Object.assign({}, SAF.calc, SAFX.calc, SOL.calc, CLS.calc, CALC);
+/* work saved before the Spring 2027 manual: written answers move with their question, and boxes whose answer changed open again */
+(() => { const K = 'chem3b.e14.v1', map = {8: 1}, drop = /^(saf_|b_|cj_|cp_|d10_|d30_|q5|q7)/; try { const j = JSON.parse(localStorage.getItem(K)); if (!j || j.qv) return;
+  ['ans', 'ansAssist', 'ideaHint'].forEach(p => { const o = j[p] || [], n = []; Object.entries(map).forEach(([a, b]) => { if (o[a] != null) n[b] = o[a]; }); j[p] = n; });
+  Object.values(j.calc || {}).forEach(o => Object.keys(o || {}).forEach(k => { if (drop.test(k)) delete o[k]; })); delete j.waste; j.sent = null; j.qv = 27; localStorage.setItem(K, JSON.stringify(j)); } catch (e) {} })();
+try { const j = JSON.parse(localStorage.getItem('chem3b.e14.v1'));   /* the tablet, the drinks and the heating are different now: the titrations start again (the solubility work is kept) */
+  if (j && j.tr && j.tr.D10){ ['tr', 'heat', 'bur', 'env', 'tabRec', 'curC', 'notes', 'detSeen'].forEach(k => delete j[k]); localStorage.setItem('chem3b.e14.v1', JSON.stringify(j)); } } catch (e) {}
+L.start({id: 'e14', code: 'Exp 12', title: 'Vitamins', key: 'chem3b.e14.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Heat a powdered drink, standardize an iodine solution with a vitamin C tablet, titrate a juice and the drink, and find how much vitamin C the heat destroyed.', fresh, calc: ALLC,
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
-    {id: 'sol', title: 'A. Solubility', short: 'Water or CH₂Cl₂', done: solDone, open: () => SAF.done(), render: renderSol},
-    {id: 'setup', title: 'Buret setup', short: 'One buret', done: setupDone, open: () => SAF.done(), render: renderSetup},
-    {id: 'std', title: 'B. Standardize', short: '100-mg tablet', done: bDone, open: setupDone, render: renderStd},
-    {id: 'anal', title: 'C. Foods', short: 'Juice and powder', done: cDone, open: () => !!kept('B'), render: renderAnal},
-    {id: 'heat', title: 'D. Heat', short: 'Boiled juice', done: dDone, open: setupDone, render: renderHeat},
+    {id: 'heat', title: 'A. Heat', short: 'Powdered drink', done: aDone, open: () => SAF.done(), render: renderHeat},
+    {id: 'setup', title: 'B. Fill the buret', short: 'One buret', done: setupDone, open: () => SAF.done(), render: renderSetup},
+    {id: 'std', title: 'B. Standardize', short: 'Tablet powder', done: bDone, open: setupDone, render: renderStd},
+    {id: 'anal', title: 'C. Foods', short: 'Juice and drinks', done: cDone, open: () => !!kept('B'), render: renderAnal},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => !!kept('D30') && !!kept('Cp'), render: renderClean},
-    {id: 'qs', title: 'Questions', short: 'Q.1–Q.10', done: qsDone, open: () => cDone() && dDone(), render: renderQs},
-    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => cDone() && dDone() && qsDone(), render: renderDet},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'sol', 'setup', 'std', 'anal', 'heat', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then Part A and the buret setup. Part B opens when the buret is ready; you may start boiling the Part D flasks early.</li><li>You read the buret yourself. Your numbers are your own data, and your calculations use them.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.3', done: qsDone, open: () => cDone(), render: renderQs},
+    {id: 'sol', title: 'Extra: solubility', short: 'Optional', done: solDone, open: () => SAF.done(), render: renderSol},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => cDone() && qsDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'heat', 'setup', 'std', 'anal', 'clean', 'qs'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then Part A and the buret. Part B opens when the buret is ready. The Extra station is optional.</li><li>You read the buret yourself. Your numbers are your own data, and your calculations use them.</li><li>💡 gives hints. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
   report: {data: dataHTML, calc: calcHTML, summary: () => `factor ${L.cv('b_fac')} mg/mL (true ${E().f}); juice ${L.cv('cj_per')} mg/mL (true ${J().conc})`,
     payload: () => ({env: E(), tr: S().tr, heat: S().heat, notes: trialNotes(), as: L.S.calc.as, technique: techList()})},
   refs: `<div class="ref"><b>Vitamin C reacts with iodine (1 : 1)</b><figure class="rfig"><img src="../../img/ref/e14_vitc_oxidation.png" alt="Vitamin C (ascorbic acid), a five-membered ring with two OH groups on a C=C and a HOCH2CH(OH) side chain, plus I2 gives dehydroascorbic acid, in which those two OH groups have become C=O groups, plus 2 H+ and 2 I−." loading="lazy"><figcaption>Figure 1: Vitamin C is oxidized by iodine (it loses 2 H). Iodine is reduced to colorless I⁻.</figcaption></figure>
-     Starch + I₂ = blue-black; starch + I⁻ = no color. The first blue-black that lasts 20 s is the endpoint.</div>
-   <div class="ref"><b>Equations</b><br>Standardization factor (mg/mL) = mg vitamin C in tablet ÷ mL iodine used<br>mg vitamin C in sample = mL iodine used × factor<br>mg per mL of juice = mg in sample ÷ mL of juice<br>mg per g of powder = mg in sample ÷ g of powder<br>Expected mg from the label = (mg per serving ÷ g per serving) × g of powder used<br>% destroyed = mg destroyed ÷ mg before heating (C.5) × 100%</div>
-   <div class="ref"><b>Worked example</b><br>A 100-mg tablet uses 10.00 mL of iodine: factor = 100 mg ÷ 10.00 mL = 10.0 mg/mL. A juice sample that uses 1.50 mL of the same iodine holds 1.50 mL × 10.0 mg/mL = 15.0 mg of vitamin C.</div>
-   <div class="ref"><b>Table 2: how the parts fit together</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Part</th><th>Sample</th><th>What you find</th></tr><tr><td>A. Solubility</td><td>Vitamin tablets and capsules</td><td>Dissolves in water or in CH₂Cl₂?</td></tr><tr><td>B. Standardization</td><td>Vitamin C tablet (known: 100 mg)</td><td>mg vitamin C per 1 mL of iodine</td></tr><tr><td>C. Analysis</td><td>Juice and powdered drink (unknown)</td><td>mg vitamin C in each sample</td></tr><tr><td>D. Heat</td><td>Juice boiled 10 and 30 min</td><td>mg vitamin C destroyed by heat</td></tr></table></div></div>
-   <div class="ref"><b>Table 1: coenzyme functions and deficiency symptoms</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Vitamin</th><th>Coenzyme function</th><th>Deficiency</th></tr><tr><td>B₁ thiamine</td><td>Decarboxylation of α-keto acids</td><td>Beriberi (fatigue, nerve damage, heart failure)</td></tr><tr><td>B₂ riboflavin</td><td>Biological oxidation</td><td>Cracked lips, sore tongue and throat, dermatitis, anemia</td></tr><tr><td>B₃ niacin</td><td>Biological oxidation</td><td>Pellagra (scaly skin, diarrhea, mouth sores, mental disorders)</td></tr><tr><td>B₆ pyridoxine</td><td>Transamination</td><td>Dermatitis, fatigue, anemia, irritability</td></tr><tr><td>B₁₂ cobalamin</td><td>Methyl-group transfer (red blood cells, choline, purines)</td><td>Megaloblastic anemia, nerve damage</td></tr><tr><td>C ascorbic acid</td><td>Collagen synthesis, protein metabolism, iron absorption, wound healing</td><td>Scurvy (bleeding gums, slow-healing wounds)</td></tr><tr><td>Biotin</td><td>Carboxylation of pyruvate to oxaloacetate; fat and amino acid metabolism</td><td>Dermatitis, hair loss, fatigue, depression</td></tr></table></div></div>
-   <div class="ref"><b>Other vitamins in Part A</b> (Introduction and textbook)<br>Folic acid: making DNA bases and new red blood cells (low levels: anemia) · A: vision in dim light (too little: night blindness) · D: calcium absorption, bones (too little: rickets) · E: antioxidant that protects cell membranes</div>
-   <div class="ref"><b>Buret rules</b><br>Never drain between titrations. Keep 5 mL more than you need; refill before, never during, a titration. Read the bottom of the meniscus (or the top, the same way every time) to 0.01 mL with a white card behind it.</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: CH₂Cl₂ tubes, every titration flask, the waste beaker, leftover buret iodine. Aqueous waste: tubes with vitamins in water only, and leftover juice or drink with no iodine (only plain water goes down the drain). Trash: cheesecloth, capsules, weighing boats.</div>`,
-  sources: '<p>Procedure, tables and questions follow Experiment 14 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The iodine strength, juice and powder vitamin C content and the rate of heat destruction are set per student within realistic ranges; the endpoint model counts drops of excess iodine.</p>',
+     Starch + I₂ = blue; starch + I⁻ = no color. The endpoint is the lightest color change that stays for 20 seconds. The color varies, because the blue mixes with the color of the sample.</div>
+   <div class="ref"><b>Equations</b><br>g × 1000 = mg<br>Powder vitamin C (mg) = powder mass (mg) × label vitamin C (mg) ÷ whole tablet mass (mg)<br>Standardization factor (mg/mL) = powder vitamin C (mg) ÷ iodine solution used (mL)<br>Sample vitamin C (mg) = iodine solution used (mL) × factor<br>% destroyed = (mg/g before heating − mg/g after heating) ÷ mg/g before heating × 100%</div>
+   <div class="ref"><b>Worked example</b><br>A 500-mg tablet has a mass of 650 mg. 100 mg of its powder has 100 × 500 ÷ 650 = 76.9 mg of vitamin C. It uses 9.85 mL of iodine: factor = 76.9 mg ÷ 9.85 mL = 7.81 mg/mL. A 20.0-mL juice sample uses 1.10 mL: 1.10 mL × 7.81 mg/mL = 8.59 mg, or 0.430 mg/mL.</div>
+   <div class="ref"><b>Table 1: vitamins</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Vitamin</th><th>Dissolves in</th><th>Main function</th><th>Deficiency symptoms</th></tr><tr><td>B vitamins</td><td>Water</td><td>Coenzymes; making blood cells</td><td>Beriberi (B₁), pellagra (B₃)</td></tr><tr><td>C (ascorbic acid)</td><td>Water</td><td>Making collagen; healing wounds</td><td>Scurvy (bleeding gums)</td></tr><tr><td>A (retinol)</td><td>Fat</td><td>Vision, especially at night</td><td>Night blindness, dry eyes</td></tr><tr><td>D (calciferol)</td><td>Fat</td><td>Absorbing calcium for bones</td><td>Rickets in children</td></tr><tr><td>E (tocopherol)</td><td>Fat</td><td>Protecting cells from oxidation</td><td>Rare: nerve damage</td></tr><tr><td>K</td><td>Fat</td><td>Helping blood clot</td><td>Easy bruising, heavy bleeding</td></tr></table></div></div>
+   <div class="ref"><b>For the Extra station</b><br>B vitamins (thiamine, riboflavin, niacin) are coenzymes in oxidation reactions that release energy. Folic acid, also a B vitamin, is needed to make DNA and new red blood cells. E is an antioxidant that protects cell membranes.</div>
+   <div class="ref"><b>Buret rules</b><br>Do not drain the buret between titrations. The final reading of one is the initial reading of the next. Read the bottom of the meniscus (or the top, the same way every time) to 0.01 mL with a white card behind it.</div>
+   <div class="ref"><b>Waste</b><br>Halogenated waste: titration flasks, waste beaker, and first buret rinse. “Leftover Iodine” container: unused iodine from your buret, and nothing else. Drain, with plenty of water: leftover juice and powdered drink with no iodine. Trash: leftover tablet powder, weigh paper, and gloves.</div>`,
+  sources: '<p>Procedure, tables and questions follow Experiment 12 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). The Extra station comes from an older edition. The iodine strength, juice and powder vitamin C content and the rate of heat destruction are set per student within realistic ranges; the endpoint model counts drops of excess iodine.</p>',
   media: [{t: 'Read the Glassware', u: 'https://itsdrdan.github.io/sigfig/?topic=glass', k: 'sim', d: 'Practice reading a buret to 0.01 mL.'},
     {t: 'Titrate the Soda', u: 'https://itsdrdan.github.io/labpractical/?mode=vlab&labs=12b', k: 'sim', d: 'Another one-buret titration from CHEM 3A.'},
     {t: 'Titration lecture', u: 'https://itsdrdan.github.io/demos/?q=titration', k: 'lecture', d: 'Dr. Dan walks through a titration calculation.'},
@@ -570,18 +579,19 @@ L.start({id: 'e14', code: 'Exp 14', title: 'Vitamins', key: 'chem3b.e14.v1', sou
 window.selfTest = () => { const out = [], bad = m => out.push(m), e = E();
   const T = (mgC, eq) => ({mgC, eq, starchBoiled: false});
   if (shade(T(10, 9.9)).k !== 0) bad('before the endpoint: no lasting blue');
-  if (shade(T(10, 10 + e.drop * e.f)).truth !== TRUTH[1]) bad('one drop past = first lasting blue-black');
+  if (shade(T(10, 10 + e.drop * e.f)).truth !== TRUTH[1]) bad('one drop past = lightest lasting color');
   if (shade(T(10, 10 + 8 * e.drop * e.f)).truth !== 'overshot') bad('8 drops past = overshot');
   [0, 1, 3, 8].forEach(n => { if (/endpoint|past|overshot|stays/.test(shade(T(10, 10 + n * e.drop * e.f)).label)) bad('flask words name a verdict'); });
   const o1 = order(3, 'x'); if (o1.join() !== order(3, 'x').join() || [...o1].sort().join() !== '0,1,2') bad('seeded pick order');
   if (shade({mgC: 10, eq: 10 + 1 * e.drop * e.f, starchBoiled: true}).k !== 0) bad('boiled starch less sensitive');
   if (!(flashSecs(0.5) < 1 && flashSecs(0.99) > 8)) bad('flashes last longer near the endpoint');
   let f = 0; f = primeFilm(f, 7); f = primeFilm(f, 7); if (!(f > 6.8)) bad('two primes nearly replace the water film');
-  const b = {film: 0}; firstFill(b, 7, 0.5); if (!(b.c < 7 && b.c > 6.8)) bad('unprimed first fill diluted slightly');
+  const b = {film: 0}; firstFill(b, 7, 0.5); if (!(b.c < 7 && b.c > 6.8)) bad('first fill diluted slightly');
   if (!(leftAfter(0.025, 30, 'mesh') < leftAfter(0.025, 10, 'mesh') && leftAfter(0.025, 10, 'bench') < leftAfter(0.025, 10, 'mesh'))) bad('heat model');
   /* class data FA22–FA25: orange juice sample 5–25 mg (sim 7.6–10.4), apple juice median 3.5 mg (sim 3–6), 10-min loss median 25 %, 30-min 50 % */
   JUICES.forEach(j => { const lo = j.lo * 20, hi = j.hi * 20; if (/Orange/.test(j.name) ? !(lo >= 7 && hi <= 11) : !(lo >= 2.5 && hi <= 6.5)) bad('juice range off class data: ' + j.name); });
   if (!(1 - leftAfter(0.020, 10, 'mesh') > 0.15 && 1 - leftAfter(0.032, 10, 'mesh') < 0.32 && 1 - leftAfter(0.020, 30, 'mesh') > 0.42 && 1 - leftAfter(0.032, 30, 'mesh') < 0.65)) bad('heat loss off class data');
+  { const lo = .1 * 500 / .72 / 8.8 / 1, hi = .1 * 500 / .60 / 6.3; if (!(lo > 7.5 && hi < 13.5)) bad('tablet powder off the 8-13 mL in the manual'); }
   VIT.forEach(v => { if (solWant(v, 'w', 1) === WCH[0] && v.fat) bad('fat vitamin dissolved in water'); });
   if (solWant(VIT[2], 'w', 0) !== WCH[2]) bad('unmixed vitamin C looks undissolved');
   SOL.pairs().forEach(([r, c]) => { const k = SOL.kid(r, c); if (!L.cfg.calc[k]) bad('missing calc ' + k); [0, 1].forEach(m => { if (!(c.id === 'w' ? WCH : DCH).includes(solWant(r, c.id, m))) bad('want not in choices ' + k); }); });
@@ -595,11 +605,12 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 30; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 40; j++){ const b = q('[data-bdo]') || q('[data-bpick][data-bv="0"]') || q('[data-bnext]') || q('[data-bwait]'); if (!b) break; b.click(); } const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); } };
   const readDlg = () => { const d = q('#dlg'); if (!d.open) return; q('#rdIn').value = bur().R.toFixed(2); q('#rdRec').click(); };
-  const weigh = async t => { q('[data-bp="bal"]').click(); await sleep(50); q('[data-bz="bal"]').click(); await sleep(50);
-    if (t.key === 'B') click('#tabIn'); else { for (let i = 0; i < 20 && Math.abs(t.pw - 1) > 0.04; i++){ if (t.pw < 0.7) click('#pS'); else if (t.pw < 1) click('#pT'); else click('#pR'); } }
-    await sleep(1400); const v = q('#br_bal').textContent.replace(/[^\d.]/g, ''); q('#bi_bal').value = v; q('[data-br="bal"]').click(); await sleep(50); };
+  const weigh = async t => { const B = balOf(t).id, z = t.key === 'B' ? .1 : 1; q(`[data-bp="${B}"]`).click(); await sleep(50); q(`[data-bz="${B}"]`).click(); await sleep(50);
+    if (isTab(t)) click('#tabIn'); else { for (let i = 0; i < 30 && Math.abs(t.pw / z - 1) > 0.04; i++){ if (t.pw / z < 0.7) click('#pS'); else if (t.pw / z < 1) click('#pT'); else click('#pR'); } }
+    const db = q(`[data-bd="${B}"]`); if (db && L.balanceState(B).doors !== 'closed') db.click();
+    await sleep(1400); const v = q('#br_' + B).textContent.replace(/[^\d.]/g, ''); q('#bi_' + B).value = v; q(`[data-br="${B}"]`).click(); await sleep(50); };
   const titrate = async key => { let t = cur(key); if (!t){ click('#new_' + key); t = cur(key); }
-    for (let i = 0; i < 20 && t.ph === 'prep'; i++){ const P = prepOf(t)[t.step]; if (P[2] === 'bal') await weigh(t); else if (P[2] === 'pick') q('[data-pp="0"]').click(); else q('#pd').click(); }
+    for (let i = 0; i < 20 && t.ph === 'prep'; i++){ const P = prepOf(t)[t.step]; if (P[2] === 'bal') await weigh(t); else q('#pd').click(); }
     if (t.ph === 'check'){ if (25 - bur().R < SAMP[key].expect() + 5){ q('#ckRF').click(); for (let i = 0; i < 10 && t.ph === 'refill'; i++){ click('#drn2') || click('#fOff2'); } } else q('#ckOK').click(); }
     if (t.ph === 'init'){ if (!click('#useLast')){ q('#rdI').click(); readDlg(); } }
     if (!t.swirl) q('#swT').click();
@@ -607,13 +618,12 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), sleep 
     for (let i = 0; i < 80 && shade(t).k === 0; i++) q('#d1').click();
     q('#wat').click(); q('#rdF').click(); readDlg(); click('[data-call="end"]'); };
   L.go('intro'); solve();
-  grid('sol', 'the vitamin dissolved and spread its color, or the oil floated'); L.go('sol'); solve();
+  L.go('heat'); solve(); click('#dSet'); await weigh(S().heat.smp); click('#dDis'); click('#eN'); click('#hOn'); for (let i = 0; i < 6; i++) click('#b2'); click('#off_D30'); click('[data-cl="D30|mesh"]');
   L.go('setup'); for (let i = 0; i < 12 && !setupDone(); i++){ click('#prm') || click('#low') || click('#fill') || click('#fOff') || click('#bub') || click('#drn'); }
   L.go('std'); await titrate('B'); solve();
-  L.go('anal'); await titrate('Cj'); L.go('anal'); click('#sP'); await titrate('Cp'); solve();
-  L.go('heat'); click('#dSet'); click('#eN'); click('#hOn'); for (let i = 0; i < 22; i++){ click('#b2'); if (S().heat.fl.D10.m >= 10) click('#off_D10'); if (S().heat.fl.D30.m >= 30) click('#off_D30'); click('[data-cl="D10|mesh"]'); click('[data-cl="D30|mesh"]'); }
-  await titrate('D10'); L.go('heat'); await titrate('D30'); L.go('heat'); solve();
-  L.go('clean'); [['dcm', 'hal'], ['vw', 'aq'], ['fl', 'hal'], ['wb', 'hal'], ['bu', 'hal'], ['ju', 'aq'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
-  L.go('qs'); solve(); QW.forEach((_, i) => typeIn(q('#ans' + i), 'Vitamin B C folic acid A D E polar OH hydrogen bond nonpolar hydrocarbon urine stored fat known 100 factor iodine evaporates light air volume ml high more juice powder label expect destroyed less 30 longer oxidized heat moist raw steam briefly water.')); solve(); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
+  L.go('anal'); await titrate('Cj'); L.go('anal'); click('[data-ck2="Cp"]'); await titrate('Cp'); click('[data-ck2="D30"]'); await titrate('D30'); solve(); typeIn(q('#ans2'), 'It is a little higher than the label, maybe one extra drop past the endpoint.');
+  L.go('clean'); [['fl', 'hal'], ['bu', 'lfi'], ['ri', 'hal'], ['ju', 'drain'], ['tr', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('sol'); solve(); grid('sol', 'the vitamin dissolved and spread its color, or the oil floated'); L.go('sol'); solve(); [['dcm', 'hal'], ['vw', 'aq'], ['cp', 'trash']].forEach(([a, b]) => click(`[data-wst="${a}|${b}"]`));
+  L.go('qs'); solve(); QW.forEach((_, i) => { if (q('#ans' + i)) typeIn(q('#ans' + i), 'Vitamin C is water-soluble, so extra leaves in the urine; vitamin A is fat-soluble and stored. Cook for a short time, with little water.'); }); solve(); L.go('qs'); click('[data-go="det"]'); L.go('det'); L.go('report'); };
 </script>
 </body></html>

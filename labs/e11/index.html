@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Exp 11 Amino Acids · CHEM 3B Virtual Lab Hub</title>
+<title>Extra Lab Amino Acids · CHEM 3B Virtual Lab Hub</title>
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
-<meta name="description" content="Virtual Experiment 11: you build amino acid models, run amino acids on TLC plates, measure Rf values and identify an unknown.">
+<meta name="description" content="Virtual extra lab on amino acids: you build amino acid models, run amino acids on TLC plates, measure Rf values and identify an unknown.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
-<!-- Experiment 11 Amino Acids, cellulose TLC version (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+<!-- Extra Lab: Amino Acids, cellulose TLC version (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Models: the solvent front climbs as height² ∝ time (Lucas-Washburn), from the 0.5 cm pool; each plate reaches the 9 cm stop line
      in 20–30 min (k random per plate, ×0.8 when the chamber is left uncovered). Spots sit at Rf × (front travel), Rf on cellulose with
      2:1 isopropyl alcohol / 0.5 M NH4OH: Phe 0.69, Ala 0.50, Ser 0.41, Lys 0.37, Glu 0.34, Asp 0.31 (nonpolar farthest, acidic least),
@@ -354,7 +354,7 @@ function dataHTML(){ const s = S(); return L.reportHeader('Data') + sec('A. Amin
 function calcHTML(){ const s = S(); return L.reportHeader('Results and Questions') + sec('B.11 Identity of Unknown ' + esc(s.unk.letter), ID.table()) + sec('B.12 Net charges of the unknown', `<p>${b12Keys().map(k => `${esc(B12[k].lab)}: <b>${esc(s.calc.v[k] || '—')}</b>${L.SA(k)}`).join('<br>')}</p>`)
   + sec('Q.1, Q.2, Q.6', QC.table()) + L.answersHTML(QW, 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-L.start({id: 'e11', code: 'Exp 11', title: 'Amino Acids', key: 'chem3b.e11.v1', source: 'CHEM 3B Laboratory Manual',
+L.start({id: 'e11', code: 'Extra Lab', title: 'Amino Acids', key: 'chem3b.e11.v1', source: 'CHEM 3B Laboratory Manual',
   blurb: 'Build amino acid models and their ions. Then run amino acids on cellulose TLC plates and stain them with ninhydrin. Measure R<sub>f</sub> values with a ruler and identify an unknown.', fresh,
   calc: Object.assign({}, SAF.calc, A1.calc, A2Q, MEAS, ID.calc, B12, CL.calc, QC.calc),
   stations: [
@@ -385,7 +385,7 @@ L.start({id: 'e11', code: 'Exp 11', title: 'Amino Acids', key: 'chem3b.e11.v1', 
     {t: 'Protein structure: primary to quaternary', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=11&q=protein%20structure', k: 'lecture', d: 'Where amino acids and their R groups go next.'},
     {t: 'Amino Acids and Proteins game: build peptides', u: 'https://itsdrdan.github.io/aminoacids/?mode=build&view=lab', k: 'game', d: 'Join amino acids by condensation, or cut a peptide bond.'},
     {t: 'R-group interactions', u: 'https://itsdrdan.github.io/aminoacids/?mode=interact', k: 'game', d: 'Match side chains to the attractions between them: polar, nonpolar, charged.'}],
-  sources: '<p>Procedure, tables and questions follow Experiment 11 (cellulose TLC version) in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). R<sub>f</sub> values are the medians measured by CHEM 3B classes (Fall 2022 – Fall 2025) on cellulose chromatography paper with the same isopropyl alcohol / aqueous ammonia solvent; each simulated plate varies a little, as real plates do.</p>'});
+  sources: '<p>Procedure, tables and questions follow the extra lab Amino Acids (cellulose TLC version) of the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). R<sub>f</sub> values are the medians measured by CHEM 3B classes (Fall 2022 – Fall 2025) on cellulose chromatography paper with the same isopropyl alcohol / aqueous ammonia solvent; each simulated plate varies a little, as real plates do.</p>'});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);

@@ -12,8 +12,8 @@ The student builds sugars with a virtual model kit and checks each build. They g
 4. **A.3 Galactose, fructose:** builds the Fischer projections of D-galactose and D-fructose and the Haworth rings of their α anomers, with three questions.
 5. **B. Disaccharides:** joins two units into α-maltose, hydrolyzes it, then joins α-lactose and sucrose. Answers four questions on the bonds and equations.
 6. **C. Polysaccharides:** builds a short amylose chain, amylopectin with one branch, and cellulose. Answers three choice questions and one written question (C.2).
-7. **Clean-up:** answers three kit questions (chemical waste, the kit, a snapped bond).
-8. **Questions:** five written answers (Q.1, Q.3, Q.5, Q.6, Q.7) and three choices (Q.2, Q.4).
+7. **Clean-up:** answers three kit questions (chemical waste, the kit, a broken piece).
+8. **Questions:** three written answers (Q.1–Q.3).
 9. **Lab detective:** a review of every model and answer that was not right the first time, with the reason the right one is right.
 10. **Report:** makes the two PDFs.
 
@@ -64,22 +64,19 @@ There are no calculations.
 - **A.3:** the fructose ring closes when the C5 –OH adds to C2 (a five-membered ring); the anomeric carbon of α-D-fructose is C2; of α-D-galactose, C1.
 - **B:** maltose has an α-1,4 bond; α-maltose + H₂O → 2 D-glucose; β-D-galactose + α-D-glucose → α-lactose + H₂O; sucrose joins carbon 1 of glucose to carbon 2 of fructose.
 - **C:** the repeating unit of amylose is one α-D-glucose unit; amylopectin is branched by α-1,6 bonds about every 25 units; every other cellulose unit is drawn turned over to line up the β-1,4 bonds in a straight chain.
-- **Q.2:** α-1,4, C1 of the first glucose to C4 of the second. **Q.4:** complete hydrolysis of amylose gives D-glucose only; of lactose, D-galactose and D-glucose.
 
 ### Written questions
 - **C.2:** both are α-1,4 chains of glucose. Amylose is unbranched; amylopectin has α-1,6 branches.
-- **Q.1:** glucose and galactose differ only at C4. Its –OH is right (glucose) or left (galactose) in Fischer, and down or up in Haworth.
-- **Q.3:** maltose keeps a free hemiacetal –OH on its second glucose, so that ring opens and closes as α or β. Sucrose uses both anomeric carbons, so neither ring can open.
-- **Q.5:** amylose has α-1,4 bonds and coils. Cellulose has β-1,4 bonds, so its chains are straight, lie side by side and hydrogen bond into strong fibers.
-- **Q.6:** an anomeric –OH up is β. In water the ring opens and closes, so α and β interconvert to an equilibrium mixture (about 36% α and 64% β for glucose).
-- **Q.7:** glycogen branches more often (every 8–12 units, not about 25). More branches mean more chain ends, so glucose can be released quickly.
+- **Q.1:** enzymes remove glucose from the ends of the branches. More branches mean more ends, so glucose comes off faster.
+- **Q.2:** cotton is cellulose. Its β-1,4 chains are straight and hydrogen bond into strong fibers, and our enzymes cannot hydrolyze β-1,4 bonds. Rice is mostly starch, with α bonds that our enzymes hydrolyze.
+- **Q.3:** amylase breaks only α-1,4 bonds. Plaque has mostly α-1,6 and α-1,3 bonds, so it stays, and brushing is needed to scrub it off.
 
 ### Waste and the kit
 | Item | What to do | Why |
 |---|---|---|
 | Chemical waste | Nowhere: no chemical waste is produced | No chemicals are dispensed. |
-| The model kit | Take every model apart, return all atoms and bonds to their compartments, and count them against the kit list | The next group needs a complete kit. |
-| A snapped flexible bond | Show it to the instructor, then put it in the Trash | The kit can be restocked. |
+| The model kit | Take the models apart, and return the kit with all its pieces | The next group needs a complete kit. |
+| A broken kit piece | Show it to the instructor, then put it in the Trash | The kit can be restocked. |
 
 ## 6. How to use it as a make-up
 - Send the student a signed make-up link, `labs/wcarb/#makeup=…`, from the private link maker (CHEM 3B Resources/Virtual Lab Make-up Links). The link names the student, the lab and the last day it works. Without it every station works, but the report PDFs stay locked.
@@ -89,7 +86,7 @@ There are no calculations.
 - When grading, look at the "(shown)" marks on the builds and the written answers; the builds themselves are the same for every student.
 
 ## 7. Time
-About 40–60 minutes. The whole workshop takes about 135 actions at minimum (A.3 is the heaviest station), plus six written answers. It can be split across sittings on the same device and browser.
+About 40–60 minutes. The whole workshop takes about 135 actions at minimum (A.3 is the heaviest station), plus four written answers. It can be split across sittings on the same device and browser.
 
 ## 8. Known limits
 - Builds use menus, not a free 3-D kit. The student does not turn or lay one model on another by hand; "Try to stack" is one button with a fixed result.

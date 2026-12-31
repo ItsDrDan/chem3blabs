@@ -3,7 +3,7 @@
 Link: `labs/digest/` in the CHEM 3B Virtual Lab Hub. Draft lab, not yet run in a teaching lab.
 
 ## 1. Purpose
-Students follow a meal through the stomach and the small intestine. They digest a cooked egg-white suspension with pepsin and pancreatin, and milk fat with pancreatic lipase and bile salts. A short starch check with amylase links back to Experiment 13. A last station ties digestion to metabolism: students match each product to its pathway, its enzyme classes and its coenzymes.
+Students follow a meal through the stomach and the small intestine. They digest a cooked egg-white suspension with pepsin and pancreatin, and milk fat with pancreatic lipase and bile salts. A short starch check with amylase links back to the Enzymes extra lab. A last station ties digestion to metabolism: students match each product to its pathway, its enzyme classes and its coenzymes.
 
 It covers the course item "Metabolism: digestion of foods (hydrolysis of carbohydrates, fats, proteins)". The "Where do the products go?" station is a tie-in to COR objective 5: "Organize and illustrate the function and processes that enzymes and coenzymes perform in each of the major metabolic pathways."
 
@@ -13,7 +13,7 @@ It covers the course item "Metabolism: digestion of foods (hydrolysis of carbohy
 3. **A.4–A.5 Readings**: a live clock with a round dial runs for 30 minutes (▶ Start, ⏸ Pause; one speed in every lab, 15 lab minutes in about 9 s). It pauses itself at each 5-minute mark (Part B: every 2 minutes) so the reading can be taken on time. The student takes the tubes out whenever they choose. They swirl first (or not), hold each tube in front of a line card, and record a digestion level 0–3 for each tube. Then they call the time to level 3 and A.5 (which enzyme digested the protein, or why not).
 4. **B.1 Bile salts**: oil + water ± bile salts. The student holds to shake, then describes each tube right away and again after 2 minutes on the clock.
 5. **B. Fat** (B.2–B.6): boil pancreatin. Measure Na₂CO₃ (graduated cylinder or by eye), add phenolphthalein, and choose bile salts or water for each tube (Table 4). Choose the bath and warm. Add the enzyme, swirl, then run a 30-minute clock and tap "record the time now" when a tube's pink is gone. Last, read pH paper and call "fat hydrolyzed?" for each tube.
-6. **Starch check** (added; Experiment 13 link): starch with amylase at pH 7, with amylase in 0.2 M HCl, and with water. The student chooses the bath, then puts iodine spots at about 2, 5 and 10 minutes on the clock. They write what they saw and call when the starch was gone.
+6. **Starch check** (added; Enzymes extra lab link): starch with amylase at pH 7, with amylase in 0.2 M HCl, and with water. The student chooses the bath, then puts iodine spots at about 2, 5 and 10 minutes on the clock. They write what they saw and call when the starch was gone.
 7. **C. Following a meal**: the cheeseburger table (where digestion begins, enzymes, pH, small molecules absorbed).
 8. **Where do the products go?** (COR objective 5 tie-in): 6 choice items. Glucose → glycolysis; the kinase (a transferase) and isomerase steps; fatty acids → β-oxidation with FAD and NAD⁺; glycerol → glycolysis as dihydroxyacetone phosphate; amino acids → transamination with PLP (vitamin B₆) and the urea cycle; the digestive enzymes are hydrolases.
 9. **Clean-up**: 9 waste items. Used pH paper goes in the trash (the same in every lab).
@@ -68,7 +68,7 @@ There is **no class data yet**. All values are modeled from the draft's notes an
 About 60–75 minutes. The two 30-minute clocks take about 18 seconds of real time each, plus the readings. Students who read every 5 minutes in Part A spend about 10–15 minutes there. The starch check is about 10 minutes, Parts C and the pathway station about 10, and the questions about 15.
 
 ## 8. Known limits
-- The starch check is not in the draft. The draft points back to Experiment 13 for starch. It is added here because this lab covers the course item on all three foods, and it uses Experiment 13's iodine scale.
+- The starch check is not in the draft. The draft points back to the Enzymes extra lab for starch. It is added here because this lab covers the course item on all three foods, and it uses that lab's iodine scale.
 - "Where do the products go?" is not in the draft either. It is added as the COR objective 5 tie-in.
 - Pancreatin is modeled as lipase only in Part B. The draft notes that its proteases may add a little acid too. That is not modeled.
 - Egg-white trypsin inhibitor (ovomucoid) is only modeled as a slower tube 5. Real runs may vary more (the draft's open choice 1).
