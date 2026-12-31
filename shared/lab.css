@@ -233,10 +233,13 @@ details.qbox>summary{min-height:44px;display:flex;align-items:center;cursor:poin
 .rgrid img{width:100%;height:auto;max-height:110px;object-fit:contain}
 .rgrid figcaption{font-size:12px;font-weight:600;line-height:1.2}
 .rxn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;margin:6px 0 10px}
-.rxn img{height:70px;width:auto}.rxn .op{font-weight:800;font-size:18px}.rxn .ar{font-size:13px;text-align:center;line-height:1.1}
+.rxn img{height:70px;width:auto;max-width:100%}.rxn .op{font-weight:800;font-size:18px}.rxn .ar{font-size:13px;text-align:center;line-height:1.1}
 ul.media{list-style:none;margin:0;padding:0}ul.media li{margin:0 0 8px}ul.media a{font-weight:700;display:inline-block;min-height:28px}ul.media small{display:block;color:var(--muted)}
 @media print{.rfig,.rgrid figure{break-inside:avoid}}
 
 /* game practice cards (lab.js gameCard) */
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 .gamecard{border:1px solid #c9dcef;background:#f4f9ff;border-radius:16px;padding:12px 16px;margin:12px 0}.gamecard h3{margin:2px 0 6px}.gamecard p{margin:0 0 8px}
+.hot.inside .hotlab{bottom:auto;top:4px;font-size:11.5px;padding:2px 7px}.hot.nolab .hotlab{display:none}
+.rackbox{margin:8px 0 0;background:#fff;border:1px solid #c9d3dc;border-radius:12px;padding:6px 10px}.rackbox summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.rackscroll{overflow-x:auto}.rackscroll svg{display:block;width:100%;min-width:300px;height:auto;max-height:240px}
+.gearrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.btn.gear{display:flex;align-items:center;gap:8px;text-align:left}.btn.gear span{font-size:22px}

@@ -58,7 +58,7 @@ const CASES = [
   ['e11', 'models', 'a2', 'gly-zw', 'gly-base', ZWB, () => !!document.querySelector('#c_a2q_z'), () => GFM.cfg.items.forEach(it => GFM.mark(it.id, 'y')), 'aminoacids/?embed=1&mode=zw&aa=gly&form=zw'],
   ['e07', 'a', 'iso', 'propylamine', 'isopropylamine', LEWIS, () => !!document.querySelector('#c_isoc_pr_f')],
   /* 2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks, built against a key */
-  ['e03', 'models', 'a3', 'trans-2-butene', '', LEWIS, () => !!document.querySelector('[data-go="props"]'), () => { GFA.cfg.items.forEach(it => GFA.mark(it.id, 'y')); ok('^a3|^a2n_'); }, 'mol=trans-2-butene&from=cis-2-butene'],
+  ['e03', 'models', 'a3', 'trans-2-butene', '', LEWIS, () => !!document.querySelector('[data-go="props"]'), () => { GFA.cfg.items.forEach(it => GFA.mark(it.id, 'y')); ok('^a3|^a2n_'); Lab.S.twist = 90; Lab.S.ans[23] = 'The springs pull it back. The double bond cannot turn, so a bond must break.'; Lab.save(); }, 'mol=trans-2-butene&from=cis-2-butene'],
   ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
   ['e05', 'models', 'a6', 'propanone-try', '', LOOK, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=propanone-try&from=propanone'],
   ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
@@ -85,7 +85,7 @@ const CASES = [
     await pg.goto(`${base}/chem3blabs/labs/${lab}/?reset=1`); await pg.waitForTimeout(400);
     /* reach the frame: finish the safety check the quick way */
     await pg.evaluate(([st, prep]) => { window.ok = src => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (new RegExp(src).test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; } };
-      ok('^saf'); Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
+      ok('^saf'); Lab.S.gear = {on: {}, ok: 1}; Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
     if (!id) { id = await pg.evaluate(f => (0, eval)('(' + f + ')')(), id0.toString()); tag += id; await pg.evaluate(st => Lab.go(st), st); }
     /* a frame in a closed optional panel: open the panel with a tap, as a student does */
     const shut = await pg.$(`details:not([open]):has(iframe[data-gf="${key}"]) > summary`); if (shut) await shut.click();

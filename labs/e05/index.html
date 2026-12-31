@@ -4,7 +4,7 @@
 <meta name="description" content="Virtual Experiment 5: you build carbonyl models, smell and dissolve aldehydes and ketones, run the iodoform and Tollens’ tests, and classify an unknown.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <title>Exp 5 Aldehydes and Ketones · CHEM 3B Virtual Lab Hub</title>
-<link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
+<link rel="stylesheet" href="../../shared/lab.css?v=7"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
 <!-- Experiment 5 Aldehydes and Ketones (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models, per tube:
@@ -31,8 +31,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=16"></script>
-<script src="../../shared/bench.js?v=10"></script>
+<script src="../../shared/lab.js?v=17"></script>
+<script src="../../shared/bench.js?v=11"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -57,9 +57,9 @@ const partner = () => { const u = S().unk, L8 = 'ABCDEFGH'.split(''); return {id
 const unkOf = rid => rid === 'unk2' ? partner() : S().unk;
 const idOf = id => isUnk(id) ? unkOf(id).id : id;
 const C = id => CMP[idOf(id)];
-const side = (lines, more) => (K, g) => (more ? more(K, g) : '') + lines.map((t, i) => K.label(8, 96 + i * 18, t, {anchor: 'start', fs: 10, fw: 700})).join(''); /* short notes left of the tube */
+const side = (lines, more) => (K, g) => (more ? more(K, g) : '') + lines.map((t, i) => K.label(22, 96 + i * 18, t, {anchor: 'start', fs: 10, fw: 700})).join(''); /* short notes left of the tube */
 /* iodoform: minutes after the iodine until the yellow solid shows (Infinity = never) */
-function iodoOnset(id, naoh, warmMin){ if (!CMP[id].mk || naoh < 10) return Infinity; return 1 + Math.max(0, 5 - warmMin) * .8; }
+function iodoOnset(id, naoh, warmMin){ if (!CMP[id].mk || naoh < 5) return Infinity; return 1 + Math.max(0, 5 - warmMin) * .8; }
 /* Tollens': {ag: 0–1 silver formed, haze: 0–1 (decomposition)} after t minutes in the bath */
 function tollens(id, t){ const c = CMP[id]; const ag = c.ald ? (t < c.ag ? 0 : Math.min(1, (t - c.ag) / 1.5)) : 0; const haze = t <= 5 ? 0 : t < 8 ? .3 : .85; return {ag, haze}; }
 /* D.5: blue litmus and the white solid (silver chloride) after n drops of 5% HCl. ag = the part of the silver that is already metal */
@@ -86,19 +86,21 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [
   {id: 'tol2', name: 'What do you do with the Tollens’ tubes after you look at them?'},
   {id: 'io', name: 'Where do the Part C (iodoform) tubes go?'},
   {id: 'vial', name: 'How do you smell the B.1 vials?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({tol2: ['Add 5% HCl until acidic right after D.4, then into the non-halogenated organic waste', 'Save them in a capped bottle for next week', 'Pour them down the sink with lots of water'], io: ['Halogenated waste', 'Non-halogenated organic waste', 'Aqueous waste'], vial: ['Uncap, sniff over the open vial, leave it open for the next group', 'Breath of fresh air, waft from 15 cm away, recap right away', 'Pour a little into a tube and smell that']})[r.id],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({tol2: ['Add 5% HCl until acidic right after D.4, then into the non-halogenated organic waste', 'Save them in a capped bottle for next week', 'Pour them down the sink with lots of water'], io: ['Halogenated waste', 'Non-halogenated organic waste', 'Down the drain'], vial: ['Uncap, sniff over the open vial, leave it open for the next group', 'Breath of fresh air, waft from 15 cm away, recap right away', 'Pour a little into a tube and smell that']})[r.id],
     want: r => ({tol2: 'Add 5% HCl until acidic right after D.4, then into the non-halogenated organic waste', io: 'Halogenated waste', vial: 'Breath of fresh air, waft from 15 cm away, recap right away'})[r.id],
     why: r => ({tol2: {'Save them in a capped bottle for next week': 'Stored or dried Tollens’ reagent can form explosive silver compounds. It is never saved.', 'Pour them down the sink with lots of water': 'Never: it holds silver and organic compounds.'},
-      io: {'Non-halogenated organic waste': 'These tubes hold iodine and iodoform (CHI₃), which contain a halogen.', 'Aqueous waste': 'They hold iodine and iodoform, an organic halide.'},
+      io: {'Non-halogenated organic waste': 'These tubes hold iodine and iodoform (CHI₃), which contain a halogen.', 'Down the drain': 'They hold iodine and iodoform, an organic halide.'},
       vial: {'Uncap, sniff over the open vial, leave it open for the next group': 'Never put your nose over a vial. Put the cap back on right away. Aldehyde vapors irritate the eyes and nose.', 'Pour a little into a tube and smell that': 'The vials stay capped and full for the next group. You waft from the vial itself.'}})[r.id],
     right: r => ({tol2: 'The acid breaks up the silver compound, so explosive compounds are much less likely to form.', io: 'Iodine and iodoform are halogen compounds.', vial: 'A small, safe whiff, and the vapor does not fill the room.'})[r.id],
     hints: r => [({tol2: 'Read the Tollens’ Reagent (Silver) bullet in Hazards.', io: 'What element is in I₂ and CHI₃?', vial: 'Read the Odors and Vapors bullet.'})[r.id]]}]});
+const GEAR = Bench.gear({gloves: 'Wear nitrile gloves with NaOH, the iodine test reagent, and Tollens’ reagent.'});
+const ready = () => SAF.done() && GEAR.done();
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Aldehydes and ketones both have a <b>carbonyl group</b> (C=O). In an <b>aldehyde</b> the carbonyl carbon holds an H; in a <b>ketone</b> it holds two carbons. That H is why aldehydes are easy to oxidize.</p>
   <p class="tip">You model isomers, oxidation and reduction, compare odors and solubility, run the <b>iodoform</b> test (methyl ketones) and <b>Tollens’</b> test (aldehydes), and classify <b>Unknown ${S().unk.letter}</b>. Your partner has Unknown ${partner().letter}. You test both, and you identify your own.</p>
-  <h3>Safety check</h3>${SAF.html()}
-  ${SAF.done() ? fb('✅ Goggles on the whole lab. Nitrile gloves on for NaOH, iodine and Tollens’ reagent. The samples can burn: heat them only in the water bath.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
-  SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
+  <h3>Safety check</h3>${GEAR.html()}${SAF.html()}
+  ${ready() ? fb('✅ Goggles on the whole lab. Nitrile gloves on for NaOH, iodine and Tollens’ reagent. The samples can burn: heat them only in the water bath.', 'good') + L.nextBtn('models', 'Go to the model kits') : ''}`;
+  GEAR.wire(el, rer); SAF.wire(el); if (SAF.done() && !S().introSeen){ S().introSeen = true; save(); setTimeout(rer, 0); } }
 
 /* ======================= A. models ======================= */
 const AK = [{id: 'form', name: 'Methanal (formaldehyde)', t: 'Aldehyde', f: 'HCHO'}, {id: 'acet', name: 'Ethanal (acetaldehyde)', t: 'Aldehyde', f: 'CH₃CHO'},
@@ -207,13 +209,13 @@ function b3Look(id, R){ const c = CMP[id], ly = [], t = R.t.st || 0, fl = R.val.
   return {ly, ppt: drops ? {mL: .12, c: ORG} : null, tag}; }
 const B3 = Bench.grid({key: 'b3', rows: ROWS5, cols: [{id: 'w', name: 'B.3 Solubility', short: 'B.3 Water'}],
   steps: r => [{id: 'w', kind: 'do', label: 'Label a test tube and place 2 mL of distilled water in it'}, {id: 'a', kind: 'do', label: `Add 5 drops of ${sampleOf(r)}`},
-    {id: 'mx', kind: 'pick', label: 'Mix', choices: [['Flick the tube gently', 'flick'], ['Leave it standing', 'none']]}, {id: 'st', kind: 'wait', label: 'Look closely', secs: 15, need: 30}],
+    {id: 'mx', kind: 'mix', label: 'Flick the tube gently to mix', button: 'Flick the tube', vals: ['flick', 'none']}, {id: 'st', kind: 'wait', label: 'Look closely', secs: 15, need: 30, noSay: true}],
   look: (r, c, R) => { const k = b3Look(idOf(r.id), R); return {tubes: [{layers: k.ly, ppt: k.ppt, px: 30, label: rowName(r), tag: k.tag}], alt: `${rowName(r)} in water: ${k.tag || 'not mixed yet'}.`}; },
   ask: () => 'One clear layer, or two layers, droplets, or cloudiness?', keys: () => [[/layer|clear|cloud|drop|oily|mix|dissolv/i, 'Say whether you see one clear layer, or layers, drops or cloudiness.']],
   choices: () => SOL_CH, want: (r, c, R) => C(r.id).sol && R.val.mx === 'flick' ? SOL_CH[0] : SOL_CH[1],
-  wrong: (r, c, R) => C(r.id).sol && R.val.mx === 'flick' ? {[SOL_CH[1]]: 'Your tube shows one clear layer.'} : {[SOL_CH[0]]: C(r.id).sol ? 'Your tube still has a separate layer: it was never mixed.' : 'Look again: your tube has drops, a layer or cloudiness.'},
+  wrong: (r, c, R) => C(r.id).sol && R.val.mx === 'flick' ? {[SOL_CH[1]]: 'Your tube shows one clear layer.'} : {[SOL_CH[0]]: R.val.mx !== 'flick' ? 'Your tube still has a separate layer: it was never mixed.' : 'Look again: your tube has drops, a layer or cloudiness.'},
   hint: () => ['Call what your tube shows.', 'Small carbonyl compounds (4 C or fewer) dissolve; a benzene ring makes them insoluble.'],
-  why: (r, c, R) => C(r.id).sol && R.val.mx !== 'flick' ? 'It shows a layer only because it was never mixed. Small ketones accept hydrogen bonds from water and mix: redo it and flick the tube.' : C(r.id).sol ? 'A small ketone: its C=O oxygen accepts hydrogen bonds from water.' : `${C(r.id).name} has a large nonpolar part (${C(r.id).size.toLowerCase().replace(/^large \(|\)$/g, '')}), so it does not mix.`});
+  why: (r, c, R) => isUnk(r.id) ? (R.val.mx !== 'flick' ? 'This tube was never mixed, so it does not show the real solubility. Redo it and flick the tube.' : C(r.id).sol ? 'One clear layer means soluble. Compare it with your acetone and benzaldehyde tubes.' : 'Drops or cloudiness mean insoluble. Compare it with your acetone and benzaldehyde tubes.') : C(r.id).sol && R.val.mx !== 'flick' ? 'It shows a layer only because it was never mixed. Small ketones accept hydrogen bonds from water and mix: redo it and flick the tube.' : C(r.id).sol ? 'A small ketone: its C=O oxygen accepts hydrogen bonds from water.' : `${C(r.id).name} has a large nonpolar part (${C(r.id).size.toLowerCase().replace(/^large \(|\)$/g, '')}), so it does not mix.`});
 function renderProps(el){ const s = S();
   el.innerHTML = `<h2>👃 B. Properties of aldehydes and ketones</h2><p class="tip">B.1: for each capped vial, take a breath of fresh air, uncap, waft from about 15 cm away, and recap right away. Smell both unknowns too. B.2: find the carbonyl group in each structure and classify the compound.</p>
    <div class="vials">${VIALS.map(v => `<div class="vial" style="position:relative" data-v="${v.id}">${vialSVG(v)}<b>${esc(v.name)}</b>
@@ -235,16 +237,16 @@ const propsDone = () => b1Done() && B3.allDone();
 /* ======================= C. iodoform ======================= */
 function ioState(id, R){ const warm = (R.t.wm || 0) / 60, watch = (R.t.ws || 0) / 60, naoh = +(R.val.na || 0), on = R.done.i2 ? iodoOnset(id, naoh, warm) : Infinity;
   const solid = R.done.i2 ? Math.max(0, Math.min(1, (watch - on + .5) / 1.5)) : 0;
-  const liq = !R.done.i2 ? null : naoh < 10 ? 'brown' : CMP[id].mk ? (solid > .2 ? 'cloudy yellow' : 'brown') : watch >= 1 ? 'pale yellow' : 'brown';
+  const liq = !R.done.i2 ? null : naoh < 5 ? 'brown' : CMP[id].mk ? (solid > .2 ? 'cloudy yellow' : 'brown') : watch >= 1 ? 'pale yellow' : 'brown';
   return {warm, watch, naoh, on, solid, liq}; }
-const IG_CFG = {key: 'io', rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodoform test', short: 'Iodoform', reagent: '10% NaOH, then iodine test reagent (I₂ in KI, dark red-brown)'}],
-  steps: () => [{id: 'na', kind: 'pick', label: 'C.1 Add 10% NaOH to the B.3 tube and mix', choices: [['10 drops', 10], ['1 drop', 1]]},
+const IG_CFG = {key: 'io', hood: (r, c, R) => bIn('c', r.id), rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodoform test', short: 'Iodoform', reagent: '10% NaOH, then iodine test reagent (I₂ in KI, dark red-brown)'}],
+  steps: () => [{id: 'na', kind: 'drops', n: 10, label: 'C.1 Add 10 drops of 10% NaOH to the B.3 tube and mix'},
     {id: 'wm', kind: 'do', label: 'C.2 Warm all of your tubes together in the bath in the fume hood (50–60 °C), at least 5 min', button: 'Use the bath box'},
     {id: 'i2', kind: 'do', label: 'C.3 Add 20 drops of iodine test reagent and mix'}, {id: 'ws', kind: 'wait', label: 'Watch for a few minutes', secs: 60, doneLabel: 'Done watching'}],
   look: (r, c, R) => { const id = idOf(r.id), k = b3Look(id, B3.rec(r, {id: 'w'})), s = ioState(id, R), ly = [];
     let base = k.ly.length ? k.ly : [{mL: 2.25, c: WATER, op: .6}]; base = base.map(l => Object.assign({}, l));
     if (R.done.na) base[0].mL += s.naoh * .05;
-    if (R.done.i2){ const col = s.liq === 'brown' ? Art.mix(PALEY, I2, s.naoh < 10 ? .85 : CMP[id].mk ? Math.max(0, .7 - s.solid) : Math.max(.08, .7 - s.watch * .6)) : s.liq === 'cloudy yellow' ? '#f3e08a' : PALEY;
+    if (R.done.i2){ const col = s.liq === 'brown' ? Art.mix(PALEY, I2, s.naoh < 5 ? .85 : CMP[id].mk ? Math.max(0, .7 - s.solid) : Math.max(.08, .7 - s.watch * .6)) : s.liq === 'cloudy yellow' ? '#f3e08a' : PALEY;
       base[0] = Object.assign(base[0], {mL: base[0].mL + 1, c: col, op: .8, cloud: s.solid > .2 ? s.solid * .7 : 0, cc: CHI3} /* no specks until the solid counts (> .2), so the picture never shows a solid the call rejects */); }
     ly.push(...base); const inBath = bIn('c', r.id);
     const tag = !R.done.i2 ? (inBath ? 'warming' : R.done.na ? 'basic' : k.tag) : s.solid > .2 ? 'yellow solid' : s.liq;
@@ -255,7 +257,8 @@ const IG_CFG = {key: 'io', rows: ROWS5, cols: [{id: 'io', name: 'C.3 Iodoform te
   wrong: (r, c, R) => ioState(idOf(r.id), R).solid > .2 ? {[IO_CH[1]]: 'Look at the bottom of your tube: a pale yellow solid is settling there.'} : {[IO_CH[0]]: 'Your tube has a yellow or brown liquid but no solid. A yellow solution alone is not positive.'},
   hint: () => ['Only a yellow SOLID counts. A yellow or brown solution with no solid is negative.', 'The test needs enough NaOH, warming, and a few minutes of watching.'],
   why: (r, c, R) => { const id = idOf(r.id), s = ioState(id, R);
-    if (CMP[id].mk && s.naoh < 10) return 'No solid because 1 drop of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.';
+    if (isUnk(r.id)) return s.solid > .2 ? 'A pale yellow solid is a positive test. Compare it with your acetone tube.' : s.naoh < 5 ? `Only ${s.naoh} drops of NaOH went in. That is too little base, so a negative does not count. Redo it with 10 drops.` : s.watch < 3 || s.warm < 5 ? `You warmed it ${Math.round(s.warm)} min and watched it ${Math.round(s.watch)} min. That is short, so a negative is not certain. Redo it and watch longer.` : 'No yellow solid is a negative test. Compare it with your benzaldehyde tube.';
+    if (CMP[id].mk && s.naoh < 5) return `No solid because ${s.naoh} drops of NaOH is not enough base: the iodine stays brown. This is a methyl ketone; redo it with 10 drops.`;
     if (CMP[id].mk && s.solid <= .2) return `No solid yet: you stopped watching at ${Math.round(s.watch)} min${s.warm < 5 ? ` after only ${Math.round(s.warm)} min of warming` : ''}. A methyl ketone needs a few more minutes: redo it and watch longer.`;
     return CMP[id].mk ? 'The CH₃–CO– group was iodinated and cut off as iodoform (CHI₃), the pale yellow solid.' : 'No CH₃–CO– group, so no iodoform. ' + (s.liq === 'pale yellow' ? 'The brown iodine faded to pale yellow as the NaOH used it up. ' : 'The iodine is still brown. ') + 'A yellow or brown solution is not iodoform; only a yellow solid is.'; }};
 const IG = Bench.grid(IG_CFG);
@@ -269,9 +272,11 @@ function renderIodo(el){ IG.render(el, `<h2>🟡 C. Iodoform test for methyl ket
    C.2 opens when every tube that is not warmed yet is ready. D.3 lets the student heat only some tubes (a slip, because the acetone tube is the control). */
 const BATHS = {
   c: {key: 'ibath', at: 1, tk: 'wm', col: 'io', rows: ROWS5, G: () => IG, title: 'C.2 The warm-water bath (50–60 °C)', says: 'The procedure says at least 5 min.', all: true, clock: true, cap: 900, spec: (rid, R) => { const k = IG_LOOK(rid, R); return {layers: k.layers, ppt: k.ppt}; }, tag: () => 'warming',
-    tip: 'Check that the bath water is 50–60 °C. Every tube gets the same minutes.'},
+    tip: 'Every tube gets the same minutes.'},
   d: {key: 'tbath', at: 3, tk: 'bh', col: 'to', rows: ROWS4, G: () => TG, title: 'D.3 The warm-water bath (50–60 °C)', says: 'The procedure says 5 min, no longer.', spec: (rid, R) => tolTube(rid, R).spec, tag: (rid, R) => tolTube(rid, R).tag,
-    tip: 'Check that the bath water is still 50–60 °C. Every tube that is in the bath together gets the same minutes. The acetone tube is your side-by-side control.'}};
+    tip: 'Every tube that is in the bath together gets the same minutes. The acetone tube is your side-by-side control.'}};
+/* the student heats the water and reads the thermometer once, before the first bath run */
+const BSET = Bench.bathSet({key: 'w', lo: 50, hi: 60, about: '50–60 °C', text: 'Check the bath water in the fume hood. It must be 50–60 °C. Heat the water, read the thermometer, and decide when it is ready.', old: () => bState('c').runs > 0 || bState('d').runs > 0});
 const bState = k => { const s = S(), K = BATHS[k].key; return s[K] = s[K] || {in: [], t: 0, runs: 0}; };
 const bRec = (k, rid) => BATHS[k].G().rec({id: rid}, {id: BATHS[k].col});
 const bIn = (k, rid) => bState(k).in.includes(rid) && bRec(k, rid).at === BATHS[k].at;
@@ -287,7 +292,7 @@ function tolTube(rid, R){ const id = idOf(rid), s = toState(id, R, rid), ly = []
   if (R.done.a) ly.push({mL: R.done.tr ? 2.5 : .5, c: R.done.tr ? Art.mix(TOL, '#52525b', black ? silver * .7 : s.haze * .3) : CMP[id].ald ? '#f5f0d8' : TOL, op: .55, cloud: s.haze > 0 && s.haze <= .5 ? .25 : 0, cc: '#d4d4d8'});
   const tag = !R.done.tr ? '' : mirror ? 'shiny silver coating on the glass' : black ? 'gray-black solid' : s.haze ? 'faint gray haze' : 'clear, colorless';
   return {s, tag, spec: {layers: ly, mirror: mirror ? AG : null, ppt: black ? {mL: .15, c: AGB} : null}}; }
-const TG = Bench.grid({key: 'to', rows: ROWS4, cols: [{id: 'to', name: 'D.4 Tollens’ test', short: 'Tollens’', reagent: 'Tollens’ reagent, freshly made: Ag(NH₃)₂⁺ (colorless)'}],
+const TG = Bench.grid({key: 'to', hood: (r, c, R) => R.at >= 2, rows: ROWS4, cols: [{id: 'to', name: 'D.4 Tollens’ test', short: 'Tollens’', reagent: 'Tollens’ reagent, freshly made: Ag(NH₃)₂⁺ (colorless)'}],
   steps: r => [{id: 'tb', kind: 'pick', label: 'D.1 Pick a test tube', choices: [['A clean test tube', 'clean'], ['One from the drawer, not washed', 'dirty']]}, {id: 'a', kind: 'do', label: `Add 10 drops of ${sampleOf(r)}`},
     {id: 'tr', kind: 'do', label: 'D.2 Add 2 mL of Tollens’ reagent and mix gently'}, {id: 'bh', kind: 'do', label: 'D.3 Heat in the warm-water bath (50–60 °C) with the other tubes: 5 min, no longer', button: 'Use the bath box'}],
   look: (r, c, R) => { const k = tolTube(r.id, R), inBath = inBathNow(r.id), s = k.s;
@@ -297,19 +302,19 @@ const TG = Bench.grid({key: 'to', rows: ROWS4, cols: [{id: 'to', name: 'D.4 Toll
   choices: () => TO_CH, want: (r, c, R) => toState(idOf(r.id), R).pos ? TO_CH[0] : TO_CH[1],
   wrong: (r, c, R) => toState(idOf(r.id), R).pos ? {[TO_CH[1]]: 'Your tube has silver on the glass or a dark deposit, well beyond a faint haze.'} : {[TO_CH[0]]: 'Your tube is clear and colorless (at most a faint haze): no silver formed.'},
   hint: () => ['Compare with your acetone tube from the same bath run. A positive is a silver coating or a heavy dark deposit.', 'Every tube should be in the bath together for the same 5 minutes.'],
-  why: (r, c, R) => { const id = idOf(r.id), s = toState(id, R); 
+  why: (r, c, R) => { const id = idOf(r.id), s = toState(id, R, r.id);
+    if (isUnk(r.id)) return s.t < 5 ? `The tube was in the bath only ${Math.round(s.t)} min, so this result is not certain. Redo it and heat it 5 min.` : s.t > 5.5 ? `The tube was in the bath ${Math.round(s.t)} min. After 5 min the reagent can drop silver by itself, so this result is not certain. Redo it.` : s.pos ? 'Silver on the glass or a gray-black solid is a positive test. Compare it with your benzaldehyde tube.' : 'A clear tube is a negative test. Compare it with your acetone tube.';
     if (!CMP[id].ald && s.pos) return `This is a false positive: after ${Math.round(s.t)} min the reagent itself decomposed and dropped silver. A ketone is not oxidized. Redo it and heat it 5 min, no longer.`;
     if (CMP[id].ald && !s.pos) return `No silver yet because the tube was in the bath only ${Math.round(s.t)} min. This aldehyde needs the full 5 min. Redo it.`;
     if (CMP[id].ald) return (s.dirty ? 'The aldehyde was oxidized and Ag⁺ was reduced to silver; on unwashed glass it comes out as a gray-black powder instead of a mirror.' : 'The aldehyde was oxidized to a carboxylate, and Ag⁺ was reduced to silver metal, which plated on the clean glass.');
     return 'A ketone has no H on its carbonyl carbon, so Tollens’ reagent cannot oxidize it.'; }});
 /* the shared bath box: which tubes are ready, which are in, the minutes so far. k = 'c' (C.2) or 'd' (D.3) */
-function bathSVG(k, ids, running){ const K = Art.kit(), W = 380, H = 250, by = 214, B = bState(k), n = ids.length, g = Math.min(54, 216 / Math.max(1, n)), w = n > 5 ? 22 : 24; let o = K.room(W, H, by), alt = [];
+function bathSVG(k, ids, running){ const K = Art.kit(), W = 380, H = 250, by = 214, B = bState(k), n = ids.length, g = Math.min(54, 216 / Math.max(1, n)), w = n > 5 ? 22 : 24; let o = K.room(W, H, by) + (running ? K.fumeHood(6, 6, W - 12, by - 6) : ''), alt = [];
   if (running) o += Bench.bath(K, 190, by, BATH_T, {w: 246, h: 112});
   ids.forEach((rid, i) => { const R = bRec(k, rid), sp = BATHS[k].spec(rid, R), nm = tubeName(rowOf(rid)), up = (n - 1 - i) % 2 * 13;   /* labels in two rows, so long names do not run together */
     if (running){ const x = 174 - (n - 1) * g / 2 + i * g - w / 2; o += Bench.tube(K, Object.assign({}, sp, {x, top: 56, bot: by - 22, w, px: 22})) + K.label(x + w / 2, 47 - up, nm, {fs: 9.5, fw: 700}); }
     else { const h = Math.min(66, 330 / Math.max(1, n)), x = 190 - (n - 1) * h / 2 + i * h - 14; o += Bench.tube(K, Object.assign({}, sp, {x, top: 52, bot: by - 26, w: 28, px: 24})) + K.label(x + 14, by - 6 + up, nm, {fs: 9.5, fw: 700}); }
     alt.push(`${nm}: ${BATHS[k].tag(rid, R) || 'ready'}`); });
-  if (running && !BATHS[k].clock) o += K.label(10, 18, `🔥 ${Math.floor(B.t / 60)} min in the bath`, {anchor: 'start', fs: 11, fw: 750});
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((running ? `Warm-water bath at ${BATH_T} °C, ${Math.floor(B.t / 60)} min so far. In it: ` : 'Ready tubes in the rack: ') + (alt.join('; ') || 'none') + '.')}">${K.defs()}${o}</svg>`; }
 const bReady = k => BATHS[k].rows.filter(r => bRec(k, r.id).at === BATHS[k].at).map(r => r.id);
 const bWaiting = k => BATHS[k].rows.filter(r => bRec(k, r.id).at < BATHS[k].at);   /* tubes that still need an earlier step */
@@ -324,8 +329,9 @@ function bathHTML(k){ const C0 = BATHS[k], B = bState(k), ins = B.in.filter(id =
       <div class="btnrow">${C0.clock ? `<button type="button" class="btn ${BCLK || B.t >= 300 ? '' : 'go'}" data-bb="clk">${BCLK ? '⏸ Pause the clock' : B.t ? '▶ Start the clock again' : '▶ Start the clock'}</button>${L.TEST ? '<button type="button" hidden data-bb="wait">wait</button>' : ''}` : `<button type="button" class="btn ${B.t >= 300 ? '' : 'go'}" data-bb="wait">⏱ Wait 1 min</button>`}${B.t >= 60 ? '<button type="button" class="btn primary" data-bb="out">Take all of them out</button>' : ''}</div>`
     : `<p>Ready: <b>${nm(ready)}</b>.${wait.length ? ` Not ready yet: ${wait.map(r => esc(r.name)).join(', ')}.` : ''}</p>
       <p class="tip">${C0.tip}${hold ? ' <b>Get the other tubes ready first. They all go in together.</b>' : ''}</p>
-      ${hold ? '' : `<div class="btnrow"><button type="button" class="btn ${wait.length ? '' : 'go'}" data-bb="in">🔥 Put the ready tubes in the bath (${ready.length})</button></div>`}`}</div></div></div>`; }
+      ${hold || !BSET.done() ? '' : `<div class="btnrow"><button type="button" class="btn ${wait.length ? '' : 'go'}" data-bb="in">🔥 Put the ready tubes in the bath (${ready.length})</button></div>`}`}</div></div>${!running && !hold && !BSET.done() ? BSET.html() : ''}</div>`; }
 function wireBath(el, k){ const C0 = BATHS[k], B = bState(k), q = s => el.querySelector(`#bath_${k} [data-bb="${s}"]`), on = (s, f) => { const b = q(s); if (b) b.onclick = f; };
+  BSET.wire(el, rer);
   on('in', () => { const ready = bReady(k); B.in = ready; B.t = 0; B.runs++; if (k === 'd' && bWaiting(k).length && !S().tolOld && !S().tolSplit){ S().tolSplit = 1; S().notes.push(`Tollens’: bath run ${B.runs} held only ${ready.map(id => rowOf(id).name).join(', ')}, so the tubes did not all get the same minutes side by side.`); }
     save(); L.announce('Tubes in the bath: ' + ready.map(id => rowOf(id).name).join(', ') + '.'); rer(); });
   on('wait', () => { B.t += 60; save(); L.announce(Math.round(B.t / 60) + ' min in the bath.'); rer(); });
@@ -336,7 +342,7 @@ function wireBath(el, k){ const C0 = BATHS[k], B = bState(k), q = s => el.queryS
   on('out', () => { bStop(); B.in.filter(id => bIn(k, id)).forEach(id => { const R = bRec(k, id); R.t[C0.tk] = B.t; R.done[C0.tk] = true; R.val.run = B.runs; R.at = C0.at + 1; });
     L.announce(`Out of the bath after ${L.fmtClock(B.t)}.`); B.in = []; B.t = 0; save(); rer(); });
   const sc = el.querySelector('#bs_' + k); if (!sc) return;
-  if (q('clk') || q('wait')) L.scene(sc, [{box: [67, 100, 246, 100], label: 'Water bath', tap: `#bath_${k} [data-bb="${C0.clock ? 'clk' : 'wait'}"]`, verb: C0.clock ? 'tap to start or pause the clock' : 'tap to wait 1 min'}]);
+  if (q('clk') || q('wait')) L.scene(sc, [{box: [67, 100, 246, 100], label: 'Water bath', tap: `#bath_${k} [data-bb="${C0.clock ? 'clk' : 'wait'}"]`, verb: C0.clock ? 'tap for the clock' : 'tap to wait 1 min', below: true}]);
   else if (q('in')) L.scene(sc, [{box: [30, 50, 320, 150], label: 'Ready tubes', tap: `#bath_${k} [data-bb="in"]`, verb: 'tap to put them in the bath'}]); }
 /* puts the bath box under the sample table, points a tube at the bath step to it, and offers the next tube that is not ready */
 function putBath(el, k){ const h = bathHTML(k), g = el.querySelector('.bgrid'); if (h && g) g.insertAdjacentHTML('afterend', h);
@@ -396,9 +402,9 @@ function renderUnk(el){ const s = S(), u = calls();
 const unkDone = () => UNK.done() && L.discDone(only(25));
 
 /* ======================= clean-up ======================= */
-const WST = Bench.waste({key: 'w', items: [
-  {id: 'c', q: 'The Part C tubes (NaOH, iodine, iodoform and the samples)', want: 'hal', because: 'iodine and iodoform are halogen compounds.', why: {non: 'Iodine (I₂) and iodoform (CHI₃) contain a halogen.', aq: 'They hold iodine, iodoform and organic samples.'}},
-  {id: 'd', q: 'The Part D tubes (Tollens’ reagent with the samples), right after you make them acidic with 5% HCl (D.5)', want: 'non', because: 'treat and empty them right away. Never save Tollens’ reagent.', why: {aq: 'The manual sends the Part D tubes to the non-halogenated organic waste: they hold the aldehyde and ketone samples.'}},
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'drain', 'trash'], items: [
+  {id: 'c', q: 'The Part C tubes (NaOH, iodine, iodoform and the samples)', want: 'hal', because: 'iodine and iodoform are halogen compounds.', why: {non: 'Iodine (I₂) and iodoform (CHI₃) contain a halogen.', drain: 'They hold iodine, iodoform and organic samples.'}},
+  {id: 'd', q: 'The Part D tubes (Tollens’ reagent with the samples), right after you make them acidic with 5% HCl (D.5)', want: 'non', because: 'treat and empty them right away. Never save Tollens’ reagent.', why: {drain: 'The manual sends the Part D tubes to the non-halogenated organic waste: they hold the aldehyde and ketone samples.'}},
   {id: 's', q: 'Unused aldehyde or ketone left in your droppers or tubes', want: 'non'},
   {id: 'g', q: 'Used gloves and plastic pipets', want: 'trash'}]});
 const CLQ = Bench.choiceTable({key: 'clq', rows: [{id: 'm2', name: 'Emptied tubes with a silver mirror'}, {id: 'v', name: 'The B.1 odor vials'}], cols: [{id: 'a', name: 'What do you do?', choice: r => r.id === 'm2' ? ['Put them in the labeled rack. Do not try to clean them', 'Scrub the mirror off with a brush at the sink', 'Throw them in the broken-glass box'] : ['Recap them and leave them for the next group', 'Empty them into the waste', 'Take them home'],
@@ -443,9 +449,9 @@ const qsDone = () => L.discDone(only(0, 21, 22, 23)) && FNP.done();
 const kindTxt = id => { const c = CMP[id]; return c.type === 'Aldehyde' ? 'an aldehyde' : c.mk ? 'a methyl ketone' : 'a ketone, not a methyl ketone'; };
 function slips(rid){ const id = idOf(rid), out = [], b = B3.rec({id: rid}, {id: 'w'}), I = IG.rec({id: rid}, {id: 'io'}), s = ioState(id, I);
   if (b.done.mx && b.val.mx !== 'flick') out.push('B.3 tube not flicked to mix');
-  if (I.done.na && s.naoh < 10) out.push('C. only 1 drop of NaOH: not enough base');
+  if (I.done.na && s.naoh < 5) out.push('C. only ' + s.naoh + ' drops of NaOH: not enough base');
   if (I.done.wm && s.warm < 5) out.push(`C. warmed only ${Math.round(s.warm)} min (at least 5 min)`);
-  if (CMP[id].mk && s.naoh >= 10 && I.done.ws && s.solid <= .2) out.push(`C. stopped watching at ${Math.round(s.watch)} min, before the solid showed`);
+  if (CMP[id].mk && s.naoh >= 5 && I.done.ws && s.solid <= .2) out.push(`C. stopped watching at ${Math.round(s.watch)} min, before the solid showed`);
   if (ROWS4.some(r => r.id === rid)){ const T = TG.rec({id: rid}, {id: 'to'}), t = toState(id, T);
     if (T.done.tb && T.val.tb === 'dirty') out.push('D. unwashed tube: silver came out gray-black, not a mirror');
     if (T.done.bh && t.t < 5) out.push(`D. only ${Math.round(t.t)} min in the bath`);
@@ -478,7 +484,7 @@ function detHTML(){ const s = S(), u = s.unk, cm = CMP[u.id], v = L.S.calc.v, k 
    <h3>Where a call first went wrong</h3>${miss.length ? `<ul>${miss.join('')}</ul>` : '<p>Every call was right on the first try. 🎉</p>'}`; }
 function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]), I = r => IG.rec(r, {id: 'io'}), T = r => TG.rec(r, {id: 'to'});
   chk(ROWS5.every(r => B3.rec(r, {id: 'w'}).val.mx === 'flick'), 'Flicked every B.3 tube to mix', 'Left a B.3 tube unmixed');
-  chk(ROWS5.every(r => +I(r).val.na === 10), 'Added 10 drops of NaOH to every iodoform tube', 'Only 1 drop of NaOH in an iodoform tube');
+  chk(ROWS5.every(r => Math.abs(+I(r).val.na - 10) <= 2), 'Added about 10 drops of NaOH to every iodoform tube', 'Too much or too little NaOH in an iodoform tube');
   chk(ROWS5.every(r => (I(r).t.wm || 0) >= 300), 'Warmed every iodoform tube at least 5 minutes', 'Warmed an iodoform tube less than 5 minutes');
   chk(ROWS4.every(r => T(r).val.tb === 'clean'), 'Used clean tubes for Tollens’', 'Used an unwashed tube for Tollens’');
   chk(ROWS4.every(r => (T(r).t.bh || 0) === 300), 'Heated every Tollens’ tube exactly 5 minutes', 'A Tollens’ tube was heated shorter or longer than 5 minutes');
@@ -505,11 +511,11 @@ L.start({id: 'e05', code: 'Exp 5', title: 'Aldehydes and Ketones', key: 'chem3b.
   blurb: 'Model carbonyl isomers, oxidation and reduction, compare odors and solubility, run the iodoform and Tollens’ tests, and identify an unknown.', fresh,
   calc: Object.assign({}, SAF.calc, A13.calc, AQ.calc, B12.calc, B3.calc, IG.calc, TG.calc, UNK.calc, CLQ.calc, FNP.calc),
   stations: [
-    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => !!S() && SAF.done(), open: () => true, render: renderIntro},
-    {id: 'models', title: 'A. Models', short: '[O] and [H]', done: modelsDone, open: () => SAF.done(), render: renderModels},
-    {id: 'props', title: 'B. Properties', short: 'Odor, water', done: propsDone, open: () => SAF.done(), render: renderProps},
+    {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => !!S() && ready(), open: () => true, render: renderIntro},
+    {id: 'models', title: 'A. Models', short: '[O] and [H]', done: modelsDone, open: () => ready(), render: renderModels},
+    {id: 'props', title: 'B. Properties', short: 'Odor, water', done: propsDone, open: () => ready(), render: renderProps},
     {id: 'iodo', title: 'C. Iodoform', short: 'Methyl ketones', done: () => IG.allDone(), open: () => B3.allDone(), render: renderIodo},
-    {id: 'tol', title: 'D. Tollens’', short: 'Aldehydes', done: tolDone, open: () => SAF.done(), render: renderTol},
+    {id: 'tol', title: 'D. Tollens’', short: 'Aldehydes', done: tolDone, open: () => ready(), render: renderTol},
     {id: 'unk', title: 'E. Unknown', short: 'Identify it', done: unkDone, open: () => propsDone() && IG.allDone() && TG.allDone() && d5Done(), render: renderUnk},
     {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: () => IG.allDone() && TG.allDone() && d5Done(), render: renderClean},
     {id: 'qs', title: 'Questions', short: 'E.2, F, Q.1–Q.3', done: qsDone, open: () => UNK.done(), render: renderQs},
@@ -564,8 +570,8 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
       const w = q('[data-bwait]'); if (!w) break; const need = /Look closely/.test(w.closest('li').textContent) ? ['st', 30] : ['ws', 180]; if ((R.t[need[0]] || 0) < need[1]) w.click(); else q('[data-bnext]').click(); } };
   const call = obs => { const ta = q('#bobs'); if (ta) typeIn(ta, obs); solve(); };
   /* a shared bath run of 5 min with every tube that is ready */
-  const bath = k => { const b = s => q(`#bath_${k} [data-bb="${s}"]`); if (b('in')) b('in').click(); for (let i = 0; i < 20 && b('wait') && bState(k).t < 300; i++) b('wait').click(); if (b('out')) b('out').click(); };
-  L.go('intro'); solve(); L.go('models'); solve(); DEMOS.forEach(m => { if (m.gf) m.gf.cfg.items.forEach(it => m.gf.mark(it.id, 'y')); else q(`[data-dm="${m.id}"]`).click(); solve(); });
+  const bath = k => { q(`#bath_${k} [data-bh="u"]`)?.click(); q(`#bath_${k} [data-bh="k"]`)?.click(); const b = s => q(`#bath_${k} [data-bb="${s}"]`); if (b('in')) b('in').click(); for (let i = 0; i < 20 && b('wait') && bState(k).t < 300; i++) b('wait').click(); if (b('out')) b('out').click(); };
+  L.go('intro'); q('[data-gearin]')?.click(); solve(); L.go('models'); solve(); DEMOS.forEach(m => { if (m.gf) m.gf.cfg.items.forEach(it => m.gf.mark(it.id, 'y')); else q(`[data-dm="${m.id}"]`).click(); solve(); });
   L.go('props'); VIALS.forEach(v => ['fa', 'wf', 'rc'].forEach(a => { const b = q(`[data-${a}="${v.id}"]`); if (b) b.click(); })); solve();
   L.go('props'); for (const r of ROWS5) if (!B3.done(r, {id: 'w'})){ steps(B3, 'w', r.id, 4); call('one clear layer, or oily drops and cloudy'); }
   L.go('iodo'); for (const r of ROWS5) steps(IG, 'io', r.id, 1); bath('c');
