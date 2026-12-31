@@ -104,7 +104,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [
   {id: 'burn', name: 'Which of these can burn your skin and eyes, and what do you do if one touches you?'},
   {id: 'eth', name: 'In C.6, what must the 95% ethanol stay away from?'},
   {id: 'wst', name: 'Where do the biuret test tubes from D.2 go?'}],
-  cols: [{id: 'a', name: 'Your answer', choice: r => ({burn: ['10% HCl and 10% NaOH: rinse with water for 15 minutes and tell the instructor', '95% ethanol and egg solution: wipe it off with a paper towel', '10% HCl and 10% NaOH: rinse for a few seconds, then keep working'],
+  cols: [{id: 'a', name: 'Your answer', choice: r => ({burn: ['95% ethanol and egg solution: wipe it off with a paper towel', '10% HCl and 10% NaOH: rinse with water for 15 minutes and tell the instructor', '10% HCl and 10% NaOH: rinse for a few seconds, then keep working'],
       eth: ['Hot plates: ethanol catches fire easily', 'The sink: ethanol reacts with water', 'Bright light: ethanol breaks down in light'], wst: ['Non-halogenated organic waste', 'Down the drain with plenty of water', 'Trash']})[r.id],
     want: r => ({burn: '10% HCl and 10% NaOH: rinse with water for 15 minutes and tell the instructor', eth: 'Hot plates: ethanol catches fire easily', wst: 'Non-halogenated organic waste'})[r.id],
     why: r => ({burn: {'95% ethanol and egg solution: wipe it off with a paper towel': 'Ethanol is flammable, and egg solution is not corrosive. The corrosive pair is the strong acid and the strong base.', '10% HCl and 10% NaOH: rinse for a few seconds, then keep working': 'A few seconds is not enough. Rinse for 15 minutes, and tell your instructor.'},
@@ -132,6 +132,8 @@ const SC = Bench.choiceTable({key: 'sc', rows: [{id: 'cls', name: 'A.2 Class of 
     want: r => { const id = S() && S().A.mine || 'ala', x = scOf(id); return {cls: CLS[id], int: x.i, par: x.p, io: CLS[id] === 'Nonpolar' ? 'Inside' : 'Outside'}[r.id]; },
     why: r => r.id === 'int' ? IWHY : r.id === 'cls' ? Object.fromEntries(['Nonpolar', 'Polar', 'Positive (basic)', 'Negative (acidic)'].map(c => [c, 'Find your amino acid in Figure 3, and read the group it is in.'])) : r.id === 'par' ? Object.fromEntries(['Isoleucine', 'Aspartic acid', 'Lysine', 'Glutamine', 'Valine', 'Glutamic acid', 'Arginine', 'Cysteine', 'Serine'].map(c => [c, 'Both side chains must be able to form the interaction you named. For a salt bridge, the charges must be opposite.'])) : {Inside: 'Polar and charged side chains are attracted to water.', Outside: 'Nonpolar side chains usually fold away from the water.'},
     right: r => r.id === 'cls' && S() && S().A.mine === 'cys' ? 'Its –SH group can also form a disulfide bond.' : '', hints: r => [({cls: 'Use Figure 3 (Table E.1 in References).', int: 'Use Figure 2c: disulfide bond, salt bridge, hydrogen bond, hydrophobic interaction.', par: 'Which side chain is like yours, or has the opposite charge?', io: 'Does your side chain attract water?'})[r.id]]}]});
+/* the choices depend on the amino acid the student picks after the page loads, so they are read each time the menu is drawn */
+[['int', 'ic'], ['par', 'pc']].forEach(([r, f]) => Object.defineProperty(SC.calc[SC.kid({id: r}, {id: 'a'})], 'choice', {enumerable: true, get: () => scOf(S() && S().A.mine || 'ala')[f]}));
 /* the other pairs' rows of the report table (simulated) */
 const benchRows = () => { const A = S().A; return ['gly', ...(A.ord || [])].filter(id => id !== A.mine).map(id => { const x = scOf(id); return `<tr><td>${aa(id).nm}</td>${id === 'gly' ? '<td>Nonpolar</td><td colspan="2">Side chain is only H</td><td>Inside or outside</td>' : `<td>${CLS[id]}</td><td>${x.i}</td><td>${x.p}</td><td>${CLS[id] === 'Nonpolar' ? 'Inside' : 'Outside'}</td>`}</tr>`; }).join(''); };
 const benchTable = () => `<div class="tablewrap" tabindex="0" role="region" aria-label="Answers from the other pairs (scrolls sideways)"><table class="t"><tr><th>Amino acid</th><th>Class of side chain</th><th>Interaction it could form</th><th>Could form it with</th><th>Inside or outside?</th></tr>${benchRows()}</table></div>`;
@@ -264,6 +266,7 @@ function renderDen(el){ const s = S();
 const denDone = () => !!S().alb && BG.allDone() && EXP.done();
 
 /* ======================= B. casein ======================= */
+const casEnd = () => casDone() ? fb('✅ Part B done. Casein saved for Part D.', 'good') + (L.nextBtn('den', 'Go to Part C') || L.nextBtn('col', 'Go to Part D')) : '';
 const CST = [{id: 'wb', kind: 'bal', label: 'B.1 Weigh the clean, dry 150-mL beaker', rec: 'beaker'}, {id: 'milk', kind: 'do', label: 'Add about 20 mL of nonfat milk (25-mL graduated cylinder)'},
   {id: 'wbm', kind: 'bal', label: 'Weigh the beaker and milk', rec: 'bm'}, {id: 'ph1', kind: 'do', label: 'B.2 Dip a stirring rod in the milk and touch it to pH paper'},
   {id: 'warm', kind: 'heat', label: 'B.3 Set the beaker in a 55 °C water bath until the milk reaches 50 °C, then take it out'}, {id: 'acid', kind: 'acid', label: 'B.4 Add 10% acetic acid one drop at a time while you stir, until no more solid forms'},
@@ -336,8 +339,9 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
   if (past('wbm')) calcs += L.cInput('c1m'); if (past('ph1')) calcs += L.cInput('c2ph'); if (past('ph2')) calcs += L.cInput('c3ph'); if (past('wgc')) calcs += L.cInput('c4m') + L.cInput('c5p');
   el.innerHTML = `<h2>🥛 B. Isolation of casein from milk</h2><p class="tip">Acid lowers the pH of milk to casein’s isoelectric point, where casein has no net charge and comes out as white curds.</p>
    <div class="bench"><div class="scene">${caseinSVG()}</div><div class="ctl">${stepsH}${ctl}${C.msg ? fb(C.msg, 'warn') : ''}${ph}</div></div>${calcs ? '<h3>Your numbers</h3>' + calcs : ''}${past('wgc') && L.cdone('c5p') ? L.discHTML(QW, [3]) : ''}
-   ${casDone() ? fb('✅ Part B done. Casein saved for Part D.', 'good') + (L.nextBtn('den', 'Go to Part C') || L.nextBtn('col', 'Go to Part D')) : ''}`;
-  if (st && st.kind === 'bal') L.wireBalance(BAL, rer); L.wireCalc(el); if ($('ans3')){ const was = casDone(); L.wireDisc(el, QW, () => { if (casDone() !== was) rer(); }); }
+   <div id="casEnd">${casEnd()}</div>`;
+  if (st && st.kind === 'bal') L.wireBalance(BAL, rer); L.wireCalc(el); /* the end line changes in place: drawing the station again while the student types moves the cursor */
+  if ($('ans3')) L.wireDisc(el, QW, () => { const e = $('casEnd'), h = casEnd(); if (!!h !== !!e.innerHTML){ e.innerHTML = h; L.wireGo(e); } });
   const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { const a0 = C.at; f(); save(); rer(); if (C.at !== a0) nowInView(); }; }, nx = () => { C.at++; C.msg = ''; };
   on('cdo', () => { if (st.id === 'ph1') C.ph1 = true; if (st.id === 'ph2') C.ph2 = true; nx(); });
   el.querySelectorAll('[data-cpk]').forEach(b => b.onclick = () => { const v = b.dataset.cpk; C[st.field] = v;
@@ -345,7 +349,7 @@ function renderCas(el){ const C = S().C, st = CST[C.at]; let ctl = '';
     L.announce(st.label + ': ' + PICKW[v] + '.'); nx(); save(); rer(); nowInView(); });
   on('cht', () => { C.heatMin++; C.T = tempOf(C.heatMin); C.Tmax = Math.max(C.Tmax, C.T); C.msg = C.T > 70 ? 'Very hot milk: the whey proteins start to come out with the casein.' : ''; });
   on('coff', () => { if (C.T < 40) note(`B.3: took the milk out of the bath at ${Math.round(C.T)} °C (the procedure says about 50 °C).`); if (C.T > 70) note(`B.3: heated the milk to ${Math.round(C.T)} °C (about 50 °C was asked).`); nx(); });
-  on('ca1', () => { C.drops++; }); on('ca10', () => { C.drops += 10; }); on('cwm', () => { C.T = Math.min(55, C.T + 14); C.Tmax = Math.max(C.Tmax, C.T); });
+  on('ca1', () => { C.drops++; C.msg = ''; }); on('ca10', () => { C.drops += 10; C.msg = ''; }); on('cwm', () => { C.T = Math.min(55, C.T + 14); C.Tmax = Math.max(C.Tmax, C.T); });
   on('cstop', () => { const cg = coagOf(C.ph0, C.drops, C.T); if (cg < .3){ C.msg = 'Hardly any solid has formed yet. Keep adding acid.'; return; }
     C.coag = cg; C.phEnd = +phOf(C.ph0, C.drops).toFixed(2); if (cg < .95) note(`B.4: stopped adding acid while the whey was still milky (${Bench.nDrops(C.drops)}); some casein stayed in solution.`); if (C.phEnd < 4) note('B.4: added much more acid than needed (pH below 4); some casein redissolved.'); nx(); });
   on('cdry', () => { C.dryMin += 10; }); on('cdn', () => { if (!C.dryMin) note('B.6: weighed the casein without letting it dry.'); nx(); });
@@ -372,12 +376,12 @@ const DG = Bench.grid({key: 'D', rows: SAMP.map(x => ({id: x.id, name: x.name, s
       : [s0, {id: 'nh', kind: 'do', label: 'Add 1 mL of 0.2% ninhydrin'}, {id: 'in', kind: 'do', label: 'Use a test tube holder to put it in the 85–90 °C bath'}, {id: 'heat', kind: 'wait', label: 'Heat for 5 minutes', secs: 60, doneLabel: 'Take it out with the holder'}]; },
   look: (r, c, R) => { const x = smp(r.id), ly = []; let solid = null, tag = '', hot = false;
     if (c.id === 'biu'){ const base = R.val.na === 1, cas = x.solid;
-      if (R.done.s){ if (cas && !(R.done.na && base)) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; else if (!cas) ly.push({mL: 2, c: x.sol, op: .5}); }
-      if (R.done.na && base) ly[0] = {mL: cas ? 2 : 4, c: x.sol || CLR, op: .5};
-      if (R.done.cu){ const pos = biuPos(r.id, base), col = pos ? (r.id === 'gel' ? PINKV : VIOL) : r.id === 'gly' && base ? DBLUE : BLUE; ly[0] = {mL: (ly[0] ? ly[0].mL : 0) + .25, c: col, op: .75, cloud: !base ? .25 : 0, cc: '#cfe2f7'};
+      if (R.done.s){ if (cas) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; ly.push({mL: 2, c: cas ? CLR : x.sol, op: .5}); }
+      if (R.done.na && base) ly[0] = {mL: 4, c: x.sol || CLR, op: .5};
+      if (R.done.cu){ const pos = biuPos(r.id, base), col = pos && !cas ? (r.id === 'gel' ? PINKV : VIOL) : r.id === 'gly' && base ? DBLUE : BLUE; ly[0] = {mL: (ly[0] ? ly[0].mL : 0) + .25, c: col, op: cas && pos ? .4 : .75, cloud: !base ? .25 : 0, cc: '#cfe2f7'}; if (cas && pos) solid = {c: VIOL, kind: 'chunks', n: 5};
         tag = pos ? (r.id === 'gel' ? 'pink-violet' : r.id === 'cas' ? 'violet on the curds, liquid bluish' : 'violet') : r.id === 'gly' && base ? 'deep blue' : 'light blue'; } }
-    else { if (R.done.s){ if (x.solid) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; else ly.push({mL: 2, c: x.sol, op: .5}); }
-      if (R.done.nh){ const I = ninI(r.id, R.t.heat || 0), col = Art.mix(NIN0, PURP, I); ly[0] = {mL: x.solid ? 1 : 3, c: col, op: .55 + .35 * I}; if (x.solid && I > .2) solid = {c: Art.mix('#fbfaf3', PURP, I * .8), kind: 'chunks', n: 5};
+    else { if (R.done.s){ if (x.solid) solid = {c: '#fbfaf3', kind: 'chunks', n: 5}; ly.push({mL: 2, c: x.solid ? CLR : x.sol, op: .5}); }
+      if (R.done.nh){ const I = ninI(r.id, R.t.heat || 0), col = Art.mix(NIN0, PURP, I); ly[0] = {mL: 3, c: col, op: .55 + .35 * I}; if (x.solid && I > .2) solid = {c: Art.mix('#fbfaf3', PURP, I * .8), kind: 'chunks', n: 5};
         tag = I < .12 ? 'pale yellow' : I < .3 ? 'faint lilac' : I < .55 ? 'light violet' : 'blue-violet'; }
       hot = R.done.in && !R.done.heat; }
     const word = tag; tag = L.cdone(DG.kid(r, c)) ? word : '';
@@ -458,7 +462,8 @@ function detHTML(){ const s = S(), C = s.C, T = casTruth(), m1 = numV('c1m'), m4
 function techList(){ const s = S(), C = s.C, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!s.notes.some(n => /^A\.1: first chose/.test(n)), 'Chose an amino acid that was not already taken at your bench', 'First chose an amino acid that was already taken');
   /* the pieces are picked in the embedded Peptide Party! game; it reports 'sa' when its Show Answer was used */
-  chk(!['a2', 'a4'].some(k => Object.values((((L.S.gf || {})[k]) || {}).done || {}).includes('sa')), 'Condensed and hydrolyzed the peptide in Peptide Party! without Show Answer', 'Used Show Answer in Peptide Party! for condensation or hydrolysis');
+  const how = ['a2', 'a4'].flatMap(k => Object.values((((L.S.gf || {})[k]) || {}).done || {}));
+  chk(!how.includes('sa') && !how.includes('off'), 'Condensed and hydrolyzed the peptide in Peptide Party! without Show Answer', how.includes('sa') ? 'Used Show Answer in Peptide Party! for condensation or hydrolysis' : 'Peptide built offline, so the page did not check it');
   chk((BG.rec({id: 'b1'}, {id: 't'}).t.heat || 0) >= 180, 'Heated tube C.3 until it coagulated', 'Took tube C.3 out of the bath before it coagulated');
   chk(['b2', 'b3', 'b4', 'b5'].every(id => BG.rec({id}, {id: 't'}).val.mx === 1), 'Tapped every reagent tube to mix', 'Left a reagent tube unmixed');
   chk(C.Tmax >= 40 && C.Tmax <= 70, 'Warmed the milk to about 50 °C', `Milk reached ${Math.round(C.Tmax)} °C (about 50 °C was asked)`);

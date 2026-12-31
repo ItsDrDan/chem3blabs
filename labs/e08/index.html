@@ -145,21 +145,22 @@ const what = r => r.id === 'unk' ? 'your unknown' : r.id === 'hon' ? 'honey in w
 const heatSteps = (what, extra = []) => [{id: 's', kind: 'do', label: `Put 10 drops of ${what} in a labeled tube`}, ...extra, {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in with a holder'}];
 const B = Bench.grid({key: 'b', rows: BROWS, cols: [{id: 'ben', name: 'B.3 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent (clear blue); 90–95 °C water bath'}],
   steps: r => [...heatSteps(what(r), [{id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent and mix'}]), {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out with the holder and look'}],
-  look: (r, c, R) => { benShort(R, 'B'); const id = cid(r.id), t = R.t.h || 0, col = benColor(benE(CARB[id].red, t)); const chips = t ? [`heated ${t / 60} min`] : [];
+  look: (r, c, R) => { benShort(R, 'B'); const id = cid(r.id), t = R.t.h || 0, col = benColor(benE(CARB[id].red, t)); const chips = t ? [`heated ${+(t / 60).toFixed(1)} min`] : [];
     return {tubes: [benTube(R, CARB[id].red, r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short)], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips, alt: `Benedict’s tube, ${nm(r.id)}: ${R.done.b ? (t ? col + (col === 'red' ? ' with a brick-red solid' : '') : 'clear blue') : 'not ready'}.`}; },
   ask: () => 'What color is the mixture? Is there a solid?', keys: () => [[/blue|green|yellow|orange|red|brick|color|colou/i, 'What color is it?']],
   choices: () => BEN_CH, want: (r, c, R) => benCall(benE(CARB[cid(r.id)].red, R.t.h || 0)),
   wrong: (r, c, R) => { const w = benCall(benE(CARB[cid(r.id)].red, R.t.h || 0)); return Object.fromEntries(BEN_CH.filter(x => x !== w).map(x => [x, x === BEN_CH[0] ? 'Your tube is no longer clear blue.' : w === BEN_CH[0] ? 'Your tube is still clear blue: compare it with the water tube.' : 'Look at the color again and compare with 📋 References.'])); },
   hint: () => ['Compare with the water tube: that is what negative (clear blue) looks like.', 'Green, yellow, orange or brick-red all mean Cu₂O formed: positive.'],
-  why: (r, c, R) => { const id = cid(r.id), t = R.t.h || 0; if (r.id === 'hon' && t >= 180) return 'Something in honey reduces blue Cu²⁺ to Cu₂O. Keep this result for D.3.'; if (t < 180 && CARB[id].red > .5) return `Positive, but you heated only ${t / 60} min. Heat for 3–4 minutes to see the full color.`;
+  why: (r, c, R) => { const id = cid(r.id), t = R.t.h || 0; if (r.id === 'hon' && t >= 180) return 'Something in honey reduces blue Cu²⁺ to Cu₂O. Keep this result for D.3.'; if (t < 180 && CARB[id].red > .5) return `Positive, but you heated only ${+(t / 60).toFixed(1)} min. Heat for 3–4 minutes to see the full color.`;
     if (r.id === 'unk') return CARB[id].red > .5 ? 'Something in this tube reduced blue Cu²⁺ to Cu₂O. Which known sugars did the same?' : 'No Cu₂O formed. Which known sugars stayed blue?';
     return id === 'suc' ? 'Sucrose’s glycosidic bond ties up both anomeric carbons: no ring can open, so it is not a reducing sugar.' : id === 'sta' ? 'Starch has only one free end per long chain, so almost no Cu₂O forms.' : id === 'wat' ? 'Water is the negative control: clear blue.' : id === 'fru' ? 'In base, fructose rearranges to an aldose (enediol), so it reduces Cu²⁺ to red Cu₂O.' : 'Its ring can open to a free aldehyde, which reduces blue Cu²⁺ to Cu₂O.'; }});
 
 /* ======================= C. Seliwanoff's ======================= */
 const C = Bench.grid({key: 'c', rows: BROWS, cols: [{id: 'sel', name: 'C.2–C.3 Seliwanoff’s', short: 'Seliwanoff’s', reagent: 'Seliwanoff’s reagent (resorcinol in HCl, colorless); gloves'}],
   steps: r => [...heatSteps(what(r), [{id: 'b', kind: 'do', label: 'Add 2 mL of Seliwanoff’s reagent (gloves; tube pointed away)'}]),
-    {id: 'h1', kind: 'wait', label: 'Start the timer; record the color at 1 minute', secs: 30, need: 60, doneLabel: 'Record the 1-minute color'},
-    {id: 'h5', kind: 'wait', label: 'Keep heating; record the color at 5 minutes', secs: 60, need: 240, doneLabel: 'Record the 5-minute color'}, {id: 'out', kind: 'do', label: 'Take it out with the holder'}],
+    /* both clocks stop at the manual's reading times: a late reading would turn glucose deep red */
+    {id: 'h1', kind: 'wait', label: 'Start the timer; record the color at 1 minute', secs: 30, need: 60, max: 60, doneLabel: 'Record the 1-minute color'},
+    {id: 'h5', kind: 'wait', label: 'Keep heating; record the color at 5 minutes', secs: 60, need: 240, max: 240, doneLabel: 'Record the 5-minute color'}, {id: 'out', kind: 'do', label: 'Take it out with the holder'}],
   look: (r, c, R) => { const id = cid(r.id), t1 = R.t.h1 || 0, t = t1 + (R.t.h5 || 0), v = selLevel(id, t), chips = [];
     if (R.done.h1) chips.push(`at ${+(t1 / 60).toFixed(1)} min: ${selColor(selLevel(id, t1))}`); if (R.done.h5) chips.push(`at ${+(t / 60).toFixed(1)} min: ${selColor(v)}`); else if (t) chips.push(`now ${+(t / 60).toFixed(1)} min`);
     const ly = R.done.s ? [{mL: R.done.b ? 2.5 : .5, c: R.done.b ? SELHEX[selColor(v)] : SOLN, op: .75}] : [];
@@ -222,8 +223,8 @@ const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2
       {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in'}, {id: 'h', kind: 'wait', label: 'Heat for 10 minutes', secs: 120, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out of the bath and let it cool'}];
     if (r.acid) for (let k = 1; k <= 16; k++){ st.push({id: 'n' + k, kind: 'pick', label: 'Add 10% NaOH, mix, then touch the rod to red litmus', choices: [['+5 drops, mix, test', 5], ['+1 drop, mix, test', 1], ['Stop adding NaOH', 0]]}); if (R.val['n' + k] == null || R.val['n' + k] === 0) break; }
     return st; },
-  look: (r, c, R) => { const d0 = naoh(R), stopped = Object.keys(R.val).some(k => /^n\d+$/.test(k) && R.val[k] === 0), ex0 = d0 - S().needE; if (r.acid && stopped && ex0 < 0) slip('eshort', `E.2: NaOH was stopped at ${Bench.nDrops(d0)} in the ${r.name.toLowerCase()} tube, while it was still acidic.`); if (r.acid && ex0 >= 3) slip('eover', `E.2: ${ex0} drops of NaOH went past the litmus endpoint in the ${r.name.toLowerCase()} tube.`);
-    const d = naoh(R), blue = d >= S().needE, inB = R.done.in && !R.done.out, chips = []; if (R.t.h) chips.push(`heated ${R.t.h / 60} min`);
+  look: (r, c, R) => { const d0 = naoh(R), stopped = Object.keys(R.val).some(k => /^n\d+$/.test(k) && R.val[k] === 0), ex0 = d0 - S().needE; if (r.acid && stopped && ex0 < 0) slip('eshort', `E.2: NaOH was stopped at ${Bench.nDrops(d0)} in the “${r.name}” tube, while it was still acidic.`); if (r.acid && ex0 >= 3) slip('eover', `E.2: ${ex0} drops of NaOH went past the litmus endpoint in the “${r.name}” tube.`);
+    const d = naoh(R), blue = d >= S().needE, inB = R.done.in && !R.done.out, chips = []; if (R.done.h && R.t.h < 570) slip('hshort', `E.1: the “${r.name}” tube was heated only ${+(R.t.h / 60).toFixed(1)} min (the manual says 10 min).`); if (R.t.h) chips.push(`heated ${+(R.t.h / 60).toFixed(1)} min`);
     if (r.acid && d) chips.push(`${Bench.nDrops(d)} NaOH`);
     const ly = R.done.s ? [{mL: 3 + (R.done.a ? 1 : 0) + d * .05, c: r.s === 'sta' ? '#f1f1ec' : SOLN, op: .6, cloud: r.s === 'sta' ? .25 : 0, cc: '#fafaf5'}] : [];
     return {tubes: [{layers: ly, px: 22, label: r.short, inBath: inB, bubbles: inB ? 5 : 0}], bath: {T: BATHT}, bottles: [['NaOH', '#e2e8f0'], ['HCl', '#e2e8f0']], chips,
@@ -258,7 +259,7 @@ const E4 = Bench.grid({key: 'e4', rows: EROWS, cols: [{id: 'b', name: 'E.4 Bened
   look: (r, c, R) => { benShort(R, 'E.4'); const e = eState(r.id), t = R.t.h || 0, col = benColor(eBen(r.id, t)), tb = benTube(R, 0, r.short, false), heated = t > 0;
     if (R.done.b){ const E = eBen(r.id, t); tb.layers = [{mL: 3.5, c: heated ? BENHEX[col] : BENHEX.blue, op: .8, cloud: heated && col !== 'blue' ? Math.min(.8, E) : 0, cc: BENHEX[col]}]; tb.ppt = heated && E >= .75 ? {mL: .2, c: '#a8401f'} : null; tb.px = 22; if (e.acidLeft && !R.done.in) tb.bubbles = 8; }
     else tb.layers = [{mL: 3.5, c: SOLN, op: .6}];
-    return {tubes: [tb], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips: [...(t ? [`heated ${t / 60} min`] : []), ...(e.acidLeft && R.done.b ? ['fizzing (CO₂)'] : [])], alt: `Benedict’s test, ${r.name}: ${R.done.b && t ? col : 'not heated yet'}.`}; },
+    return {tubes: [tb], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips: [...(t ? [`heated ${+(t / 60).toFixed(1)} min`] : []), ...(e.acidLeft && R.done.b ? ['fizzing (CO₂)'] : [])], alt: `Benedict’s test, ${r.name}: ${R.done.b && t ? col : 'not heated yet'}.`}; },
   ask: () => 'What color is the mixture? Is there a solid?', keys: () => [[/blue|green|yellow|orange|red|brick|color|colou/i, 'What color is it?']],
   choices: () => BEN_CH, want: (r, c, R) => benCall(eBen(r.id, R.t.h || 0)),
   wrong: (r, c, R) => { const w = benCall(eBen(r.id, R.t.h || 0)); return Object.fromEntries(BEN_CH.filter(x => x !== w).map(x => [x, x === BEN_CH[0] ? 'Your tube is no longer clear blue.' : w === BEN_CH[0] ? 'Your tube is still clear blue.' : 'Look at the color again.'])); },
@@ -301,7 +302,12 @@ const QW = [
   {t: 'D.3', q: 'What does your match suggest that honey contains?', hint: 'What does each positive test detect?', ideas: [['the sugar it matches', /fructose/i], ['fast red means a ketose', /ketose|seliwanoff|red|fast/i], ['a reducing sugar', /reduc|benedict/i]],
     sample: 'Honey matches fructose in all three tests. Benedict’s was brick red, so honey has a reducing sugar. Seliwanoff’s was deep red by 1 minute, so it has a ketose. This suggests that honey contains fructose. These tests cannot rule out glucose too, because the fast red hides its slow pink.'},
   {t: 'D.4', q: () => `Explain how your results identify Unknown ${S().unk.num} and rule out the other carbohydrates.`, hint: 'Go test by test: which carbohydrates does each result leave?', ideas: [['fermentation', /ferment|gas|yeast/i], ['Benedict’s', /benedict/i], ['Seliwanoff’s', /seliwanoff/i], ['iodine', /iodine/i]],
-    sample: 'Fermentation was positive, so it is glucose, fructose or sucrose. Benedict’s was positive, so it is not sucrose. Seliwanoff’s was slow pink, so it is not a ketose. That rules out fructose. The iodine test was negative, so it is not starch. Only glucose fits all four results.'},
+    get sample(){ const u = S().unk.id, gas = 'Fermentation was positive, so it is glucose, fructose or sucrose. ', none = 'Fermentation was negative, so it is lactose or starch. ', io = ' The iodine test was negative, so it is not starch. ';
+      return ({glu: gas + 'Benedict’s was positive, so it is not sucrose. Seliwanoff’s was slow pink, so it is not a ketose. That rules out fructose.' + io + 'Only glucose',
+        fru: gas + 'Benedict’s was positive, so it is not sucrose. Seliwanoff’s was deep red by 1 minute, so it is a ketose. That rules out glucose.' + io + 'Only fructose',
+        suc: gas + 'Benedict’s stayed clear blue, so it is not a reducing sugar. That rules out glucose and fructose. Seliwanoff’s was deep red by 1 minute, because the hot acid splits sucrose and releases fructose.' + io + 'Only sucrose',
+        lac: none + 'Benedict’s was positive, so it is a reducing sugar. That rules out starch. Seliwanoff’s was slow pink, so it is not a ketose.' + io + 'Only lactose',
+        sta: none + 'Benedict’s stayed blue, so it is not lactose. Seliwanoff’s was not fast red, so it is not a ketose. The iodine test was blue-black, so it is starch. Only starch'})[u] + ' fits all four results.'; }},
   {t: 'Q.1', q: 'A hygienist recommends gum sweetened with xylitol, which mouth bacteria cannot ferment well, instead of gum sweetened with sucrose. Use what you learned about fermentation to explain how this protects the teeth.', hint: 'What do mouth bacteria release when they ferment a sugar?', ideas: [['bacteria ferment sucrose', /sucrose|sugar/i], ['fermentation in the mouth releases acid', /acid/i], ['acid causes cavities', /cavit|decay|enamel|tooth|teeth/i]],
     sample: 'Mouth bacteria use sucrose as food. They ferment it and release acid, and the acid causes cavities. They cannot ferment xylitol well, so they release much less acid. Less acid means fewer cavities.'},
   {t: 'Q.2', q: 'Lactose-free milk is made by adding an enzyme that hydrolyzes lactose to glucose and galactose. Compare regular milk with lactose-free milk: what would the yeast fermentation test show for each?', hint: 'Which of these sugars gave gas in Part A?', ideas: [['regular milk: no gas', /no gas|negative|not ferment|cannot|can.t|no co/i], ['lactose-free milk: gas', /gas|positive|co2|co₂|bubble/i], ['glucose is fermented', /glucose/i]],
@@ -341,6 +347,7 @@ function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}
   chk(!d.boil, 'Fermentation tube kept in the shared class bath', 'Fermentation tube put in the 90–95 °C bath');
   chk(!d.bshort, 'Benedict’s tubes heated 3–4 minutes', 'A Benedict’s tube was heated too briefly');
   chk(!d.iod10, 'One drop of iodine reagent per well', 'Too much iodine reagent in a well');
+  chk(!d.hshort, 'Part E tubes heated the full 10 minutes', 'A Part E tube was heated for less than 10 minutes');
   chk(!d.eshort, 'Acid tubes neutralized to the litmus endpoint', 'NaOH stopped while a tube was still acidic');
   chk(!d.eover, 'NaOH added one drop at a time near the endpoint', 'NaOH went well past the endpoint');
   chk(!Object.keys(W.miss || {}).length, 'Every waste item in the right container on the first try', 'At least one waste item first went to the wrong container');

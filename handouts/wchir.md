@@ -40,8 +40,8 @@ This workshop has no bench technique and no chemicals, so there are no modeled s
   - Stations 1, 2 and 4: the group placement, the relation (same or enantiomers) and the starting view of model B.
   - Station 3: the group placement; the relation is always "same molecule" (achiral).
   - Stations 5–6: the printed drawings and their relation (same or enantiomers). Drawing B is also turned 120°.
-  - Station 7: the configuration of A and the relation (same, enantiomers or diastereomers).
-  - Station 8: one of four preset pairs. In two of them, model A is the meso form.
+  - Station 7: the configuration of A and the relation (same, enantiomers or diastereomers). It is always diastereomers when Station 8 is not.
+  - Station 8: one of three preset pairs, each with a meso form. In two of them, model A is the meso form.
   - Stations 9–10: the model's group placement.
 
 ## 5. Questions and answers

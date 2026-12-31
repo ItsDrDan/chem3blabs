@@ -188,7 +188,7 @@ const mkBal = (id, type) => ({id, type, label: 'Mass', tareWarn: false, onLabel:
   item: () => !BT ? 0 : E().boat + (isTab(BT) ? (BT.onPan ? E().tabMass : 0) : BT.pw),
   onRecord: (raw, v) => { const t = BT, tab = isTab(t), want = tab ? E().tabMass : t.pw, m = (h, k) => { const el = $('bf_' + id); if (el) el.innerHTML = fb(h, k); };
     if (Math.abs(v - want) > (type === 'ana' ? 0.003 : 0.015)) return m(Math.abs(v - want - E().boat) < 0.03 ? `That number includes the weighing boat. ${tab ? 'Take the tablet out' : 'Pour the powder back'}, press Tare (zero) with the empty boat on the pan, then ${tab ? 'put the tablet back in' : 'weigh the powder again'}.`
-        : tab && t.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the tablet in the boat. Take the tablet out, press Tare (zero) with the empty boat on the pan, then put the tablet back in.' : 'Put the sample in the boat first.', 'bad');
+        : tab && t.onPan && Math.abs(v) < 0.03 ? 'The display reads 0 because Tare was pressed with the tablet in the boat. Take the tablet out, press Tare (zero) with the empty boat on the pan, then put the tablet back in.' : !tab && t.pw > 0 ? 'Tare was pressed with powder already in the boat, so the display left some of it out. Pour the powder back, press Tare (zero) with the empty boat on the pan, then weigh the powder again.' : 'Put the sample in the boat first.', 'bad');
     if (t.key === 'B' && !tab && (v < 0.09 || v > 0.11)) return m('Weigh about 100 mg: 0.090–0.110 g. Tap powder in or take a little out.', 'bad');
     if (t.key !== 'B' && (v < 0.95 || v > 1.05)) return m('Weigh about 1.00 g (0.95–1.05 g). Tap powder in or take a little out.', 'bad');
     if (tab) S().tabRec = raw; else t.pwRec = raw; BT = null; if (t.key === 'H'){ save(); rer(); } else advance(t); }});
@@ -197,13 +197,13 @@ const balOf = t => t.key === 'B' ? BALA : BALT;
 let BTS = '';
 function balCtl(t){ const B = balOf(t), tab = isTab(t), sig = t.key + (t.n || 0) + stepId(t); if (BT !== t || BTS !== sig){ const B0 = L.balanceState(B.id); if (B0){ B0.on = false; B0.tare = 0; B0.recent = []; } } BT = t; BTS = sig; B.label = tab ? 'Mass of the whole tablet' : 'Mass of powder';
   return `${L.balanceHTML(B)}<div class="btnrow">${tab ? `<button class="btn" id="tabIn">${t.onPan ? 'Take the tablet out of the boat' : 'Put the tablet in the boat'}</button>`
-    : `<button class="btn" id="pS">Scoop powder in</button><button class="btn" id="pT">Tap in a little</button><button class="btn" id="pR" ${t.pw > 0 ? '' : 'disabled'}>Take a little out</button>`}</div>
+    : `<button class="btn" id="pS">Scoop powder in</button><button class="btn" id="pT">Tap in a little</button><button class="btn" id="pR" ${t.pw > 0 ? '' : 'disabled'}>Take a little out</button><button class="btn" id="pZ" ${t.pw > 0 ? '' : 'disabled'}>Pour it all back</button>`}</div>
     <p class="tip">Press Tare (zero) with the empty boat on the pan. Add the sample.${t.key === 'B' ? ' Close the doors for a steady reading.' : ''} Then record exactly what the display shows.${t.key === 'B' ? ' This balance reads in g: 100 mg ÷ 1000 = 0.100 g.' : ''}</p>`; }
 function wireBal(t){ const z = t.key === 'B' ? .1 : 1; L.wireBalance(balOf(t), rer); on('tabIn', () => { t.onPan = !t.onPan; save(); rer(); }); const set = v => { t.pw = Math.max(0, +v.toFixed(4)); save(); rer(); };
-  on('pS', () => set(t.pw + z * rnd(0.3, 0.5))); on('pT', () => set(t.pw + z * rnd(0.02, 0.06))); on('pR', () => set(t.pw - z * rnd(0.03, 0.12))); }
+  on('pS', () => set(t.pw + z * rnd(0.3, 0.5))); on('pT', () => set(t.pw + z * rnd(0.02, 0.06))); on('pZ', () => set(0)); on('pR', () => set(t.pw - z * rnd(0.03, 0.12))); }
 
 /* ======================= one titration ======================= */
-let flashAt = 0;
+let flashAt = 0, fadeRun = 0; /* fadeRun: keeps the "Blue lasted" gauge and the blue spot moving after the stopcock is closed */
 const flashLeft = t => { if (!t || !t.flashD || t.unmix > 0.04) return 0; const f = 1 - (performance.now() - flashAt) / (t.flashD * 1000); return f > 0 ? f : 0; };
 function noteFlash(t){ if (shade(t).k > 0) return; t.flashD = flashSecs(t.eq / Math.max(1e-9, t.mgC)); flashAt = performance.now(); }
 function shown(t){ const sh = shade(t); if (t.unmix > 0.04 && sh.k < 0.6) return 'dark blue spot under the tip (not swirled)'; if (sh.k === 0 && flashLeft(t) > 0) return 'blue flash, fading'; return sh.k ? sh.label : 'no lasting blue'; }
@@ -225,7 +225,7 @@ function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
     else if (s[2] === 'pick') c = `<div class="chips">${order(s[3].length, 'pp' + s[0]).map(j => `<button class="btn" data-pp="${j}">${esc(s[3][j][0])}</button>`).join('')}</div>`;
     else c = balCtl(t);
     return `<ol class="steps">${P.map((p, i) => `<li class="${i < t.step ? 'ok' : i === t.step ? 'now' : ''}">${esc(p[1])}</li>`).join('')}</ol>${c}`; }
-  if (t.ph === 'check'){ const left = 25 - b.R, exp = sm.expect();
+  if (t.ph === 'check'){ const left = Math.max(0, 25 - b.R), exp = sm.expect();
     return `<p><b>Before this titration:</b> the buret reads about ${(Math.round(b.R * 2) / 2).toFixed(1)} mL, so it holds about <b>${left.toFixed(1)} mL</b> above the 25-mL mark. ${t.key === 'B' ? 'The tablet powder uses about 8–13 mL.' : 'This sample uses much less than the tablet powder, often under 2 mL here.'} One full buret is enough for all four titrations. If you run low, call your instructor.</p>
      <div class="btnrow">${shuf(['<button class="btn" id="ckOK">Enough iodine: start</button>', '<button class="btn" id="ckRF">Call my instructor and refill first</button>'], 'ck').join('')}</div>`; }
   if (t.ph === 'refill'){ if (b.funnel && !t.refilled) return '';
@@ -244,7 +244,7 @@ function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
   if (t.ph === 'end'){ const C = {end: 'Endpoint: the lightest color change that stays 20 s', notyet: 'Not yet: no color change stays', over: 'Too far: a very dark color'};
     return `<div class="gauges"><div class="g"><small>Flask looks</small><b>${esc(t.end)}</b></div><div class="g"><small>Readings</small><b>${esc(t.init)} → ${esc(t.final)} mL</b></div></div>
      <p><b>Your call from the flask:</b></p><div class="chips" role="group" aria-label="Your call from the flask">${shuf(Object.keys(C), 'call').map(v => `<button class="btn" data-call="${v}">${esc(C[v])}</button>`).join('')}</div>
-     <p class="tip">Endpoint keeps this reading for your calculations. Not yet goes back to adding iodine. Overshot starts a fresh sample from your current buret reading (no need to drain or refill).</p>`; }
+     <p class="tip">Endpoint keeps this reading for your calculations. Not yet goes back to adding iodine. Too far starts a fresh sample from your current buret reading (no need to drain or refill).</p>`; }
   return ''; }
 const soFar = v => v < 0.25 ? 'Added so far: a few drops' : 'Added so far: about ' + (Math.round(v * 2) / 2).toFixed(1) + ' mL';
 function blueTxt(t){ if (shade(t).k > 0) return 'has not faded'; if (t.unmix > 0.04) return 'has not faded (not mixed)'; if (!t.flashD) return '—'; return flashLeft(t) > 0 ? 'fading…' : t.flashD.toFixed(1) + ' s'; }
@@ -256,7 +256,7 @@ function wireTrial(t){ const P = prepOf(t), b = bur(), s = S(), f = s.env.f;
     on('pd', () => { const m = prepSay(t, st[0]); t.val[st[0]] = 1; advance(t); if (m) L.say(m, ''); });
     if (st[2] === 'bal') wireBal(t); return; }
   if (t.ph === 'check'){ const need = SAMP[t.key].expect() + 5;
-    on('ckOK', () => { if (25 - b.R < need){ t.notes.push('Started a titration with less than 5 mL extra iodine in the buret.'); L.say(`⚠️ Only about ${(25 - b.R).toFixed(1)} mL is left above the 25-mL mark, less than 5 mL more than this sample needs. Refill before you start: never refill in the middle of a titration.`, 'warn'); save(); return; }
+    on('ckOK', () => { if (25 - b.R < need){ t.notes.push('Started a titration with less than 5 mL extra iodine in the buret.'); L.say(`⚠️ Only about ${Math.max(0, 25 - b.R).toFixed(1)} mL is left above the 25-mL mark, less than 5 mL more than this sample needs. Refill before you start: never refill in the middle of a titration.`, 'warn'); save(); return; }
       t.ph = 'init'; save(); rer(); });
     on('ckRF', () => { if (b.R < 3){ L.say('The buret is already nearly full: there is nothing to refill.', ''); return; } b.lowered = true; refill(b, f, +rnd(-1.0, 2.0).toFixed(3)); b.funnel = true; b.fresh = true; b.dripDone = false; t.ph = 'refill'; t.refilled = true; L.say('Lowered the buret and refilled it from the same stock bottle through the funnel.', ''); save(); rer(); }); return; }
   if (t.ph === 'refill'){ on('drn2', () => { b.R = +(b.R + rnd(0.35, 0.9)).toFixed(3); save(); rer(); });
@@ -265,6 +265,8 @@ function wireTrial(t){ const P = prepOf(t), b = bur(), s = S(), f = s.env.f;
   if (t.ph === 'init'){ const start = (raw, v) => { t.init = raw; t.Ri = b.R; t.ph = 'titr'; b.fresh = false; save(); rer(); };
     on('useLast', () => start(b.lastFinal));
     on('rdI', () => L.readScale({title: 'Initial buret reading', value: b.R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: '#b8662a'}, (raw, v, info) => { if (info.parallax) t.notes.push('Initial reading taken with the eye not level with the meniscus.'); start(raw, v); })); return; }
+  clearInterval(fadeRun);
+  if (t.ph === 'titr' && flashLeft(t) > 0 && !shade(t).k) fadeRun = setInterval(() => { if (!$('gP') || !(flashLeft(t) > 0)) clearInterval(fadeRun); if ($('gP')) live(t); }, 200);
   if (t.ph === 'titr'){ on('redoT', () => { if (t.ranOut || confirm('Pour this flask into the waste and start a fresh sample? Your buret keeps going from where it is.')) redo(t, t.ranOut ? 'Ran the iodine below the 25-mL mark.' : 'Started over with a fresh sample.'); });
     if (t.ranOut) return;
     on('swT', () => { t.swirl = !t.swirl; if (t.swirl) t.unmix = 0; save(); rer(); });
@@ -325,7 +327,7 @@ const CALC = {
   d30_mg: {lab: 'C.6 Heated: vitamin C in the sample (mg)', sci: false, sf: () => sfMul(KV('D30'))(), want: () => L.use('d30_vol', vol(KV('D30'))) * L.use('b_fac', 0), hints: () => ['mL iodine × your standardization factor.']},
   d30_per: {lab: 'C.6 Heated: vitamin C in 1 g (mg/g)', sci: false, sf: () => sfMul(KV('D30'))(), want: () => L.use('d30_mg', 0) / +(KV('D30') || {}).pwRec, hints: () => ['mg in the sample ÷ the grams of powder you weighed in A.3.']},
   d_pct: {lab: 'C.6 Percent destroyed by heating (%)', sci: false, sf: [1, 2, 3], tol: 0.012, want: () => (L.use('cp_per', 1) - L.use('d30_per', 0)) / L.use('cp_per', 1) * 100, hints: () => ['(mg/g before heating − mg/g after heating) ÷ mg/g before heating × 100%.'], wrong: v => Math.abs(v - L.use('d30_per', 0) / L.use('cp_per', 1) * 100) < .6 ? 'That is the percent left. You want the percent destroyed.' : ''},
-  d_avg: {lab: 'C.7 Bench average (%)', sci: false, tolAbs: 0.6, want: () => (L.use('d_pct', 0) + pairPct(0) + pairPct(1)) / 3, hints: () => ['Add the three percents, and divide by 3.']}};
+  d_avg: {lab: 'C.7 Bench average (%)', sci: false, tolAbs: 0.6, want: () => +((L.use('d_pct', 0) + pairPct(0) + pairPct(1)) / 3).toFixed(1), hints: () => ['Add the three percents, and divide by 3.']}};
 /* C.7: two other pairs at the bench (simulated): the same 30-minute heating, with the scatter of a real titration */
 const pairPct = i => Math.round((1 - leftAfter(E().k, 30, 'mesh')) * 100 + E().pairs[i]);
 CALC.q7j = {lab: 'Q.1 mL of your juice that has 75 mg', sci: false, sf: [2, 3], tol: 0.01, want: () => 75 / L.use('cj_per', 1), hints: () => ['75 mg ÷ (mg per mL of juice).']};
@@ -383,7 +385,7 @@ function renderHeat(el){ const h = S().heat, f = h.fl.D30;
   on('eY', () => { h.early = 'yes'; S().notes.push('Part A: added the acetic acid and starch before heating.'); L.say('The manual says not yet. Starch heated for a long time in the acidic drink starts to break down into smaller pieces, which give a weaker blue with iodine.', 'warn'); save(); rer(); });
   on('hOn', () => { h.on = true; L.say('The flask is clamped in the bath.', ''); save(); rer(); });
   on('b2', () => { f.m += 5; save(); rer(); });
-  on('off_D30', () => { f.off = true; h.on = false; if (f.m !== 30) S().notes.push(`Part A: the drink was heated ${f.m} min.`); save(); rer(); });
+  on('off_D30', () => { f.off = true; h.on = false; L.say('The flask is out of the bath. It is still very hot.', ''); if (f.m !== 30) S().notes.push(`Part A: the drink was heated ${f.m} min.`); save(); rer(); });
   el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const c = b.dataset.cl.split('|')[1]; f.cool = c;
     if (c === 'ice'){ S().notes.push('Part A: the flask cracked in the ice-water bath.'); S().heat = Object.assign(freshHeat(), {set: true, cracked: h.cracked.concat('D30')}); L.say('Crack! Very hot glass put straight into ice water cracked, and the drink spilled into the ice. Weigh a new sample and heat it again.', 'bad'); }
     else if (c === 'bench'){ S().notes.push('Part A: the flask cooled slowly on the bench.'); L.say('It cools slowly on the bench, and vitamin C keeps breaking down while it is hot.', 'warn'); }
@@ -392,7 +394,7 @@ function renderHeat(el){ const h = S().heat, f = h.fl.D30;
 
 /* ======================= clean-up ======================= */
 Bench.BINS.drain = Bench.BINS.drain || 'Down the drain'; Bench.BINS.lfi = 'Container labeled “Leftover Iodine”';
-const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'lfi', 'trash', 'drain'], items: [
+const WST = Bench.waste({key: 'w', bins: ['hal', 'lfi', 'drain', 'trash'], items: [
   {id: 'fl', q: 'All titration flasks, and the waste beaker', want: 'hal', because: 'they contain iodine.', why: {aq: 'They hold iodine, and iodine solutions go in the halogenated container.', non: 'Iodine makes these halogenated waste.', drain: 'They hold iodine: never down the drain.', lfi: 'Only unused iodine from the buret goes in that container.'}},
   {id: 'bu', q: 'The unused iodine from your buret', want: 'lfi', because: 'add nothing else to that container.', why: {hal: 'Unused iodine has its own labeled container.', drain: 'Iodine does not go down the drain.', aq: 'Unused iodine has its own labeled container.'}},
   {id: 'ri', q: 'The first water you rinse the buret with', want: 'hal', because: 'it still holds a little iodine.', why: {lfi: 'Add nothing else to the “Leftover Iodine” container, not even rinse water.', drain: 'The first rinse still holds iodine.', aq: 'The first rinse still holds iodine.'}},

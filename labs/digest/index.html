@@ -92,7 +92,7 @@ const BATHNAME = {37: 'the 37 °C bath', 22: 'the rack at room temperature', 100
 
 /* ======================= step runner with a live clock ======================= */
 /* Flow({key, steps: R => [...], scene: R => svg, on(id, val, R)}). step kinds: do, pick (shuffled per student, neutral; data-v = original index),
-   wait (live clock: ▶ Start / ⏸, one speed in every lab: each real second adds Lab.CLOCK_RATE lab seconds, with a round dial; the student
+   wait (live clock: ▶ Start / ⏸, the same two speeds as every lab: Lab.clockRate, slow for waits of 2 minutes or less, with a round dial; the student
    stops it after `need`; a step with `step` (A.4 every 5 min, B.5 every 2 min) pauses itself at each mark so the reading can be taken on time;
    `secs` is only what the hidden test button adds),
    custom (html(R), wire(el, adv, R)). A wait step may have panel(R) (replaces the clock while open), extra(R) and wirePanel(el, R). */
@@ -117,7 +117,7 @@ function Flow(cfg){
   const html = () => { const R = rec(); return `<div class="bench"><div class="scene" id="${sid}">${cfg.scene(R)}</div><div class="ctl"><ol class="steps">${list().map((s, i) => stepHTML(s, i, R)).join('')}</ol></div></div>`; };
   function start(s){ clockStop(); const R = rec(), cap = s.max || s.need * 3;
     CLK = {k: cfg.key, id: setInterval(() => { const sc = $(sid), tt = document.querySelector('[data-rclkt]'); if (!sc || !tt || (list()[R.at] || {}).id !== s.id){ clockStop(); return; }
-      const before = R.t[s.id] || 0; let now = Math.min(cap, before + L.CLOCK_RATE / 4); const mk = s.step && Math.floor(now / s.step) > Math.floor(before / s.step) ? Math.floor(now / s.step) * s.step : null;
+      const before = R.t[s.id] || 0; let now = Math.min(cap, before + L.clockRate(s.need, before) / 4); const mk = s.step && Math.floor(now / s.step) > Math.floor(before / s.step) ? Math.floor(now / s.step) * s.step : null;
       if (mk != null && mk < cap) now = mk; R.t[s.id] = now; save();
       if (mk != null && mk < cap){ clockStop(); L.announce(`The clock paused at ${fmtT(now)}. Take your reading, then start the clock again.`); rer(); return; }
       if (now >= cap || (before < s.need && now >= s.need)){ if (now >= cap){ clockStop(); L.announce('The clock stopped at ' + fmtT(now) + '.'); } rer(); return; }
@@ -262,7 +262,9 @@ function firstThree(i){ const r = S().reads.slice().sort((a, b) => a.t - b.t).fi
 function lastLv(i){ const rs = S().reads; return rs.length ? rs.slice().sort((a, b) => a.t - b.t)[rs.length - 1].lv[i] : lvTrue(i, tA4() / 60); }
 const A5_CH = ['Digested by pepsin', 'Digested by pancreatic enzymes (trypsin, chymotrypsin)', 'Not digested: boiling denatured the enzyme', 'Not digested: the pH was wrong for this enzyme', 'Not digested: no enzyme in this tube', 'Little or no digestion: the tube was too cold or too hot'];
 /* "digested" needs both: the student's last reading is level 2 or more AND the tube really digested (true level at the end of A.4) */
-const digA = i => lastLv(i) >= 2 && lvTrue(i, tA4() / 60) >= 2;
+/* less solid from an unstirred bottle is not digestion: compare what is left with what the tube started with */
+const digTrue = i => levelOf(tauA(i, tA4() / 60) / solA(i)) >= 2;
+const digA = i => lastLv(i) >= 2 && digTrue(i);
 function a5Want(i){ const v = PA().val, e = (v.enz || [])[i], ac = (v.acid || [])[i];
   if (digA(i)) return e === 'pan' ? A5_CH[1] : e === 'wat' ? A5_CH[4] : A5_CH[0];
   if (e === 'wat') return A5_CH[4]; if (e === 'bpep') return A5_CH[2];
@@ -285,7 +287,7 @@ function a5Right(i){ const v = PA().val, e = (v.enz || [])[i], w = a5Want(i);
   if (w === A5_CH[4]) return 'Acid alone denatures the protein but does not hydrolyze its peptide bonds in 30 minutes.';
   return `Your tubes sat in ${BATHNAME[v.bath]}. Human enzymes work best near 37 °C.`; }
 function a5Why(i){ const o = {}; const lv = lastLv(i), d = digA(i), v = PA().val;
-  const notDig = lv >= 2 ? `Your last reading for this tube was level ${lv}, but nothing in this tube could really digest the protein (was it swirled before you read it?). Check its pH, its enzyme and its bath.` : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
+  const notDig = lv >= 2 ? `Your last reading for this tube was level ${lv}, but nothing in this tube could really digest the protein (was the egg-white suspension stirred before you measured it, and was this tube swirled before you read it?). Check its pH, its enzyme and its bath.` : `Your last reading for this tube was level ${lv}. The protein was not digested.`;
   o[A5_CH[0]] = d ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : notDig;
   o[A5_CH[1]] = d ? 'Check what went into this tube (📋 Table 3). Which enzyme was it?' : notDig;
   [2, 3, 4, 5].forEach(j => { o[A5_CH[j]] = d ? `Your last reading for this tube was level ${lv}. That means the protein was digested.` : j === 5 && v.bath !== 37 ? 'The bath slowed every tube, but this tube has a bigger reason: it would not digest the protein even at 37 °C. Check its pH and its enzyme.' : 'That reason does not fit this tube. Check its pH, its enzyme and its bath.'; });
