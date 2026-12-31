@@ -106,7 +106,7 @@ const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'site', name: 'Where does t
     why: r => ({site: {'To the carbon atom': 'Carbon already has four bonds and no lone pair, so it cannot take H⁺.', 'To one of the H atoms on N': 'H already has its one bond. The new bond needs the lone pair on N.'},
       bonds: {'3': 'That is your amine before the reaction. The H⁺ adds a fourth bond.', '5': 'N can make at most four bonds: three before, plus the new N–H.'},
       pred2: {'It becomes less soluble and smells stronger': 'The product is an ion. Think about how ions behave in water and in the air.', 'No change: amines do not react with acids': 'Amines are bases, so they react with acids.'}})[r.id],
-    right: r => ({site: 'The lone pair on N makes the new N–H bond.', pred2: 'The salt is ionic: it dissolves in water and does not evaporate, so there is no odor.'})[r.id] || '',
+    right: r => ({site: 'The lone pair on N makes the new N–H bond.'})[r.id] || '',
     open: r => r.id === 'site' || (r.id === 'bonds' ? A4.done1() : A4.done1() && A4I.done())}]});
 A4.done1 = () => L.cdone(A4.kid({id: 'site'}, {id: 'a'}));
 /* A.4 "your group's isomer": one of the four, fixed for each student */
@@ -182,7 +182,9 @@ function amTube(id, st, chips, extra){ const a = amOf(id), ly = [], o = st || {}
     else if (!o.stir) ly.push({mL: 1, c: WATER, op: .6}, {mL: .5, c: a.c, op: .7});   /* d 0.73: floats */
     else { ly.push({mL: v, c: WATER, op: .6, cloud: .4 + .4 * (1 - f), cc: '#dfe4e8'}); drops = {c: a.c, n: Math.round(6 * (1 - f)) + 1}; } }
   return {tubes: [{layers: ly, drops, px: 30, label: a.name, tag: a.name}], chips: chips || [], alt: `Tube of triethylamine${st ? '' : ', empty'}. ${(chips || []).join(', ')}`, extra}; }
-const B3 = Bench.grid({key: 'b3t', rows: AMR, cols: [{id: 'sol', name: 'B.3 Solubility in water', short: 'B.3 Water', reagent: '1 mL distilled water'}],
+const NOSTIR = what => `You did not stir ${what}, so this does not show the real solubility. It does not count as a result.`;
+const b3Void = (r, c, R) => R.val.mx !== 1 ? NOSTIR('this tube') : '';
+const B3 = Bench.grid({key: 'b3t', void: b3Void, rows: AMR, cols: [{id: 'sol', name: 'B.3 Solubility in water', short: 'B.3 Water', reagent: '1 mL distilled water'}],
   hood: () => true, steps: () => [{id: 'w', kind: 'do', label: 'Add 1 mL (about 20 drops) of distilled water'}, {id: 'mx', kind: 'mix', label: 'Stir with a stirring rod', button: 'Stir', vals: [1, 0]}],
   look: (r, c, R) => (R.done.mx && R.val.mx === 0 && slip('stir', 'B.3: the triethylamine tube was not stirred before it was read.'), amTube(r.id, {water: R.done.w, stir: R.val.mx === 1}, R.done.mx ? [R.val.mx ? 'stirred' : 'not stirred'] : [])),
   ask: () => 'Is it clear, cloudy, or is there a separate layer?', keys: () => [[/clear|cloud|oil|drop|layer|dissolv|mix|milky|separat/i, 'Clear, cloudy, or a separate layer?']],
@@ -214,7 +216,8 @@ const bDone = () => B1.done() && B2.allDone() && B3.allDone() && B4.allDone();
 const CCH = ['Cloudy or oily before → clear solution now; odor gone', 'Cloudy or oily before → clear solution now; odor still there', 'Clear solution now, as before; odor gone', 'Clear solution now, as before; odor still there', 'Still cloudy or oily; odor still there'];
 const hclDrops = R => Object.keys(R.val).filter(k => /^h\d+$/.test(k)).reduce((s, k) => s + (R.val[k] || 0), 0);
 function cWant(id, drops){ const f = fracH(id, drops); return f >= 1 ? CCH[0] : f >= .9 ? CCH[1] : CCH[4]; }
-const C1 = Bench.grid({key: 'c1t', rows: AMR, hood: () => true, cols: [{id: 'hcl', name: 'C.1 After HCl', short: '+ HCl', reagent: '10% HCl, 5 drops at a time; blue litmus paper'}],
+const c1Void = (r, c, R) => !litmusRed(r.id, hclDrops(R)) ? `You stopped at ${Bench.nDrops(hclDrops(R))} of HCl, before the blue litmus turned red. Some amine has not reacted yet, so the test is not finished.` : '';
+const C1 = Bench.grid({key: 'c1t', void: c1Void, rows: AMR, hood: () => true, cols: [{id: 'hcl', name: 'C.1 After HCl', short: '+ HCl', reagent: '10% HCl, 5 drops at a time; blue litmus paper'}],
   steps: (r, c) => { const R = C1.rec ? C1.rec(r, c) : {val: {}}, st = []; let k = 1;
     for (; k <= 14; k++){ st.push({id: 'h' + k, kind: 'pick', label: 'Add 5 drops of 10% HCl and stir. Touch the stirring rod to blue litmus paper. Repeat until the litmus turns red', choices: [['Add 5 drops, stir, test', 5], ['Stop adding HCl', 0]], fixed: true}); if (R.val['h' + k] == null || R.val['h' + k] === 0) break; }
     st.push({id: 'wf', kind: 'do', label: 'Breath of fresh air, then waft: any odor now?'}); return st; },
@@ -245,7 +248,8 @@ const D1FB = Bench.choiceTable({key: 'd1fb', rows: [{id: 'bond', name: 'Which bo
 const AD = [{id: 'acet', name: 'Acetamide', short: 'Acetamide'}];
 const D2CH = ['Soluble: the solid dissolved', 'Slightly soluble: most of the solid stays', 'Insoluble: no change at all'];
 const d2Want = (id, mixed) => mixed ? D2CH[0] : D2CH[1];
-const D2 = Bench.grid({key: 'd2s', rows: AD, cols: [{id: 'w', name: 'D.2 Solubility in water', short: 'D.2 Water', reagent: 'spatula tip of acetamide, 2 mL water in each tube'}],
+const d2Void = (r, c, R) => R.val.mx !== 1 ? NOSTIR('these tubes') : '';
+const D2 = Bench.grid({key: 'd2s', void: d2Void, rows: AD, cols: [{id: 'w', name: 'D.2 Solubility in water', short: 'D.2 Water', reagent: 'spatula tip of acetamide, 2 mL water in each tube'}],
   steps: () => [{id: 's', kind: 'do', label: 'Label two test tubes 1 and 2. Use the tip of a spatula to add a small amount of acetamide to each tube'},
     {id: 'w', kind: 'do', label: 'Add 2 mL of distilled water to each tube'}, {id: 'mx', kind: 'mix', label: 'Stir both tubes', button: 'Stir', vals: [1, 0]}],
   look: (r, c, R) => { if (R.done.mx && R.val.mx === 0) slip('d2mix', 'D.2: the acetamide tubes were not stirred.'); const mixed = R.val.mx === 1, gone = R.done.mx && mixed, ly = R.done.w ? [{mL: 2, c: WATER, op: .6}] : [];
@@ -266,7 +270,7 @@ function odorWant(side, R){ if (R.val.sm === 'sniff') return ODH[3]; return hydF
 function baseWant(id, R){ if (R.val.lt === 'dip') return BCH[2]; if (R.val.lt === 'dry') return BCH[1]; return hydFrac(id, 'base', R.t.h || 0) > .5 ? BCH[0] : BCH[1]; }
 const BSET = Bench.bathSet({key: 'd', lo: 85, hi: 90, about: '85–90 °C', text: '<b>D.3</b> Your bench shares one 85–90 °C bath, in a different fume hood from the triethylamine. Heat the water, read the thermometer, and decide when it is ready.', old: () => dRun().at > 0});
 const D45 = Bench.grid({key: 'd45b', rows: AD, cols: DCOLS, hood: () => true,
-  void: (r, c, R) => R.val.sm === 'sniff' ? 'You sniffed a hot tube directly. That can harm you, and it does not count as a result.' : R.val.lt === 'dip' ? 'The litmus touched the NaOH, so it tells you nothing about ammonia.' : '',
+  void: (r, c, R) => R.val.sm === 'sniff' ? 'You sniffed a hot tube directly. That can harm you, and it does not count as a result.' : R.val.lt === 'dip' ? 'The litmus touched the NaOH, so it tells you nothing about ammonia.' : R.val.lt === 'dry' ? 'The litmus strip was dry. Ammonia gas must dissolve in water on the paper, so this test does not count.' : '',
   steps: () => [{id: 'r1', kind: 'do', label: 'D.3 Add 2 mL of 10% HCl to tube 1'}, {id: 'r2', kind: 'do', label: 'Add 2 mL of 10% NaOH to tube 2'},
     {id: 'in', kind: 'do', label: 'Your bench is ready. Put both tubes in the bath together with test tube holders'},
     {id: 'lt', kind: 'pick', label: 'D.4 While the tubes heat, test the vapor above tube 2 with red litmus paper for about 30 seconds', choices: [['Moisten one end of the strip, hold it just above the mouth (not touching)', 'moist'], ['Hold a dry strip just above the mouth', 'dry'], ['Touch the strip to the liquid', 'dip']]},
@@ -458,7 +462,9 @@ window.selfTest = () => { const out = [], bad = m => out.push(m); const keepAf =
   if ([0, 20, 21, 22, 23, 24, 25].some(i => !QW[i]) || QW.filter(Boolean).length !== 7) bad('written answer positions');
   [B2, B3, B4, C1, D2, D45].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
-  L.S.af = keepAf; return out.length ? out : 'OK'; };
+  L.S.af = keepAf; if (!b3Void(null, null, {val: {mx: 0}}) || b3Void(null, null, {val: {mx: 1}}) || !d2Void(null, null, {val: {mx: 0}}) || d2Void(null, null, {val: {mx: 1}})) bad('B.3, D.2: unstirred tubes must be redone');
+  { const R = n => ({val: Object.fromEntries(Array.from({length: n}, (_, i) => ['h' + (i + 1), 5]))}); if (!c1Void({id: 'tea'}, null, R(0)) || !c1Void({id: 'tea'}, null, R(2)) || c1Void({id: 'tea'}, null, R(7))) bad('C.1: HCl must reach red litmus'); }
+  return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
   const solve = () => { for (let i = 0; i < 80; i++){ const s = q('#station select.num:not([disabled])[id^="c_"]'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
