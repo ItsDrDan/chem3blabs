@@ -106,7 +106,7 @@ const A4 = Bench.choiceTable({key: 'a4', rows: [{id: 'site', name: 'Where does t
     why: r => ({site: {'To the carbon atom': 'Carbon already has four bonds and no lone pair, so it cannot take H⁺.', 'To one of the H atoms on N': 'H already has its one bond. The new bond needs the lone pair on N.'},
       bonds: {'3': 'That is your amine before the reaction. The H⁺ adds a fourth bond.', '5': 'N can make at most four bonds: three before, plus the new N–H.'},
       pred2: {'It becomes less soluble and smells stronger': 'The product is an ion. Think about how ions behave in water and in the air.', 'No change: amines do not react with acids': 'Amines are bases, so they react with acids.'}})[r.id],
-    right: r => ({site: 'The lone pair on N makes the new N–H bond.', pred2: 'The salt is ionic: it dissolves in water and does not evaporate, so there is no odor.'})[r.id] || '',
+    right: r => ({site: 'The lone pair on N makes the new N–H bond.'})[r.id] || '',
     open: r => r.id === 'site' || (r.id === 'bonds' ? A4.done1() : A4.done1() && A4I.done())}]});
 A4.done1 = () => L.cdone(A4.kid({id: 'site'}, {id: 'a'}));
 /* A.4 "your group's isomer": one of the four, fixed for each student */
