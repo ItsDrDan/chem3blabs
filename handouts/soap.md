@@ -16,7 +16,7 @@ Students make soap from coconut oil and 6 M NaOH, salt it out and filter it. The
 8. **Report**: two PDFs.
 
 ## 3. Skills practiced and how each is judged
-- **Observing**: every result needs the student's own words (4+ words, checked only for what to look at). Then they call the result from their own beaker or tube.
+- **Observing**: every result needs the student's own words (4 or more different words, checked only for what to look at). Then they call the result from their own beaker or tube.
 - **Calls**: choice boxes with the 3-try rule. 👀 Show answer opens after 3 tries and is marked "(shown)" in the report.
 - **Technique decisions** (shuffled, neutral buttons): clamp or not, slow or fast pour, how to stir, adding water to a dry paste, topping up the bath, when to run the done test, when to stop heating, the salt, ice time, filter paper, rinse, vacuum time, pressing, rinsing the pH rod, touching vs dipping pH paper, shaking vs swirling, oil amount. Mistakes change the data and go into the report notes and the Lab detective. Only safety mistakes (fast pour, grabbing the hot beaker, an unclamped filter flask) give a warning right away.
 - **Done test (A.5)**: a test with oil drops is seen, described and called first. Then the page says what slowed the reaction, and the student heats longer and tests again (up to 8 tests). If the batch can never finish (too little NaOH for the oil, or 90 minutes of heating), the student starts Part A over with new oil and NaOH. The restart is written in the report notes and the Lab detective.

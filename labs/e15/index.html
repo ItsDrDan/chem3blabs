@@ -191,7 +191,11 @@ const filtV = () => { const b = BR(); return Math.min(13, 5 + 6 * Math.min(1, b.
 const PREDS = ['Less than tube 1', 'The same', 'More than tube 1'], PRT = [['t2', 'Tube 2: water, layered'], ['t3', 'Tube 3: ethanol, mixed in'], ['t4', 'Tube 4: no detergent']];
 const PR = () => S().pred = S().pred || {}; const predDone = () => PRT.every(([k]) => PR()[k]);
 const OBSK = {obs4: [[/red|pink|color|colou/i, 'What color is the filtrate?'], [/clear|cloud|thick|thin|foam|pulp|bit|transluc|opaque|syrup/i, 'Is it clear or cloudy, thick or thin?']]}; OBSK.obsN = OBSK.obs4;
-const obsMiss = k => { const t = BR()[k] || ''; if ((t.match(/\S+/g) || []).length < 4) return 'Write at least 4 words about what you see.'; const m = OBSK[k].find(([re]) => !re.test(t)); return m ? m[1] : ''; };
+/* the same rule as shared/bench.js: at least 4 different words of two letters or more, or numbers. An observation the student has already moved past (saved work) is not asked again. */
+const words = t => (String(t || '').match(/\S+/g) || []).length;
+const obsPast = k => k === 'obs4' ? BR().nd : TUBES.some(r => DNA.rec(r, {id: 'sp'}).at > 0);
+const diffWords = t => new Set((String(t || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 1 || /\p{N}/u.test(w))).size;
+const obsMiss = k => { const t = BR()[k] || ''; if (words(t) < 4) return 'Write at least 4 words about what you see.'; if (diffWords(t) < 4 && !obsPast(k)) return 'Use at least 4 different words. Say what you see.'; const m = OBSK[k].find(([re]) => !re.test(t)); return m ? m[1] : ''; };
 const obsBox = (k, lab) => `<div class="qbox"><label for="${k}"><b>📝 ${lab}</b></label><textarea id="${k}" class="short">${esc(BR()[k] || '')}</textarea><p class="tip" id="${k}m" aria-live="polite">${obsMiss(k) ? '👉 ' + obsMiss(k) : '✅ Good observation.'}</p></div>`;
 function wireObs(k){ const ta = $(k); if (!ta) return; ta.onpaste = e => { e.preventDefault(); L.toast('Pasting is off here. Type what you saw in your own words.'); };
   let was = !obsMiss(k); ta.oninput = () => { BR()[k] = ta.value; save(); const m = obsMiss(k); $(k + 'm').innerHTML = m ? '👉 ' + m : '✅ Good observation.'; if (!m !== was){ was = !m; const p = ta.selectionStart; rer(); const t2 = $(k); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(p, p); } catch (_) {} } } }; }
