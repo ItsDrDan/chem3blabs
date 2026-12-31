@@ -216,7 +216,9 @@ const mixWhy = (kind, r, R) => { const l = wellLv(kind, r, R), rack = R.val.ret 
 /* the finished wells of one part, side by side (the shared rack would show the clear tubes, not the iodine colors) */
 const wellRow = (kind, G, rows) => { const d = rows.filter(r => called(G, r)); if (d.length < 2) return '';
   return `<div class="panel"><b>Your spot-plate wells so far</b><svg viewBox="0 0 ${d.length * 80} 74" style="display:block;width:100%;max-width:${d.length * 80}px" role="img" aria-label="${esc(d.map(r => r.short + ': ' + REFCOL[wellLv(kind, r, G.rec(r, {id: 'm'}))].toLowerCase()).join('; '))}">${d.map((r, i) => `<circle cx="${40 + i * 80}" cy="27" r="22" fill="#efe9de" stroke="#a8a090"/><circle cx="${40 + i * 80}" cy="27" r="17" fill="${IOD[wellLv(kind, r, G.rec(r, {id: 'm'}))]}"/><text x="${40 + i * 80}" y="67" font-size="13" font-weight="700" text-anchor="middle" fill="#1e293b">${esc(r.short)}</text>`).join('')}</svg></div>`; };
-const BG = Bench.grid({key: 'B', rack: false, rows: BR, cols: [{id: 'm', name: 'Starch + amylase', short: 'Mixture'}],
+/* a failed key test must be redone: the result menu stays closed until then (a result already called right in saved work still counts) */
+const mixVoid = (r, c, R) => R.val.cool === 'hot' ? 'You put iodine on hot drops. The blue starch–iodine color does not form in a hot solution, so this well tells you nothing. Let the drops cool for 30 s first.' : R.val.ret === 'rack' ? 'You left the mixture in the rack, not in its bath, so this is not a fair test. Put the mixture back in the bath right away.' : '';
+const BG = Bench.grid({key: 'B', void: mixVoid, rack: false, rows: BR, cols: [{id: 'm', name: 'Starch + amylase', short: 'Mixture'}],
   steps: r => [{id: 'in', kind: 'do', label: `Put a 4-mL starch tube and a 4-mL amylase tube in the ${BATH[r.id]}${r.id === 'boil' ? ' (test tube holder)' : ''}`},
     {id: 'eq', kind: 'wait', label: 'Let both reach the bath temperature (about 10 min)', secs: 120, doneLabel: 'Pour the starch into the amylase tube'}, retStep('Mix', BATH[r.id]),
     {id: 'rx', kind: 'wait', label: 'Leave the mixture 10 minutes', secs: 120, doneLabel: 'Take a sample'},
@@ -243,7 +245,7 @@ const bDone = () => bTempsDone() && BG.allDone() && L.cdone('b4');
 /* ======================= C. pH ======================= */
 const PHS = [2, 4, 7, 10];
 const CR = PHS.map(p => ({id: 'ph' + p, name: 'pH ' + p, short: 'pH ' + p}));
-const CG = Bench.grid({key: 'C', rack: false, rows: CR, cols: [{id: 'm', name: 'Buffer + amylase + starch', short: 'Mixture'}],
+const CG = Bench.grid({key: 'C', void: mixVoid, rack: false, rows: CR, cols: [{id: 'm', name: 'Buffer + amylase + starch', short: 'Mixture'}],
   steps: r => [{id: 'bf', kind: 'do', label: `Put 4 mL of ${r.name} buffer in a large tube, then 4 mL of amylase`}, {id: 'st', kind: 'do', label: 'Put 4 mL of 1% starch in another large tube'},
     {id: 'wm', kind: 'wait', label: 'Warm both tubes in the warm-water bath (37 °C) for about 5 min', secs: 60, need: 300, doneLabel: 'Pour the starch into the buffer–amylase tube'}, retStep('Mix', 'warm-water bath (37 °C)'),
     {id: 'rx', kind: 'wait', label: 'Leave it 15 minutes', secs: 300, doneLabel: 'Take a sample'}, {id: 'sp', kind: 'do', label: 'With a clean pipette: 4 drops on the spot plate + 1 drop of iodine'}],
@@ -259,7 +261,7 @@ const cDone = () => CG.allDone() && L.cdone('c4');
 
 /* ======================= D. inhibitors ======================= */
 const DR = [{id: 'nacl', name: '1% NaCl', short: 'NaCl'}, {id: 'eth', name: '95% ethanol', short: 'Ethanol'}, {id: 'ag', name: '1% AgNO₃', short: 'AgNO₃'}];
-const DG = Bench.grid({key: 'D', rack: false, rows: DR, cols: [{id: 'm', name: 'Amylase + substance + starch', short: 'Mixture'}],
+const DG = Bench.grid({key: 'D', void: mixVoid, rack: false, rows: DR, cols: [{id: 'm', name: 'Amylase + substance + starch', short: 'Mixture'}],
   steps: r => [{id: 'am', kind: 'do', label: `Put 4 mL of amylase in a tube; add 10 drops of ${r.name}`}, {id: 'st', kind: 'do', label: 'Put 4 mL of 1% starch in another tube'},
     {id: 'wm', kind: 'wait', label: 'Warm both tubes in the warm-water bath (37 °C) for 5 min', secs: 60, need: 300, doneLabel: 'Pour the starch into the amylase tube'}, retStep('Mix', 'warm-water bath (37 °C)'),
     {id: 'rx', kind: 'wait', label: 'Leave it 15 minutes', secs: 300, doneLabel: 'Take a sample'}, {id: 'sp', kind: 'do', label: 'With a clean pipette: 4 drops on the spot plate + 1 drop of iodine'}],

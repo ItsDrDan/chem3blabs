@@ -189,13 +189,15 @@ const DEV = LabKit.Flow({key: 'dev', steps: () => [
   on: (id, v) => RUNS().forEach(P => {
     /* leaning on the wall: solvent creeps up the glass and wets that edge first, so lanes near it run farther (up to +8 % at the edge) */
     if (id === 'in' && v === 'wall'){ P.wall = true; P.lanes.forEach(l => { const f = 1 + .08 * Math.max(0, 1 - l.x / (P.W / 2)); l.comps.forEach(c => { c.rf *= f; }); }); note('Leaned the plates against the beaker wall: solvent crept up faster along that edge.'); }
-    if (id === 'run'){ if (T.ranOff(P)) note('Left the plates in until the solvent ran off the top.'); else if (9 - T.hv(P) > .6) note(`Took the plates out with the front ${(9 - T.hv(P)).toFixed(1)} cm below the stop line.`); }
+    if (id === 'run'){ P.short = T.hv(P) - P.origin < (9 - P.origin) / 2;   /* less than half way: the plates must be run again */
+      if (T.ranOff(P)) note('Left the plates in until the solvent ran off the top.'); else if (9 - T.hv(P) > .6) note(`Took the plates out with the front ${(9 - T.hv(P)).toFixed(1)} cm below the stop line.`); }
     if (id === 'mark'){ P.mark = +(T.frontH(P) - (v === 'late' ? rnd(.35, .6) : rnd(0, .04))).toFixed(3); if (v === 'late') note('Marked the solvent front after the plate dried: the line is too low.'); }
     if (id === 'spray'){ P.sprayed = true; P.spray = v; if (v === 'soak') note('Soaked the plates with ninhydrin: the spots spread.'); }
     if (id === 'warm' && P.warm < 3) note(`Warmed the plates only ${P.warm} min.`); })});
 const devStage = () => DEV.rec().at;
 function plateProblem(){ const R = RUNS()[0];
   if (T.sub(R)) return (R.p > 1 ? `The solvent was about ${R.p} cm deep, so it covered the origin line.` : 'The origin line was drawn too low, below the solvent surface.') + ' The samples dissolved into the solvent pool instead of climbing the plate: there are no usable spots.';
+  if (R.short) return 'You took the plates out before the solvent was even half way to the stop line. The spots have not moved far enough to tell the amino acids apart. Wait until the front reaches the stop line.';
   if (R.ink) return 'The ink origin line dissolved and ran up every lane as a blue-purple streak. The spots are hidden in it.';
   for (let p = 0; p < 2; p++) for (let li = 0; li < 3; li++) if (!T.seen(RUNS()[p], li).length) return `The ${AA[PLATE_IDS[p][li]].name.toLowerCase()} spot is too faint to see${PLATE_IDS[p][li] === 'asp' ? ' (aspartic acid gives a faint spot, so it needs twice as many applications)' : ''}.`;
   if (!T.seen(RUNS()[0], 3).length || !T.seen(RUNS()[1], 3).length) return 'The unknown spot is too faint to see.';

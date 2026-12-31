@@ -294,12 +294,22 @@ function a5Why(i){ const o = {}; const lv = lastLv(i), d = digA(i), v = PA().val
   return o; }
 const aCallsDone = () => TUBES5.every(i => L.cdone('at3_' + (i + 1)) && L.cdone('a5_' + (i + 1)));
 const aDone = () => FA4.done() && aCallsDone();
-function renderA4(el){ const done = FA4.done(), at3 = TUBES5.every(i => L.cdone('at3_' + (i + 1)));
+/* a failed part must be redone: its menus stay closed until then (work saved with a result already called still counts) */
+const called1 = pre => Object.keys(L.S.calc.ok).some(k => k.startsWith(pre) && L.S.calc.ok[k]);
+const wipe = pre => ['ok', 'v', 'fb', 'tried', 'tries', 'as', 'h'].forEach(f => Object.keys(L.S.calc[f] || {}).filter(k => k.startsWith(pre)).forEach(k => delete L.S.calc[f][k]));
+const badBath = v => v.bath === 22 ? 'You left the tubes in the rack at room temperature. The enzymes worked too slowly to compare. Use the 37 °C bath.' : v.bath === 100 ? 'You put the tubes in the boiling-water bath. It denatured every enzyme. Use the 37 °C bath.' : '';
+const aBad = () => FA4.done() && !called1('at3_') ? badBath(PA().val) || (PA().val.stir === 'top' ? 'You did not stir the egg-white suspension, so the tubes started with different amounts of protein. You cannot compare them. Stir it before you measure.' : '') : '';
+const bBad = () => FB.done() && !called1('bph_') && !called1('bhy_') ? badBath(PB().val) : '';
+const mVoid = (r, c, R) => badBath(R.val).replace('the tubes', 'the tube');
+const again = F => { clockStop(); const R = F.rec(); Object.keys(R).forEach(k => delete R[k]); Object.assign(R, {at: 0, val: {}, t: {}, done: {}}); };
+function redoA(){ again(FA); again(FA4); S().reads = []; delete S().rd; wipe('aph_'); save(); L.go('a'); }
+function redoB(){ again(FB); S().stamps = [null, null, null, null]; save(); rer(); }
+function renderA4(el){ const done = FA4.done(), bad = aBad(), at3 = TUBES5.every(i => L.cdone('at3_' + (i + 1)));
   el.innerHTML = `<h2>⏱ A.4–A.5 Read the protein tubes</h2><p class="tip">Take a reading at 0 minutes first. Then start the clock. Hold each tube in front of the line card and use 📋 Table 2.</p>${FA4.html()}
-  ${done ? `<h3>Your readings</h3>${readsTable()}<h3>A.4 Time to level 3</h3>${TUBES5.map(i => L.cInput('at3_' + (i + 1), `Tube ${i + 1}`)).join('')}
+  ${done ? `<h3>Your readings</h3>${readsTable()}` : ''}${bad ? fb('⚠️ ' + bad, 'bad') + '<div class="btnrow"><button type="button" class="btn go" id="redoA">↺ Do Part A again with fresh tubes</button></div>' : done ? `<h3>A.4 Time to level 3</h3>${TUBES5.map(i => L.cInput('at3_' + (i + 1), `Tube ${i + 1}`)).join('')}
     ${at3 ? `<h3>A.5 In which tubes was the protein digested? By which enzyme?</h3>${TUBES5.map(i => L.cInput('a5_' + (i + 1), `Tube ${i + 1}: ${ACID[(PA().val.acid || [])[i]] || ''} + ${ENZA[(PA().val.enz || [])[i]] || ''}`)).join('')}` : ''}
     ${aCallsDone() ? L.nextBtn('b1', 'Go to B.1 Bile salts') : ''}` : ''}`;
-  FA4.wire(el); L.wireCalc(el); L.wireGo(el); }
+  FA4.wire(el); L.wireCalc(el); L.wireGo(el); if ($('redoA')) $('redoA').onclick = redoA; }
 
 /* ======================= B.1 emulsification ======================= */
 const ESH = () => (FE.rec().val.sh || 0) * 7.5;
@@ -376,11 +386,11 @@ TUBES4.forEach(i => { const n = i + 1, Pend = () => pB(i, tB());
     why: () => ({Yes: 'Your tube is still pink and basic, like tube 4. No fatty acids formed.', No: 'The pink in your tube faded and its pH dropped. Something acidic formed.'})}; });
 const bCallsDone = () => TUBES4.every(i => L.cdone('bph_' + (i + 1)) && L.cdone('bhy_' + (i + 1)));
 const bDone = () => FB.done() && bCallsDone();
-function renderB(el){ const v = PB().val;
+function renderB(el){ const v = PB().val, bad = bBad();
   el.innerHTML = `<h2>🥛 B. Fat: lipase and bile salts</h2><p class="tip">Phenolphthalein is pink in base and colorless in acid. Lipase releases fatty acids, so the pink fades as the fat is digested.</p>${FB.html()}
   ${FB.done() ? `<h3>B.5 Your record: pink gone at</h3><ul>${TUBES4.map(i => `<li>Tube ${i + 1} (${BILE[(v.bile || [])[i]]} + ${ENZB[(v.enz || [])[i]]}): ${S().stamps[i] != null ? Math.round(S().stamps[i] / 60) + ' min' : 'more than 30 min'}</li>`).join('')}</ul>
-    <h3>B.6 pH and hydrolysis</h3><div class="small">${LabKit.ph.chart()}</div>${TUBES4.map(i => `<div class="qbox">${L.cInput('bph_' + (i + 1), `Tube ${i + 1} pH`)}${L.cInput('bhy_' + (i + 1), `Tube ${i + 1}: fat hydrolyzed?`)}</div>`).join('')}${bCallsDone() ? L.nextBtn('m', 'Go to the starch check') : ''}` : ''}`;
-  FB.wire(el); L.wireCalc(el); L.wireGo(el); }
+    ${bad ? fb('⚠️ ' + bad, 'bad') + '<div class="btnrow"><button type="button" class="btn go" id="redoB">↺ Do Part B again with fresh tubes</button></div>' : `<h3>B.6 pH and hydrolysis</h3><div class="small">${LabKit.ph.chart()}</div>${TUBES4.map(i => `<div class="qbox">${L.cInput('bph_' + (i + 1), `Tube ${i + 1} pH`)}${L.cInput('bhy_' + (i + 1), `Tube ${i + 1}: fat hydrolyzed?`)}</div>`).join('')}${bCallsDone() ? L.nextBtn('m', 'Go to the starch check') : ''}`}` : ''}`;
+  FB.wire(el); L.wireCalc(el); L.wireGo(el); if ($('redoB')) $('redoB').onclick = redoB; }
 
 /* ======================= starch check (amylase; Enzymes lab link) ======================= */
 const MROWS = [{id: 'n', name: 'Starch + pH 7 buffer + amylase', short: 'pH 7 + amylase'}, {id: 'h', name: 'Starch + 0.2 M HCl + amylase', short: 'HCl + amylase'}, {id: 'w', name: 'Starch + pH 7 buffer + water (no amylase)', short: 'No amylase'}];
@@ -391,7 +401,7 @@ const amWant = (r, R) => { const j = [0, 1, 2].findIndex(k => spotCol(r, R, k) =
 function plateExtra(cols){ return (K, g) => { const x0 = 14, y0 = g.by - 58; let o = K.shadow(x0 + 70, g.by, 76, 4) + `<rect x="${x0}" y="${y0}" width="144" height="46" rx="8" fill="${K.porcelain()}" stroke="#8a8478"/>`;
   cols.forEach((c, i) => { const cx = x0 + 26 + i * 46, cy = y0 + 26; o += `<ellipse cx="${cx}" cy="${cy}" rx="17" ry="9" fill="#f4f0e8" stroke="#8a8478"/>` + (c ? `<ellipse cx="${cx}" cy="${cy + 1}" rx="13" ry="6.5" fill="${IODHEX[c]}"/>` : '') + `<text x="${cx}" y="${y0 + 11}" font-size="8.5" font-weight="700" text-anchor="middle" fill="#334155">${i + 1}</text>`; });
   return o; }; }
-const M = Bench.grid({key: 'm', rows: MROWS, cols: [{id: 'i', name: 'Iodine spot tests over time', short: 'Iodine spots', reagent: 'iodine reagent (I₂ in KI, yellow-brown); spot plate'}],
+const M = Bench.grid({key: 'm', void: mVoid, rows: MROWS, cols: [{id: 'i', name: 'Iodine spot tests over time', short: 'Iodine spots', reagent: 'iodine reagent (I₂ in KI, yellow-brown); spot plate'}],
   steps: r => [{id: 's', kind: 'do', label: `Put 3 mL of 1% starch and 1 mL of ${r.id === 'h' ? '0.2 M HCl' : 'pH 7 buffer'} in a labeled tube`},
     {id: 'bath', kind: 'pick', label: 'Put the tube in', choices: BATHS},
     {id: 'e', kind: 'do', label: r.id === 'w' ? 'Add 1 mL of distilled water (no amylase) and swirl. Start the clock.' : 'Add 1 mL of amylase solution and swirl. Start the clock.'},

@@ -31,18 +31,18 @@ It covers the course item "Metabolism: digestion of foods (hydrolysis of carbohy
 There is **no class data yet**. All values are modeled from the draft's notes and its Sample Class Data. Each value below is a call for the authors.
 - **Part A, careful run** (37 °C, stirred, swirled): tube 1 (pepsin, pH 2) reaches level 3 at the 10-, 15- or 20-minute reading. Most students see 15. Tube 5 (pancreatin, pH 8) reaches it at 25 or 30 minutes, or "more than 30" for slow students. Tubes 2, 3 and 4 stay at level 0.
 - **Part A, sloppy technique**:
-  - An unstirred suspension gives each tube a different, smaller amount of solid. The tubes start at level 1–2 and clear sooner.
+  - An unstirred suspension gives each tube a different, smaller amount of solid. The tubes start at level 1–2 and clear sooner. After the readings, the student must do Part A again.
   - Not swirling after adding the enzyme adds a 3-minute lag.
   - Reading without swirling shows settled solid and a clearer top, about one level too high.
   - Shaken pancreatin adds cloudiness, so tube 5 may never read level 3.
   - The boil clock cannot be stopped before 5 minutes, so the boiled pepsin in tube 3 never digests.
-  - The rack (22 °C) runs at 0.3× speed, so nothing reaches level 3 in 30 minutes. The boiling-water bath stops everything.
+  - The rack (22 °C) runs at 0.3× speed, so nothing reaches level 3 in 30 minutes. The boiling-water bath stops everything. After the readings, the student must do Part A again.
 - **B.1**: shaken 15 s, the bile-salt tube is milky all through, with a thin oily film after 2 minutes. The water tube shows large drops, then two layers. A shake of less than about 8 s makes the bile tube look like the water tube.
 - **Part B, careful run**: pink gone at 5.5–8 min with bile salts and at about 2–2.6 times that without bile salts. Tubes 3 and 4 stay pink. pH at the end: 7 in white tubes, 10 in pink tubes, 8–9 in pale pink ones.
 - **Part B, sloppy technique**:
   - Na₂CO₃ poured by eye gives each tube 0.6–1.5 times the base, which scales its time.
   - Not swirling adds a 2-minute lag.
-  - At 22 °C everything runs at 0.3× speed, so tube 2 may still be pale pink at 30 minutes. The boiling-water bath stops everything.
+  - At 22 °C everything runs at 0.3× speed, so tube 2 may still be pale pink at 30 minutes. The boiling-water bath stops everything. The student must do Part B again. A starch check tube in the wrong bath must also be redone.
   - Recording a time while the tube is still pale pink, or more than 3 minutes late, is flagged in the Lab detective.
 - **Starch check**: at pH 7 and 37 °C, the first spot (2 min) is blue or red-brown. The starch is gone (yellow-brown) by the second spot (5 min), or by the third (10 min) for slow students. The HCl tube and the water tube stay blue-black. At 22 °C the starch is usually still there at the third spot. In the boiling-water bath, nothing happens.
 

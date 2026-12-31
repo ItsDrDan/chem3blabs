@@ -241,6 +241,7 @@ function trialCtl(t){ const P = prepOf(t), b = bur(), sm = SAMP[t.key];
      <div class="btnrow"><button class="btn" id="d1">1 drop</button><button class="btn" id="dh">½ drop</button><button class="btn" id="wat" ${t.added ? '' : 'disabled'}>Swirl and watch 20 s</button></div>
      <p class="live" id="live" aria-live="polite">${t.added ? soFar(t.added) : ''}</p>
      <div class="btnrow"><button class="btn" id="rdF" ${t.added ? '' : 'disabled'}>🔍 Read the final buret reading</button><button class="btn" id="redoT">Start a fresh sample</button></div>`; }
+  if (t.ph === 'end' && t.must) return fb('⚠️ The flask is very dark blue-black, so far too much iodine went in. This volume is too high to use. Titrate a fresh sample, and add one drop at a time near the end.', 'bad') + '<div class="btnrow"><button class="btn go" id="mustT">Start a fresh sample</button></div>';
   if (t.ph === 'end'){ const C = {end: 'Endpoint: the lightest color change that stays 20 s', notyet: 'Not yet: no color change stays', over: 'Too far: a very dark color'};
     return `<div class="gauges"><div class="g"><small>Flask looks</small><b>${esc(t.end)}</b></div><div class="g"><small>Readings</small><b>${esc(t.init)} → ${esc(t.final)} mL</b></div></div>
      <p><b>Your call from the flask:</b></p><div class="chips" role="group" aria-label="Your call from the flask">${shuf(Object.keys(C), 'call').map(v => `<button class="btn" data-call="${v}">${esc(C[v])}</button>`).join('')}</div>
@@ -283,13 +284,16 @@ function wireTrial(t){ const P = prepOf(t), b = bur(), s = S(), f = s.env.f;
       L.readScale({title: 'Final buret reading', value: b.R, unit: 'mL', down: true, minor: 0.1, every: 1, dec: 2, min: 0, tint: '#b8662a'}, (raw, v, info) => {
       if (t.unmix > 0.04) t.notes.push('Final reading taken before the flask was swirled.'); if (info.parallax) t.notes.push('Final reading taken with the eye not level with the meniscus.');
       t.unmix = 0; t.flashD = 0; t.final = raw; t.Rf = b.R; const sh = shade(t); t.end = sh.label; t.truth = sh.truth; t.ex = sh.ex; t.ph = 'end'; b.lastFinal = raw; save(); rer(); }); }); return; }
-  /* the student's call from the flask. Nothing says here whether it was right: the kept reading stands (an overshoot makes the mg too high),
-     and the call goes into the report notes and the lab detective. */
+  /* the student's call from the flask. A flask a little past the endpoint can be kept (the mg comes out too high, and the lab detective says so).
+     A flask with no lasting blue goes back to the buret, and a very dark one needs a fresh sample. */
+  if (t.ph === 'end' && t.must){ on('mustT', () => redo(t, `Redone (called the endpoint; the flask looked ${t.end}).`)); return; }
   if (t.ph === 'end'){ const sh = shade(t), drops = Math.max(0, Math.round(sh.ex - (t.starchBoiled ? 1.2 : 0.4)));
     document.querySelectorAll('[data-call]').forEach(x => x.onclick = () => { const c = x.dataset.call; t.call = c;
       if (c === 'notyet'){ t.notes.push(sh.k > 0 ? `Called “not yet” at ${t.final} mL when the flask was already ${sh.truth}, then kept titrating.` : `Read ${t.final} mL, called “not yet”, then kept titrating.`); t.final = ''; t.end = ''; t.ph = 'titr'; L.say('Back to the buret. Your next reading replaces this one.', ''); save(); rer(); return; }
       if (c === 'over'){ if (sh.k > 0 && sh.k < .7) t.notes.push(`Called “overshot” at ${t.final} mL, but the flask was at the lightest color change that stays.`); else if (sh.k === 0) t.notes.push(`Called “overshot” at ${t.final} mL, but no blue lasted yet.`); redo(t, `Redone (called overshot; the flask looked ${t.end}).`); return; }
-      if (sh.k === 0) t.notes.push(`Kept a flask with no lasting blue (${sh.truth}): the volume is too small.`); else if (sh.k > .7) t.notes.push(`Kept a flask ${sh.truth} (about ${drops} extra drop${drops === 1 ? '' : 's'}): the mg of vitamin C is too high.`);
+      if (sh.k === 0){ t.notes.push(`Called the endpoint at ${t.final} mL before any blue lasted, then kept titrating.`); t.final = ''; t.end = ''; t.ph = 'titr'; L.say('⚠️ That is not the endpoint: no blue lasted in the flask. Vitamin C is still left, so keep adding iodine.', 'warn'); save(); rer(); return; }
+      if (sh.k > .9){ t.must = true; save(); rer(); return; }
+      if (sh.k > .7) t.notes.push(`Kept a flask ${sh.truth} (about ${drops} extra drop${drops === 1 ? '' : 's'}): the mg of vitamin C is too high.`);
       t.status = 'kept'; L.say('Titration kept. Your next titration starts from this final reading.', ''); save(); rer(); }); } }
 function benchHTML(key, label){ let t = cur(key); const k = kept(key);
   const busy = anyTitrating() && !(t && ['check', 'init', 'titr', 'end', 'refill'].includes(t.ph));

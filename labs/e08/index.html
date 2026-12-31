@@ -103,7 +103,9 @@ function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
 const AROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'wat', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : id === 'wat' ? 'Water' : CARB[id].name}));
 function fermState(id, R){ if (id !== 'unk') return {t: 5400, air: false, boiled: false, ready: !!R.done.see};
   return {t: R.t.inc || 0, air: R.val.fill === 'air', boiled: R.val.bath === 100, ready: R.at >= 6}; }
-const A = Bench.grid({key: 'a', rows: AROWS, cols: [{id: 'f', name: 'A.3 Fermentation', short: 'Gas?', reagent: 'baker’s yeast; fermentation tube'}],
+/* a failed key test must be redone: the result menu stays closed until then (a result already called right in saved work still counts) */
+const aVoid = (r, c, R) => r.id !== 'unk' ? '' : R.val.bath === 100 ? 'The 90–95 °C bath killed the yeast, so nothing can ferment in this tube. Use the shared class bath.' : R.val.fill === 'air' ? 'You left a bubble in the closed arm. It looks just like CO₂, so you cannot trust this tube. Tilt the tube until the arm is completely full.' : '';
+const A = Bench.grid({key: 'a', void: aVoid, rows: AROWS, cols: [{id: 'f', name: 'A.3 Fermentation', short: 'Gas?', reagent: 'baker’s yeast; fermentation tube'}],
   steps: r => r.id !== 'unk' ? [{id: 'find', kind: 'do', label: `Find the class tube labeled ${r.name} (in the shared class water bath since the start of lab)`}, {id: 'see', kind: 'do', label: 'Look at the top of the closed arm'}]
     : [{id: 'y', kind: 'do', label: 'Label the tube, then add about 0.2 g of yeast'}, {id: 's', kind: 'do', label: 'Add a small amount of your unknown solution'},
       {id: 'fill', kind: 'pick', label: 'Get the solution into the closed arm', choices: [['Gently tilt and rotate until the arm is completely full, no bubble', 'ok'], ['Pour the rest in quickly, leaving the bubble in the arm', 'air']]},
@@ -218,7 +220,8 @@ const uDone = () => HON.done() && UNK.done() && UID.done() && L.discDone(sub([0,
 const EROWS = [{id: 'sw', name: 'Sucrose + H₂O', short: 'Sucrose + H₂O', s: 'suc', acid: 0}, {id: 'sh', name: 'Sucrose + HCl', short: 'Sucrose + HCl', s: 'suc', acid: 1}, {id: 'aw', name: 'Starch + H₂O', short: 'Starch + H₂O', s: 'sta', acid: 0}, {id: 'ah', name: 'Starch + HCl', short: 'Starch + HCl', s: 'sta', acid: 1}];
 const erow = id => EROWS.find(r => r.id === id);
 const naoh = R => Object.keys(R.val).filter(k => /^n\d+$/.test(k)).reduce((s, k) => s + (R.val[k] || 0), 0);
-const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2 Heat and neutralize', short: 'Heat, neutralize', reagent: '10% HCl or water; 90–95 °C bath; 10% NaOH; red litmus'}],
+const e1Void = (r, c, R) => (R.t.h || 0) < 570 ? `You heated this tube for only ${+((R.t.h || 0) / 60).toFixed(1)} min. Hydrolysis needs the full 10 minutes, and all four tubes must be heated the same way.` : r.acid && naoh(R) < S().needE ? 'You stopped adding NaOH while the red litmus was still red. The tube is still acidic, and acid spoils the Benedict’s test. Add NaOH until the litmus turns blue.' : '';
+const E1 = Bench.grid({key: 'e1', void: e1Void, rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2 Heat and neutralize', short: 'Heat, neutralize', reagent: '10% HCl or water; 90–95 °C bath; 10% NaOH; red litmus'}],
   steps: (r, c) => { const R = E1.rec ? E1.rec(r, c) : {val: {}}, st = [{id: 's', kind: 'do', label: `Put 3 mL of 2% ${r.s === 'suc' ? 'sucrose' : 'starch'} in a labeled tube`}, {id: 'a', kind: 'do', label: r.acid ? 'Add 20 drops of 10% HCl' : 'Add 20 drops of distilled water'},
       {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in'}, {id: 'h', kind: 'wait', label: 'Heat for 10 minutes', secs: 120, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out of the bath and let it cool'}];
     if (r.acid) for (let k = 1; k <= 16; k++){ st.push({id: 'n' + k, kind: 'pick', label: 'Add 10% NaOH, mix, then touch the rod to red litmus', choices: [['+5 drops, mix, test', 5], ['+1 drop, mix, test', 1], ['Stop adding NaOH', 0]]}); if (R.val['n' + k] == null || R.val['n' + k] === 0) break; }
@@ -243,7 +246,8 @@ function eState(id){ const r = erow(id), R = E1.rec(r, {id: 'p'}), t = R.t.h || 
 const eHot = id => (E3.rec(erow(id), {id: 'i'}).val || {}).tc === 'hot';
 const eIod = (id, hot = eHot(id)) => { const e = eState(id); return iodColor(e.idx * (hot ? .12 : 1), 1, e.excess); };
 const eBen = (id, t) => { const e = eState(id); return e.acidLeft ? 0 : benE(e.red, t); };
-const E3 = Bench.grid({key: 'e3', rows: EROWS, cols: [{id: 'i', name: 'E.3 Iodine', short: 'Iodine', reagent: 'iodine reagent; spot plate'}],
+const e3Void = (r, c, R) => R.val.tc === 'hot' ? 'You tested the tube hot. The starch–iodine color fades in a hot solution, so this well can look broken down when it is not. Let the tube cool first.' : '';
+const E3 = Bench.grid({key: 'e3', void: e3Void, rows: EROWS, cols: [{id: 'i', name: 'E.3 Iodine', short: 'Iodine', reagent: 'iodine reagent; spot plate'}],
   steps: () => [{id: 'tc', kind: 'pick', label: 'E.3 When do you test it?', choices: [['Let the tube cool to room temperature first', 'cool'], ['Test it hot, straight from the bath', 'hot']]}, {id: 's', kind: 'do', label: 'Put 5 drops in a well of the spot plate'}, {id: 'i', kind: 'do', label: 'Add 1 drop of iodine reagent'}],
   look: (r, c, R) => { const wells = EROWS.map(x => { const Rx = E3.rec(x, c); return {t: x.short.replace(' + ', '+'), c: Rx.done.i ? IODHEX[eIod(x.id)] : Rx.done.s ? SOLN : null}; });
     return {tubes: [], extra: spotExtra(wells), bottles: [['I₂/KI', IODHEX['yellow-brown']]], chips: R.val.tc === 'hot' && R.done.s ? ['🔥 tested hot'] : [], alt: `Spot plate for Part E. ${r.name}${R.done.i ? ': the well is ' + eIod(r.id) : ''}.`}; },

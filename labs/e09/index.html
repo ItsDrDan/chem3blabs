@@ -139,10 +139,15 @@ function owScene(){ const R = OWF.rec(), D = R.done, sh = shook(), min = R.t.st 
     return {layers: ly, drops, solid, px: 30, label: 'Tube ' + (i + 1), say: tag, tag: !D.mx || L.cdone('ow_' + r.id + '_' + (D.st ? 'f' : 'n')) ? tag : '', stopper: D.mx && R.val.mx === 'same'}; });
   return Bench.scene({tubes, bottles: [['Water', WATER], ['Olive oil', OIL]], chips: [R.val.mx === 'loose' ? 'a stopper flew off: oil and water splashed' : D.st ? 'after 5 minutes' : D.mx ? (sh ? 'just shaken' : 'not shaken') : ''].filter(Boolean),
     alt: `Two tubes in a rack. ${tubes.map(t => `${t.label}: ${t.say || (D.oil ? 'olive oil' : 'empty')}`).join('. ')}.`}); }
+/* a failed key test must be redone: its menus stay closed until then (work saved with a color or layer already called still counts) */
+const called1 = pre => Object.keys(L.S.calc.ok).some(k => k.startsWith(pre) && L.S.calc.ok[k]);
+function owBad(){ const R = OWF.rec(); if (!R.done.mx || called1('ow_')) return '';
+  return R.val.mx === 'none' ? 'You did not shake the tubes, so the oil and water never mixed. They cannot show what lecithin does.' : R.val.lec === 'both' ? 'Both tubes have lecithin, so there is nothing to compare. Only Tube 2 gets lecithin.' : ''; }
+function bayBad(){ return BAF.rec().done.w1 && !swirled() && !called1('bay_') ? 'You did not swirl, so the KMnO₄ and the lipid stayed in separate layers. These tubes cannot show which lipids have C=C bonds. Swirl every 30 seconds.' : ''; }
 function renderWater(el){ const R = OWF.rec(), bad = R.val.lec === 'both' || (R.done.mx && R.val.mx === 'none');
   el.innerHTML = `<h2>💧 A.4–A.5 Oil and water</h2><p class="tip">Two tubes, one difference: lecithin. Hold the stoppers in place when you shake, and point the tubes away from everyone.</p>
    <div class="bench"><div class="scene">${owScene()}</div><div class="ctl">${OWF.html()}${R.at > 1 ? '<div class="btnrow"><button type="button" class="btn" id="owRe">↺ Make both tubes again</button></div>' : ''}</div></div>
-   ${R.done.mx ? OWC.html() : ''}${owDone() && bad ? fb(R.val.lec === 'both' ? '⚠️ Both tubes have lecithin, so they cannot show what lecithin does. Make both tubes again.' : '⚠️ The tubes were never shaken, so they cannot show what lecithin does. Make both tubes again.', 'warn') : ''}
+   ${owBad() ? fb('⚠️ ' + owBad() + ' Tap “↺ Make both tubes again.”', 'bad') : R.done.mx ? OWC.html() : ''}${owDone() && bad ? fb(R.val.lec === 'both' ? '⚠️ Both tubes have lecithin, so they cannot show what lecithin does. Make both tubes again.' : '⚠️ The tubes were never shaken, so they cannot show what lecithin does. Make both tubes again.', 'warn') : ''}
    ${owDone() ? L.nextBtn('bay', 'Go to Part B') : ''}`;
   OWF.wire(el); OWC.wire(el);
   if ($('owRe')) $('owRe').onclick = () => { OWF.reset(); clearCalc('ow_'); save(); rer(); };
@@ -194,7 +199,7 @@ function bayScene(){ const R = BAF.rec(), D = R.done, t = bayMin(), sw = swirled
 function renderBay(el){ const R = BAF.rec();
   el.innerHTML = `<h2>🟣 B. Baeyer test for unsaturation</h2><p class="tip">Use the four dry tubes from A.3. The KMnO₄ is in water and the lipid is in cyclohexane, so they make two layers.</p>
    <div class="bench"><div class="scene">${bayScene()}</div><div class="ctl">${BAF.html()}${R.at > 1 ? '<div class="btnrow"><button type="button" class="btn" id="bayRe">↺ Start Part B again with fresh tubes</button></div>' : ''}</div></div>
-   ${R.done.w1 ? BAY.html() : ''}${R.done.r5 && !swirled() ? fb('⚠️ The layers never mixed, so these tubes cannot show which lipids have C=C bonds. Start Part B again, and swirl every 30 seconds.', 'warn') : ''}
+   ${bayBad() ? fb('⚠️ ' + bayBad() + ' Tap “↺ Start Part B again with fresh tubes.”', 'bad') : R.done.w1 ? BAY.html() : ''}${R.done.r5 && !swirled() ? fb('⚠️ The layers never mixed, so these tubes cannot show which lipids have C=C bonds. Start Part B again, and swirl every 30 seconds.', 'warn') : ''}
    ${bayDone() ? fb('✅ Part B recorded.', 'good') + L.nextBtn('lot', 'Go to Part C') : ''}`;
   BAF.wire(el); BAY.wire(el);
   if ($('bayRe')) $('bayRe').onclick = () => { BAF.reset(); clearCalc('bay_'); save(); rer(); };
