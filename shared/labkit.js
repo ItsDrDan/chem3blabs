@@ -36,14 +36,14 @@ function Flow(cfg){ const G = () => { const s = L.S; s.flow = s.flow || {}; retu
     const adv = val => { R.done[s.id] = true; if (val !== undefined) R.val[s.id] = val; R.at++; if (cfg.on) cfg.on(s.id, R.val[s.id], R); L.save(); re(); };
     el.querySelectorAll(`[data-fdo="${cfg.key}"]`).forEach(b => b.onclick = () => { L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': done.'); adv(); });
     el.querySelectorAll(`[data-fpick^="${cfg.key}|"]`).forEach(b => b.onclick = () => { const c = s.choices[+b.dataset.fpick.split('|')[1]]; L.announce(String(s.label).replace(/<[^>]+>/g, '') + ': ' + c[0] + '.'); adv(c[1]); });
-    /* a wait button runs the lab clock (one speed in every lab, Lab.CLOCK_RATE) with the dial turning, then adds the time; never instant,
+    /* a wait button runs the lab clock (the same speeds in every lab, Lab.clockRate; only a time of 2 minutes or less named in the label is slow) with the dial turning, then adds the time; never instant,
        never lab time (his call 2026-12-02). The robot's autoPlay skips the animation. */
     const addT = a => { R.t[s.id] = +((R.t[s.id] || 0) + a).toFixed(3); if (s.tick) s.tick(R); L.save(); };
     el.querySelectorAll(`[data-fwait^="${cfg.key}|"]`).forEach(b => b.onclick = () => { const a = +b.dataset.fwait.split('|')[1];
       if (L.isAuto() || RUN){ if (!RUN){ addT(a); re(); } return; }
       const row = b.closest('.btnrow'), line = row && row.nextElementSibling, tt = line && line.querySelector('[data-fclkt]'), t0 = secOf(R.t[s.id] || 0, s.unit), dur = secOf(a, s.unit);
       if (row) row.querySelectorAll('button').forEach(x => { x.disabled = true; }); L.announce('Clock running.');
-      let lab = 0; RUN = setInterval(() => { lab = Math.min(dur, lab + L.CLOCK_RATE / 4);
+      let lab = 0; RUN = setInterval(() => { lab = Math.min(dur, lab + L.clockRate(s.says || L.labelSecs(s.label), t0 + lab) / 4);
         if (!b.isConnected){ clearInterval(RUN); RUN = null; addT(a); return; }
         L.setDial(line, t0 + lab); if (tt) tt.textContent = L.fmtClock(t0 + lab) + ' so far. ';
         if (lab >= dur){ clearInterval(RUN); RUN = null; addT(a); L.announce(fmt(R.t[s.id], s.unit) + ' so far.'); re(); } }, 250); });
