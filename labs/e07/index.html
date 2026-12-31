@@ -263,14 +263,17 @@ const D2 = Bench.grid({key: 'd2s', void: d2Void, rows: AD, cols: [{id: 'w', name
 const DCOLS = [{id: 'both', name: 'D.3–D.5 Tubes 1 and 2 heated together', short: 'Tubes 1 and 2: HCl, NaOH, heat', reagent: '2 mL 10% HCl (tube 1), 2 mL 10% NaOH (tube 2), 85–90 °C bath in the fume hood, red litmus'}];
 const KA = {acet: 100}, KB = {acet: 80};
 const hydFrac = (id, side, t) => 1 - Math.exp(-t / (side === 'acid' ? KA : KB)[id]);
+/* the odor and the litmus change show once 90 % has reacted: about 4 min in acid and 3 min in base. val.v0 = a run finished in older saved work (it showed at 50 %) */
+const hydOK = (id, side, R) => hydFrac(id, side, R.t.h || 0) > (R.val.v0 ? .5 : .9);
+const hydShort = R => !R.val.v0 && !(hydOK('acet', 'acid', R) && hydOK('acet', 'base', R));
 const ODH = ['Vinegar odor', 'Ammonia odor', 'Little or no odor', 'No valid result: I sniffed the hot tube directly'];
 const BCH = ['Moist red litmus above the tube turned blue: NH₃ given off', 'Red litmus stayed red: no NH₃ detected', 'Litmus turned blue from touching the NaOH: not a valid test'];
 /* D.5 odor of tube 1 (acid) or tube 2 (base), from the student's own run */
-function odorWant(side, R){ if (R.val.sm === 'sniff') return ODH[3]; return hydFrac('acet', side, R.t.h || 0) > .5 ? ODH[side === 'acid' ? 0 : 1] : ODH[2]; }
-function baseWant(id, R){ if (R.val.lt === 'dip') return BCH[2]; if (R.val.lt === 'dry') return BCH[1]; return hydFrac(id, 'base', R.t.h || 0) > .5 ? BCH[0] : BCH[1]; }
+function odorWant(side, R){ if (R.val.sm === 'sniff') return ODH[3]; return hydOK('acet', side, R) ? ODH[side === 'acid' ? 0 : 1] : ODH[2]; }
+function baseWant(id, R){ if (R.val.lt === 'dip') return BCH[2]; if (R.val.lt === 'dry') return BCH[1]; return hydOK(id, 'base', R) ? BCH[0] : BCH[1]; }
 const BSET = Bench.bathSet({key: 'd', lo: 85, hi: 90, about: '85–90 °C', text: '<b>D.3</b> Your bench shares one 85–90 °C bath, in a different fume hood from the triethylamine. Heat the water, read the thermometer, and decide when it is ready.', old: () => dRun().at > 0});
 const D45 = Bench.grid({key: 'd45b', rows: AD, cols: DCOLS, hood: () => true,
-  void: (r, c, R) => R.val.sm === 'sniff' ? 'You sniffed a hot tube directly. That can harm you, and it does not count as a result.' : R.val.lt === 'dip' ? 'The litmus touched the NaOH, so it tells you nothing about ammonia.' : R.val.lt === 'dry' ? 'The litmus strip was dry. Ammonia gas must dissolve in water on the paper, so this test does not count.' : '',
+  void: (r, c, R) => R.val.sm === 'sniff' ? 'You sniffed a hot tube directly. That can harm you, and it does not count as a result.' : R.val.lt === 'dip' ? 'The litmus touched the NaOH, so it tells you nothing about ammonia.' : R.val.lt === 'dry' ? 'The litmus strip was dry. Ammonia gas must dissolve in water on the paper, so this test does not count.' : hydShort(R) ? `You heated the tubes only ${+((R.t.h || 0) / 60).toFixed(1)} min. Amides are very stable, so too little had reacted. Heat for the full 5 minutes.` : '',
   steps: () => [{id: 'r1', kind: 'do', label: 'D.3 Add 2 mL of 10% HCl to tube 1'}, {id: 'r2', kind: 'do', label: 'Add 2 mL of 10% NaOH to tube 2'},
     {id: 'in', kind: 'do', label: 'Your bench is ready. Put both tubes in the bath together with test tube holders'},
     {id: 'lt', kind: 'pick', label: 'D.4 While the tubes heat, test the vapor above tube 2 with red litmus paper for about 30 seconds', choices: [['Moisten one end of the strip, hold it just above the mouth (not touching)', 'moist'], ['Hold a dry strip just above the mouth', 'dry'], ['Touch the strip to the liquid', 'dip']]},
@@ -280,20 +283,20 @@ const D45 = Bench.grid({key: 'd45b', rows: AD, cols: DCOLS, hood: () => true,
     {id: 'cool', kind: 'do', label: 'Turn off the hot plate. Let the tubes cool to room temperature'}],
   look: (r, c, R) => dLook(r, c, R), ask: () => 'What did the litmus paper do? What did tube 1 smell like? What did tube 2 smell like?',
   keys: () => [[/litmus|blue|red|paper/i, 'What did the litmus paper do?'], [/smell|odor|odour|scent|vinegar|ammonia|nothing/i, 'What did each tube smell like?']],
-  choices: () => BCH, want: (r, c, R) => baseWant(r.id, R),
+  choices: () => BCH, want: (r, c, R) => R.val.lt === 'moist' && hydShort(R) ? BCH[1] : baseWant(r.id, R),
   wrong: (r, c, R) => ({[BCH[0]]: R.val.lt === 'dry' ? 'Dry litmus barely responds to ammonia gas: the paper needs water to show the base.' : 'Your strip is still red.', [BCH[1]]: R.val.lt === 'dip' ? 'The strip is blue, but it touched the NaOH.' : 'Your strip turned blue.', [BCH[2]]: 'Your strip never touched the liquid.'}),
   hint: () => ['This result is for the litmus above tube 2. Moist red litmus turns blue in NH₃ gas. It must not touch the NaOH.', 'Heat for the full 5 minutes: amides are very stable.'],
   why: (r, c, R) => { const t = R.t.h || 0; if (R.val.lt === 'dip') return 'NaOH itself turns red litmus blue, so this says nothing about ammonia. Redo with a fresh strip held above the tube.';
     if (R.val.lt === 'dry') return 'Ammonia gas has to dissolve in water on the paper to act as a base. Redo with a moistened strip.';
-    return hydFrac(r.id, 'base', t) > .5 ? 'In base the NH₃ is not protonated, so it escapes as a gas and turns the moist red litmus blue: positive for hydrolysis.' : `After only ${+(t / 60).toFixed(1)} min too little NH₃ came off. Redo and heat for the full 5 minutes.`; }});
+    return hydOK(r.id, 'base', R) ? 'In base the NH₃ is not protonated, so it escapes as a gas and turns the moist red litmus blue: positive for hydrolysis.' : `After only ${+(t / 60).toFixed(1)} min too little NH₃ came off. Redo and heat for the full 5 minutes.`; }});
 const dRun = () => D45.rec(AD[0], DCOLS[0]);
-function dLook(r, c, R){ const t = R.t.h || 0, fa = hydFrac(r.id, 'acid', t), fb2 = hydFrac(r.id, 'base', t), inB = !!R.done.in && !R.done.out, chips = [];
+function dLook(r, c, R){ const t = R.t.h || 0, inB = !!R.done.in && !R.done.out, chips = [];
   if (R.val.sm === 'sniff') slip('dsniff', 'D.5: the hot acetamide tubes were sniffed directly.'); if (R.done.h && t < 300) slip('dshort', `D.3: the tubes were heated only ${+(t / 60).toFixed(1)} min (the manual says 5).`);
   if (R.val.lt === 'dry') slip('dry', 'D.4: a dry litmus strip was used over tube 2.'); if (R.val.lt === 'dip') slip('dipl', 'D.4: the litmus touched the NaOH in tube 2.');
   const ly = on => on ? [{mL: 4, c: HCLc, op: .6}] : [{mL: 2, c: WATER, op: .6}];   /* the D.2 solution, then the reagent */
   if (t) chips.push(`heated ${+(t / 60).toFixed(1)} min`);
-  if (R.done.sm) chips.push(...(R.val.sm === 'sniff' ? ['⚠️ stinging hot vapor'] : ['👃 Tube 1: ' + (fa > .5 ? 'sharp vinegar smell' : 'little or no smell'), '👃 Tube 2: ' + (fb2 > .5 ? 'ammonia smell' : 'little or no smell')]));
-  const blue = R.val.lt === 'dip' || (R.val.lt === 'moist' && fb2 > .5), lit = R.done.lt ? (blue ? '#4c78d0' : '#d9536f') : null;
+  if (R.done.sm) chips.push(...(R.val.sm === 'sniff' ? ['⚠️ stinging hot vapor'] : ['👃 Tube 1: ' + (hydOK(r.id, 'acid', R) ? 'sharp vinegar smell' : 'little or no smell'), '👃 Tube 2: ' + (hydOK(r.id, 'base', R) ? 'ammonia smell' : 'little or no smell')]));
+  const blue = R.val.lt === 'dip' || (R.val.lt === 'moist' && hydOK(r.id, 'base', R)), lit = R.done.lt ? (blue ? '#4c78d0' : '#d9536f') : null;
   const tb = (n, on) => ({layers: ly(on), px: 22, label: inB ? (lit && n === 2 ? '' : String(n)) : 'Tube ' + n, tag: '', inBath: inB, bubbles: inB ? 6 : 0});
   return {tubes: [tb(1, R.done.r1), tb(2, R.done.r2)], bath: {T: 88}, bottles: [['HCl', '#e2e8f0'], ['NaOH', '#e2e8f0']], chips, alt: `Tube 1, acetamide with HCl, and tube 2, acetamide with NaOH${inB ? ', together in the 85–90 °C water bath' : ''}.${lit ? ` The litmus paper is ${blue ? 'blue' : 'red'}.` : ''} ${chips.join(', ')}.`,
     extra: lit && inB ? (K, g) => { const x = g.W - 82 - 40 + 32, y = g.by - 150; return R.val.lt === 'dip' ? `<rect x="${x - 4}" y="${y + 20}" width="8" height="40" fill="${lit}" stroke="#334155" stroke-width=".7"/>` : Bench.litmus(x, y - 6, lit); } : null}; }
@@ -312,7 +315,9 @@ const D5Q = Bench.choiceTable({key: 'd5q', rows: [{id: 's1', name: 'D.5 Which pr
   hints: r => [({s1: 'Use the D.1 equation for hydrolysis in acid. Which product smells like vinegar?', s2: 'Use the D.1 equation for hydrolysis in base. Which product is a gas and a base?'})[r.id]],
   why: r => ({s1: {'Ammonium chloride': 'It is an ionic salt, so it does not evaporate.', 'Ammonia (NH₃)': 'Ammonia is a product in base, not in acid.', Acetamide: 'That is the reactant.'}, s2: {'Sodium acetate': 'It is an ionic salt that stays in the liquid. It does not reach the paper.', 'Acetic acid': 'An acid does not turn red litmus blue.', Water: 'Water is neutral.'}})[r.id],
   right: r => ({s1: 'CH₃CO–NH₂ + H₂O + HCl → CH₃CO–OH + NH₄⁺ Cl⁻.', s2: 'CH₃CO–NH₂ + NaOH → CH₃CO–O⁻ Na⁺ + NH₃. The gas rises to the moist paper.'})[r.id]}]});
-function renderD(el){ el.innerHTML = `<h2>🧪 D. Amides</h2><h3>D.1 Condensation and hydrolysis</h3><p class="tip">Find the C–N bond of the amide in each equation. Does it form or break?</p>${D1FB.html()}<div id="dg"></div>`; D1FB.wire(el); if (!D1FB.done()) return;
+/* a D.3 run that was finished under the older rule keeps its results. This runs before Part D is drawn, because a page can open on it */
+function oldHeat(){ const R = dRun(); if (R.done.cool && !R.redone && !R.val.v0 && hydShort(R) && L.cdone(D45.kid(AD[0], DCOLS[0]))){ R.val.v0 = 1; save(); } }
+function renderD(el){ oldHeat(); el.innerHTML = `<h2>🧪 D. Amides</h2><h3>D.1 Condensation and hydrolysis</h3><p class="tip">Find the C–N bond of the amide in each equation. Does it form or break?</p>${D1FB.html()}<div id="dg"></div>`; D1FB.wire(el); if (!D1FB.done()) return;
   const d2 = document.createElement('div'); $('dg').appendChild(d2); D2.render(d2, '<h3>D.2 Solubility of acetamide</h3><p class="tip">Acetamide is a suspected carcinogen, so use only the tip of a spatula. Save both tubes for D.3.</p>');
   if (!D2.allDone()) return; if (!BSET.done()){ const b = document.createElement('div'); b.innerHTML = '<h3>D.3 Check the water bath</h3>' + BSET.html(); $('dg').appendChild(b); BSET.wire(b, rer); return; } const d = document.createElement('div'); $('dg').appendChild(d); D45.render(d, '<h3>D.3–D.5 Hydrolysis in acid and in base</h3><p class="tip">The 85–90 °C water bath is in the fume hood. Both tubes heat together. Use a test tube holder, and point the open ends away from everyone.</p>');
   if (D45.allDone()){ const e = document.createElement('div'); odorSync(); e.innerHTML = `<h3>D.5 Odor</h3>${D5O.html()}${D5O.done() ? `<h3>What the results show</h3>${D5Q.html()}` : ''}${D5O.done() && D5Q.done() ? L.discHTML(sub([25])) : ''}<div id="dnext"></div>`; d.appendChild(e); D5O.wire(e); D5Q.wire(e); const nx = () => { const n = $('dnext'); n.innerHTML = dDone() ? cardD3() + L.nextBtn('clean', 'Clean up') : ''; L.wireGo(n); }; if (D5O.done() && D5Q.done()) L.wireDisc(e, QW, nx); nx(); } }
@@ -452,7 +457,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m); const keepAf =
   if (phRead('tea') !== 12) bad('pH model');
   if (cWant('tea', 10) !== CCH[4] || cWant('tea', 23) !== CCH[1] || cWant('tea', 25) !== CCH[0] || cWant('tea', 30) !== CCH[0]) bad('HCl model');
   if (litmusRed('tea', 25) || !litmusRed('tea', 30)) bad('litmus turns red only with excess acid');
-  if (!(hydFrac('acet', 'acid', 300) > .5 && hydFrac('acet', 'acid', 60) < .5 && hydFrac('acet', 'base', 300) > .5)) bad('hydrolysis rates');
+  if (!(hydFrac('acet', 'acid', 300) > .9 && hydFrac('acet', 'acid', 210) < .9 && hydFrac('acet', 'base', 300) > .9 && hydFrac('acet', 'base', 150) < .9)) bad('hydrolysis rates');
   const R = (val, t) => ({done: {}, val, t});
   if (baseWant('acet', R({lt: 'dip'}, {h: 0})) !== BCH[2] || baseWant('acet', R({lt: 'dry'}, {h: 300})) !== BCH[1] || baseWant('acet', R({lt: 'moist'}, {h: 300})) !== BCH[0]) bad('litmus paths');
   if (odorWant('acid', R({sm: 'waft'}, {h: 300})) !== ODH[0] || odorWant('base', R({sm: 'waft'}, {h: 300})) !== ODH[1] || odorWant('acid', R({sm: 'waft'}, {h: 60})) !== ODH[2] || odorWant('acid', R({sm: 'sniff'}, {h: 300})) !== ODH[3]) bad('odor calls');
@@ -464,6 +469,7 @@ window.selfTest = () => { const out = [], bad = m => out.push(m); const keepAf =
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   L.S.af = keepAf; if (!b3Void(null, null, {val: {mx: 0}}) || b3Void(null, null, {val: {mx: 1}}) || !d2Void(null, null, {val: {mx: 0}}) || d2Void(null, null, {val: {mx: 1}})) bad('B.3, D.2: unstirred tubes must be redone');
   { const R = n => ({val: Object.fromEntries(Array.from({length: n}, (_, i) => ['h' + (i + 1), 5]))}); if (!c1Void({id: 'tea'}, null, R(0)) || !c1Void({id: 'tea'}, null, R(2)) || c1Void({id: 'tea'}, null, R(7))) bad('C.1: HCl must reach red litmus'); }
+  { const H = (h, v) => ({done: {}, val: Object.assign({lt: 'moist'}, v), t: {h}}); if (!hydShort(H(75)) || !hydShort(H(200)) || hydShort(H(300)) || hydShort(H(75, {v0: 1})) || baseWant('acet', H(75, {v0: 1})) !== BCH[0] || baseWant('acet', H(75)) !== BCH[1]) bad('D.3: about 5 minutes of heating, and older finished runs keep their result'); }
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
