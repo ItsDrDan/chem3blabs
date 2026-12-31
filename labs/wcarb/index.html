@@ -167,9 +167,9 @@ function fischerCheck(sg, f){ const t = SUG[sg];
   const wrong = chiral(sg).filter(i => f['c' + i] !== t['c' + i]); if (!wrong.length) return '';
   if (wrong.includes(5)) return 'Look at C5 first: in a D sugar the –OH on the chiral carbon farthest from the C=O is on the right.';
   if (sg === 'gal' && wrong.length === 1 && wrong[0] === 4) return 'Galactose differs from glucose at C4 only. Which way does the C4 –OH point in galactose?';
-  return `${wrong.length} of your –OH groups ${wrong.length === 1 ? 'is' : 'are'} on the wrong side. Compare carbon by carbon with Figure 1 (📋 References).`; }
+  return `${wrong.length} of your –OH groups ${wrong.length === 1 ? 'is' : 'are'} on the wrong side. Compare carbon by carbon with Figure 1 of this workshop in your lab manual.`; }
 ['glc', 'gal', 'fru'].forEach(sg => { const t = SUG[sg], tgt = {carb: t.carb}; chiral(sg).forEach(i => { tgt['c' + i] = t['c' + i]; });
-  reg('fx_' + sg, tgt, f => fischerCheck(sg, f), () => [sg === 'fru' ? 'Fructose: a ketose (C=O at C2). For a D sugar the C5 –OH is on the right.' : 'Aldose: CHO at C1. For a D sugar the C5 –OH is on the right.', sg === 'gal' ? 'Galactose differs from glucose at one carbon only, C4. Use Figure 1 in References, one carbon at a time.' : 'Use Figure 1 in References. Check C5 first, then compare one carbon at a time.'], `Fischer projection of ${t.name} built.`); });
+  reg('fx_' + sg, tgt, f => fischerCheck(sg, f), () => [sg === 'fru' ? 'Fructose: a ketose (C=O at C2). For a D sugar the C5 –OH is on the right.' : 'Aldose: CHO at C1. For a D sugar the C5 –OH is on the right.', sg === 'gal' ? 'Galactose differs from glucose at one carbon only, C4. Use Figure 1 of this workshop in your lab manual, one carbon at a time.' : 'Use Figure 1 of this workshop in your lab manual. Check C5 first, then compare one carbon at a time.'], `Fischer projection of ${t.name} built.`); });
 /* Haworth: pyranose fields c1..c5 'up'|'down' (c5 = the CH2OH); furanose fields c2 ('up' = the OH up), c3, c4, c5 */
 const HW = {aglc: {sg: 'glc', an: 'a', size: 6, name: 'α-D-glucose'}, bglc: {sg: 'glc', an: 'b', size: 6, name: 'β-D-glucose'}, agal: {sg: 'gal', an: 'a', size: 6, name: 'α-D-galactose'}, afru: {sg: 'fru', an: 'a', size: 5, name: 'α-D-fructose'}};
 const hwTarget = id => { const h = HW[id], t = SUG[h.sg], o = {}; const ud = s => s === 'R' ? 'down' : 'up';
@@ -179,14 +179,14 @@ Object.keys(HW).forEach(id => { DEF['hw_' + id] = HW[id].size === 6 ? {c1: 'up',
 function hwCheck(id, b){ const h = HW[id], tg = hwTarget(id), t = SUG[h.sg], an = h.size === 6 ? 'c1' : 'c2';
   if (b.c5 !== tg.c5) return 'C5 of a D sugar: the –CH₂OH (C6) points <b>up</b>.';
   for (const i of h.size === 6 ? [2, 3, 4] : [3, 4]) if (b['c' + i] !== tg['c' + i]) return `C${i}: its –OH is on the ${t['c' + i] === 'R' ? 'right' : 'left'} in the Fischer projection, so in the Haworth structure it points ${tg['c' + i]}.`;
-  if (b[an] !== tg[an]) return h.size === 6 ? `The anomeric –OH on C1 decides α or β: ${h.an === 'a' ? 'α points down, opposite the –CH₂OH' : 'β points up, on the same side as the –CH₂OH'}.` : 'At the anomeric carbon (C2) of α-D-fructose, the –OH points down, opposite the C5 –CH₂OH; the C1 –CH₂OH points up.';
+  if (b[an] !== tg[an]) return h.size === 6 ? `The –OH on C1 decides α or β: ${h.an === 'a' ? 'α points down, opposite the –CH₂OH' : 'β points up, on the same side as the –CH₂OH'}.` : 'In α-D-fructose, the –OH on C2 points down, opposite the C5 –CH₂OH; the C1 –CH₂OH points up.';
   return ''; }
 Object.keys(HW).forEach(id => reg('hw_' + id, hwTarget(id), b => hwCheck(id, b), () => ['Rules: right in Fischer = down; left = up; the C5 –CH₂OH of a D sugar = up.', HW[id].an === 'a' ? 'α: the anomeric –OH points down.' : 'β: the anomeric –OH points up.'], `Haworth structure of ${HW[id].name} built.`));
 function hwSub(id, b){ const h = HW[id]; if (h.size === 6){ const s = {}; [1, 2, 3, 4].forEach(i => { s[i] = {[b['c' + i]]: 'OH'}; }); s[5] = {[b.c5]: 'CH2OH'}; return s; }
   return {2: b.c2 === 'up' ? {up: 'OH', down: 'CH2OH'} : {up: 'CH2OH', down: 'OH'}, 3: {[b.c3]: 'OH'}, 4: {[b.c4]: 'OH'}, 5: {[b.c5]: 'CH2OH'}}; }
 const UD = [['up', 'up'], ['down', 'down']];
 function hwCard(id, anomeric){ const k = 'hw_' + id, h = HW[id], b = bd(k), r = ring(160, 90, h.size, hwSub(id, b), {num: 1, anomeric: ok(k) && anomeric ? anomeric : null});
-  const fields = h.size === 6 ? [['c1', 'C1 –OH (anomeric)'], ['c2', 'C2 –OH'], ['c3', 'C3 –OH'], ['c4', 'C4 –OH'], ['c5', 'C5 –CH₂OH']] : [['c2', 'C2 –OH (anomeric; C1 –CH₂OH opposite)'], ['c3', 'C3 –OH'], ['c4', 'C4 –OH'], ['c5', 'C5 –CH₂OH']];
+  const fields = h.size === 6 ? [['c1', 'C1 –OH'], ['c2', 'C2 –OH'], ['c3', 'C3 –OH'], ['c4', 'C4 –OH'], ['c5', 'C5 –CH₂OH']] : [['c2', 'C2 –OH (C1 –CH₂OH is opposite)'], ['c3', 'C3 –OH'], ['c4', 'C4 –OH'], ['c5', 'C5 –CH₂OH']];
   return `<div class="kitbox ${ok(k) ? 'ckdone' : ''}"><h3>Haworth: ${h.name}${SAk(k)}</h3>${svgw(320, 180, r.svg, `Haworth ${h.size === 6 ? 'six' : 'five'}-membered ring of ${h.name}: ${fields.map(([f, l]) => l.split(' (')[0] + ' ' + b[f]).join(', ')}.`)}
     ${ok(k) ? '' : `<div class="sels">${fields.map(([f, l]) => selHTML(k, f, l, UD)).join('')}</div>`}${foot(k, '✓ Check ring')}</div>`; }
 function fxCard(sg, circle){ const k = 'fx_' + sg, f = bd(k), t = SUG[sg];
