@@ -11,7 +11,22 @@
     {
       "what": "Test-tube bench",
       "where": "shared/bench.js",
-      "use": "Needs art.js and lab.js first"
+      "use": "Needs art.js and lab.js first. Bench.grid(cfg): tube tests with hand steps. A step with kind 'drops' is a dropper (tap or hold, n = the right count); kind 'mix' is mixing by repeated taps; void(row, col, rec) returns a message when the test does not count and must be redone"
+    },
+    {
+      "what": "Lab gear check: the student puts on goggles, coat and gloves before the lab opens",
+      "where": "shared/bench.js",
+      "use": "Bench.gear({gloves}), then html(), wire(el, rer) and done()"
+    },
+    {
+      "what": "Water bath the student heats to a temperature range",
+      "where": "shared/bench.js",
+      "use": "Bench.bathSet({key, lo, hi, about, text, old}); old() keeps finished work open"
+    },
+    {
+      "what": "Waste bench: drag each item to a container",
+      "where": "shared/bench.js",
+      "use": "Bench.waste({key, bins, items}); buttons do the same job"
     },
     {
       "what": "Buret",

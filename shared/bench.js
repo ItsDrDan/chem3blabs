@@ -82,9 +82,9 @@ function bottle(K, x, yb, label, c, o = {}){ const w = o.w || 30, h = o.h || 44,
    extra: (K, g) => svg drawn on top; g = {xs: tube left edges, tw, top, bot, by, W, H}} . Bench.litmus(x, y, color) and Bench.lamp(x, y) are ready-made extras. */
 let GEO = null;
 function scene(o){ const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H - 34, T = o.tubes || [], nT = T.length;
-  let s = K.room(W, H, by);
+  let s = K.room(W, H, by) + (o.hood ? K.fumeHood(6, 6, W - 12, by - 6) : '');
   const bw = o.bath ? 140 : 0, bx = o.bath ? (o.bath.x || W - 82) : 0;
-  const area = W - bw - (o.bottles && o.bottles.length ? o.bottles.length * 38 + 12 : 0) - 24, tw = nT > 4 ? 28 : nT > 2 ? 34 : 46, gap = Math.min(30, Math.max(10, (area - nT * tw) / Math.max(1, nT))), x0 = 18 + Math.max(0, (area - nT * tw - (nT - 1) * gap) / 2);
+  const area = W - bw - (o.bottles && o.bottles.length ? o.bottles.length * 38 + 12 : 0) - 24, tw = nT > 4 ? 28 : nT > 2 ? 34 : 46, gap = o.gap || Math.min(30, Math.max(10, (area - nT * tw) / Math.max(1, nT))), x0 = 18 + Math.max(0, (area - nT * tw - (nT - 1) * gap) / 2);
   const top = 46, bot = by - 26;
   if (nT){ s += K.shadow(x0 + (nT * (tw + gap) - gap) / 2, by, (nT * (tw + gap)) / 2 + 10, 3.5);
     s += `<rect x="${n(x0 - 12)}" y="${n(by - 10)}" width="${n(nT * (tw + gap) - gap + 24)}" height="10" rx="3" fill="${K.plastic()}" stroke="#7b8a97"/>`; }
@@ -101,7 +101,7 @@ function scene(o){ const K = Art.kit(), W = o.W || 380, H = o.H || 270, by = H -
     bath: o.bath ? [bx - 70, by - 160, 140, 160] : null,
     bathTube: o.bath && T.some(t => t.inBath) ? [bx - 44, by - 160, 30, 140] : null};
   if (o.extra) s += o.extra(K, {xs: T.map((t, i) => x0 + i * (tw + gap)), tw, top, bot, by, W, H});
-  (o.chips || []).slice(0, 4).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
+  (o.chips || []).slice(0, 4).forEach((t, i) => { s += K.label(o.hood ? 20 : 10, (o.hood ? 42 : 20) + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt || 'Test tubes in a rack.')}">${K.defs()}${s}</svg>`; }
 
 /* a strip of litmus (or any test paper) held at x (centre), from y down 34 units; c = paper color */
@@ -113,6 +113,13 @@ const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(
    cfg = {key: 'A' (unique per grid in the lab), rows: [{id, name, short}], cols: [{id, name, short, reagent}],
      skip(row, col) → true if that pair is not done in the manual,
      steps(row, col) → [{id, label, kind: 'do'|'pick'|'wait', choices: [[label, value], …] (pick; fixed: true keeps their order, e.g. repeated drop buttons), secs (wait: what the hidden test button adds; also the least wait when there is no need), need (wait: total seconds to finish)}],
+       kind 'drops': {n: drops the procedure asks for, reagent}: the student squeezes the dropper, counts, and decides when to stop; rec.val[id] = drops added.
+         A plain 'do' step that says “Add 10 drops of …” becomes one by itself (dropN below), so every lab gets the dropper.
+       kind 'mix': {need: taps for an even mix (default 8), vals: [mixed value, not-mixed value] (optional)}: the student taps the tube. With vals the
+         student decides when to stop, and rec.val[id] is the first value only after enough taps. A plain “Tap/Swirl/Shake/Mix …” step becomes one by itself.
+       tap: a selector of the lab's own add button (custom steps), so tapping the tube never ends the step,
+     void(row, col, rec) → a message when the test does not count (sniffed, paper dipped in the tube): the tube has to be redone before a result can be called,
+     hood(row, col, rec) → true when the step is done in the fume hood (draws the hood), rack: false to hide the finished tubes of this test,
      look(row, col, rec) → {tubes: [...], bath, bottles, chips, alt}   rec = {done: {stepId: true}, val: {stepId: value}, t: {stepId: seconds}, at: index of the next step}
      ask(row, col) → what to look for (shown above the observation box),
      keys(row, col) → [[RegExp, 'nudge question'], …]  every key must match the student's observation,
@@ -121,15 +128,22 @@ const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(
      wrong(row, col, rec) → {'wrong choice': 'why that call does not fit this tube'} (optional, shown instead of the generic message),
      hint(row, col) → hints for the call, minWords (default 4)}
    Bench.grid(cfg) returns {calc: CALC defs for Lab (merge them into cfg.calc), render(el), done(r, c), allDone(), table(), payload()} */
+/* “Add 10 drops of …” (one amount, one tube) → 10; anything else → 0 */
+function dropN(t){ t = String(t).replace(/<[^>]+>/g, ''); if (/\beach\b|\bboth\b|\ball\b|\d\s*(mL|g|min)\b|\bthen\b/i.test(t) || !/^(?:[A-Z]\.\d+ )?(?:In the fume hood, )?(?:add|place|put)\b/i.test(t)) return 0;
+  const m = t.match(/\b(\d+) (?:more )?drops?\b/g) || []; return m.length === 1 && !/[–-]\d+ drops/.test(t) ? +m[0].match(/\d+/)[0] : 0; }
+const asStep = s => { if (s.kind !== 'do' || s.button || s.tap || s.plain) return s; const n = dropN(s.label);
+  if (n > 1 && n <= 40) return Object.assign({}, s, {kind: 'drops', n});
+  return /^(?:gently )?(?:tap|swirl|shake|mix)\b/i.test(s.label) && !/\d|\beach\b/.test(s.label) ? Object.assign({}, s, {kind: 'mix', button: /^(?:gently )?swirl/i.test(s.label) ? 'Swirl' : /^(?:gently )?shake/i.test(s.label) ? 'Shake' : 'Tap the tube'}) : s; };
 function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st.bench = st.bench || {}; return st.bench[cfg.key] = st.bench[cfg.key] || {cur: null, rec: {}}; };
   const pairs = () => { const out = []; cfg.rows.forEach(r => cfg.cols.forEach(c => { if (!(cfg.skip && cfg.skip(r, c))) out.push([r, c]); })); return out; };
   const kid = (r, c) => `${cfg.key}_${r.id}_${c.id}`;
   const rec = (r, c) => { const g = G(), k = r.id + '|' + c.id; return g.rec[k] = g.rec[k] || {done: {}, val: {}, t: {}, at: 0, obs: ''}; };
-  const stepsOf = (r, c) => cfg.steps(r, c) || [];
-  const benchDone = (r, c) => rec(r, c).at >= stepsOf(r, c).length;
+  const stepsOf = (r, c) => (cfg.steps(r, c) || []).map(asStep);
+  /* work saved before a lab's step list grew: a tube whose result was already called stays finished (not after ↺ Redo) */
+  const benchDone = (r, c) => { const R = rec(r, c), n = stepsOf(r, c).length; if (R.at > 0 && R.at < n && !R.redone && !R.slip && L.cdone(kid(r, c))) R.at = n; return R.at >= n; };
   const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
   const obsMiss = (r, c) => { const t = rec(r, c).obs || ''; if (words(t) < (cfg.minWords || 4)) return 'Write at least ' + (cfg.minWords || 4) + ' words about what you saw.'; const k = (cfg.keys ? cfg.keys(r, c) : []).find(([re]) => !re.test(t)); return k ? k[1] : ''; };
-  const obsOK = (r, c) => benchDone(r, c) && !obsMiss(r, c);
+  const obsOK = (r, c) => benchDone(r, c) && !(cfg.void && !L.cdone(kid(r, c)) && cfg.void(r, c, rec(r, c))) && !obsMiss(r, c);
   const done = (r, c) => obsOK(r, c) && L.cdone(kid(r, c));
   const calc = {}; pairs().forEach(([r, c]) => { calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: cfg.choices ? cfg.choices(r, c) : ['Positive', 'Negative'], want: () => cfg.want(r, c, rec(r, c)),
     choiceHint: 'Not quite. Look at your tube again and compare it with what a positive test looks like (💡).', why: () => cfg.wrong ? cfg.wrong(r, c, rec(r, c)) : null, hints: () => cfg.hint ? cfg.hint(r, c) : ['Compare your tube with the description of a positive test in 📋 References.']}; });
@@ -143,33 +157,46 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
     let w; try { w = cfg.want(r, c, R); } catch (e) { return; } if (w == null || C.v[k] === w) { R.redone = false; return; }
     const t = `Redid ${r.name} (${c.name}): the first call was “${C.v[k]}”; the new tube shows something else.`; if (!L.S.notes.includes(t)) L.S.notes.push(t);
     C.ok[k] = false; C.v[k] = ''; C.tried[k] = false; C.fb[k] = L.fb('Your tube changed. Call the result again.', 'info'); R.redone = false; L.save(); }
-  function benchHTML(r, c){ recheck(r, c); const R = rec(r, c), st = stepsOf(r, c), k = kid(r, c), lk = lookNow(r, c, R, k);
+  function benchHTML(r, c){ benchDone(r, c); recheck(r, c); const R = rec(r, c), st = stepsOf(r, c), k = kid(r, c), lk = lookNow(r, c, R, k);
     const stepLi = (s, i) => { const cls = i < R.at ? 'ok' : i === R.at ? 'now' : '';
       let ctl = ''; if (i === R.at){ if (s.kind === 'pick') ctl = `<div class="chips" role="group" aria-label="${esc(s.label)}">${(s.fixed ? s.choices.map((_, j) => j) : order(s.choices.length, k + '|' + s.id)).map(j => `<button type="button" class="btn" data-bpick="${i}" data-bv="${j}">${esc(s.choices[j][0])}</button>`).join('')}</div>`;
-        else if (s.kind === 'wait'){ const run = CLK && CLK.k === k && CLK.i === i, t = R.t[s.id] || 0; ctl = `<div class="btnrow clock"><button type="button" class="btn ${run ? '' : 'go'}" data-bclk="${i}">${run ? '⏸ Pause the clock' : `▶ ${t ? 'Start the clock again' : 'Start the clock'}`}</button>${t >= (s.need || s.secs) ? `<button type="button" class="btn primary" data-bnext="${i}">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? `<button type="button" hidden data-bwait="${i}">wait</button>` : ''}</div><p class="tip clockline" style="margin:4px 0 0;display:flex;gap:10px;align-items:center">${L.clockDial(t)}<span>⏱ <b data-bclkt="1">${fmtT(t)}</b>${s.need || s.says ? ` (the procedure says ${s.saysText || fmtT(s.says || s.need)})` : ''}. ${t >= capOf(s) ? '<b>The clock stops here.</b> Tap the button to go on.' : t >= (s.need || s.secs) ? 'You decide when to stop.' : `The ${esc(s.doneLabel ? '“' + s.doneLabel.replace(/\s*→$/, '') + '”' : 'Done')} button opens at ${fmtT(s.need || s.secs)}.`} <small>(${L.clockNote()})</small></span></p>`; }
+        else if (s.kind === 'wait'){ const run = CLK && CLK.k === k && CLK.i === i, t = R.t[s.id] || 0; ctl = `<div class="btnrow clock"><button type="button" class="btn ${run ? '' : 'go'}" data-bclk="${i}">${run ? '⏸ Pause the clock' : `▶ ${t ? 'Start the clock again' : 'Start the clock'}`}</button>${t >= (s.need || s.secs) ? `<button type="button" class="btn primary" data-bnext="${i}">${esc(s.doneLabel || 'Done waiting →')}</button>` : ''}${L.TEST ? `<button type="button" hidden data-bwait="${i}">wait</button>` : ''}</div><p class="tip clockline" style="margin:4px 0 0;display:flex;gap:10px;align-items:center">${L.clockDial(t)}<span>⏱ <b data-bclkt="1">${fmtT(t)}</b>${(s.need || s.says) && !s.noSay ? ` (the procedure says ${s.saysText || fmtT(s.says || s.need)})` : ''}. ${t >= capOf(s) ? '<b>The clock stops here.</b> Tap the button to go on.' : t >= (s.need || s.secs) ? 'You decide when to stop.' : `The ${esc(s.doneLabel ? '“' + s.doneLabel.replace(/\s*→$/, '') + '”' : 'Done')} button opens at ${fmtT(s.need || s.secs)}.`} <small>(${L.clockNote(L.waitSecs(s))})</small></span></p>`; }
+        else if (s.kind === 'drops') ctl = `<div class="btnrow"><button type="button" class="btn go hold" data-bdrop="${i}">💧 Squeeze a drop</button><button type="button" class="btn" data-bstop="${i}" ${R.val[s.id] ? '' : 'disabled'}>Stop adding →</button>${testDo(i)}</div><p class="tip" style="margin:4px 0 0">Tap for one drop, or hold for a steady drip. Count your drops, and stop when you have enough.</p>`;
+        else if (s.kind === 'mix') ctl = `<div class="btnrow"><button type="button" class="btn go" data-btap="${i}">👆 ${esc(s.button || 'Tap the tube')}</button>${s.vals ? `<button type="button" class="btn" data-bstop="${i}">Stop mixing →</button>` : ''}${testDo(i)}</div><p class="tip" data-bmix="1" style="margin:4px 0 0">${mixWord(s, R)}</p>`;
         else ctl = `<div class="btnrow"><button type="button" class="btn go" data-bdo="${i}">${esc(s.button || 'Do it ✓')}</button></div>`; }
-      const val = s.kind === 'pick' && R.val[s.id] != null ? ` <b>(${esc((s.choices.find(([, v]) => v === R.val[s.id]) || [''])[0])})</b>` : s.kind === 'wait' && R.t[s.id] ? ` <b>(${fmtT(R.t[s.id])})</b>` : '';
+      const val = i < R.at && s.kind === 'drops' && R.val[s.id] != null ? ` <b>(you added ${R.val[s.id]})</b>` : s.kind === 'pick' && R.val[s.id] != null ? ` <b>(${esc((s.choices.find(([, v]) => v === R.val[s.id]) || [''])[0])})</b>` : s.kind === 'wait' && R.t[s.id] ? ` <b>(${fmtT(R.t[s.id])})</b>` : '';
       return `<li class="${cls}">${esc(s.label)}${val}${ctl}</li>`; };
-    const bd = benchDone(r, c), miss = obsMiss(r, c);
-    return `<div class="bench"><div class="scene" id="bScene">${scene(lk)}</div><div class="ctl">
+    const bd = benchDone(r, c), vd = bd && cfg.void && !L.cdone(k) ? cfg.void(r, c, R) || '' : '', miss = obsMiss(r, c), rack = rackHTML(r, c), main = scene(lk);   /* the main picture last: hands() reads its geometry */
+    return `<div class="bench"><div><div class="scene" id="bScene">${main}</div>${rack}</div><div class="ctl">
       <h3 style="margin-top:0">${esc(r.name)} + ${esc(c.name)}</h3>${c.reagent ? `<p class="tip" style="margin-top:0">Reagent: ${esc(c.reagent)}</p>` : ''}
-      <ol class="steps">${st.map(stepLi).join('')}</ol>
-      ${bd ? `<div class="qbox"><label for="bobs"><b>📝 Your observation.</b> ${cfg.ask ? cfg.ask(r, c) : 'What do you see?'}</label><textarea id="bobs" rows="3">${esc(R.obs || '')}</textarea>
+      <ol class="steps">${st.map(stepLi).join('')}</ol>${R.slip ? L.fb(esc(R.slip), 'warn') : ''}${vd ? L.fb('⚠️ ' + esc(vd) + ' Redo this tube.', 'bad') : ''}
+      ${bd && !vd ? `<div class="qbox"><label for="bobs"><b>📝 Your observation.</b> ${cfg.ask ? cfg.ask(r, c) : 'What do you see?'}</label><textarea id="bobs" rows="3">${esc(R.obs || '')}</textarea>
         <p class="tip" id="bmiss">${miss ? '👉 ' + miss : '✅ Saved.'}</p></div>
         <div class="qbox" id="bres" ${miss ? 'hidden' : ''}><b>Result</b>${L.cInput(k, 'What does this test show?')}${L.cdone(k) && cfg.why ? L.fb(cfg.why(r, c, R), 'good') : ''}</div>` : ''}
-      <div class="btnrow">${bd ? `<button type="button" class="btn" data-bredo="1">↺ Redo this tube</button>` : ''}${nextOpen(r, c) ? `<button type="button" class="btn primary" data-bnextcell="1">Next tube →</button>` : ''}</div></div></div>`; }
+      <div class="btnrow">${bd || R.slip ? `<button type="button" class="btn" data-bredo="1">↺ Redo this tube</button>` : ''}${nextOpen(r, c) ? `<button type="button" class="btn primary" data-bnextcell="1">Next tube →</button>` : ''}</div></div></div>`; }
   const fmtT = t => L.fmtClock(t);
   /* tube tags name what the tube shows, so they stay hidden until this cell's result call is finished (right or shown) */
-  const lookNow = (r, c, R, k) => { const lk = cfg.look(r, c, R) || {}; if (L.cdone(k) || (L.S.calc.as || {})[k]) return lk;
+  const testDo = i => L.TEST ? `<button type="button" hidden data-bdo="${i}">do</button>` : '';
+  const mixWord = (s, R) => { const f = ((R.mix || {})[s.id] || 0) / (s.need || 8); return f === 0 ? 'Not mixed yet.' : f < .5 ? 'It is starting to swirl.' : f < 1 ? 'Partly mixed. You can still see streaks.' : 'It looks even all through the tube.'; };
+  /* while drops go in, the liquid rises with the drops really added: between the picture before the step and the picture after it */
+  const rawLook = (r, c, R) => { const s = stepsOf(r, c)[R.at], q = s && s.kind === 'drops' ? R.val[s.id] || 0 : 0; if (!q) return Object.assign({}, cfg.look(r, c, R));
+    const a = cfg.look(r, c, R) || {}, b = cfg.look(r, c, Object.assign({}, R, {done: Object.assign({}, R.done, {[s.id]: true}), at: R.at + 1})) || {}, f = Math.min(1.6, q / s.n);
+    return Object.assign({}, b, {tubes: (b.tubes || []).map((t, i) => { const A = (((a.tubes || [])[i] || {}).layers || []).filter(Boolean); return Object.assign({}, t, {layers: (t.layers || []).filter(Boolean).map((l, j) => { const m0 = A[j] ? A[j].mL : 0; return Object.assign({}, l, {mL: Math.max(.05, m0 + (l.mL - m0) * f)}); })}); })}); };
+  /* the finished tubes of the same test, side by side: compare an unknown with the knowns */
+  function rackHTML(r, c){ if (cfg.rack === false) return ''; const ts = []; cfg.rows.forEach(x => { if ((cfg.skip && cfg.skip(x, c)) || !G().rec[x.id + '|' + c.id] || !benchDone(x, c)) return;
+      let lk; try { lk = cfg.look(x, c, rec(x, c)) || {}; } catch (e) { return; } const t = (lk.tubes || []).length === 1 && lk.tubes[0]; if (t) ts.push(Object.assign({}, t, {tag: '', inBath: false, label: String(x.short || x.name).slice(0, 14)})); });
+    if (ts.length < 2) return ''; const show = ts.slice(0, 8), W = Math.max(300, show.length * 74);
+    return `<details class="rackbox" ${G().rackShut ? '' : 'open'}><summary><b>🧪 Your rack so far: ${esc(c.name)}</b></summary><div class="rackscroll" tabindex="0" role="region" aria-label="Your finished tubes for ${esc(c.name)}">${scene({W, H: 216, gap: 42, tubes: show, alt: 'Finished tubes side by side: ' + show.map(t => t.label).join(', ') + '.'})}</div></details>`; }
+  const lookNow = (r, c, R, k) => { const lk = rawLook(r, c, R); if (cfg.hood && lk.hood == null) lk.hood = !!cfg.hood(r, c, R); if (L.cdone(k) || (L.S.calc.as || {})[k]) return lk;
     return Object.assign({}, lk, {tubes: (lk.tubes || []).map(t => t && t.tag ? Object.assign({}, t, {tag: ''}) : t)}); };
-  /* a live clock for wait steps, one speed in every lab (his call 2026-12-02): each real second adds Lab.CLOCK_RATE lab seconds,
-     so a 15-minute wait takes about 9 real seconds. A round dial's hand turns while it runs. The student stops it. */
+  /* a live clock for wait steps, the same speeds in every lab: each real second adds Lab.CLOCK_RATE lab seconds,
+     so a 15-minute wait takes about 9 real seconds. A wait of 2 minutes or less runs at Lab.SLOW_RATE. A round dial's hand turns while it runs. The student stops it. */
   function clockStop(){ if (CLK){ clearInterval(CLK.id); CLK = null; } }
   const capOf = s => s.max || Math.max((s.need || s.secs) * 3, (s.need || 0) + 600);
   function clockStart(r, c, i){ clockStop(); const R = rec(r, c), s = stepsOf(r, c)[i], k = kid(r, c), cap = capOf(s); if ((R.t[s.id] || 0) >= cap){ L.announce('The clock stops here. Tap the button to go on.'); return; }
     CLK = {k, i, id: setInterval(() => { const sc = document.getElementById('bScene'), tt = document.querySelector('[data-bclkt]');
       if (!sc || !tt || R.at !== i){ clockStop(); return; }
-      const before = R.t[s.id] || 0, now = Math.min(cap, before + L.CLOCK_RATE / 4); R.t[s.id] = now; L.save();
+      const before = R.t[s.id] || 0, now = Math.min(cap, before + L.clockRate(L.waitSecs(s), before) / 4); R.t[s.id] = now; L.save();
       if (now >= cap || (before < (s.need || s.secs) && now >= (s.need || s.secs))){ if (now >= cap){ clockStop(); L.announce('The clock stops here, at ' + fmtT(now) + '.'); } rer(); return; }
       tt.textContent = fmtT(now); L.setDial(tt.closest('.clockline'), now); const sv = sc.querySelector(':scope > svg'), h = scene(lookNow(r, c, R, k)); if (sv) sv.outerHTML = h; else sc.innerHTML = h; }, 250)}; }
   const nextOpen = (r, c) => done(r, c) && pairs().some(([a, b]) => !done(a, b));
@@ -178,23 +205,41 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
   function render(el, intro){ const g = G(), cur = mine() && g.cur && g.cur.split('|'), r = cur && cfg.rows.find(x => x.id === cur[0]), c = cur && cfg.cols.find(x => x.id === cur[1]);
     el.innerHTML = (intro || '') + pickHTML() + (r && c ? benchHTML(r, c) : `<p class="tip">Tap a <b>+</b> square to start that test: the row is the sample, the column is the test.</p>`);
     wire(el, r, c); }
+  /* redraw only the picture (each drop or tap), so the button under the finger stays */
+  function repaint(r, c, tilt){ const sc = document.getElementById('bScene'); if (!sc) return; const lk = lookNow(r, c, rec(r, c), kid(r, c)); if (tilt && !L.reduceMotion()) lk.tubes = (lk.tubes || []).map(t => t && Object.assign({}, t, {tilt}));
+    const h = scene(lk), sv = sc.querySelector(':scope > svg'); if (sv) sv.outerHTML = h; else sc.innerHTML = h; }
   function rer(){ const y = scrollY; L.render(); scrollTo(0, y); }
   /* hands-on picture (Lab.scene): tap the tubes to do the step in front of you, drag the named reagent bottle onto the tube,
      tap the water bath to wait. Each one presses the same button in the step list, so the keyboard path is unchanged. */
   function hands(el, s, R){ const sc = el.querySelector('#bScene'); if (!sc || !L.scene || !GEO || !s) return; const T = GEO.tubes; if (!T.length && !GEO.bath) return;
     const tb = T.length ? (() => { const xs = T.map(b => b[0]), x1 = Math.max(...T.map(b => b[0] + b[2])); return [Math.min(...xs), T[0][1], x1 - Math.min(...xs), T[0][3]]; })() : null;
     const items = [], lab = (s.label || '').toLowerCase();
-    if (s.kind === 'do'){ const bt = GEO.bottles.find(b => b.lab && lab.includes(b.lab.toLowerCase().replace(/[^a-z0-9₀-₉ ]/gi, '').trim()));
+    if (s.kind === 'drops' || s.kind === 'mix' || s.tap){ const btn = s.tap || (s.kind === 'mix' ? '[data-btap]' : '[data-bdrop]'), verb = s.kind === 'mix' ? 'tap to mix' : 'tap to add';
+      if (s.kind !== 'mix') GEO.bottles.forEach(b => { if (!b.lab || lab.includes(b.lab.toLowerCase()) || GEO.bottles.length === 1) items.push({box: b.box, label: b.lab, tap: btn, verb, below: true, nolab: true}); });
+      if (tb) items.push({box: tb, label: 'Tube', tap: btn, verb, inside: true}); }
+    else if (s.kind === 'do'){ const bt = GEO.bottles.find(b => b.lab && lab.includes(b.lab.toLowerCase().replace(/[^a-z0-9₀-₉ ]/gi, '').trim()));
       if (bt && tb) items.push({box: bt.box, label: bt.lab, drag: [{to: tb, btn: '[data-bdo]', label: 'the tube'}], below: true});
-      if (tb) items.push({box: tb, label: 'Tube', tap: '[data-bdo]', verb: 'tap to do this step'}); }
-    else if (s.kind === 'wait'){ const z = GEO.bath || tb; if (z) items.push({box: z, label: GEO.bath ? 'Water bath' : 'Tube', tap: '[data-bclk]', verb: 'tap to start or pause the clock'});
+      if (tb) items.push({box: tb, label: 'Tube', tap: '[data-bdo]', verb: 'tap to do this step', inside: true}); }
+    else if (s.kind === 'wait'){ const z = GEO.bath || tb; if (z) items.push({box: z, label: GEO.bath ? 'Water bath' : 'Tube', tap: '[data-bclk]', verb: 'tap to start or pause the clock', inside: !GEO.bath});
       if (GEO.bath && GEO.bathTube) items.push({box: GEO.bathTube, label: 'Tube', tap: '[data-bnext]', verb: 'tap to take it out'}); }
     L.scene(sc, items); }
   function wire(el, r, c){ const g = G();
     el.querySelectorAll('[data-bcell]').forEach(b => b.onclick = () => { clockStop(); g.cur = b.dataset.bcell; S().bench._active = cfg.key; L.save(); rer(); const sc = document.getElementById('bScene'); if (sc && sc.getBoundingClientRect().top > innerHeight * .6) sc.scrollIntoView({block: 'start', behavior: L.reduceMotion() ? 'auto' : 'smooth'}); });
     if (!r || !c) return; const R = rec(r, c), st = stepsOf(r, c);
     const adv = () => { R.at++; L.save(); rer(); };
-    el.querySelectorAll('[data-bdo]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bdo]; R.done[s.id] = true; L.announce(s.label + ': done.'); adv(); });
+    el.querySelectorAll('[data-bdo]:not([hidden])').forEach(b => b.onclick = () => { const s = st[+b.dataset.bdo]; R.done[s.id] = true; L.announce(s.label + ': done.'); adv(); });
+    /* test script only: the hidden button does the step the way the procedure says */
+    el.querySelectorAll('button[hidden][data-bdo]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bdo]; if (s.kind === 'drops') R.val[s.id] = s.n; else if (s.vals) R.val[s.id] = s.vals[0]; R.done[s.id] = true; adv(); });
+    const slip = t => { R.slip = t; const n = `${r.name} (${c.name}): ${t}`; if (!L.S.notes.includes(n)) L.S.notes.push(n); };
+    el.querySelectorAll('[data-bdrop]').forEach(b => { const s = st[+b.dataset.bdrop]; let acc = 0; const one = () => { if ((R.val[s.id] || 0) >= 60) return; R.val[s.id] = (R.val[s.id] || 0) + 1; L.save(); repaint(r, c); const x = el.querySelector('[data-bstop]'); if (x) x.disabled = false; };
+      L.hold(b, {start: () => { acc = 0; one(); }, tick: dt => { acc += dt; if (acc > .4){ acc -= .28; one(); } }}); });
+    el.querySelectorAll('[data-btap]').forEach(b => b.onclick = () => { const s = st[+b.dataset.btap]; R.mix = R.mix || {}; const n = R.mix[s.id] = (R.mix[s.id] || 0) + 1; L.save(); repaint(r, c, n % 2 ? 5 : -5); setTimeout(() => { if (R.at === +b.dataset.btap && b.isConnected) repaint(r, c); }, 130);
+      const w = el.querySelector('[data-bmix]'); if (w) w.textContent = mixWord(s, R); if (!s.vals && n >= (s.need || 8)){ R.done[s.id] = true; L.announce('Mixed.'); adv(); } });
+    el.querySelectorAll('[data-bstop]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bstop];
+      if (s.kind === 'drops'){ const q = R.val[s.id] || 0; if (!q) return; if (Math.abs(q - s.n) > Math.max(1, s.n * .2)) slip(`You added ${q} ${q === 1 ? 'drop' : 'drops'}. The procedure says ${s.n}.`); L.announce(`You added ${q} drops.`); }
+      else R.val[s.id] = ((R.mix || {})[s.id] || 0) >= (s.need || 8) ? s.vals[0] : s.vals[1];
+      R.done[s.id] = true; adv(); });
+    const rk = el.querySelector('.rackbox'); if (rk) rk.ontoggle = () => { G().rackShut = !rk.open; L.save(); };
     el.querySelectorAll('[data-bpick]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bpick]; R.val[s.id] = s.choices[+b.dataset.bv][1]; R.done[s.id] = true; adv(); });
     el.querySelectorAll('[data-bwait]').forEach(b => b.onclick = () => { const s = st[+b.dataset.bwait]; R.t[s.id] = (R.t[s.id] || 0) + s.secs; L.save(); rer(); });
     el.querySelectorAll('[data-bclk]').forEach(b => b.onclick = () => { const i = +b.dataset.bclk; if (CLK && CLK.k === kid(r, c) && CLK.i === i){ clockStop(); L.announce('Clock paused at ' + fmtT(R.t[st[i].id] || 0) + '.'); } else { clockStart(r, c, i); L.announce('Clock running.'); } rer(); });
@@ -203,7 +248,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
       ta.oninput = () => { const was = done(r, c); R.obs = ta.value; L.save(); const m = obsMiss(r, c), p = document.getElementById('bmiss'), rb = document.getElementById('bres'); if (p) p.innerHTML = m ? '👉 ' + m : '✅ Saved.'; if (rb) rb.hidden = !!m; clearTimeout(ta.t); ta.t = setTimeout(() => L.announce(m ? m : 'Saved. Now call the result.'), 1500);
         if (done(r, c) !== was){ const pos = ta.selectionStart; rer(); const t2 = document.getElementById('bobs'); if (t2){ t2.focus({preventScroll: true}); try { t2.setSelectionRange(pos, pos); } catch (e) {} } } }; }
     L.wireCalc(el);
-    const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept. If the new tube shows something different, you call the result again.')) return; clockStop(); Object.assign(R, {done: {}, val: {}, t: {}, at: 0, redone: true}); L.save(); rer(); };
+    const rd = el.querySelector('[data-bredo]'); if (rd) rd.onclick = () => { if (!confirm('Empty this tube and do the test again? Your observation is kept. If the new tube shows something different, you call the result again.')) return; clockStop(); Object.assign(R, {done: {}, val: {}, t: {}, mix: {}, slip: '', at: 0, redone: true}); L.save(); rer(); };
     hands(el, st[R.at], R);
     const nx = el.querySelector('[data-bnextcell]'); if (nx) nx.onclick = () => { const p = pairs().find(([a, b]) => !done(a, b)); if (p){ S().bench._active = cfg.key; g.cur = p[0].id + '|' + p[1].id; L.save(); rer(); } }; }
   /* report table: one row per sample, one column per test: the student's observation and call */
@@ -235,11 +280,60 @@ const BINS = {hal: 'Halogenated waste', non: 'Non-halogenated organic waste', aq
 const BINWHY = {hal: 'Halogenated waste is only for halogen compounds: organic halides (like CH₂Cl₂) and Br₂ or I₂ solutions.', non: 'Non-halogenated organic waste is for organic solvents and the organic compounds tested in them, even with HCl or a metal reagent added, as long as no halogen compound is in the tube.',
   aq: 'Aqueous waste is for chemicals dissolved in water with no organic compound: acids, bases and dissolved metal salts.', solid: 'Solid waste is for solid chemicals and solids with chemicals on them. Used pH and litmus paper, and paper, gloves and cloth with nothing hazardous on them, go in the trash.', trash: 'The trash is only for used pH and litmus paper, and paper, gloves, tape and cloth with no hazardous chemical on them.', drain: 'Only what the manual’s Waste Instructions list goes down the drain, with plenty of water.', glass: 'The broken glass box is only for glass: capillaries, pipets and broken glassware.'};
 function waste(cfg){ const L = Lab, st = () => { const s = L.S; s.waste = s.waste || {}; return s.waste[cfg.key] = s.waste[cfg.key] || {ok: {}, miss: {}}; }, bins = cfg.bins || ['hal', 'non', 'aq', 'solid', 'trash'];
-  const html = () => { const W = st(); return cfg.items.map(it => `<div class="qbox"><b>${it.q}</b><div class="chips" role="group" aria-label="${esc(it.q.replace(/<[^>]+>/g, ''))}">${bins.map(b => `<button type="button" class="btn ${W.ok[it.id] && b === it.want ? 'sel' : ''}" data-wst="${it.id}|${b}" ${W.ok[it.id] ? 'disabled' : ''}>${W.ok[it.id] && b === it.want ? '✓ ' : ''}${BINS[b]}</button>`).join('')}</div><div>${W.ok[it.id] ? L.fb('✅ ' + BINS[it.want] + (it.because ? ': ' + it.because : '.'), 'good') : W.miss[it.id] ? L.fb(W.miss[it.id], 'warn') : ''}</div></div>`).join(''); };
-  const wire = (el, rer) => el.querySelectorAll('[data-wst]').forEach(b => b.onclick = () => { const [id, bin] = b.dataset.wst.split('|'), it = cfg.items.find(x => x.id === id), W = st();
-    if (bin === it.want) W.ok[id] = 1; else { W.miss[id] = ((it.why && it.why[bin]) || BINWHY[bin]) + ' Which container is right instead?'; L.S.notes.push(`Waste: first chose “${BINS[bin]}” for ${it.q.replace(/<[^>]+>/g, '').replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}.`); }
-    L.save(); rer(); L.announce(W.ok[id] ? '✅ ' + BINS[it.want] + (it.because ? ': ' + it.because : '.') : W.miss[id]); });
+  const plain = t => t.replace(/<[^>]+>/g, ''), cur = () => cfg.items.find(it => !st().ok[it.id]);
+  const btns = it => { const W = st(), ok = W.ok[it.id]; return `<div class="chips" role="group" aria-label="${esc(plain(it.q))}">${bins.map(b => `<button type="button" class="btn ${ok && b === it.want ? 'sel' : ''}" data-wst="${it.id}|${b}" ${ok ? 'disabled' : ''}>${ok && b === it.want ? '✓ ' : ''}${BINS[b]}</button>`).join('')}</div>`; };
+  /* the waste bench: carry the thing in front of you to a container (drag, or use the buttons). Items with rinse: true get a first rinse, poured into the same container. */
+  const COL = {hal: '#f59e0b', non: '#dc2626', aq: '#2563eb', solid: '#7c3aed', trash: '#64748b', drain: '#0e7490', glass: '#475569', bench: '#0f766e', lfi: '#92400e'}, SHORT = {hal: ['Halogenated'], non: ['Non-', 'halogenated', 'organic'], aq: ['Aqueous'], solid: ['Solid'], trash: ['Trash'], drain: ['Drain'], glass: ['Broken glass'], bench: ['Bench beaker'], lfi: ['Leftover', 'iodine']};
+  const pic = it => { const K = Art.kit(), W = 420, H = 222, by = 176, n0 = bins.length, w = Math.min(70, (W - 96) / n0 - 8); geo = [];
+    let s = K.room(W, H, by); const paper = it.want === 'trash' || it.want === 'solid' || it.want === 'glass';
+    s += paper ? K.shadow(42, by, 22, 3) + `<path d="M22 ${by - 2} L28 ${by - 30} L52 ${by - 34} L62 ${by - 4} Z" fill="#fff" stroke="#94a3b8"/><path d="M30 ${by - 20} L54 ${by - 24}" stroke="#cbd5e1" stroke-width="2"/>` : tube(K, {x: 26, top: by - 106, bot: by - 4, w: 32, px: 13, layers: [{mL: 2.4, c: it.c || '#cbd5b1', op: .7}], label: ''});
+    bins.forEach((b, i) => { const x = 92 + i * ((W - 96) / n0), h = b === 'drain' ? 34 : 74, y = by - h; geo.push([b, [x - 2, y - 8, w + 4, h + 10]]);
+      s += K.shadow(x + w / 2, by, w * .5, 3) + (b === 'drain' ? `<path d="M${n(x)} ${y} H${n(x + w)} L${n(x + w - 6)} ${by} H${n(x + 6)} Z" fill="#dbe4ea" stroke="#64748b"/><path d="M${n(x + w / 2)} ${y} v-26 h14 v8" fill="none" stroke="#94a3b8" stroke-width="5"/>`
+        : `<rect x="${n(x)}" y="${y}" width="${n(w)}" height="${h}" rx="${b === 'trash' || b === 'glass' ? 3 : 9}" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>${b === 'trash' || b === 'glass' ? `<rect x="${n(x - 2)}" y="${y - 4}" width="${n(w + 4)}" height="8" rx="3" fill="#475569"/>` : `<rect x="${n(x + w / 2 - 9)}" y="${y - 9}" width="18" height="10" rx="2" fill="${COL[b]}"/>`}<rect x="${n(x + 3)}" y="${y + 22}" width="${n(w - 6)}" height="${h - 34}" rx="2" fill="${COL[b]}"/>`);
+      (SHORT[b] || [BINS[b]]).forEach((t, k) => { s += `<text x="${n(x + w / 2)}" y="${by + 14 + k * 11}" text-anchor="middle" font-size="${n0 > 4 ? 8.5 : 9.5}" font-weight="700" fill="#1e293b">${esc(t)}</text>`; }); });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Waste containers on the bench: ${bins.map(b => BINS[b]).join(', ')}.">${K.defs()}${s}</svg>`; };
+  let geo = [];
+  const html = () => { const W = st(), c = cur(); return cfg.items.filter(it => W.ok[it.id]).map(it => `<div class="qbox"><b>${it.q}</b>${L.fb('✅ ' + BINS[it.want] + (it.because ? ': ' + it.because : '.'), 'good')}</div>`).join('')
+      + (c ? `<div class="qbox"><b>In front of you: ${c.q}</b><div class="scene wastescene" style="max-width:560px;margin:8px 0">${pic(c)}</div>${(W.pour || {})[c.id] ? `<p class="tip" style="margin:4px 0">It is empty now, but there is still a film of chemical on the glass.</p><div class="btnrow"><button type="button" class="btn go" data-wrin="${c.id}">Rinse it with a little water, and pour the rinse into the same container</button></div>` : `<p class="tip" style="margin:4px 0">Drag it to a container, or use the buttons.</p>${btns(c)}`}<div>${W.miss[c.id] && !(W.pour || {})[c.id] ? L.fb(W.miss[c.id], 'warn') : ''}</div></div>` : ''); };
+  const wire = (el, rer) => { const say = it => L.announce('✅ ' + BINS[it.want] + (it.because ? ': ' + it.because : '.'));
+    el.querySelectorAll('[data-wst]').forEach(b => b.onclick = () => { const [id, bin] = b.dataset.wst.split('|'), it = cfg.items.find(x => x.id === id), W = st();
+      if (bin === it.want){ if (it.rinse && !L.isAuto()){ W.pour = W.pour || {}; W.pour[id] = 1; } else W.ok[id] = 1; }
+      else { W.miss[id] = ((it.why && it.why[bin]) || BINWHY[bin]) + ' Which container is right instead?'; L.S.notes.push(`Waste: first chose “${BINS[bin]}” for ${plain(it.q).replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}.`); }
+      L.save(); rer(); if (W.ok[id]) say(it); else L.announce((W.pour || {})[id] ? 'Poured. Now rinse it.' : W.miss[id]); });
+    el.querySelectorAll('[data-wrin]').forEach(b => b.onclick = () => { const it = cfg.items.find(x => x.id === b.dataset.wrin); st().ok[it.id] = 1; L.save(); rer(); say(it); });
+    const sc = el.querySelector('.wastescene'), c = cur(); if (sc && c && L.scene && !(st().pour || {})[c.id]) L.scene(sc, [{box: [16, 66, 56, 110], label: '', drag: geo.map(([b, to]) => ({to, btn: `[data-wst="${c.id}|${b}"]`, label: ''})), inside: true}]); };
   return {html, wire, done: () => cfg.items.every(it => st().ok[it.id]), list: () => cfg.items.map(it => `${it.q.replace(/<[^>]+>/g, '')} → ${BINS[it.want]}`)}; }
 
-return {tube, tubeD, bath, bottle, scene, litmus, lamp, grid, choiceTable, waste, BINS, hr};
+/* ---------------- get dressed for lab ----------------
+   gear({gloves: 'why this lab asks for gloves' or false}) : the student picks what to wear or put away before the first bench step.
+   Returns {html(), wire(el, rerender), done()}. Work saved before this existed counts as done. */
+const GEAR = [['gog', '🥽', 'Chemical splash goggles'], ['coat', '🥼', 'Lab coat'], ['shoe', '👟', 'Closed shoes, legs covered'], ['hair', '🎀', 'Long hair tied back'], ['phone', '📵', 'Phone and earbuds put away'], ['drink', '🚰', 'Water bottle on the bench'], ['sand', '🩴', 'Sandals'], ['lens', '🕶️', 'Sunglasses for eye protection']];
+const GEARNO = {drink: 'No food or drink in the lab, even water.', sand: 'Sandals leave your feet open to spills and broken glass.', lens: 'Only chemical splash goggles seal around your eyes.'};
+function gear(cfg = {}){ const L = Lab, items = GEAR.concat([['glove', '🧤', 'Gloves']]), st = () => L.S.gear = L.S.gear || {on: {}, msg: ''}, need = id => id === 'glove' ? !!cfg.gloves : !GEARNO[id];
+  const done = () => !!(L.S.gear && L.S.gear.ok) || !!(L.S.bench && Object.values(L.S.bench).some(g => g && g.rec && Object.values(g.rec).some(R => R.at > 0)));
+  const html = () => { const G = st(), d = done(); return `<div class="qbox"><b>Get ready to go in</b><p class="tip" style="margin:2px 0 6px">Tap everything you need for this lab.</p><div class="gearrow" role="group" aria-label="Get ready for lab">${order(items.length, 'gear').map(i => items[i]).map(([id, ic, t]) => `<button type="button" class="btn gear ${G.on[id] ? 'sel' : ''}" data-gear="${id}" aria-pressed="${!!G.on[id]}" ${d ? 'disabled' : ''}><span aria-hidden="true">${ic}</span>${esc(t)}</button>`).join('')}</div>
+     ${d ? L.fb('✅ You are ready. Come in.' + (cfg.gloves ? ' ' + cfg.gloves : ''), 'good') : `<div class="btnrow"><button type="button" class="btn go" data-gearin="1">Enter the lab</button></div>${G.msg ? L.fb(G.msg, 'warn') : ''}`}</div>`; };
+  const wire = (el, rer) => { el.querySelectorAll('[data-gear]').forEach(b => b.onclick = () => { const G = st(), id = b.dataset.gear; if (G.on[id]) delete G.on[id]; else G.on[id] = 1; G.msg = ''; L.save(); rer(); });
+    el.querySelectorAll('[data-gearin]').forEach(b => b.onclick = () => { const G = st(), bad = items.find(([id]) => G.on[id] && !need(id)), miss = items.find(([id]) => need(id) && !G.on[id]);
+      if (L.isAuto()) G.ok = 1; else if (bad) G.msg = GEARNO[bad[0]] || 'This lab does not ask for gloves. Leave them in the box.'; else if (miss) G.msg = 'Look in the mirror: something is still missing. Check the safety rules at the front of your manual.'; else G.ok = 1;
+      if (!G.ok && !G.told){ G.told = 1; L.S.notes.push('Gear: stopped at the door the first time.'); } L.save(); rer(); L.announce(G.ok ? 'You are ready. Come in.' : G.msg); }); };
+  return {html, wire, done}; }
+
+/* ---------------- set up and check a water bath ----------------
+   bathSet({key, lo, hi, about: 'about 60 °C', text: 'what the manual says to do', old: () => true for work saved before this card}) :
+   the student heats the water, reads the thermometer, and decides when it is ready. Returns {html(), wire(el, rerender), done(), T()}. State in S().baths[key] */
+function bathSet(cfg){ const L = Lab, st = () => { const s = L.S; s.baths = s.baths || {}; return s.baths[cfg.key] = s.baths[cfg.key] || {T: 22, ok: false, msg: ''}; }, sel = `bath_${cfg.key}`;
+  const done = () => { const B = (L.S.baths || {})[cfg.key]; return !!(B && B.ok) || !!(cfg.old && cfg.old()); };
+  const html = () => { const B = st(), K = Art.kit(), art = K.room(300, 236, 206) + (cfg.hood === false ? '' : K.fumeHood(6, 6, 288, 200)) + bath(K, 150, 206, B.T, {w: 120, h: 84}),
+      svg = `<svg viewBox="0 0 300 236" role="img" aria-label="Water bath on a hot plate. The thermometer reads ${Math.round(B.T)} degrees Celsius.">${K.defs()}${art}</svg>`;
+    return `<div class="bench" id="${sel}"><div class="scene">${svg}</div><div class="ctl"><p>${cfg.text}</p><div class="btnrow"><button type="button" class="btn go" data-bh="u">🔥 Heat for 1 min</button><button type="button" class="btn" data-bh="d">Turn it down for 1 min</button><button type="button" class="btn primary" data-bh="k">The bath is ready</button></div>${B.msg ? L.fb(B.msg, 'warn') : ''}</div></div>`; };
+  const wire = (el, rer) => { const box = el.querySelector('#' + sel); if (!box) return; const B = st(), mid = (cfg.lo + cfg.hi) / 2;
+    box.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const k = b.dataset.bh; B.msg = '';
+      if (k === 'u') B.T = Math.min(98, B.T + (L.isAuto() ? mid - B.T : B.T < cfg.lo - 12 ? 9 : 4)); else if (k === 'd') B.T = Math.max(22, B.T - 3);
+      else if (B.T >= cfg.lo && B.T <= cfg.hi) B.ok = true; else { B.msg = `Read the thermometer again. The bath is too ${B.T < cfg.lo ? 'cool' : 'hot'}. You need ${cfg.about}.`; if (!B.told){ B.told = 1; L.S.notes.push(`Water bath (${cfg.about}): called it ready at ${Math.round(B.T)} °C the first time.`); } }
+      L.save(); rer(); L.announce(B.ok ? 'The bath is ready.' : B.msg || `The thermometer reads ${Math.round(B.T)} °C.`); });
+    L.scene(box.querySelector('.scene'), [{box: [80, 184, 140, 26], label: 'Hot plate', tap: `#${sel} [data-bh="u"]`, verb: 'tap to heat 1 min'}]); };
+  return {html, wire, done, T: () => Math.round(((L.S.baths || {})[cfg.key] || {}).T || (cfg.lo + cfg.hi) / 2)}; }
+
+return {bathSet, tube, tubeD, bath, bottle, scene, litmus, lamp, grid, choiceTable, waste, gear, BINS, hr};
 })();

@@ -107,8 +107,16 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       const a0 = await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform);
       await pg2.click('[data-bclk]'); await pg2.waitForTimeout(1050); await pg2.click('[data-bclk]');
       const lt = await pg2.evaluate(() => { const g = Lab.S.bench.B.rec['b4|t']; return Object.values(g.t)[0] || 0; }).catch(() => -1);
-      if (!(lt >= 75 && lt <= 150)) b2.push(`clock: about 1 real second should add about ${100} lab seconds, got ${lt}`);
+      if (!(lt >= 7.5 && lt <= 15)) b2.push(`clock: on a 1-minute watch, 1 real second should add about 10 lab seconds, got ${lt}`);
+      /* tube b1 heats for 5 minutes: the normal speed */
+      await pg2.click('[data-bcell="b1|t"]'); await pg2.click('[data-bdo]'); await pg2.click('[data-bdo]');
+      await pg2.click('[data-bclk]'); await pg2.waitForTimeout(1050); await pg2.click('[data-bclk]');
+      const lt2 = await pg2.evaluate(() => Object.values(Lab.S.bench.B.rec['b1|t'].t)[0] || 0);
+      if (!(lt2 >= 75 && lt2 <= 150)) b2.push(`clock: on a 5-minute wait, 1 real second should add about 100 lab seconds, got ${lt2}`);
       if (await pg2.evaluate(() => Lab.CLOCK_RATE) !== 100) b2.push('clock: Lab.CLOCK_RATE is not 100 lab seconds per real second');
+      /* waits of 2 minutes or less run ten times slower; a longer time named in the label wins over a short need */
+      const rt = await pg2.evaluate(() => [Lab.clockRate(60), Lab.clockRate(120), Lab.clockRate(121), Lab.clockRate(0), Lab.clockRate(60, 120), Lab.waitSecs({label: 'Heat for 3–4 minutes', need: 60}), Lab.waitSecs({label: 'Let it stand', need: 30}), Lab.waitSecs({label: 'Watch for 60 seconds'})].join());
+      if (rt !== '10,10,100,100,100,240,30,60') b2.push('clock: short-wait speeds, got ' + rt);
       if (a0 === await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform)) b2.push('clock: the dial hand did not move');
       for (const f of fs.readdirSync(path.join(ROOT, 'labs'))) { const p = path.join(ROOT, 'labs', f, 'index.html'); if (fs.existsSync(p) && /clockSpd|data-[br]spd|id="aSpd"/.test(fs.readFileSync(p, 'utf8'))) b2.push('clock: a speed toggle is left in ' + f); }
       /* ± by meaning: a temperature box has it, a mass/time/distance box does not */
