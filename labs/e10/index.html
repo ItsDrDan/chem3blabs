@@ -261,7 +261,7 @@ const CALC = {
 const calcDone = () => ['mSA', 'theo', 'act', 'pct'].every(L.cdone);
 function renderCalc(el){ const p = L.typedV('pct');
   el.innerHTML = `<h2>🧮 A.9–A.12 Percent yield</h2>${notebook()}<div class="calcsec"><div class="cgrid">${['mSA', 'theo', 'act', 'pct'].map(k => L.cInput(k)).join('')}</div></div>
-   ${L.cdone('pct') ? fb(p > 100 ? `Over 100% means the product weighed more than the aspirin that could form: your crystals still held water${A().xfer === 'scrape' ? ' and paper fibers' : ''}.` : p < 55 ? `Your yield is low. Look at your notes: ${esc(S().notes.filter(t => /heat|catalyst|ice|rinse|paper|spatter|squirt|crystals/i.test(t)).join(' ') || 'some product stayed in the flask, the filter paper and the cold water.')}` : 'A typical careful yield (most real lab groups get 55–90 %). Some aspirin always stays dissolved in the cold water and on the glassware.', p > 100 || p < 55 ? 'warn' : 'good') : ''}
+   ${L.cdone('pct') ? fb(p > 100 ? `Over 100% means the product weighed more than the aspirin that could form: your crystals still held water${A().xfer === 'scrape' ? ' and paper fibers' : ''}.` : p < 55 ? `Your yield is low. Look at your notes: ${esc(S().notes.filter(t => /heat|catalyst|ice|rinse|paper|spatter|squirt|crystals|anhydride/i.test(t)).join(' ') || 'some product stayed in the flask, the filter paper and the cold water.')}` : 'A typical careful yield (most real lab groups get 55–90 %). Some aspirin always stays dissolved in the cold water and on the glassware.', p > 100 || p < 55 ? 'warn' : 'good') : ''}
    ${calcDone() ? L.nextBtn('test', 'Go to Part B') : ''}`; L.wireCalc(el); }
 
 /* ======================= B. testing aspirin products ======================= */
