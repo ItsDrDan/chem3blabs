@@ -130,14 +130,15 @@ const OWC = Bench.choiceTable({key: 'ow', rows: OWT, cols: [
   {id: 'f', name: 'A.5 After 5 minutes', choice: OW, want: r => owWant(hasLec(r.id), shook(), 5), open: () => !!OWF.rec().done.st, why: r => owWhy(r, 5), right: r => owRight(r, 5), hints: () => ['Look at the picture again. Which tube changed while it stood?']}]});
 const owAt = c => OWT.every(r => L.cdone('ow_' + r.id + '_' + c));
 const owDone = () => OWF.done() && OWC.done();
+/* a tube's tag names what the menu asks for, so the picture shows it only after the student has answered (the alt text always has it) */
 function owScene(){ const R = OWF.rec(), D = R.done, sh = shook(), min = R.t.st || 0, OIL = BYID.olv.c;
   const tubes = OWT.map((r, i) => { const lec = D.lec && hasLec(r.id), ly = []; let tag = '', drops = null, solid = null;
     if (D.wat && sh && lec){ ly.push({mL: 3, c: '#f4ecc4', op: .9, cloud: .95, cc: '#f1e8c0'}); tag = 'milky'; }
     else if (D.wat && sh && min < 5){ const sep = min / 5; ly.push({mL: 2 + .8 * (1 - sep), c: WATER, op: .7, cloud: .6 * (1 - sep) + .08, cc: '#efe9b8'}); ly.push({mL: .2 + .8 * sep, c: OIL, op: .75}); tag = 'cloudy'; drops = {c: OIL, n: 7}; }
     else { if (D.wat) ly.push({mL: 2, c: WATER, op: .6}); if (D.oil) ly.push({mL: 1, c: OIL, op: .75}); if (D.wat) tag = 'oil on top'; if (lec) solid = {c: BYID.lec.c, kind: 'chunks', n: 2}; }
-    return {layers: ly, drops, solid, px: 30, label: 'Tube ' + (i + 1), tag, stopper: D.mx && R.val.mx === 'same'}; });
+    return {layers: ly, drops, solid, px: 30, label: 'Tube ' + (i + 1), say: tag, tag: !D.mx || L.cdone('ow_' + r.id + '_' + (D.st ? 'f' : 'n')) ? tag : '', stopper: D.mx && R.val.mx === 'same'}; });
   return Bench.scene({tubes, bottles: [['Water', WATER], ['Olive oil', OIL]], chips: [R.val.mx === 'loose' ? 'a stopper flew off: oil and water splashed' : D.st ? 'after 5 minutes' : D.mx ? (sh ? 'just shaken' : 'not shaken') : ''].filter(Boolean),
-    alt: `Two tubes in a rack. ${tubes.map(t => `${t.label}: ${t.tag || (D.oil ? 'olive oil' : 'empty')}`).join('. ')}.`}); }
+    alt: `Two tubes in a rack. ${tubes.map(t => `${t.label}: ${t.say || (D.oil ? 'olive oil' : 'empty')}`).join('. ')}.`}); }
 function renderWater(el){ const R = OWF.rec(), bad = R.val.lec === 'both' || (R.done.mx && R.val.mx === 'none');
   el.innerHTML = `<h2>💧 A.4–A.5 Oil and water</h2><p class="tip">Two tubes, one difference: lecithin. Hold the stoppers in place when you shake, and point the tubes away from everyone.</p>
    <div class="bench"><div class="scene">${owScene()}</div><div class="ctl">${OWF.html()}${R.at > 1 ? '<div class="btnrow"><button type="button" class="btn" id="owRe">↺ Make both tubes again</button></div>' : ''}</div></div>
@@ -175,7 +176,7 @@ const BAY = Bench.choiceTable({key: 'bay', rows: BAL.map(id => ({id, name: BYID[
   {id: 'five', name: 'B.3 Color after 5 minutes', choice: BAC, want: r => bayWant(r.id, swirled(), 5), open: () => !!BAF.rec().done.w5, why: r => colWhy(r, 5), hints: () => ['Look at the bottom layer again. Is any purple left?']},
   {id: 's', name: 'B.5 Saturated or unsaturated?', choice: ['Saturated', 'Unsaturated'], want: r => BYID[r.id].unsat ? 'Unsaturated' : 'Saturated', open: () => !!BAF.rec().done.r5,
     why: r => BYID[r.id].unsat ? {Saturated: swirled() ? 'Your tube turned brown. What does KMnO₄ react with?' : 'Your tube stayed purple only because the layers never mixed. Do the test again, and swirl.'} : {Unsaturated: 'Your tube stayed purple, so nothing reacted with the KMnO₄.'},
-    right: r => BYID[r.id].unsat ? 'KMnO₄ oxidized its C=C bonds, and brown MnO₂ formed.' : 'It has only C–C single bonds, so KMnO₄ had nothing to oxidize.', hints: () => ['Brown MnO₂ forms when KMnO₄ oxidizes a C=C bond.']}]});
+    right: r => BYID[r.id].unsat && !swirled() ? 'This lipid has C=C bonds. In a swirled tube, KMnO₄ oxidizes them and brown MnO₂ forms. Your tube stayed purple because the layers never mixed.' : BYID[r.id].unsat ? 'KMnO₄ oxidized its C=C bonds, and brown MnO₂ formed.' : 'It has only C–C single bonds, so KMnO₄ had nothing to oxidize.', hints: () => ['Brown MnO₂ forms when KMnO₄ oxidizes a C=C bond.']}]});
 const bayAt = c => BAL.every(id => L.cdone('bay_' + id + '_' + c));
 const bayDone = () => BAF.done() && BAY.done();
 function bayScene(){ const R = BAF.rec(), D = R.done, t = bayMin(), sw = swirled();
@@ -187,9 +188,9 @@ function bayScene(){ const R = BAF.rec(), D = R.done, t = bayMin(), sw = swirled
     if (!D.mx && !l.solid) D.cy ? ly.unshift({mL: .5, c: l.c, op: .75}) : ly.push({mL: .5, c: l.c, op: .75});
     if (!D.mx && l.solid) solid = {c: l.c, kind: l.kind, n: 6};
     if (D.out){ ly.length = 0; ppt = null; tag = 'empty'; }
-    return {layers: ly, solid, ppt, px: 30, label: l.name.replace(' acid', '').replace(' oil', ''), tag, smoke: R.val.mx === 'stop' && !D.km}; });
+    return {layers: ly, solid, ppt, px: 30, label: l.name.replace(' acid', '').replace(' oil', ''), say: tag, tag: !D.sw || t < 1 || D.out || L.cdone('bay_' + id + '_' + (t >= 5 ? 'five' : 'one')) ? tag : '', smoke: R.val.mx === 'stop' && !D.km}; });
   return Bench.scene({tubes, bottles: [['KMnO₄', KMN], ['C₆H₁₂', CYC]], chips: [[D.go ? (R.val.go === 'bench' ? '⚠ cyclohexane is out of the hood' : 'cyclohexane hood') : 'at your bench', R.val.mx === 'stop' && !D.km ? 'pop! a stopper flew out' : D.sw && !D.out ? `${t} min` : ''].filter(Boolean).join(' · ')],
-    alt: `Four tubes in a rack. ${tubes.map(x => `${x.label}: ${x.tag || (D.cy ? 'lipid and cyclohexane' : 'dry lipid')}`).join('. ')}.`}); }
+    alt: `Four tubes in a rack. ${tubes.map(x => `${x.label}: ${x.say || (D.cy ? 'lipid and cyclohexane' : 'dry lipid')}`).join('. ')}.`}); }
 function renderBay(el){ const R = BAF.rec();
   el.innerHTML = `<h2>🟣 B. Baeyer test for unsaturation</h2><p class="tip">Use the four dry tubes from A.3. The KMnO₄ is in water and the lipid is in cyclohexane, so they make two layers.</p>
    <div class="bench"><div class="scene">${bayScene()}</div><div class="ctl">${BAF.html()}${R.at > 1 ? '<div class="btnrow"><button type="button" class="btn" id="bayRe">↺ Start Part B again with fresh tubes</button></div>' : ''}</div></div>
