@@ -126,7 +126,7 @@ const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(
      choices(row, col) → ['Positive', 'Negative'] (default), want(row, col, rec) → the right choice for what the student actually did,
      why(row, col, rec) → one or two sentences shown after the call is right (why the result means what it means),
      wrong(row, col, rec) → {'wrong choice': 'why that call does not fit this tube'} (optional, shown instead of the generic message),
-     hint(row, col) → hints for the call, minWords (default 4)}
+     hint(row, col) → hints for the call, minWords (default 4; at least 4 of the words must be different)}
    Bench.grid(cfg) returns {calc: CALC defs for Lab (merge them into cfg.calc), render(el), done(r, c), allDone(), table(), payload()} */
 /* does this step's text name this bottle? Bottle labels are short, so some need the full name from the step */
 const NICK = {'I₂/KI': 'iodine', 'SSA': 'sulfosalicylic', 'CuSO₄': 'biuret'};
@@ -146,7 +146,9 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
   /* work saved before a lab's step list grew: a tube whose result was already called stays finished (not after ↺ Redo) */
   const benchDone = (r, c) => { const R = rec(r, c), n = stepsOf(r, c).length; if (R.at > 0 && R.at < n && !R.redone && !R.slip && L.cdone(kid(r, c))) R.at = n; return R.at >= n; };
   const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
-  const obsMiss = (r, c) => { const t = rec(r, c).obs || ''; if (words(t) < (cfg.minWords || 4)) return 'Write at least ' + (cfg.minWords || 4) + ' words about what you saw.'; const k = (cfg.keys ? cfg.keys(r, c) : []).find(([re]) => !re.test(t)); return k ? k[1] : ''; };
+  /* different words of two letters or more, or numbers. A tube whose result was already called in saved work is not asked again. */
+  const diffWords = t => new Set((String(t || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 1 || /\p{N}/u.test(w))).size;
+  const obsMiss = (r, c) => { const t = rec(r, c).obs || ''; if (words(t) < (cfg.minWords || 4)) return 'Write at least ' + (cfg.minWords || 4) + ' words about what you saw.'; if (diffWords(t) < 4 && !L.cdone(kid(r, c))) return 'Use at least 4 different words. Say what you saw.'; const k = (cfg.keys ? cfg.keys(r, c) : []).find(([re]) => !re.test(t)); return k ? k[1] : ''; };
   const obsOK = (r, c) => benchDone(r, c) && !(cfg.void && !L.cdone(kid(r, c)) && cfg.void(r, c, rec(r, c))) && !obsMiss(r, c);
   const done = (r, c) => obsOK(r, c) && L.cdone(kid(r, c));
   const calc = {}; pairs().forEach(([r, c]) => { calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: cfg.choices ? cfg.choices(r, c) : ['Positive', 'Negative'], want: () => cfg.want(r, c, rec(r, c)),
@@ -265,15 +267,32 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
 /* ---------------- a report-sheet table of checked choices ----------------
    cfg = {key, rows: [{id, name}], cols: [{id, name, choice: [...] or (row) => [...], want: (row) => value, hints: (row) => [...], open: (row) => bool,
      why: {'wrong choice': 'why it is wrong'} or (row) => {...}, right: (row) => 'why the right answer is right'}]}
+   together: true = one button checks all the answers at once, and a wrong set does not say which answer is wrong (for naming an unknown).
    Every cell is a Lab choice box with the 3-try rule. Returns {calc, html(only), wire(el), done(), table()}; html(['rowId', …]) draws only those rows,
    so a Questions station can keep its menus and written answers in question order. */
 function choiceTable(cfg){ const L = Lab, kid = (r, c) => `${cfg.key}_${r.id}_${c.id}`, calc = {};
   cfg.rows.forEach(r => cfg.cols.forEach(c => { if (c.skip && c.skip(r)) return; calc[kid(r, c)] = {lab: `${r.name}: ${c.name}`, choice: typeof c.choice === 'function' ? c.choice(r) : c.choice, want: () => c.want(r),
     choiceHint: c.choiceHint || 'Not quite. Tap 💡 Hint.', why: c.why ? () => (typeof c.why === 'function' ? c.why(r) : c.why) : null, right: c.right ? () => c.right(r) : '', hints: () => c.hints ? c.hints(r) : ['Look at your observations and 📋 References.']}; }));
   const cells = () => cfg.rows.flatMap(r => cfg.cols.filter(c => !(c.skip && c.skip(r))).map(c => kid(r, c)));
-  const html = only => cfg.rows.filter(r => !only || only.includes(r.id)).map(r => `<div class="qbox"><b>${esc(r.name)}</b>${r.note ? `<p class="tip" style="margin:2px 0">${r.note}</p>` : ''}${cfg.cols.map(c => (c.skip && c.skip(r)) || (c.open && !c.open(r)) ? '' : L.cInput(kid(r, c), c.name)).join('')}</div>`).join('');
-  const table = () => `<table><thead><tr><th></th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => c.skip && c.skip(r) ? '<td>—</td>' : `<td>${esc(L.S.calc.v[kid(r, c)] || '—')}${L.SA(kid(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return {calc, html, wire: el => L.wireCalc(el), done: () => cells().every(L.cdone), table, kid}; }
+  /* together: the open menus have one Check button. L.S.together[key] = {n: wrong checks, first: the first wrong set, h: hints used, msg} */
+  const TG = () => { const s = L.S; s.together = s.together || {}; return s.together[cfg.key] = s.together[cfg.key] || {n: 0, first: null, h: 0, msg: ''}; }, left = () => cells().filter(k => !L.cdone(k));
+  const openCell = (k, name) => { const ch = calc[k].choice, ord = ch.length < 3 ? ch.map((_, i) => i) : L.order(ch.length, 'c|' + k), v = L.S.calc.v[k];
+    return `<div class="crow"><div><label for="c_${k}">${name}</label><select class="num" id="c_${k}"><option value="">choose…</option>${ord.map(j => `<option ${v === ch[j] ? 'selected' : ''}>${esc(ch[j])}</option>`).join('')}</select></div><button type="button" hidden data-ck="${k}">check</button><button type="button" hidden data-cs="${k}">show</button></div>`; };
+  const cell = (r, c) => cfg.together && !L.cdone(kid(r, c)) ? openCell(kid(r, c), c.name) : L.cInput(kid(r, c), c.name);
+  const foot = () => { if (!cfg.together || !left().length) return ''; const T = TG(); return `<div class="btnrow"><button type="button" class="btn go" data-tg="check">Check my answers together</button><button type="button" class="btn hint" data-tg="hint">💡 Hint</button>${T.n >= 3 ? '<button type="button" class="btn show" data-tg="show">👀 Show answers</button>' : ''}</div><div data-tgm="1">${T.msg || ''}</div>`; };
+  function wireTG(el){ el.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { const T = TG(), C = L.S.calc, act = b.dataset.tg, ks = left(), press = a => ks.forEach(k => { const x = document.querySelector(`#station [data-${a}="${k}"]`); if (x) x.click(); });
+      ks.forEach(k => { const s = document.getElementById('c_' + k); if (s) C.v[k] = s.value; });
+      if (act === 'show'){ T.msg = ''; press('cs'); return; }
+      if (act === 'hint'){ const H = ks.flatMap(k => calc[k].hints()); T.h = Math.min(H.length, T.h + 1); ks.forEach(k => { C.h[k] = (C.h[k] || 0) + (k === ks[0] ? 1 : 0); }); T.msg = `<div class="hintbox">${H.slice(0, T.h).join('<br>')}${T.h < H.length ? '<br><small>Tap 💡 Hint again for the next step.</small>' : ''}</div>`; }
+      else if (ks.some(k => !C.v[k])) T.msg = L.fb('Answer every question first. They are checked together.', 'warn');
+      else { const bad = ks.filter(k => C.v[k] !== calc[k].want()); if (!bad.length){ T.msg = ''; press('ck'); return; }
+        T.n++; if (!T.first) T.first = Object.fromEntries(ks.map(k => [k, C.v[k]])); bad.forEach(k => { C.tries[k] = (C.tries[k] || 0) + 1; C.tried[k] = true; });
+        T.msg = L.fb('Not all of these answers fit your results. Look at your results again, and change what does not fit.' + (T.n >= 3 ? '<br><small>Still stuck? Tap 👀 Show answers. Your report will say you used it.</small>' : ''), 'bad'); }
+      L.save(); const y = scrollY; L.render(); scrollTo(0, y); L.announce(T.msg); const f = document.querySelector(`#station [data-tg="${act}"]`); if (f) f.focus({preventScroll: true}); }); }
+  const tgNote = () => { const T = cfg.together && L.S.together && L.S.together[cfg.key]; return T && T.n ? `<p>Checked together: ${T.n} wrong ${T.n === 1 ? 'check' : 'checks'}. First answers: ${cfg.rows.flatMap(r => cfg.cols.filter(c => T.first[kid(r, c)]).map(c => `${esc(cfg.rows.length > 1 ? r.name : c.name)} <b>${esc(T.first[kid(r, c)])}</b>`)).join('; ')}.</p>` : ''; };
+  const html = only => cfg.rows.filter(r => !only || only.includes(r.id)).map(r => `<div class="qbox"><b>${esc(r.name)}</b>${r.note ? `<p class="tip" style="margin:2px 0">${r.note}</p>` : ''}${cfg.cols.map(c => (c.skip && c.skip(r)) || (c.open && !c.open(r)) ? '' : cell(r, c)).join('')}</div>`).join('') + foot();
+  const table = () => `<table><thead><tr><th></th>${cfg.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r => `<tr><th>${esc(r.name)}</th>${cfg.cols.map(c => c.skip && c.skip(r) ? '<td>—</td>' : `<td>${esc(L.S.calc.v[kid(r, c)] || '—')}${L.SA(kid(r, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>` + tgNote();
+  return {calc, html, wire: el => { L.wireCalc(el); if (cfg.together) wireTG(el); }, done: () => cells().every(L.cdone), table, kid}; }
 
 /* ---------------- waste sorting (the manual's four containers + trash) ----------------
    Dr. Dan's rule: halogenated = organic halides and Br₂/I₂ solutions only; non-halogenated organic = any tube with organic compounds

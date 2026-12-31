@@ -32,7 +32,7 @@
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
 <script src="../../shared/lab.js?v=19"></script>
-<script src="../../shared/bench.js?v=13"></script>
+<script src="../../shared/bench.js?v=14"></script>
 <script src="../../shared/labkit.js?v=5"></script>
 <script>
 'use strict';
@@ -385,7 +385,7 @@ const tsp = (li, i) => { const s = T.seen(RUN(), li)[i]; return s ? s.d : 0; }, 
 const TM = {tf: T.distDef('Solvent front distance (cm)', tfr, () => RUN().origin)};
 for (let li = 0; li < 6; li++) for (let i = 0; i < 3; i++){ const k = `${li}_${i}`, nm = li === 5 ? `Unknown, spot ${i + 1}` : AN[LANE_IDS[li]].name; TM['td' + k] = T.distDef(nm + ': distance (cm)', () => tsp(li, i), () => RUN().origin); TM['trf' + k] = T.rfDef(nm + ': Rf', 'td' + k, 'tf', () => tsp(li, i), tfr); }
 const tKeys = () => tItems().flatMap(x => x.id === 'f' ? ['tf'] : ['td' + x.id, 'trf' + x.id]);
-const ID = Bench.choiceTable({key: 'id', rows: LANE_IDS.map(id => ({id, name: AN[id].name})), cols: [{id: 'y', name: 'C.7 In the unknown pain reliever?', choice: ['Yes', 'No'], want: r => OTC[S().otc].ids.includes(r.id) ? 'Yes' : 'No',
+const ID = Bench.choiceTable({key: 'id', together: true, rows: LANE_IDS.map(id => ({id, name: AN[id].name})), cols: [{id: 'y', name: 'C.7 In the unknown pain reliever?', choice: ['Yes', 'No'], want: r => OTC[S().otc].ids.includes(r.id) ? 'Yes' : 'No',
   hints: r => [`Does any lane-6 spot have the same R<sub>f</sub> as lane ${LANE_IDS.indexOf(r.id) + 1} (${AN[r.id].name})?`]}]});
 /* feedback that depends on this student's unknown (choiceTable why/right are fixed at load, so they are set as getters here) */
 ID.calc && Object.entries(ID.calc).forEach(([k, d]) => { const r = {id: k.split('_')[1]};

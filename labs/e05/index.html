@@ -32,7 +32,7 @@
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
 <script src="../../shared/lab.js?v=19"></script>
-<script src="../../shared/bench.js?v=13"></script>
+<script src="../../shared/bench.js?v=14"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -395,7 +395,7 @@ const tolDone = () => TG.allDone() && d5Done() && L.discDone(only(24));
 
 /* ======================= E. unknown ======================= */
 const calls = () => { const r = {id: 'unk'}, v = (g, c) => L.S.calc.v[g.kid(r, {id: c})] || '—'; return {od: L.S.calc.v[B12.kid({id: 'unk'}, {id: 'od'})] || '—', sol: v(B3, 'w'), io: v(IG, 'io'), to: v(TG, 'to')}; };
-const UNK = Bench.choiceTable({key: 'unk', rows: [{id: 'n', name: 'E.2 Your unknown'}], cols: [
+const UNK = Bench.choiceTable({key: 'unk', together: true, rows: [{id: 'n', name: 'E.2 Your unknown'}], cols: [
   {id: 't', name: 'Aldehyde or ketone?', choice: ['Aldehyde', 'Ketone'], want: () => C('unk').type, why: () => ({Aldehyde: 'An aldehyde gives a silver mirror in Tollens’ test. Check your D.4 result for the unknown.', Ketone: 'A ketone gives no silver mirror in Tollens’ test. Check your D.4 result for the unknown.'}), hints: () => ['Tollens’ positive (with 5 min of heating) = aldehyde.', 'Only acetaldehyde gives both tests, and it is not one of today’s samples. If both look positive, check how long the Tollens’ tube was heated.']},
   {id: 'm', name: 'Methyl ketone?', choice: ['Yes: it has CH₃–CO–', 'No'], want: () => C('unk').mk ? 'Yes: it has CH₃–CO–' : 'No', why: () => ({'Yes: it has CH₃–CO–': 'A methyl ketone gives the pale yellow iodoform solid. Check your C.3 result for the unknown.', No: 'A pale yellow iodoform solid means CH₃–CO–. Check your C.3 result for the unknown.'}), hints: () => ['Iodoform positive (yellow solid) = methyl ketone.']},
   {id: 's', name: 'Small or large molecule?', choice: ['Small (few carbons)', 'Large (benzene ring)', 'Large (6-carbon ring)'], want: () => C('unk').size, why: () => ({'Small (few carbons)': 'Small aldehydes and ketones dissolve in water. Check your B.3 result for the unknown.', 'Large (benzene ring)': 'A large nonpolar part makes it insoluble in water. Check your B.3 result and the odor.', 'Large (6-carbon ring)': 'A large nonpolar part makes it insoluble in water. Check your B.3 result and the odor (cyclohexanone smells like peppermint).'}), hints: () => ['Soluble in water = small. Insoluble = a large nonpolar part. Odor helps you guess which.']}]});

@@ -46,6 +46,15 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage(), bad = []; pg.on('dialog', d => d.accept());
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
     const typeDisplay = async () => { await pg.waitForTimeout(1300); const d = (await pg.textContent('#br_bal')).replace(/\s*g$/, ''); await pg.fill('#bi_bal', d + ' g'); await pg.click('[data-br="bal"]'); return d; };
+    /* observations need different words, and the answers that name an unknown are checked together (Exp 5 E.2, Exp 9 C.7) */
+    await pg.goto(`${base}/labs/e05/?reset=1`); await pg.waitForTimeout(400);
+    const fake = await pg.evaluate(async () => { await autoPlay(); const out = [], q = s => document.querySelector(s), C = Lab.S.calc, ks = Object.keys(UNK.calc);
+      ks.forEach(k => { delete C.ok[k]; delete C.v[k]; }); Lab.go('unk'); const set = f => ks.forEach((k, i) => { const s = q('#c_' + k); s.value = f(k, i); s.dispatchEvent(new Event('change')); });
+      set((k, i) => i ? UNK.calc[k].want() : UNK.calc[k].choice.find(x => x !== UNK.calc[k].want())); q('[data-tg="check"]').click();
+      if (ks.some(k => C.ok[k]) || !/Not all/.test(q('[data-tgm]').textContent)) out.push('a wrong set of unknown answers shows which one is right');
+      set(k => UNK.calc[k].want()); q('[data-tg="check"]').click(); if (!UNK.done()) out.push('the right set of unknown answers is not accepted');
+      const [r, c] = B3.pairs()[0], k = B3.kid(r, c); B3.rec(r, c).obs = 'clear clear clear clear'; if (!B3.done(r, c)) out.push('a finished tube in saved work opened again'); delete C.ok[k]; if (B3.obsOK(r, c)) out.push('one word typed four times passes as an observation'); return out; });
+    bad.push(...fake);
     /* number boxes read a number typed with its unit, store the clean number, and never print NaN */
     await pg.goto(`${base}/labs/e15/?reset=1`); await pg.waitForTimeout(400);
     const nums = await pg.evaluate(() => [['16.8304 g', 16.8304], ['100 mg', 100], ['9 min', 9], ['801 °C', 801], ['20 bonds', 20], ['2.7 cm³', 2.7], ['723.7 mmHg', 723.7], ['434.1 nm', 434.1], ['21.6 °C', 21.6]].filter(([t, v]) => { const r = Lab.readNum(t); return r.v !== v || r.txt !== String(v); }).map(x => x[0]));
