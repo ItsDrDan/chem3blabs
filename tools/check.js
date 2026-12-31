@@ -72,8 +72,12 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     await pg.goto(`${base}/labs/e12/?reset=1`); await pg.waitForTimeout(400);
     const tube = async mix => { await pg.click('[data-bdo]'); await pg.click('[data-bdo]'); await pg.evaluate(m => { [...document.querySelectorAll('[data-bpick]')].find(b => b.textContent.includes(m)).click(); }, mix);
       await pg.evaluate(() => { document.querySelector('[data-bwait]').click(); document.querySelector('[data-bwait]').click(); }); await pg.click('[data-bnext]'); };
-    await pg.evaluate(() => { Lab.S.alb = true; Lab.go('den'); }); await pg.click('[data-bcell="b4|t"]'); await tube('Leave it without mixing'); await pg.fill('#bobs', 'the liquid stays clear with a white cloudy line, two layers');
-    await pg.selectOption('#c_B_b4_t', await pg.evaluate(() => Lab.cfg.calc.B_b4_t.want())); await pg.click('[data-ck="B_b4_t"]');
+    await pg.evaluate(() => { Lab.S.alb = true; Lab.go('den'); }); await pg.click('[data-bcell="b4|t"]'); await tube('Leave it without mixing');
+    /* a failed key test must be redone: the tube says why, and its observation and result stay closed */
+    if (await pg.$('#bobs') || !/did not mix this tube[^]*Redo this tube/.test(await pg.textContent('#station'))) bad.push('e12 C.6: an unmixed tube can still be called');
+    /* saved work that already called such a tube still counts */
+    await pg.evaluate(() => { const c = Lab.S.calc, d = Lab.cfg.calc.B_b4_t; BG.rec({id: 'b4'}, {id: 't'}).obs = 'the liquid stays clear with a white cloudy line, two layers'; c.v.B_b4_t = d.want(); c.ok.B_b4_t = true; Lab.save(); Lab.render(); });
+    if (!(await pg.evaluate(() => BG.done({id: 'b4'}, {id: 't'})))) bad.push('e12 C.6: a tube already called in saved work no longer counts');
     await pg.click('[data-bredo]'); await tube('Tap the tube');
     if (await pg.evaluate(() => !!Lab.S.calc.ok.B_b4_t)) bad.push('bench redo: the old result call stays locked over a changed tube');
     /* idea checklist (his call 2026-12-02): before typing no idea is named; each 💡 Hint tap names exactly one more idea; the report notes it */
