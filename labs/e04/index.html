@@ -51,7 +51,8 @@ function lucasAt(id, t){ const t0 = CMP[id].rt; return {cloud: t < t0 ? 0 : 1 - 
 const LU_CH = ['Clear', 'Cloudy', 'Two layers'];
 const lucasSee = (id, t) => { const k = lucasAt(id, t); return k.two ? LU_CH[2] : k.cloud > .1 ? LU_CH[1] : LU_CH[0]; };
 /* KMnO4 at about 60 °C: fraction turned to brown MnO2 after t seconds */
-const oxFrac = (id, t) => CMP[id].ox ? 1 - Math.exp(-t / 45) : 0;
+/* tau: 45 s for 2 drops per tube in a bath of about 60 °C. More drops take longer, and so does a cool bath */
+const oxFrac = (id, t, tau = 45) => CMP[id].ox ? 1 - Math.exp(-t / tau) : 0;
 
 /* ======================= state ======================= */
 const LETTERS = 'ABCDEFGH';
@@ -177,25 +178,40 @@ function renderProps(el){ const H = '<h2>💧 B. Solubility in water</h2>'; if (
 
 /* ======================= C. oxidation test (KMnO4) ======================= */
 const OX_CH = ['Still purple, no brown solid', 'The purple is gone: brown, with brown solid'];
+/* C.2: the bath drifts while the student works. It is too cool, about right or too hot, fixed for each student.
+   val.b = what the student did: now, heat or cool. Older saved work has no val.b: it keeps the older model (any drops, bath at 60 °C). */
+const bathNow = () => { const i = LETTERS.indexOf(S().unk.letter) % 3; return i === 0 ? 47 : i === 1 ? Math.round(S().bathT) : 74; };
+const bathNeeds = T => T < 55 ? 'heat' : T > 65 ? 'cool' : 'now';
+const bathUsed = R => { const T = bathNow(), v = R.val.b; return !v || v === bathNeeds(T) ? (v ? Math.round(S().bathT) : 60) : v === 'now' ? T : T + (v === 'heat' ? 14 : -14); };
+const oxOld = R => !!R.done.b && !R.val.b;
+const oxTau = R => oxOld(R) ? 45 : 45 * Math.max(.5, (R.val.k || 0) / 10) / (bathUsed(R) < 55 ? Math.pow(2, (bathUsed(R) - 60) / 10) : 1);
+const oxF = (id, R) => R.done.b ? oxFrac(id, R.t.w || 0, oxTau(R)) : 0;
+const oxBrown = R => oxOld(R) ? .5 : .95;   /* the share that must react before the purple is gone */
+/* the test counts only when an alcohol that can react has finished reacting. The message never says which tubes those are. */
+function oxVoid(R){ if (!R.done.w) return ''; const n = R.val.k || 0, T = bathUsed(R), t = R.t.w || 0; if (!oxOld(R) && n < 5) return `You added only ${Bench.nDrops(n)} of KMnO₄ for five tubes, so some tubes got none. Use 2 drops in each tube.`;
+  if (oxF('eth', R) > oxBrown(R)) return ''; const why = [];
+  if (T < 55) why.push(`the bath was only ${T} °C`); if (!oxOld(R) && n > 12) why.push(`you added ${n} drops of KMnO₄, not 10`); if (t < 180) why.push(`the tubes heated only ${+(t / 60).toFixed(1)} min`);
+  return `The reaction did not have time to finish, so leftover purple tells you nothing yet: ${why.join(', and ')}. Use 2 drops in each tube, and heat them about 3 minutes at about 60 °C.`; }
 /* one KMnO4 tube; colors and brown solid as in the Baeyer test (labs/e03) */
-function oxTube(id, R, label, tag){ const f = R.done.b ? oxFrac(id, R.t.w || 0) : 0, ly = [];
-  if (R.done.k) ly.push({mL: .5, c: Art.mix(MNO2, KMN, 1 - f), op: .85, cloud: f * .7, cc: '#8b5a2b'}); else if (R.done.s) ly.push({mL: .4, c: id === 'h2o' ? WATER : ALC, op: .5});
+function oxTube(id, R, label, tag){ const f = oxF(id, R), p = oxOld(R) ? 1 - f : Math.min(1, (1 - f) * 3), ly = [];   /* p: how purple it still looks. A little KMnO4 left over still shows */
+  if (R.done.k) ly.push({mL: oxOld(R) ? .5 : .4 + .01 * Math.min(40, R.val.k || 0), c: Art.mix(MNO2, KMN, p), op: .85, cloud: (1 - p) * .7, cc: '#8b5a2b'}); else if (R.done.s) ly.push({mL: .4, c: id === 'h2o' ? WATER : ALC, op: .5});
   return {layers: ly, ppt: f > .5 ? {mL: .1 * f, c: MNO2} : null, px: 62, label, tag, inBath: !!R.done.b && !R.done.w}; }
 const BL = {h2o: 'W', eth: 'E', tba: 'T', chx: 'C', unk: 'U'};   /* short labels: five tubes side by side */
-const oxTag = (id, R) => !R.done.k ? '' : oxFrac(id, R.done.b ? R.t.w || 0 : 0) > .5 ? 'brown, brown solid' : 'purple';
+const oxTag = (id, R) => !R.done.k ? '' : oxF(id, R) > oxBrown(R) ? 'brown, brown solid' : oxF(id, R) > .2 ? 'part purple, part brown' : 'purple';
 /* C.1–C.2: all five tubes go through the steps, and the bath, together */
 const OXG = Bench.grid({key: 'ox5', rows: [{id: 'all', name: 'All five tubes', short: 'All five tubes'}], cols: [{id: 'k', name: 'C.1–C.2 Oxidation test', short: 'C.1–C.2 KMnO₄', reagent: '0.1% KMnO₄ (purple)'}],
-  hood: (r, c, R) => !R.done.b,
+  hood: (r, c, R) => !R.done.mx, void: (r, c, R) => oxVoid(R),
   steps: () => [{id: 's', kind: 'do', label: 'C.1 In the fume hood, place 8 drops of each sample in its own labeled tube'}, {id: 'k', kind: 'drops', n: 10, label: 'Add 2 drops of 0.1% KMnO₄ to each of the five tubes (10 drops in all)'}, {id: 'mx', kind: 'mix', need: 10, button: 'Tap the tubes', label: 'Tap each tube to mix'},
-    {id: 'b', kind: 'do', label: `C.2 Check the bath: it reads ${Math.round(S().bathT)} °C (about 60 °C). Carry only the tubes to your bench, and put all five in the bath with a test tube holder`}, {id: 'w', kind: 'wait', label: 'Heat them for about 3 minutes', secs: 60, need: 180, doneLabel: 'Take them out'}],
+    {id: 'b', kind: 'pick', label: 'C.2 Carry only the tubes to your bench. The bath stayed on the hot plate while you worked. Read the thermometer. Is it still about 60 °C?', choices: [['Yes. Put all five tubes in with a test tube holder', 'now'], ['Too cool. Heat it to about 60 °C, then put all five tubes in', 'heat'], ['Too hot. Turn it down to about 60 °C, then put all five tubes in', 'cool']].sort((x, y) => (y[1] === bathNeeds(bathNow())) - (x[1] === bathNeeds(bathNow())))},
+    {id: 'w', kind: 'wait', label: 'Heat them for about 3 minutes', secs: 30, max: 900, says: 180, doneLabel: 'Take them out'}],
   look: (r, c, R) => { const inB = !!R.done.b && !R.done.w, T = ROWSC.map(x => oxTube(idOf(x.id), R, BL[x.id], ''));
-    return {tubes: inB ? [] : T, bath: R.done.mx && !R.done.w ? {T: S().bathT} : null, bottles: R.done.mx ? [] : [['KMnO₄', KMN]],
-      alt: `Five KMnO₄ tubes${inB ? ' together in the water bath' : ''}: ${ROWSC.map(x => rowName(x) + (R.done.k ? ' ' + oxTag(idOf(x.id), R) : '')).join('; ')}.`,
+    return {tubes: inB ? [] : T, bath: R.done.mx && !R.done.w ? {T: R.done.b ? bathUsed(R) : bathNow()} : null, bottles: R.done.mx ? [] : [['KMnO₄', KMN]],
+      alt: `Five KMnO₄ tubes${inB ? ' together in the water bath' : ''}: ${ROWSC.map(x => rowName(x) + (R.done.k ? ' ' + oxTag(idOf(x.id), R) : '')).join('; ')}.${R.done.mx && !R.done.w ? ` The thermometer in the bath reads ${R.done.b ? bathUsed(R) : bathNow()} °C.` : ''}`,
       extra: inB ? (K, g) => T.map((tb, i) => { const x = g.W - 82 - 57 + i * 17; return Bench.tube(K, Object.assign({w: 15}, tb, {px: 30, x, top: g.by - 150, bot: g.by - 26, label: '', tag: null})) + K.label(x + 7.5, g.by - 158, tb.label, {fs: 10}); }).join('') : null}; },
   ask: () => 'What color is each tube? Which tubes have brown solid?', keys: () => [[/purple|violet|pink|brown|colou?rless/i, 'Name the colors you see.']], minWords: 6,
-  choices: () => ROWSC.map(x => 'The control is: ' + x.name), want: () => 'The control is: Water',
+  choices: () => ROWSC.map(x => 'The control is: ' + x.name), want: (r, c, R) => oxVoid(R) ? 'The test is not finished' : 'The control is: Water',
   wrong: () => Object.fromEntries(ROWSB.map(x => ['The control is: ' + x.name, 'That tube holds a sample you are testing. The control has no alcohol in it.'])),
-  hint: () => ['This call asks for the control: the tube that shows the color when nothing is oxidized.'], why: () => 'The water tube is your control. It shows the color when nothing is oxidized. Compare every other tube with it.'});
+  hint: () => ['This call asks for the control: the tube that shows the color when nothing is oxidized.'], why: (r, c, R) => (R.val.b && bathUsed(R) > 65 ? `⚠️ Your bath was at ${bathUsed(R)} °C. That is too hot: ethanol boils at 78 °C. ` : '') + 'The water tube is your control. It shows the color when nothing is oxidized. Compare every other tube with it.'});
 const OXC = Bench.choiceTable({key: 'ox', rows: ROWSC, cols: [{id: 'k', name: 'C.2 Color and brown solid', choice: OX_CH, want: r => OX_CH[C(r.id).ox ? 1 : 0],
   why: r => C(r.id).ox ? {[OX_CH[0]]: 'Look again. The purple is gone, and a brown solid sits at the bottom.'} : {[OX_CH[1]]: 'Look again. This tube is still purple, and it has no brown solid.'},
   hints: () => ['Purple is the color of KMnO₄. Brown is solid MnO₂.', 'Find the tube in the picture and put it next to the water tube. Are they the same color?'],
@@ -290,6 +306,7 @@ function detHTML(){ const s = S(), u = s.unk, cm = CMP[u.id], v = L.S.calc.v, kU
 function techList(){ const out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!S().boiled, 'Heated the water bath without boiling it', 'Let the water bath boil');
   chk(ROWSB.every(r => B2.rec(r, {id: 'w'}).val.mx === 'tap'), 'Tapped every Part B tube to mix', 'Left a Part B tube unmixed');
+  { const R = OXG.rec({id: 'all'}, {id: 'k'}); if (R.val.b) chk(R.val.k >= 8 && R.val.k <= 12 && bathNeeds(bathUsed(R)) === 'now' && R.t.w >= 150 && R.t.w <= 300, 'Used about 2 drops of KMnO₄ in each tube, and heated about 3 minutes at about 60 °C', 'Missed the KMnO₄ drops, the bath temperature or the heating time in Part C'); }
   chk(!S().notes.some(n => /^Waste:/.test(n)), 'Sorted every waste item right the first time', 'Chose the wrong waste container at least once');
   const g = [...B2.pairs().map(([r, c]) => B2.kid(r, c)), ...ROWSC.map(r => OXC.kid(r, {id: 'k'}))], first = g.filter(k => !(L.S.calc.tries[k] || L.S.calc.as[k])).length;
   chk(first === g.length, 'Called every test tube right on the first try', `Called ${first} of ${g.length} test tubes right on the first try`);
@@ -366,6 +383,9 @@ window.selfTest = () => { const out = [], bad = m => out.push(m), see = id => LT
   [B2, OXG].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   if (!b2Void(null, null, {val: {mx: 'none'}}) || b2Void(null, null, {val: {mx: 'tap'}})) bad('B.3: an unmixed tube must be redone');
+  { const bt = S().bathT, u = S().unk.letter; S().bathT = 60; const O = (k, b, m) => ({done: {k: 1, b: 1, w: 1}, val: {k, b}, t: {w: m * 60}}), V = (k, b, m) => !!oxVoid(O(k, b, m));
+    S().unk.letter = 'B'; if (V(10, 'now', 3) || V(12, 'now', 3) || V(8, 'now', 3) || !V(10, 'now', 1.5) || !V(25, 'now', 3) || !V(2, 'now', 3) || V(25, undefined, 3)) bad('Part C: drops and heating time');
+    S().unk.letter = 'A'; if (!V(10, 'now', 3) || V(10, 'heat', 3) || V(10, 'now', 6)) bad('Part C: a cool bath'); S().unk.letter = 'C'; if (V(10, 'now', 3) || V(10, 'cool', 3) || bathUsed(O(10, 'now', 3)) !== 74) bad('Part C: a hot bath'); S().bathT = bt; S().unk.letter = u; }
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
