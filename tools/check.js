@@ -69,13 +69,13 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     await pg.evaluate(() => { BG.rec({id: 'm3'}, {id: 'od'}).t.bh = 1800; Lab.save(); Lab.render(); });
     if (!/The clock stops here/.test(await pg.textContent('#station'))) bad.push('e06 B.2: no "The clock stops here" line at the cap');
     /* shared bench: after ↺ Redo this tube, a tube that now shows something else opens its result call again */
-    await pg.goto(`${base}/labs/e09/?reset=1`); await pg.waitForTimeout(400);
+    await pg.goto(`${base}/labs/e12/?reset=1`); await pg.waitForTimeout(400);
     const tube = async mix => { await pg.click('[data-bdo]'); await pg.click('[data-bdo]'); await pg.evaluate(m => { [...document.querySelectorAll('[data-bpick]')].find(b => b.textContent.includes(m)).click(); }, mix);
       await pg.evaluate(() => { document.querySelector('[data-bwait]').click(); document.querySelector('[data-bwait]').click(); }); await pg.click('[data-bnext]'); };
-    await pg.evaluate(() => Lab.go('dcm')); await pg.click('[data-bcell="ole|d"]'); await tube('Do not mix'); await pg.fill('#bobs', 'two layers sit in the tube, oil on top');
-    await pg.selectOption('#c_ad_ole_d', await pg.evaluate(() => Lab.cfg.calc.ad_ole_d.want())); await pg.click('[data-ck="ad_ole_d"]');
-    await pg.click('[data-bredo]'); await tube('Swirl gently');
-    if (await pg.evaluate(() => !!Lab.S.calc.ok.ad_ole_d)) bad.push('bench redo: the old result call stays locked over a changed tube');
+    await pg.evaluate(() => { Lab.S.alb = true; Lab.go('den'); }); await pg.click('[data-bcell="b4|t"]'); await tube('Leave it without mixing'); await pg.fill('#bobs', 'the liquid stays clear with a white cloudy line, two layers');
+    await pg.selectOption('#c_B_b4_t', await pg.evaluate(() => Lab.cfg.calc.B_b4_t.want())); await pg.click('[data-ck="B_b4_t"]');
+    await pg.click('[data-bredo]'); await tube('Tap the tube');
+    if (await pg.evaluate(() => !!Lab.S.calc.ok.B_b4_t)) bad.push('bench redo: the old result call stays locked over a changed tube');
     /* idea checklist (his call 2026-12-02): before typing no idea is named; each 💡 Hint tap names exactly one more idea; the report notes it */
     await pg.goto(`${base}/labs/e12/?reset=1`); await pg.waitForTimeout(400); await pg.evaluate(() => Lab.go('qs'));
     const strip = t => String(t).replace(/<[^>]+>/g, '').trim(), labels = (await pg.evaluate(() => QW[0].ideas.map(x => x[0]))).map(strip);
@@ -99,14 +99,14 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     /* batch 2026-12-02B (Agent A): one clock speed with a dial, ± only on signed boxes, questions in order, pH paper to the trash,
        no raw <sub> in Lab detective, wchir β, urinalysis patient 3 within tolerance (selfTest), the hub's phone length */
     { const b2 = []; const pg2 = await ctx.newPage(); pg2.on('dialog', d => d.accept()); await pg2.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
-      await pg2.goto(`${base}/labs/e09/?reset=1`); await pg2.waitForTimeout(400);
-      await pg2.evaluate(() => Lab.go('dcm')); await pg2.click('[data-bcell="ole|d"]'); await pg2.click('[data-bdo]'); await pg2.click('[data-bdo]');
+      await pg2.goto(`${base}/labs/e12/?reset=1`); await pg2.waitForTimeout(400);
+      await pg2.evaluate(() => { Lab.S.alb = true; Lab.go('den'); }); await pg2.click('[data-bcell="b4|t"]'); await pg2.click('[data-bdo]'); await pg2.click('[data-bdo]');
       await pg2.evaluate(() => { [...document.querySelectorAll('[data-bpick]')][0].click(); });
       if (await pg2.$('[data-bspd]')) b2.push('clock: the 1×/4× toggle is still there');
       if (!(await pg2.$('#station .clockline [data-dial]'))) b2.push('clock: no dial on a bench wait');
       const a0 = await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform);
       await pg2.click('[data-bclk]'); await pg2.waitForTimeout(1050); await pg2.click('[data-bclk]');
-      const lt = await pg2.evaluate(() => { const g = Lab.S.bench.ad.rec['ole|d']; return Object.values(g.t)[0] || 0; }).catch(() => -1);
+      const lt = await pg2.evaluate(() => { const g = Lab.S.bench.B.rec['b4|t']; return Object.values(g.t)[0] || 0; }).catch(() => -1);
       if (!(lt >= 75 && lt <= 150)) b2.push(`clock: about 1 real second should add about ${100} lab seconds, got ${lt}`);
       if (await pg2.evaluate(() => Lab.CLOCK_RATE) !== 100) b2.push('clock: Lab.CLOCK_RATE is not 100 lab seconds per real second');
       if (a0 === await pg2.evaluate(() => document.querySelector('[data-dh]').style.transform)) b2.push('clock: the dial hand did not move');

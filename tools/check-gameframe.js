@@ -62,17 +62,17 @@ const CASES = [
   ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
   ['e05', 'models', 'a6', 'propanone-try', '', LOOK, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=propanone-try&from=propanone'],
   ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
-  /* NUCLEIC-2026-12-03.md: e15 A.2 nucleotide (studio kit, from the student's ribose), A.3 pairs and A.4 strand (Peptide Party! Nucleic Acid Bench) */
-  ['e15', 'mod', 'a2n', 'nucleotide', '', LEWIS, () => !!document.querySelector('#c_a2_p_a'), () => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); }, 'mol=nucleotide&from=ribose'],
+  /* NUCLEIC-2026-12-03.md: e15 nucleotide (optional Extra in a closed panel, opened first as a student does; studio kit, from the student's ribose), A.3 pairs and A.4 strand (Peptide Party! Nucleic Acid Bench) */
+  ['e15', 'mod', 'a2n', 'nucleotide', '', LEWIS, () => !!document.querySelector('#c_a2_p_a') && document.querySelector('#c_a2_p_a').offsetParent !== null, () => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); }, 'mol=nucleotide&from=ribose'],
   ['e15', 'mod', 'a3p', 'pair-at', 'pair-gc', NAP, () => !!document.querySelector('#c_a3_AT_n'), null, 'mode=na&task=pair&bases=AT'],
   ['e15', 'mod', 'a3p', 'pair-ac', '', NAP, () => !!document.querySelector('#c_a3_AC_n'), () => { GFP.mark('pair-at', 'y'); GFP.mark('pair-gc', 'y'); }, 'mode=na&task=pair&bases=AC'],
   /* A.4: the student's own 8-base strand (2026-12-03, "lets make all dna strands different") */
   ['e15', 'mod', 'a4s', () => GFT.cfg.items[0].id, '', NAS, () => !!document.querySelector('#c_a4_e5_a'), null, 'mode=na&task=strand&seq='],
   ['e12', 'pep', 'a2', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
-    const A = S().A; A.tape = true; A.added = A.si; Lab.save(); return gfPep('join').cfg.items[0].id; }, '', PEPJ, () => !!document.querySelector('#c_a2s'), null, '&task=join'],
+    Lab.go('pep'); if (document.querySelector('iframe[data-gf="a2"]')) return 'peptide-open-before-the-side-chain-question'; ok('^sc_'); const A = S().A; A.added = A.si; Lab.save(); return gfPep('join').cfg.items[0].id; }, '', PEPJ, () => !!document.querySelector('#c_a2s'), null, '&task=join'],
   ['e12', 'pep', 'a4', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); gfA1().mark(gfA1().cfg.items[0].id, 'y');
-    const A = S().A; A.tape = true; A.added = A.si; gfPep('join').mark(gfPep('join').cfg.items[0].id, 'y'); Lab.go('pep'); ok('^a2|^a3'); A.added = A.n; A.removed = A.n - 1 - A.si; Lab.save(); return gfPep('cut').cfg.items[0].id; }, '', PEPC, () => !!document.querySelector('#apart'), null, '&task=cut'],
-  ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('#tape')],
+    ok('^sc_'); const A = S().A; A.added = A.si; gfPep('join').mark(gfPep('join').cfg.items[0].id, 'y'); Lab.go('pep'); ok('^a2|^a3'); A.added = A.n; A.removed = A.n - 1 - A.si; Lab.save(); return gfPep('cut').cfg.items[0].id; }, '', PEPC, () => !!document.querySelector('#apart'), null, '&task=cut'],
+  ['e12', 'pep', 'a1', () => { Lab.go('pep'); document.querySelector('[data-aa]:not([data-aa="gly"])' + S().A.pre.map(p => `:not([data-aa="${p}"])`).join('')).click(); return STUDIO_AA[S().A.mine]; }, '', LEWIS, () => !!document.querySelector('[id^="c_sc_"]')],
   ['e05', 'models', 'a5', 'propanalOx', '', RX('CCC(=O)O'), () => !!document.querySelector('#c_aq_ox_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso)_'); S().demo.iso = 1; }],
   ['e05', 'models', 'a7', 'propanoneRed', '', RX('CC(O)C'), () => !!document.querySelector('#c_aq_red_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso|ox|k|pred)_'); S().demo.iso = S().demo.k = 1; DEMOS[1].gf.mark('propanalOx', 'y'); }],
   ['e06', 'esters', 'b1', 'methylAcetate', 'methylAcetateHydrolysis', RX('CC(=O)OC'), () => !!document.querySelector('#c_b1_e_p')]];
@@ -87,6 +87,8 @@ const CASES = [
     await pg.evaluate(([st, prep]) => { window.ok = src => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (new RegExp(src).test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; } };
       ok('^saf'); Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
     if (!id) { id = await pg.evaluate(f => (0, eval)('(' + f + ')')(), id0.toString()); tag += id; await pg.evaluate(st => Lab.go(st), st); }
+    /* a frame in a closed optional panel: open the panel with a tap, as a student does */
+    const shut = await pg.$(`details:not([open]):has(iframe[data-gf="${key}"]) > summary`); if (shut) await shut.click();
     await pg.waitForTimeout(2500);
     const sel = `iframe[data-gf="${key}"]`, fe = await pg.$(sel);
     if (!fe) { fail(tag, 'no game frame on the station'); await ctx.close(); continue; }
