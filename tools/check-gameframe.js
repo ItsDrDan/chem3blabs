@@ -13,8 +13,8 @@
    must hold (srcHas); the frame's data-id must be the id.
    2026-12-03 (INTERACTIVE-2026-12-03.md): the manuals' instructor checks are builds checked against a key: e03 A.2 trans from cis, e07 A.3
    isomers + propylamine, A.4 methylamine + HCl (Bond Voyage!), D.1/D.3 model changes (acetic acid ⇄ acetamide), e05 A.2 propanal/propanone and
-   A.6 (now the look task: mark the atoms bonded to the carbonyl C of the student's propanone), e15 A.1 ribose from deoxyribose, e15 A.2 nucleotide
-   (studio kit, P ball) and A.3/A.4 base pairs and strand (Peptide Party! Nucleic Acid Bench, by taps), and e12 A.2/A.4 in Peptide Party! (mode=build&seq=…&task=join|cut, by taps).
+   A.6 (now the look task: mark the atoms bonded to the carbonyl C of the student's propanone), e15 A.1 ribose from deoxyribose
+   and A.3/A.4 base pairs and strand (Peptide Party! Nucleic Acid Bench, by taps), and e12 A.2/A.4 in Peptide Party! (mode=build&seq=…&task=join|cut, by taps).
    Usage (from github/):  NODE_PATH=node_modules ~/.local/node/bin/node chem3blabs/tools/check-gameframe.js */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const GH = path.join(__dirname, '..', '..');
@@ -70,8 +70,7 @@ const CASES = [
   ['e05', 'models', 'a4', 'propanone', '', LEWIS, () => !!document.querySelector('#c_aq_mf_a'), () => { ok('^a13_'); DEMOS[0].gf.mark('propanal', 'y'); }],
   ['e05', 'models', 'a6', 'propanone-try', '', LOOK, () => !!document.querySelector('#c_aq_k_a'), () => { ok('^a13_|^aq_(cf1|cf2|ty|mf|iso|ox)_'); DEMOS[0].gf.cfg.items.forEach(it => DEMOS[0].gf.mark(it.id, 'y')); DEMOS[1].gf.mark('propanalOx', 'y'); }, 'mol=propanone-try&from=propanone'],
   ['e15', 'mod', 'a1', 'ribose', '', LEWIS, () => !!document.querySelector('#c_a1_dna_a'), () => { GFS.mark('deoxyribose', 'y'); }, 'mol=ribose&from=deoxyribose'],
-  /* NUCLEIC-2026-12-03.md: e15 nucleotide (optional Extra in a closed panel, opened first as a student does; studio kit, from the student's ribose), A.3 pairs and A.4 strand (Peptide Party! Nucleic Acid Bench) */
-  ['e15', 'mod', 'a2n', 'nucleotide', '', LEWIS, () => !!document.querySelector('#c_a2_p_a') && document.querySelector('#c_a2_p_a').offsetParent !== null, () => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); }, 'mol=nucleotide&from=ribose'],
+  /* NUCLEIC-2026-12-03.md: e15 A.3 pairs and A.4 strand (Peptide Party! Nucleic Acid Bench) */
   ['e15', 'mod', 'a3p', 'pair-at', 'pair-gc', NAP, () => !!document.querySelector('#c_a3_AT_n'), null, 'mode=na&task=pair&bases=AT'],
   ['e15', 'mod', 'a3p', 'pair-ac', '', NAP, () => !!document.querySelector('#c_a3_AC_n'), () => { GFP.mark('pair-at', 'y'); GFP.mark('pair-gc', 'y'); }, 'mode=na&task=pair&bases=AC'],
   /* A.4: the student's own 8-base strand (2026-12-03, "lets make all dna strands different") */
@@ -95,8 +94,6 @@ const CASES = [
     await pg.evaluate(([st, prep]) => { window.ok = src => { for (const [k, d] of Object.entries(Lab.cfg.calc)) if (new RegExp(src).test(k)) { Lab.S.calc.v[k] = d.want(); Lab.S.calc.ok[k] = 1; } };
       ok('^saf'); Lab.go(st); if (prep) (0, eval)('(' + prep + ')')(); Lab.save(); Lab.go(st); }, [st, prep ? prep.toString() : '']);
     if (!id) { id = await pg.evaluate(f => (0, eval)('(' + f + ')')(), id0.toString()); tag += id; await pg.evaluate(st => Lab.go(st), st); }
-    /* a frame in a closed optional panel: open the panel with a tap, as a student does */
-    const shut = await pg.$(`details:not([open]):has(iframe[data-gf="${key}"]) > summary`); if (shut) await shut.click();
     await pg.waitForTimeout(2500);
     const sel = `iframe[data-gf="${key}"]`, fe = await pg.$(sel);
     if (!fe) { fail(tag, 'no game frame on the station'); await ctx.close(); continue; }
@@ -134,7 +131,6 @@ const CASES = [
     await pA.goto(`${base}/chem3blabs/labs/e15/`); await pA.waitForTimeout(600);
     const old = await pA.evaluate(() => { GFS.cfg.items.forEach(it => GFS.mark(it.id, 'y')); Lab.go('mod'); return {mine: myStrand(), done: GFT.allDone(), frame: !!document.querySelector('iframe[data-gf="a4s"]'), text: document.getElementById('station').textContent, report: document.body.innerHTML.length}; });
     if (!g || old.mine !== 'GA' || !old.done || old.frame || !/5′-GA-3′/.test(old.text)) fail('e15 strand', 'a finished 5′-GA-3′ strand was not kept: ' + JSON.stringify(old).slice(0, 200));
-    if (!/Phosphorus has 5 holes in this kit: in phosphate it makes 5 bonds \(P=O plus three P–O\), so it goes past the octet rule\./.test(old.text)) fail('e15 A.2', 'the phosphorus expanded-octet note is missing');
     await ctxA.close(); await ctxB.close(); }
   /* offline: the game cannot load, so the fallback line shows and lets the student go on */
   { n++; const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage();

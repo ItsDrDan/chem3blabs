@@ -11,7 +11,7 @@ identify their unknowns, sort their waste, answer the manual's questions, and pr
   report-sheet choice tables, and waste sorting with the manual's four containers)
 - Shared lab parts: `shared/modelkit.js` (virtual model kit, `Kit`: e01, e02, wchir), `shared/labkit.js` (`LabKit`: step runner, pH paper, TLC engine with ruler: e09, e10, e11), `shared/buret.js` (`Buret`: 25-mL buret physics and picture: e14)
 - Labs: `labs/<id>/index.html` (e01–e15; draft extra labs soap, digest, urine; workshops wcarb, wchir). Folder ids never change, because Canvas and the textbook link to them. They are **not** the experiment numbers: the current manual renumbered the labs (table in `faculty.html`, "Lab numbers and labels"). The number a student sees is `code:` in `Lab.start`.
-- Stations titled "Extra: …" are not in the current manual. Written questions (`QW`) are saved by position, so a changed question gets a new position. Each has `selfTest()` and `autoPlay()` in the console; `?reset=1` starts over.
+- Written questions (`QW`) are saved by position, so a changed question gets a new position. Each has `selfTest()` and `autoPlay()` in the console; `?reset=1` starts over.
 - Structures: `img/mol/` (from the lab manual's figures)
 - Instructor handouts: `handouts/<id>.md` (CC BY 4.0), built into `handouts/index.html` by `node tools/build-handouts.js`.
 - Accessibility statement: `accessibility.html`.
