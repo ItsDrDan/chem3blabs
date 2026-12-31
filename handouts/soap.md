@@ -7,7 +7,7 @@ Students make soap from coconut oil and 6 M NaOH, salt it out and filter it. The
 
 ## 2. What the student does (stations)
 1. **Before you start**: 3 safety checks (hot 6 M NaOH, why there is no ethanol or flame, caustic soap goes to solid waste).
-2. **A. Making soap** (A.1–A.8): water bath, weigh 5.0 g coconut oil on a balance, clamp the beaker, melt, pour and read 5.0 mL NaOH in a 10-mL cylinder, add it, then heat and stir on a live clock. They record the look about every 10 minutes and run the A.5 done test when they choose. Then salting out, ice bath, vacuum filtration, mass of soap, and the "Our soap" test solution.
+2. **A. Making soap** (A.1–A.8): water bath, weigh 5.0 g coconut oil on a balance, clamp the beaker, melt, pour and read 5.0 mL NaOH in a 10-mL cylinder, add it, then heat and stir on a live clock. They record the look about every 10 minutes and run the A.5 done test when they choose. Salting out opens only after a done test with no oil drops. Then salting out, ice bath, vacuum filtration, mass of soap, and the "Our soap" test solution.
 3. **B. Soap and detergent**: pH (B.1), foam in water, CaCl₂ and MgSO₄ (B.2), HCl to the litmus endpoint (B.3), and B.4 comparison. Commercial soap and detergent can be done while Part A heats. "Our soap" opens when Part A is done.
 4. **C. Emulsions**: tubes 1–5 (water, commercial soap, detergent, our soap, bile salts), read right after shaking, at 1 minute and at 5 minutes. C.3 written answer.
 5. **Clean-up**: 8 waste items. Used pH and litmus paper go in the trash (the same in every lab).
@@ -19,15 +19,16 @@ Students make soap from coconut oil and 6 M NaOH, salt it out and filter it. The
 - **Observing**: every result needs the student's own words (4+ words, checked only for what to look at). Then they call the result from their own beaker or tube.
 - **Calls**: choice boxes with the 3-try rule. 👀 Show answer opens after 3 tries and is marked "(shown)" in the report.
 - **Technique decisions** (shuffled, neutral buttons): clamp or not, slow or fast pour, how to stir, adding water to a dry paste, topping up the bath, when to run the done test, when to stop heating, the salt, ice time, filter paper, rinse, vacuum time, pressing, rinsing the pH rod, touching vs dipping pH paper, shaking vs swirling, oil amount. Mistakes change the data and go into the report notes and the Lab detective. Only safety mistakes (fast pour, grabbing the hot beaker, an unclamped filter flask) give a warning right away.
+- **Done test (A.5)**: a test with oil drops is seen, described and called first. Then the page says what slowed the reaction, and the student heats longer and tests again (up to 8 tests). If the batch can never finish (too little NaOH for the oil, or 90 minutes of heating), the student starts Part A over with new oil and NaOH. The restart is written in the report notes and the Lab detective.
 - **Measuring**: balance readings must match the display; the cylinder is read with the eye-level tool.
 
 ## 4. Data the sim produces
 There is **no class data yet**. All values are modeled from the draft's notes.
-- **Heating time**: steady stirring in a full boiling-water bath finishes in 27–40 minutes (set per student). Stirring now and then or not at all, an unclamped beaker, a low bath, or a dry paste slow it a lot. Too little NaOH (or too much oil) can never finish: oil drops stay in every done test.
-- **Soap mass** (wet, on the watch glass): about 5–6 g for a careful run. Water instead of salt gives almost no curds. A distilled-water rinse loses about 30%. Short vacuum time or no pressing makes it heavier and wetter. Unreacted oil makes it soft and greasy.
+- **Heating time**: steady stirring in a full boiling-water bath finishes in 27–40 minutes (set per student). Stirring now and then or not at all, an unclamped beaker, a low bath, or a dry paste slow it a lot. Too little NaOH (or too much oil) can never finish: oil drops stay in every done test, and the student must start Part A over.
+- **Soap mass** (wet, on the watch glass): about 5–6 g for a careful run. Water instead of salt gives almost no curds. A distilled-water rinse loses about 30%. Short vacuum time or no pressing makes it heavier and wetter. Unreacted oil makes it soft and greasy (only in work saved before the done test had to be clean).
 - **pH**: our soap about 11 (10–12 with sloppy technique); commercial soap 9–10; detergent 7. An unrinsed rod carries half the pH difference from the last sample.
 - **Foam** (cm, read with a ruler 30 s after shaking): commercial soap about 3, detergent about 3.5, our soap about 2.5. Soaps in hard water: under 0.5 cm, with scum. Soaps after HCl: a white solid and almost no foam. Detergent keeps foaming. A gentle swirl gives about a fifth of the foam.
-- **Emulsions**: water separates within a minute. The soaps, the detergent and bile salts stay milky. Swirling instead of shaking, or 2 mL of oil instead of 10 drops, gives an oil layer.
+- **Emulsions**: water separates within a minute. The soaps, the detergent and bile salts stay milky. Swirling instead of shaking, or 2 mL of oil instead of 10 drops, gives an oil layer. Our soap holds oil only as well as its reaction finished.
 
 ## 5. Questions and answers (method, not a fixed key)
 - B.4 and C.3 are judged from the student's own calls, so a student who made a mistake is graded on what their tubes showed.
