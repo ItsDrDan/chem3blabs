@@ -180,6 +180,8 @@ const WS = {};
   html: () => pairBlock(n) + (S().stack[n] ? ci('ch_' + n) + (cdo('ch_' + n) ? ci('nc_' + n) : '') + (cdo('nc_' + n) ? ci('rel_' + n) : '') : ''), done: () => ['ch_', 'nc_', 'rel_'].every(p => cdo(p + n))});
 [7, 8].forEach(n => WS[n] = {title: 'Two-carbon molecules', what: () => (n === 7 ? BUT2 : DBR).name, task: 'Each middle carbon holds four groups. Turn both models, try to stack them, and compare each chiral carbon.',
   html: () => pairBlock(n) + (S().stack[n] ? ci('nc_' + n) + (cdo('nc_' + n) ? ci('ch_' + n) : '') + (cdo('ch_' + n) ? ci('rel_' + n) : '') : ''), done: () => ['ch_', 'nc_', 'rel_'].every(p => cdo(p + n))});
+/* stations 5, 6: the two builds, with B turned to fit A as well as it can. Same handedness: every group lines up. Mirror image: two groups cannot. */
+const fitted = n => { const a = asFrom(ST(n).A), b = asFrom(ST(n).B); return [a, parity(a) === parity(b) ? a : swap(a, 0, 1)]; };
 function holeModel(n, m){ const gr = ONE[n].gr, arr = ST(n)[m], g = {a: [{el: 'C'}], b: []}, P = [[0, 0, 0]];
   for (let h = 0; h < 4; h++){ const el = arr[h] >= 0 ? gr[arr[h]] : 'h' + (h + 1); g.a.push({el}); g.b.push({i: 0, j: h + 1, o: 1}); P.push(V3.mul(T4[h], 1.45 + K.EL[el].r * .9)); }
   return {g, geo: {P, LPD: [], lp: []}}; }
@@ -188,7 +190,7 @@ function holeModel(n, m){ const gr = ONE[n].gr, arr = ST(n)[m], g = {a: [{el: 'C
     html: () => { let h = `<div class="ab2"><div class="fld"><div class="lab2">Printed structure A</div>${wedgeSVG(lbl(ST(n).a))}</div><div class="fld"><div class="lab2">Printed structure B</div>${wedgeSVG(lbl(dB()))}</div></div>`;
       ['A', 'B'].forEach(m => { const k = `bd${m}_${n}`, M = holeModel(n, m); if (m === 'B' && !ckok(`bdA_${n}`)) return;
         h += `<div class="fld"><div class="lab2">Your model of structure ${m}${K.SAk(k)}</div>${K.viewerHTML(`H${m}${n}`, M.g, {geo: M.geo, label: `Your kit carbon for structure ${m}`, cen: [0, 0, 0], view: (v => ({yaw: v.yaw + (m === 'B' ? .5 : 0), pitch: v.pitch}))(K.bestView(M.g, M.geo)), desc: 'Kit carbon with four holes, numbered 1 to 4. ' + K.describe(M.g)})}${ckok(k) ? '' : slotsHTML(`${m}${n}`, ST(n)[m], gr(), ['Hole 1', 'Hole 2', 'Hole 3', 'Hole 4'])}${K.footHTML(k, '✓ Check my model')}</div>`; });
-      if (ckok(`bdA_${n}`) && ckok(`bdB_${n}`)){ const A = single(gr(), asFrom(ST(n).A)), B = single(gr(), asFrom(ST(n).B)); h += S().stack[n] ? stackHTML(n, A, B) : `<div class="btnrow"><button type="button" class="btn go" data-stack="${n}">🧲 Try to stack model B on model A</button></div>`; if (S().stack[n]) h += ci('rel_' + n); }
+      if (ckok(`bdA_${n}`) && ckok(`bdB_${n}`)){ const [A, B] = fitted(n).map(as => single(gr(), as)); h += S().stack[n] ? stackHTML(n, A, B) : `<div class="btnrow"><button type="button" class="btn go" data-stack="${n}">🧲 Try to stack model B on model A</button></div>`; if (S().stack[n]) h += ci('rel_' + n); }
       return h; }, done: () => ckok(`bdA_${n}`) && ckok(`bdB_${n}`) && cdo('rel_' + n)}; });
 [15, 16].forEach(n => { const gr = () => ONE[n].gr;
   WS[n] = {title: 'A four-carbon molecule', what: () => ONE[n].name, task: 'Star the chiral carbon, draw the model with wedges and dashes, then draw its enantiomer.',
@@ -294,6 +296,8 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   { const A = two(BUT2, 'RR'), B = two(BUT2, 'SR'), mm = K.mismatch(A.g, A.geo.P, B.g, B.geo.P, .45); if (mm.badB.length !== 2) bad('one center inverted → 2 balls off, got ' + mm.badB.length); }
   { const A = single(ONE[2].gr, [0, 1, 2, 3]), B = single(ONE[2].gr, [1, 0, 2, 3]); if (K.mismatch(A.g, A.geo.P, B.g, B.geo.P, .45).badB.length !== 2) bad('enantiomer stack'); }
   { const A = single(ONE[3].gr, [0, 1, 2, 3]), B = single(ONE[3].gr, [0, 1, 3, 2]); if (K.mismatch(A.g, A.geo.P, B.g, B.geo.P, .45).badB.length) bad('achiral mirror must stack'); }
+  { const keep = JSON.stringify(ST(5)); [[[0, 1, 2, 3], turn([0, 1, 2, 3]), 0], [[0, 1, 2, 3], swap(turn([0, 1, 2, 3]), 0, 1), 2]].forEach(([a, b, off]) => { const arr = as => { const r = []; as.forEach((p, g) => { r[p] = g; }); return r; }; ST(5).A = arr(a); ST(5).B = arr(b);
+    const [A, B] = fitted(5).map(as => single(ONE[5].gr, as)); if (K.mismatch(A.g, A.geo.P, B.g, B.geo.P, .45).badB.length !== off) bad('stations 5, 6 stack: want ' + off + ' balls off'); }); S().st[5] = JSON.parse(keep); }
   REQ.forEach(n => { if (!WS[n]) bad('missing station ' + n); });
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   return out.length ? out : 'OK'; };
