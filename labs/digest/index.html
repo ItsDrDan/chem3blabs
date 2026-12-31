@@ -23,8 +23,8 @@
        T = T0 · f_base / (activity · bath factor): T0 with bile salts 5.5–8 per student, without bile 2.0–2.6 × that (draft: 6 and 15);
        boiled pancreatin activity as above; water 0. f_base = 1 (graduated cylinder) or 0.6–1.5 per tube (poured by eye). Lag 2 min unswirled.
        pH at the end: 7 when white, else round(8 + 2P) (bright pink 10). "Fat hydrolyzed" when P < 0.75 at the end.
-     Starch check (added; Exp 13 link): starch left S = e^(−k t), k = 0.55 · am (0.8–1.25) · bath factor · g, g = 1 at pH 7, 0.001 at pH 2
-       (Exp 13 pH curve), 0 with water. Iodine spot: S > 0.75 blue-black, > 0.4 blue, > 0.1 red-brown, else yellow-brown (Exp 13 Table 2).
+     Starch check (added; Enzymes lab link): starch left S = e^(−k t), k = 0.55 · am (0.8–1.25) · bath factor · g, g = 1 at pH 7, 0.001 at pH 2
+       (Enzymes lab pH curve), 0 with water. Iodine spot: S > 0.75 blue-black, > 0.4 blue, > 0.1 red-brown, else yellow-brown (Enzymes lab Table 2).
      Pure functions are tested by selfTest(). -->
 <style>
 .btn.on{background:#e3edf7;border-color:#2f6690;box-shadow:inset 0 0 0 2px #2f6690}
@@ -37,8 +37,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=15"></script>
-<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/lab.js?v=16"></script>
+<script src="../../shared/bench.js?v=10"></script>
 <script src="../../shared/labkit.js?v=4"></script>
 <script>
 'use strict';
@@ -182,7 +182,7 @@ const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'ph', name: 'How do you t
       pp: {'Down the drain with plenty of water': 'Never pour these down the drain. They hold organic compounds.', 'Aqueous waste': 'Aqueous waste is for water with salts, acids, bases and dissolved protein. These tubes also hold phenolphthalein, ethanol and milk fat, which go to organic waste.'}})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Digestion is Stage I of catabolism. Enzymes called <b>hydrolases</b> add water across a bond and break big food molecules into small ones.</p>
-  <p class="tip">You follow <b>protein</b> (Part A) and <b>fat</b> (Part B) through the stomach and the small intestine. You also check <b>starch</b> with amylase, like Experiment 13. Then you follow each small product into its metabolic pathway.</p>
+  <p class="tip">You follow <b>protein</b> (Part A) and <b>fat</b> (Part B) through the stomach and the small intestine. You also check <b>starch</b> with amylase, like the Enzymes extra lab. Then you follow each small product into its metabolic pathway.</p>
   <p class="tip">This is a draft lab. It has not been run in a teaching lab yet. Tell your instructor if you have an egg or milk allergy.</p>
   <h3>Safety and waste check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your boiling-water bath (400-mL beaker on a hot plate) is heating, and the 37 °C bath is ready.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
 
@@ -380,7 +380,7 @@ function renderB(el){ const v = PB().val;
     <h3>B.6 pH and hydrolysis</h3><div class="small">${LabKit.ph.chart()}</div>${TUBES4.map(i => `<div class="qbox">${L.cInput('bph_' + (i + 1), `Tube ${i + 1} pH`)}${L.cInput('bhy_' + (i + 1), `Tube ${i + 1}: fat hydrolyzed?`)}</div>`).join('')}${bCallsDone() ? L.nextBtn('m', 'Go to the starch check') : ''}` : ''}`;
   FB.wire(el); L.wireCalc(el); L.wireGo(el); }
 
-/* ======================= starch check (amylase; Exp 13 link) ======================= */
+/* ======================= starch check (amylase; Enzymes lab link) ======================= */
 const MROWS = [{id: 'n', name: 'Starch + pH 7 buffer + amylase', short: 'pH 7 + amylase'}, {id: 'h', name: 'Starch + 0.2 M HCl + amylase', short: 'HCl + amylase'}, {id: 'w', name: 'Starch + pH 7 buffer + water (no amylase)', short: 'No amylase'}];
 const spotT = R => { const a = (R.t.w1 || 0) / 60, b = a + (R.t.w2 || 0) / 60; return [a, b, b + (R.t.w3 || 0) / 60]; };
 const spotCol = (r, R, j) => R.done['p' + (j + 1)] ? iodLv(Math.exp(-kAmy(r.id, R.val.bath, S().am) * spotT(R)[j])) : null;
@@ -412,7 +412,7 @@ const M = Bench.grid({key: 'm', rows: MROWS, cols: [{id: 'i', name: 'Iodine spot
     if (r.id === 'h') return 'At pH 2, amylase stops working. Its optimum is near pH 7. The same happens in the stomach.';
     return T === 37 ? 'At pH 7 and 37 °C, amylase hydrolyzes starch to dextrins and maltose, like in the mouth.' : T === 22 ? 'Amylase still works at room temperature, but more slowly than at 37 °C.' : 'The boiling-water bath denatured the amylase, so the starch stayed.'; }});
 const mDone = () => M.allDone();
-function renderM(el){ M.render(el, `<h2>🍞 Starch check: amylase (Experiment 13 link)</h2><p class="tip">Starch digestion begins in the mouth. Spot each tube on the plate at about 2, 5 and 10 minutes. Iodine shows how much starch is left.</p>`);
+function renderM(el){ M.render(el, `<h2>🍞 Starch check: amylase (Enzymes extra lab link)</h2><p class="tip">Starch digestion begins in the mouth. Spot each tube on the plate at about 2, 5 and 10 minutes. Iodine shows how much starch is left.</p>`);
   if (M.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('c', 'Go to Part C'); el.appendChild(d); L.wireGo(d); } }
 
 /* ======================= C. following a meal ======================= */

@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Alexandra Aloia and Daniel Kwasniewski">
-<meta name="description" content="Virtual Experiment 8: you run four carbohydrate tests on known sugars, identify an unknown sugar, follow the hydrolysis of sucrose and starch, and test a food.">
+<meta name="description" content="Virtual Experiment 7: you run four carbohydrate tests on known sugars and honey, identify an unknown carbohydrate, and follow the hydrolysis of sucrose and starch.">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<title>Exp 8 Tests for Carbohydrates · CHEM 3B Virtual Lab Hub</title>
+<title>Exp 7 Tests for Carbohydrates · CHEM 3B Virtual Lab Hub</title>
 <link rel="stylesheet" href="../../shared/lab.css?v=6"><link rel="stylesheet" href="../../shared/fcc.css?v=5"><script src="../../shared/badges.js?v=2"></script>
-<!-- Experiment 8 Tests for Carbohydrates (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
+<!-- Experiment 7 Tests for Carbohydrates (CHEM 3B Laboratory Manual, Aloia and Kwasniewski, CC BY 4.0).
      Qualitative lab: the student's data are their own observations and calls; every call uses the 3-try rule (Show answer marked SA).
      Models (2% solutions; times in seconds):
        Fermentation (37 °C): gas pocket = 0.6 (1 − e^(−t/k)) of the closed arm, k = 1500 glucose and fructose, 5000 sucrose (invertase first);
          lactose and starch make no gas. Air left in the closed arm shows as a pocket from the start (false positive); yeast put in the
-         boiling bath is killed (no gas).
-       Benedict's (boiling bath): extent e = R (1 − e^(−t/120)), R = 1 glucose and fructose, 0.6 lactose (fewer reducing ends per gram),
+         90–95 °C bath is killed (no gas).
+       Benedict's (90–95 °C bath): extent e = R (1 − e^(−t/120)), R = 1 glucose and fructose, 0.6 lactose (fewer reducing ends per gram),
          0.02 starch, 0 sucrose and water. e < 0.06 clear blue; < 0.25 green; < 0.75 yellow to orange; else brick-red Cu2O.
-       Seliwanoff's (boiling bath): red level, fructose 1 − e^(−t/30), sucrose 1 − e^(−t/45) (hot HCl splits it first); glucose and lactose
+       Seliwanoff's (90–95 °C bath): red level, fructose 1 − e^(−t/30), sucrose 1 − e^(−t/45) (hot HCl splits it first); glucose and lactose
          start after a 120 s lag, then 1 − e^(−(t−120)/400) (light pink by 5 min); starch lag 150 s, k 800 (hot HCl in the reagent splits
          a little to glucose: ≈ 0.17 at 5 min, a slow light pink, like a weak aldose).
          Level < 0.08 colorless, < 0.5 light pink, else deep red. Fast = red at the 1-minute reading; slow = color only by 5 minutes.
@@ -31,8 +31,8 @@
 <script src="../../shared/tour.v1.js"></script>
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
-<script src="../../shared/lab.js?v=15"></script>
-<script src="../../shared/bench.js?v=9"></script>
+<script src="../../shared/lab.js?v=16"></script>
+<script src="../../shared/bench.js?v=10"></script>
 <script>
 'use strict';
 const L = Lab, {$, esc, fb, pick} = L;
@@ -41,15 +41,17 @@ const rer = () => { const y = scrollY; L.render(); scrollTo(0, y); };
 
 /* ======================= chemistry ======================= */
 const CARB = {glu: {name: 'Glucose', ferm: 1500, red: 1, sel: 'slow', iod: 0}, fru: {name: 'Fructose', ferm: 1500, red: 1, sel: 'fast', iod: 0}, suc: {name: 'Sucrose', ferm: 5000, red: 0, sel: 'fast', iod: 0},
-  lac: {name: 'Lactose', ferm: 0, red: .6, sel: 'slow', iod: 0}, sta: {name: 'Starch', ferm: 0, red: .02, sel: 'slow', iod: 1}, wat: {name: 'Distilled water', ferm: 0, red: 0, sel: 'none', iod: 0}};
+  lac: {name: 'Lactose', ferm: 0, red: .6, sel: 'slow', iod: 0}, sta: {name: 'Starch', ferm: 0, red: .02, sel: 'slow', iod: 1}, wat: {name: 'Distilled water', ferm: 0, red: 0, sel: 'none', iod: 0},
+  hon: {name: 'Honey', ferm: 0, red: 1, sel: 'fast', iod: 0}};   /* honey: the food sample of Parts B–D (mostly fructose and glucose); the manual does not ferment it */
 const UNKS = ['glu', 'fru', 'suc', 'lac', 'sta'];
+const BATHT = 93;   /* the hot water bath of Parts B, C and E (90–95 °C) */
 const cid = id => id === 'unk' ? S().unk.id : id;
 const nm = id => id === 'unk' ? 'Unknown ' + S().unk.num : CARB[id].name;
 const gasPocket = (id, t, air, boiled) => (air ? .14 : 0) + (boiled || !CARB[id].ferm ? 0 : .6 * (1 - Math.exp(-t / CARB[id].ferm)));
 const benE = (R0, t) => R0 * (1 - Math.exp(-t / 120));
 const benColor = e => e < .06 ? 'blue' : e < .25 ? 'green' : e < .75 ? 'yellow' : 'red';
 const BENHEX = {blue: '#4f8fdc', green: '#7fae5a', yellow: '#d9a73a', red: '#c2552d'};
-function selLevel(id, t){ if (id === 'fru') return 1 - Math.exp(-t / 30); if (id === 'suc') return 1 - Math.exp(-t / 45);
+function selLevel(id, t){ if (id === 'fru' || id === 'hon') return 1 - Math.exp(-t / 30); if (id === 'suc') return 1 - Math.exp(-t / 45);
   if (id === 'glu' || id === 'lac') return t < 120 ? 0 : 1 - Math.exp(-(t - 120) / 400); if (id === 'sta') return t < 150 ? 0 : 1 - Math.exp(-(t - 150) / 800); return 0; }
 const selColor = v => v < .08 ? 'colorless' : v < .5 ? 'light pink' : 'deep red';
 const SELHEX = {'colorless': '#f4f6f8', 'light pink': '#f6c9d4', 'deep red': '#b3243a'};
@@ -76,7 +78,7 @@ const FOODS = [{id: 'sugar', name: 'Table sugar', red: 0, sel: 'fast', iod: 0, w
   {id: 'pasta', name: 'Pasta', red: .03, sel: 'slow', iod: 1, want: 'Starch'},
   {id: 'brown', name: 'Brown sugar', red: .1, sel: 'fast', iod: 0, want: 'Mostly sucrose, with a little reducing sugar (glucose and fructose)'}];
 const FOOD_CH = ['Sucrose: not reducing, but fast red in Seliwanoff’s', 'Mostly sucrose, with a little reducing sugar (glucose and fructose)', 'Reducing sugars with a ketose (fructose and glucose)', 'A reducing sugar with no ketose (lactose)', 'Starch', 'No carbohydrate detected'];
-const fresh = () => ({unk: {id: pick(UNKS), num: L.rint(11, 39)}, food: pick(FOODS.map(f => f.id)), needE: L.rint(19, 23)});
+const fresh = () => ({unk: {id: pick(UNKS), num: L.rint(11, 39)}, food: pick(FOODS.map(f => f.id).filter(id => id !== 'honey')), needE: L.rint(19, 23), qv: 27});   /* honey is a known sample in B–D now, so the extra food is another one */
 const food = () => FOODS.find(f => f.id === S().food);
 /* lab detective records: the first wrong pick on each answer box, and technique slips seen on the bench (kept even after a redo) */
 const DET = () => { const s = S(); s.det = s.det || {first: {}, slip: {}}; return s.det; };
@@ -86,8 +88,8 @@ const benShort = (R, where) => { if (R.done.h && (R.t.h || 0) < 180) slip('bshor
 
 /* ======================= shared drawing ======================= */
 const SOLN = '#eef4f9';
-function spotExtra(wells){ return (K, g) => { const x0 = g.W / 2 - 130, y0 = g.by - 96, cols = 3, W = 260, H = 70; let o = K.shadow(g.W / 2, g.by, 140, 4) + `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="10" fill="${K.porcelain()}" stroke="#8a8478"/>`;
-  wells.forEach((w, i) => { const cx = x0 + 45 + (i % cols) * 85, cy = y0 + 20 + Math.floor(i / cols) * 32;
+function spotExtra(wells){ return (K, g) => { const x0 = g.W / 2 - 130, y0 = g.by - 96, cols = wells.length > 6 ? 4 : 3, dx = cols === 4 ? 62 : 85, W = 260, H = 70; let o = K.shadow(g.W / 2, g.by, 140, 4) + `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="10" fill="${K.porcelain()}" stroke="#8a8478"/>`;
+  wells.forEach((w, i) => { const cx = x0 + (cols === 4 ? 37 : 45) + (i % cols) * dx, cy = y0 + 20 + Math.floor(i / cols) * 32;
     o += `<ellipse cx="${cx}" cy="${cy}" rx="18" ry="9" fill="#f4f0e8" stroke="#8a8478"/>` + (w.c ? `<ellipse cx="${cx}" cy="${cy + 1}" rx="14" ry="6.5" fill="${w.c}" opacity=".95"/>` : '');
     o += `<text x="${cx}" y="${cy - 11}" font-size="8.5" font-weight="700" text-anchor="middle" fill="#334155">${esc(w.t)}</text>`; });
   return o; }; }
@@ -96,31 +98,31 @@ function benTube(R, R0, label, acid){ const t = R.t.h || 0, e = acid ? 0 : benE(
   return {layers: ly, ppt: heated && e >= .75 ? {mL: .2, c: '#a8401f'} : null, px: 26, label, inBath: R.done.in && !R.done.out, bubbles: R.done.in && !R.done.out ? 5 : acid && R.done.b ? 8 : 0, tag: ''}; }
 
 /* ======================= intro + safety ======================= */
-const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'sel', name: 'Seliwanoff’s reagent is made with HCl. How do you handle and heat it?'}, {id: 'ben', name: 'Where do the Benedict’s test tubes go?'}, {id: 'iod', name: 'Where does the spot plate from the iodine tests go?'}],
+const SAF = Bench.choiceTable({key: 'saf', rows: [{id: 'sel', name: 'Seliwanoff’s reagent is made with HCl. How do you handle and heat it?'}, {id: 'ben', name: 'Where do the cooled Benedict’s and Seliwanoff’s tubes go first?'}, {id: 'iod', name: 'Where does the spot plate from the iodine tests go?'}],
   cols: [{id: 'a', name: 'Your answer', choice: r => ({sel: ['Gloves on, dispense carefully, tube pointed away from everyone', 'Stopper the tube so no acid escapes while it heats', 'Smell it first to be sure it is the right bottle'],
-    ben: ['Aqueous waste: never down the drain', 'Down the drain with plenty of water', 'Halogenated waste'], iod: ['Halogenated waste (rinse with a little acetone into it)', 'Rinse it in the sink', 'Trash']})[r.id],
-    want: r => ({sel: 'Gloves on, dispense carefully, tube pointed away from everyone', ben: 'Aqueous waste: never down the drain', iod: 'Halogenated waste (rinse with a little acetone into it)'})[r.id],
-    hints: r => [({sel: 'Read the caution in Part C.', ben: 'Benedict’s reagent contains copper(II) sulfate.', iod: 'Iodine (I₂) solutions go with the halogen waste.'})[r.id]],
+    ben: ['An open bench waste beaker in the fume hood', 'Straight into the closed organic waste container', 'Down the drain with plenty of water'], iod: ['Halogenated waste (rinse with a little water into it)', 'Rinse it in the sink', 'Trash']})[r.id],
+    want: r => ({sel: 'Gloves on, dispense carefully, tube pointed away from everyone', ben: 'An open bench waste beaker in the fume hood', iod: 'Halogenated waste (rinse with a little water into it)'})[r.id],
+    hints: r => [({sel: 'Read the caution in Part C.', ben: 'Benedict’s reagent holds carbonate and Seliwanoff’s holds HCl. What gas do they make when they mix?', iod: 'Iodine (I₂) solutions go with the halogen waste.'})[r.id]],
     why: r => ({sel: {'Stopper the tube so no acid escapes while it heats': 'Never heat a stoppered tube: the pressure can pop the stopper or crack the glass.', 'Smell it first to be sure it is the right bottle': 'Never smell an HCl reagent. Read the label.'},
-      ben: {'Down the drain with plenty of water': 'Copper is toxic to aquatic life: never down the drain.', 'Halogenated waste': 'Benedict’s reagent has no halogen. It is copper and sugars in water.'}, iod: {'Rinse it in the sink': 'Iodine solutions go in halogenated waste.', Trash: 'The plate holds iodine solution; rinse it into halogenated waste.'}})[r.id]}]});
+      ben: {'Down the drain with plenty of water': 'Copper is toxic to aquatic life: never down the drain.', 'Straight into the closed organic waste container': 'The two reagents make CO₂ gas when they mix, and the gas could burst a closed container. Let the bubbling finish in an open beaker first.'}, iod: {'Rinse it in the sink': 'Iodine solutions go in halogenated waste.', Trash: 'The plate holds iodine solution; rinse it into halogenated waste.'}})[r.id]}]});
 function renderIntro(el){ el.innerHTML = `<h2>🧯 Before you start</h2>
   <p>Each test detects one structural feature: <b>fermentation</b> (sugars yeast can use), <b>Benedict’s</b> (reducing sugars: a ring that can open to a C=O), <b>Seliwanoff’s</b> (ketoses react fast) and <b>iodine</b> (coiled amylose in starch).</p>
-  <p class="tip">You test glucose, fructose, sucrose, lactose and starch, identify <b>Unknown ${S().unk.num}</b>, follow the hydrolysis of sucrose and starch, and test a food: <b>${esc(food().name)}</b>. Start Part A first: the fermentation tubes need time.</p>
-  <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your boiling-water bath (400-mL beaker on a hot plate) is heating.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
+  <p class="tip">You test glucose, fructose, sucrose, lactose and starch, identify <b>Unknown ${S().unk.num}</b>, find which known sample honey matches, and follow the hydrolysis of sucrose and starch. Start Part A first: fermentation takes the longest.</p>
+  <h3>Safety check</h3>${SAF.html()}${SAF.done() ? fb('✅ Goggles and gloves on. Your 90–95 °C water bath (400-mL beaker on a hot plate) is heating.', 'good') + L.nextBtn('a', 'Go to Part A') : ''}`; SAF.wire(el); }
 
 /* ======================= A. fermentation ======================= */
-const AROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : CARB[id].name}));
+const AROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'wat', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : id === 'wat' ? 'Water' : CARB[id].name}));
 function fermState(id, R){ if (id !== 'unk') return {t: 5400, air: false, boiled: false, ready: !!R.done.see};
   return {t: R.t.inc || 0, air: R.val.fill === 'air', boiled: R.val.bath === 100, ready: R.at >= 6}; }
 const A = Bench.grid({key: 'a', rows: AROWS, cols: [{id: 'f', name: 'A.3 Fermentation', short: 'Gas?', reagent: 'baker’s yeast; fermentation tube'}],
-  steps: r => r.id !== 'unk' ? [{id: 'find', kind: 'do', label: `Find the class tube labeled ${r.name} (in the 37 °C bath since the start of lab)`}, {id: 'see', kind: 'do', label: 'Look at the top of the closed arm'}]
-    : [{id: 'y', kind: 'do', label: 'Weigh about 0.2 g of yeast into the fermentation tube'}, {id: 's', kind: 'do', label: 'Add a small amount of your unknown solution'},
+  steps: r => r.id !== 'unk' ? [{id: 'find', kind: 'do', label: `Find the class tube labeled ${r.name} (in the shared class water bath since the start of lab)`}, {id: 'see', kind: 'do', label: 'Look at the top of the closed arm'}]
+    : [{id: 'y', kind: 'do', label: 'Label the tube, then add about 0.2 g of yeast'}, {id: 's', kind: 'do', label: 'Add a small amount of your unknown solution'},
       {id: 'fill', kind: 'pick', label: 'Get the solution into the closed arm', choices: [['Gently tilt and rotate until the arm is completely full, no bubble', 'ok'], ['Pour the rest in quickly, leaving the bubble in the arm', 'air']]},
-      {id: 'top', kind: 'do', label: 'Fill until the open bulb is about ¾ full'},
-      {id: 'bath', kind: 'pick', label: 'Put the tube in', choices: [['The classroom warm-water bath (about 37 °C)', 37], ['Your boiling-water bath', 100]]},
-      {id: 'inc', kind: 'wait', label: 'Leave it until the last 30 minutes of lab', secs: 1800, need: 3600, doneLabel: 'Read it now'}],
-  look: (r, c, R) => { if (r.id === 'unk' && R.val.fill === 'air') slip('air', 'A.2: an air bubble was left in the closed arm of your fermentation tube.'); if (r.id === 'unk' && R.val.bath === 100) slip('boil', 'A.3: your fermentation tube went into the boiling bath, which kills the yeast.'); const id = cid(r.id), F = fermState(r.id, R), setup = r.id !== 'unk' || R.done.s, pocket = setup ? gasPocket(id, F.t, F.air, F.boiled) : 0, shown = F.ready || (r.id === 'unk' && R.done.fill);
-    const chips = []; if (r.id === 'unk' && R.done.bath) chips.push(R.val.bath === 100 ? '⚠️ in the boiling bath' : 'in the 37 °C bath'); if (F.t && r.id === 'unk') chips.push(`${+(F.t / 3600).toFixed(1)} h`);
+      {id: 'top', kind: 'do', label: 'Fill the rest until the open bulb is about ¾ full (a pipet mixes any stuck solid)'},
+      {id: 'bath', kind: 'pick', label: 'Put the tube in', choices: [['The shared class water bath (already at the right temperature, about 37 °C)', 37], ['Your 90–95 °C water bath', 100]]},
+      {id: 'inc', kind: 'wait', label: 'Leave it until near the end of lab', secs: 1800, need: 3600, doneLabel: 'Read it now'}],
+  look: (r, c, R) => { if (r.id === 'unk' && R.val.fill === 'air') slip('air', 'A.2: an air bubble was left in the closed arm of your fermentation tube.'); if (r.id === 'unk' && R.val.bath === 100) slip('boil', 'A.3: your fermentation tube went into the 90–95 °C bath, which kills the yeast.'); const id = cid(r.id), F = fermState(r.id, R), setup = r.id !== 'unk' || R.done.s, pocket = setup ? gasPocket(id, F.t, F.air, F.boiled) : 0, shown = F.ready || (r.id === 'unk' && R.done.fill);
+    const chips = []; if (r.id === 'unk' && R.done.bath) chips.push(R.val.bath === 100 ? '⚠️ in the 90–95 °C bath' : 'in the class bath'); if (F.t && r.id === 'unk') chips.push(`${+(F.t / 3600).toFixed(1)} h`);
     return {tubes: [], chips, extra: fermExtra(setup, shown ? pocket : (r.id === 'unk' && R.done.fill && F.air ? .14 : 0), R.done.top || r.id !== 'unk', r.id === 'unk' ? 'Unknown ' + S().unk.num : r.name, F.ready && pocket > .1 && !F.boiled),
       alt: `Fermentation tube, ${r.id === 'unk' ? 'your unknown' : r.name}: ${!setup ? 'empty' : pocket > .35 ? 'a large gas pocket at the top of the closed arm' : pocket > .04 ? 'a small gas pocket at the top of the closed arm' : 'the closed arm is full of liquid'}.`}; },
   ask: () => 'Is there gas at the top of the closed arm? How much?', keys: () => [[/gas|bubble|pocket|space|full|air|no /i, 'Is there gas at the top of the closed arm?']],
@@ -129,9 +131,9 @@ const A = Bench.grid({key: 'a', rows: AROWS, cols: [{id: 'f', name: 'A.3 Ferment
   hint: () => ['Look only at the top of the closed arm: gas pushes the liquid down.', 'A big space is a large pocket; a short space is a small pocket; liquid right to the top is no gas.'],
   why: (r, c, R) => { const id = cid(r.id), F = fermState(r.id, R);
     if (F.air) return 'Careful: the bubble you left in the arm looks just like CO₂, so this tube cannot be trusted. Redo it and tilt the tube until the arm is completely full.';
-    if (F.boiled) return 'The boiling bath killed the yeast, so nothing can ferment in this tube. Redo it in the 37 °C classroom bath.';
+    if (F.boiled) return 'The 90–95 °C bath killed the yeast, so nothing can ferment in this tube. Redo it in the shared class bath.';
     if (r.id === 'unk') return CARB[id].ferm ? 'Gas collected: something in your unknown was fermented by the yeast. Which known sugars did the same?' : 'No gas collected. Which known sugars gave no gas?';   /* the unknown's note never names its sugar */
-    return CARB[id].ferm ? (id === 'suc' ? 'Yeast splits sucrose with invertase, then ferments the glucose and fructose: CO₂ collects.' : 'Yeast ferments this sugar to ethanol and CO₂; the CO₂ collects at the top.') : id === 'lac' ? 'Yeast has no enzyme to split lactose, so no CO₂.' : 'Yeast cannot break down starch, so no CO₂.'; }});
+    return CARB[id].ferm ? (id === 'suc' ? 'Yeast splits sucrose with invertase, then ferments the glucose and fructose: CO₂ collects.' : 'Yeast ferments this sugar to ethanol and CO₂; the CO₂ collects at the top.') : id === 'lac' ? 'Yeast has no enzyme to split lactose, so no CO₂.' : id === 'wat' ? 'Water is the negative control: there is no sugar to ferment, so the arm stays full.' : 'Yeast cannot break down starch, so no CO₂.'; }});
 function fermExtra(setup, pocket, full, label, bubbling){ return (K, g) => { const ax = g.W / 2 - 40, aw = 22, top = 46, bot = g.by - 30, cx = g.W / 2 + 52, cy = g.by - 50, rx = 44, ry = 32, armL = bot - top;
   let o = K.shadow(g.W / 2, g.by, 90, 4); const liq = '#efe3c4';
   if (setup){ const y = top + armL * Math.min(.95, pocket); o += `<rect x="${ax}" y="${y}" width="${aw}" height="${bot - y + 6}" fill="${liq}" opacity=".9"/>`;
@@ -145,56 +147,61 @@ function fermExtra(setup, pocket, full, label, bubbling){ return (K, g) => { con
   if (setup && pocket > .04) o += K.label(ax - 8, top + armL * Math.min(.95, pocket) / 2 + 4, 'gas', {anchor: 'end', fs: 10});
   o += K.label(cx, g.by - 4, label, {fs: 10.5, fw: 700}) + K.label(ax + aw + 8, top + 8, 'closed arm', {fs: 9.5, anchor: 'start'});
   return o; }; }
-function renderA(el){ A.render(el, `<h2>🫧 A. Fermentation test</h2><p class="tip">You set up the tube for <b>Unknown ${S().unk.num}</b>; other groups set up the known sugars. Read every tube in the last 30 minutes of lab.</p>`);
+function renderA(el){ A.render(el, `<h2>🫧 A. Fermentation test</h2><p class="tip">You set up the tube for <b>Unknown ${S().unk.num}</b>; the rest of the class set up the known samples and the water tube. Observe every tube near the end of lab.</p>`);
   if (A.allDone()){ const d = document.createElement('div'); d.innerHTML = L.nextBtn('b', 'Go to Part B'); el.appendChild(d); L.wireGo(d); } }
 
 /* ======================= B. Benedict's ======================= */
-const BROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'wat', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : id === 'wat' ? 'Water' : CARB[id].name}));
-const heatSteps = (what, extra = []) => [{id: 's', kind: 'do', label: `Put 10 drops of ${what} in a labeled tube`}, ...extra, {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath (test tube holder)'}];
-const B = Bench.grid({key: 'b', rows: BROWS, cols: [{id: 'ben', name: 'B.3 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent (clear blue); boiling-water bath'}],
-  steps: r => [...heatSteps(r.id === 'unk' ? 'your unknown' : r.name.toLowerCase(), [{id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent and mix'}]), {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out with the holder and look'}],
+const BROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'hon', 'wat', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : id === 'hon' ? 'Honey (food sample)' : CARB[id].name, short: id === 'unk' ? 'Unknown' : id === 'wat' ? 'Water' : CARB[id].name}));
+const what = r => r.id === 'unk' ? 'your unknown' : r.id === 'hon' ? 'honey in water' : r.name.toLowerCase();
+const heatSteps = (what, extra = []) => [{id: 's', kind: 'do', label: `Put 10 drops of ${what} in a labeled tube`}, ...extra, {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in with a holder'}];
+const B = Bench.grid({key: 'b', rows: BROWS, cols: [{id: 'ben', name: 'B.3 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent (clear blue); 90–95 °C water bath'}],
+  steps: r => [...heatSteps(what(r), [{id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent and mix'}]), {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out with the holder and look'}],
   look: (r, c, R) => { benShort(R, 'B'); const id = cid(r.id), t = R.t.h || 0, col = benColor(benE(CARB[id].red, t)); const chips = t ? [`heated ${t / 60} min`] : [];
-    return {tubes: [benTube(R, CARB[id].red, r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short)], bath: {T: 100}, bottles: [['Bened.', BENHEX.blue]], chips, alt: `Benedict’s tube, ${nm(r.id)}: ${R.done.b ? (t ? col + (col === 'red' ? ' with a brick-red solid' : '') : 'clear blue') : 'not ready'}.`}; },
+    return {tubes: [benTube(R, CARB[id].red, r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short)], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips, alt: `Benedict’s tube, ${nm(r.id)}: ${R.done.b ? (t ? col + (col === 'red' ? ' with a brick-red solid' : '') : 'clear blue') : 'not ready'}.`}; },
   ask: () => 'What color is the mixture? Is there a solid?', keys: () => [[/blue|green|yellow|orange|red|brick|color|colou/i, 'What color is it?']],
   choices: () => BEN_CH, want: (r, c, R) => benCall(benE(CARB[cid(r.id)].red, R.t.h || 0)),
   wrong: (r, c, R) => { const w = benCall(benE(CARB[cid(r.id)].red, R.t.h || 0)); return Object.fromEntries(BEN_CH.filter(x => x !== w).map(x => [x, x === BEN_CH[0] ? 'Your tube is no longer clear blue.' : w === BEN_CH[0] ? 'Your tube is still clear blue: compare it with the water tube.' : 'Look at the color again and compare with 📋 References.'])); },
   hint: () => ['Compare with the water tube: that is what negative (clear blue) looks like.', 'Green, yellow, orange or brick-red all mean Cu₂O formed: positive.'],
-  why: (r, c, R) => { const id = cid(r.id), t = R.t.h || 0; if (t < 180 && CARB[id].red > .5) return `Positive, but you heated only ${t / 60} min. Heat for 3–4 minutes to see the full color.`;
+  why: (r, c, R) => { const id = cid(r.id), t = R.t.h || 0; if (r.id === 'hon' && t >= 180) return 'Something in honey reduces blue Cu²⁺ to Cu₂O. Keep this result for D.3.'; if (t < 180 && CARB[id].red > .5) return `Positive, but you heated only ${t / 60} min. Heat for 3–4 minutes to see the full color.`;
     if (r.id === 'unk') return CARB[id].red > .5 ? 'Something in this tube reduced blue Cu²⁺ to Cu₂O. Which known sugars did the same?' : 'No Cu₂O formed. Which known sugars stayed blue?';
     return id === 'suc' ? 'Sucrose’s glycosidic bond ties up both anomeric carbons: no ring can open, so it is not a reducing sugar.' : id === 'sta' ? 'Starch has only one free end per long chain, so almost no Cu₂O forms.' : id === 'wat' ? 'Water is the negative control: clear blue.' : id === 'fru' ? 'In base, fructose rearranges to an aldose (enediol), so it reduces Cu²⁺ to red Cu₂O.' : 'Its ring can open to a free aldehyde, which reduces blue Cu²⁺ to Cu₂O.'; }});
 
 /* ======================= C. Seliwanoff's ======================= */
 const C = Bench.grid({key: 'c', rows: BROWS, cols: [{id: 'sel', name: 'C.2–C.3 Seliwanoff’s', short: 'Seliwanoff’s', reagent: 'Seliwanoff’s reagent (resorcinol in HCl, colorless); gloves'}],
-  steps: r => [...heatSteps(r.id === 'unk' ? 'your unknown' : r.name.toLowerCase(), [{id: 'b', kind: 'do', label: 'Add 2 mL of Seliwanoff’s reagent (gloves; tube pointed away)'}]),
+  steps: r => [...heatSteps(what(r), [{id: 'b', kind: 'do', label: 'Add 2 mL of Seliwanoff’s reagent (gloves; tube pointed away)'}]),
     {id: 'h1', kind: 'wait', label: 'Start the timer; record the color at 1 minute', secs: 30, need: 60, doneLabel: 'Record the 1-minute color'},
     {id: 'h5', kind: 'wait', label: 'Keep heating; record the color at 5 minutes', secs: 60, need: 240, doneLabel: 'Record the 5-minute color'}, {id: 'out', kind: 'do', label: 'Take it out with the holder'}],
   look: (r, c, R) => { const id = cid(r.id), t1 = R.t.h1 || 0, t = t1 + (R.t.h5 || 0), v = selLevel(id, t), chips = [];
     if (R.done.h1) chips.push(`at ${+(t1 / 60).toFixed(1)} min: ${selColor(selLevel(id, t1))}`); if (R.done.h5) chips.push(`at ${+(t / 60).toFixed(1)} min: ${selColor(v)}`); else if (t) chips.push(`now ${+(t / 60).toFixed(1)} min`);
     const ly = R.done.s ? [{mL: R.done.b ? 2.5 : .5, c: R.done.b ? SELHEX[selColor(v)] : SOLN, op: .75}] : [];
-    return {tubes: [{layers: ly, px: 26, label: r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short, inBath: R.done.in && !R.done.out, bubbles: R.done.in && !R.done.out ? 5 : 0}], bath: {T: 100}, bottles: [['Seliw.', '#f4f6f8']], chips,
+    return {tubes: [{layers: ly, px: 26, label: r.id === 'unk' ? 'Unknown ' + S().unk.num : r.short, inBath: R.done.in && !R.done.out, bubbles: R.done.in && !R.done.out ? 5 : 0}], bath: {T: BATHT}, bottles: [['Seliw.', '#f4f6f8']], chips,
       alt: `Seliwanoff’s tube, ${nm(r.id)}: ${chips.join('; ') || 'not heated yet'}.`}; },
   ask: () => 'What color was it at 1 minute and at 5 minutes?', keys: () => [[/colou?rless|clear|pink|red|orange|yellow|no colou?r/i, 'Which colors did you see?'], [/\b(1|one)\b|first|start|begin|before|early/i, 'What color was it at the first reading (1 minute)?'], [/\b(5|five)\b|then|later|after|end|second|last/i, 'What color was it at the later reading (5 minutes)?']],
   choices: () => SEL_CH, want: (r, c, R) => selCall(cid(r.id), R.t.h1 || 0, (R.t.h1 || 0) + (R.t.h5 || 0)),
   wrong: () => ({[SEL_CH[0]]: 'Fast means deep red already at the 1-minute reading. Check your 1-minute color.', [SEL_CH[1]]: 'Check both readings in the chips above the tube.', [SEL_CH[2]]: 'Your tube had some color by 5 minutes.'}),
   hint: () => ['Use your two readings: deep red at 1 minute = fast; colorless at 1 minute but pink or red by 5 = slow; colorless at 5 = none.'],
-  why: (r, c, R) => { const id = cid(r.id); if (r.id === 'unk') return 'Compare your two readings with the known tubes.'; return id === 'fru' ? 'A ketose dehydrates fast in hot acid: deep red within a minute.' : id === 'suc' ? 'Hot HCl splits sucrose into glucose and fructose; the fructose gives the fast red color.' : id === 'glu' || id === 'lac' ? 'Aldoses (and lactose, made of two aldoses) react slowly: only pink after several minutes.' : id === 'sta' ? 'Starch has no ketose, but the hot HCl in the reagent slowly splits a little of it into glucose, an aldose: only a light pink by 5 minutes, like glucose.' : 'Water is the control: colorless.'; }});
+  why: (r, c, R) => { const id = cid(r.id); if (r.id === 'unk') return 'Compare your two readings with the known tubes.'; if (id === 'hon') return 'Which known samples were also deep red at 1 minute? Keep this result for D.3.'; return id === 'fru' ? 'A ketose dehydrates fast in hot acid: deep red within a minute.' : id === 'suc' ? 'Hot HCl splits sucrose into glucose and fructose; the fructose gives the fast red color.' : id === 'glu' || id === 'lac' ? 'Aldoses (and lactose, made of two aldoses) react slowly: only pink after several minutes.' : id === 'sta' ? 'Starch has no ketose, but the hot HCl in the reagent slowly splits a little of it into glucose, an aldose: only a light pink by 5 minutes, like glucose.' : 'Water is the control: colorless.'; }});
 
 /* ======================= D. iodine ======================= */
-const DROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : CARB[id].name, short: id === 'unk' ? 'Unknown' : CARB[id].name}));
+const DROWS = ['glu', 'fru', 'suc', 'lac', 'sta', 'hon', 'unk'].map(id => ({id, name: id === 'unk' ? 'Unknown' : id === 'hon' ? 'Honey (food sample)' : CARB[id].name, short: id === 'unk' ? 'Unknown' : CARB[id].name}));
 const dCol = (rowId, R) => !R.done.i ? null : iodColor(CARB[cid(rowId)].iod, R.val.i, false);
 const D = Bench.grid({key: 'd', rows: DROWS, cols: [{id: 'iod', name: 'D.2 Iodine', short: 'Iodine', reagent: 'iodine reagent (I₂ in KI, yellow-brown); spot plate'}],
-  steps: r => [{id: 's', kind: 'do', label: `Put 5 drops of ${r.id === 'unk' ? 'your unknown' : r.name.toLowerCase()} in a well (record which well)`}, {id: 'i', kind: 'pick', label: 'Add iodine reagent', choices: [['1 drop', 1], ['10 drops (fill the well)', 10]]}],
-  look: (r, c, R) => { if (R.val.i === 10) slip('iod10', `D.2: 10 drops of iodine reagent went into the ${r.id === 'unk' ? 'unknown' : r.name.toLowerCase()} well.`); const wells = DROWS.map(x => { const Rx = D.rec(x, c), col = dCol(x.id, Rx); return {t: x.id === 'unk' ? 'Unk ' + S().unk.num : x.short, c: col ? IODHEX[col] : Rx.done.s ? SOLN : null}; });
+  steps: r => [{id: 's', kind: 'do', label: `Put 5 drops of ${what(r)} in a well (record which well)`}, {id: 'i', kind: 'pick', label: 'Add iodine reagent', choices: [['1 drop', 1], ['10 drops (fill the well)', 10]]}],
+  look: (r, c, R) => { if (R.val.i === 10) slip('iod10', `D.2: 10 drops of iodine reagent went into the ${r.id === 'unk' ? 'unknown' : r.id === 'hon' ? 'honey' : r.name.toLowerCase()} well.`); const wells = DROWS.map(x => { const Rx = D.rec(x, c), col = dCol(x.id, Rx); return {t: x.id === 'unk' ? 'Unk ' + S().unk.num : x.short, c: col ? IODHEX[col] : Rx.done.s ? SOLN : null}; });
     const me = dCol(r.id, R); return {tubes: [], extra: spotExtra(wells), bottles: [['I₂/KI', IODHEX['yellow-brown']]], chips: [], alt: `Spot plate. ${wells.map(w => w.t + ': ' + (w.c ? Object.keys(IODHEX).find(k => IODHEX[k] === w.c) || 'sample, no reagent yet' : 'empty')).join('; ')}.`}; },
   ask: () => 'What color is the well?', keys: () => [[/yellow|brown|blue|black|purple|red|color|colou|dark/i, 'What color is the well?']],
   choices: () => IOD_CH, want: (r, c, R) => iodCall(dCol(r.id, R) || 'yellow-brown'),
   wrong: (r, c, R) => ({[IOD_CH[0]]: 'Your well is darker than the reagent.', [IOD_CH[1]]: R.val.i === 10 ? 'Look again: the color is clearly blue-black.' : 'You added 1 drop: the color is easy to read.', [IOD_CH[2]]: 'Blue-black is the amylose color. Is your well that dark blue?', [IOD_CH[3]]: 'Is there a red-purple tint, or is it just the reagent color?'}),
   hint: () => ['Blue-black = amylose (starch). Yellow-brown = just the reagent (negative).', 'Too much reagent makes every well look dark brown: 1 drop is enough.'],
-  why: (r, c, R) => R.val.i === 10 && !CARB[cid(r.id)].iod ? 'Ten drops of reagent made the well dark brown, so you cannot read it. Redo this well with 1 drop.' : CARB[cid(r.id)].iod ? 'Iodine fits inside the amylose helix: blue-black.' : 'Small sugars cannot hold iodine, so the well stays the color of the reagent.'});
+  why: (r, c, R) => R.val.i === 10 && !CARB[cid(r.id)].iod ? 'Ten drops of reagent made the well dark brown, so you cannot read it. Redo this well with 1 drop.' : CARB[cid(r.id)].iod ? 'Iodine fits inside the amylose helix: blue-black.' : r.id === 'hon' ? 'Honey does not change the reagent color: no coiled polysaccharide. Keep this result for D.3.' : 'Small sugars cannot hold iodine, so the well stays the color of the reagent.'});
 
-/* ======================= D.3 unknown ======================= */
+/* ======================= D.3 honey, D.4 unknown ======================= */
+const HON = Bench.choiceTable({key: 'hon', rows: [{id: 'm', name: 'D.3 Which known sample does honey match in all three tests (Benedict’s, Seliwanoff’s, iodine)?'}], cols: [{id: 'a', name: 'Honey matches', choice: ['Glucose', 'Fructose', 'Sucrose', 'Lactose', 'Starch'], want: () => 'Fructose',
+  hints: () => ['Find a known sample that agrees with honey in every column, not just one.', 'Honey is positive with Benedict’s and fast with Seliwanoff’s.'],
+  why: () => ({Glucose: 'Glucose is slow with Seliwanoff’s. Honey is deep red by 1 minute.', Sucrose: 'Sucrose stays clear blue with Benedict’s. Honey does not.', Lactose: 'Lactose is slow with Seliwanoff’s. Honey is deep red by 1 minute.', Starch: 'Starch turns iodine blue-black. Honey does not.'})}]});
 const SETS = {fp: 'Glucose, fructose, sucrose', fn: 'Lactose, starch', bp: 'Glucose, fructose, lactose', bn: 'Sucrose, starch', sf: 'Fructose, sucrose', ss: 'Glucose, lactose, starch', sn: 'None of the five', ip: 'Starch', in: 'Glucose, fructose, sucrose, lactose', x: 'Cannot tell: redo the test'};
 const SETCH = [...new Set(Object.values(SETS))];
+const honCall = (G, col) => L.S.calc.v[G.kid({id: 'hon'}, {id: col})] || '';
 const unkCall = (G, col) => L.S.calc.v[G.kid({id: 'unk'}, {id: col})] || '';
 function setFor(test){ const u = S().unk.id;
   if (test === 'f'){ const v = unkCall(A, 'f'); if (!v) return CARB[u].ferm ? SETS.fp : SETS.fn; return /\(\+\)/.test(v) ? SETS.fp : SETS.fn; }
@@ -208,27 +215,30 @@ const ID_CH = UNKS.map(id => CARB[id].name);
 const UID = Bench.choiceTable({key: 'uid', rows: [{id: 'id', name: 'Identity of the unknown'}], cols: [{id: 'a', name: 'Your unknown is', choice: ID_CH, want: () => CARB[S().unk.id].name, hints: () => ['Which one carbohydrate is in all four of your lists?'],
   why: () => Object.fromEntries(ID_CH.filter(n => n !== CARB[S().unk.id].name).map(n => [n, `${n} is not in all four of your lists. Find the test where it drops out.`]))}]});
 function unkConflict(){ const lists = ['f', 'b', 's', 'i'].map(setFor); if (lists.includes(SETS.x)) return true; const names = ID_CH.filter(n => lists.every(l => l.toLowerCase().includes(n.toLowerCase()))); return names.length !== 1; }   /* only whether the four lists narrow to one sugar; never whether that sugar is right */
-function renderU(el){ el.innerHTML = `<h2>🔎 D.3 Identify Unknown ${S().unk.num}</h2><p class="tip">Do this after you read the fermentation tubes (last 30 minutes of lab).</p>
+function renderU(el){ el.innerHTML = `<h2>🔎 D.3 Honey and D.4 Unknown ${S().unk.num}</h2><h3>D.3 Food sample: honey</h3>
+  <table><tr><th>Test</th><th>Your result with honey</th></tr>${[['Benedict’s', honCall(B, 'ben')], ['Seliwanoff’s', honCall(C, 'sel')], ['Iodine', honCall(D, 'iod')]].map(([a, b]) => `<tr><td>${a}</td><td>${esc(b || '—')}</td></tr>`).join('')}</table>
+  ${HON.html()}${HON.done() ? L.discHTML(sub([0])) : ''}
+  <h3>D.4 Unknown ${S().unk.num}</h3><p class="tip">Complete this after you read the fermentation tubes (A.3).</p>
   <table><tr><th>Test</th><th>Your result</th></tr>${[['Fermentation', unkCall(A, 'f')], ['Benedict’s', unkCall(B, 'ben')], ['Seliwanoff’s', unkCall(C, 'sel')], ['Iodine', unkCall(D, 'iod')]].map(([a, b]) => `<tr><td>${a}</td><td>${esc(b || '—')}</td></tr>`).join('')}</table>
   ${UNK.html()}${UNK.done() && unkConflict() ? fb('⚠️ Your lists don’t narrow to one sugar. Look again at your unknown tubes and their 💡 feedback.', 'warn') : ''}
-  ${UNK.done() ? UID.html() + L.discHTML(sub([0])) : ''}${uDone() ? L.nextBtn('e', 'Go to Part E') : ''}`; UNK.wire(el); UID.wire(el); L.wireDisc(el, QW, () => {}); }
-const uDone = () => UNK.done() && UID.done() && L.discDone(sub([0]));
+  ${UNK.done() ? UID.html() + L.discHTML(sub([1])) : ''}${uDone() ? L.nextBtn('e', 'Go to Part E') : ''}`; HON.wire(el); UNK.wire(el); UID.wire(el); L.wireDisc(el, QW, () => {}); }
+const uDone = () => HON.done() && UNK.done() && UID.done() && L.discDone(sub([0, 1]));
 
 /* ======================= E. hydrolysis ======================= */
 const EROWS = [{id: 'sw', name: 'Sucrose + H₂O', short: 'Sucrose + H₂O', s: 'suc', acid: 0}, {id: 'sh', name: 'Sucrose + HCl', short: 'Sucrose + HCl', s: 'suc', acid: 1}, {id: 'aw', name: 'Starch + H₂O', short: 'Starch + H₂O', s: 'sta', acid: 0}, {id: 'ah', name: 'Starch + HCl', short: 'Starch + HCl', s: 'sta', acid: 1}];
 const erow = id => EROWS.find(r => r.id === id);
 const naoh = R => Object.keys(R.val).filter(k => /^n\d+$/.test(k)).reduce((s, k) => s + (R.val[k] || 0), 0);
-const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2 Heat and neutralize', short: 'Heat, neutralize', reagent: '10% HCl or water; boiling bath; 10% NaOH; red litmus'}],
+const E1 = Bench.grid({key: 'e1', rows: EROWS, cols: [{id: 'p', name: 'E.1–E.2 Heat and neutralize', short: 'Heat, neutralize', reagent: '10% HCl or water; 90–95 °C bath; 10% NaOH; red litmus'}],
   steps: (r, c) => { const R = E1.rec ? E1.rec(r, c) : {val: {}}, st = [{id: 's', kind: 'do', label: `Put 3 mL of 2% ${r.s === 'suc' ? 'sucrose' : 'starch'} in a labeled tube`}, {id: 'a', kind: 'do', label: r.acid ? 'Add 20 drops of 10% HCl' : 'Add 20 drops of distilled water'},
-      {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath'}, {id: 'h', kind: 'wait', label: 'Heat for 10 minutes', secs: 120, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out of the bath'}];
+      {id: 'in', kind: 'do', label: 'Check that the bath is 90–95 °C, then put the tube in'}, {id: 'h', kind: 'wait', label: 'Heat for 10 minutes', secs: 120, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out of the bath and let it cool'}];
     if (r.acid) for (let k = 1; k <= 16; k++){ st.push({id: 'n' + k, kind: 'pick', label: 'Add 10% NaOH, mix, then touch the rod to red litmus', choices: [['+5 drops, mix, test', 5], ['+1 drop, mix, test', 1], ['Stop adding NaOH', 0]]}); if (R.val['n' + k] == null || R.val['n' + k] === 0) break; }
     return st; },
   look: (r, c, R) => { const d0 = naoh(R), stopped = Object.keys(R.val).some(k => /^n\d+$/.test(k) && R.val[k] === 0), ex0 = d0 - S().needE; if (r.acid && stopped && ex0 < 0) slip('eshort', `E.2: NaOH was stopped at ${d0} drops in the ${r.name.toLowerCase()} tube, while it was still acidic.`); if (r.acid && ex0 >= 3) slip('eover', `E.2: ${ex0} drops of NaOH went past the litmus endpoint in the ${r.name.toLowerCase()} tube.`);
     const d = naoh(R), blue = d >= S().needE, inB = R.done.in && !R.done.out, chips = []; if (R.t.h) chips.push(`heated ${R.t.h / 60} min`);
     if (r.acid && d) chips.push(`${d} drops NaOH`);
     const ly = R.done.s ? [{mL: 3 + (R.done.a ? 1 : 0) + d * .05, c: r.s === 'sta' ? '#f1f1ec' : SOLN, op: .6, cloud: r.s === 'sta' ? .25 : 0, cc: '#fafaf5'}] : [];
-    return {tubes: [{layers: ly, px: 22, label: r.short, inBath: inB, bubbles: inB ? 5 : 0}], bath: {T: 100}, bottles: [['NaOH', '#e2e8f0'], ['HCl', '#e2e8f0']], chips,
-      alt: `${r.name}${inB ? ' in the boiling bath' : ''}. ${chips.join('; ')}.`, extra: r.acid && d ? (K, g) => Bench.litmus(g.xs[0] + g.tw + 40, g.top + 90, blue ? '#4c78d0' : '#d9536f') + K.label(g.xs[0] + g.tw + 40, g.top + 112, 'red litmus', {fs: 9}) : null}; },
+    return {tubes: [{layers: ly, px: 22, label: r.short, inBath: inB, bubbles: inB ? 5 : 0}], bath: {T: BATHT}, bottles: [['NaOH', '#e2e8f0'], ['HCl', '#e2e8f0']], chips,
+      alt: `${r.name}${inB ? ' in the hot water bath' : ''}. ${chips.join('; ')}.`, extra: r.acid && d ? (K, g) => Bench.litmus(g.xs[0] + g.tw + 40, g.top + 90, blue ? '#4c78d0' : '#d9536f') + K.label(g.xs[0] + g.tw + 40, g.top + 112, 'red litmus', {fs: 9}) : null}; },
   ask: (r) => r.acid ? 'How many drops of NaOH did you add, and what did the red litmus do?' : 'What did you do with this tube?', keys: r => r.acid ? [[/\d|drop/i, 'How many drops of NaOH?'], [/litmus|blue|red/i, 'What did the litmus do?']] : [[/heat|water|control|bath|min/i, 'What did you do with it?']],
   choices: r => r.acid ? ['Neutralized: the red litmus turned blue', 'Still acidic: the red litmus stayed red'] : ['No HCl in this tube: nothing to neutralize (control)'],
   want: (r, c, R) => !r.acid ? 'No HCl in this tube: nothing to neutralize (control)' : naoh(R) >= S().needE ? 'Neutralized: the red litmus turned blue' : 'Still acidic: the red litmus stayed red',
@@ -254,12 +264,12 @@ const E3 = Bench.grid({key: 'e3', rows: EROWS, cols: [{id: 'i', name: 'E.3 Iodin
   hint: () => ['Compare the starch + water well with the starch + HCl well.', 'Iodine is read at room temperature. A hot well fades.'],
   why: (r) => { const e = eState(r.id); if (r.s === 'sta' && eHot(r.id)) return 'You tested it hot. Hot starch–iodine color fades, so this well looks more broken down than it is. Let the tube cool, then redo the well.'; if (r.id === 'ah' && e.excess) return 'Careful: your tube had excess NaOH, which destroys the iodine color, so this yellow-brown may be a false negative. A clean result needs NaOH added only to the endpoint.';
     return r.s === 'suc' ? 'Sucrose never gives the starch color, with or without hydrolysis.' : r.acid ? (e.idx >= .5 ? 'Most amylose chains are still long: heat the full 10 minutes to see the color fade.' : 'The acid cut the amylose chains too short to hold iodine: the blue-black faded.') : 'Without a catalyst the starch is unchanged: blue-black.'; }});
-const E4 = Bench.grid({key: 'e4', rows: EROWS, cols: [{id: 'b', name: 'E.4 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent; boiling bath'}],
-  steps: () => [{id: 's', kind: 'do', label: 'Use the same tube from E.2'}, {id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath'}, {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out and look'}],
+const E4 = Bench.grid({key: 'e4', rows: EROWS, cols: [{id: 'b', name: 'E.4 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent; 90–95 °C bath'}],
+  steps: () => [{id: 's', kind: 'do', label: 'Use the same tube from E.2'}, {id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the 90–95 °C water bath'}, {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out and look'}],
   look: (r, c, R) => { benShort(R, 'E.4'); const e = eState(r.id), t = R.t.h || 0, col = benColor(eBen(r.id, t)), tb = benTube(R, 0, r.short, false), heated = t > 0;
     if (R.done.b){ const E = eBen(r.id, t); tb.layers = [{mL: 3.5, c: heated ? BENHEX[col] : BENHEX.blue, op: .8, cloud: heated && col !== 'blue' ? Math.min(.8, E) : 0, cc: BENHEX[col]}]; tb.ppt = heated && E >= .75 ? {mL: .2, c: '#a8401f'} : null; tb.px = 22; if (e.acidLeft && !R.done.in) tb.bubbles = 8; }
     else tb.layers = [{mL: 3.5, c: SOLN, op: .6}];
-    return {tubes: [tb], bath: {T: 100}, bottles: [['Bened.', BENHEX.blue]], chips: [...(t ? [`heated ${t / 60} min`] : []), ...(e.acidLeft && R.done.b ? ['fizzing (CO₂)'] : [])], alt: `Benedict’s test, ${r.name}: ${R.done.b && t ? col : 'not heated yet'}.`}; },
+    return {tubes: [tb], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips: [...(t ? [`heated ${t / 60} min`] : []), ...(e.acidLeft && R.done.b ? ['fizzing (CO₂)'] : [])], alt: `Benedict’s test, ${r.name}: ${R.done.b && t ? col : 'not heated yet'}.`}; },
   ask: () => 'What color is the mixture? Is there a solid?', keys: () => [[/blue|green|yellow|orange|red|brick|color|colou/i, 'What color is it?']],
   choices: () => BEN_CH, want: (r, c, R) => benCall(eBen(r.id, R.t.h || 0)),
   wrong: (r, c, R) => { const w = benCall(eBen(r.id, R.t.h || 0)); return Object.fromEntries(BEN_CH.filter(x => x !== w).map(x => [x, x === BEN_CH[0] ? 'Your tube is no longer clear blue.' : w === BEN_CH[0] ? 'Your tube is still clear blue.' : 'Look at the color again.'])); },
@@ -275,25 +285,25 @@ const E5 = Bench.choiceTable({key: 'e5', rows: EROWS, cols: [{id: 'h', name: 'Di
 function stackGrids(el, list, after){
   let host = el; for (let i = 0; i < list.length; i++){ const [G, head] = list[i], d = document.createElement('div'); if (i === 0){ G.render(el, head); } else { host.appendChild(d); G.render(d, head); host = d; } if (!G.allDone()) return; if (i === 0) host = el; }
   const e = document.createElement('div'); host.appendChild(e); after(e); }
-function renderE(el){ stackGrids(el, [[E1, `<h2>🧪 E. Hydrolysis of sucrose and starch</h2><p class="tip">E.1–E.2: heat all four tubes 10 minutes. Then neutralize only the two HCl tubes with NaOH, stopping as soon as red litmus turns blue (usually about 20 drops).</p>`],
-  [E3, '<h3>E.3 Iodine test</h3>'], [E4, '<h3>E.4 Benedict’s test</h3>']], e => { e.innerHTML = '<h3>Did hydrolysis occur?</h3>' + E5.html() + (E5.done() ? L.nextBtn('f', 'Go to Part F') : ''); E5.wire(e); L.wireGo(e); }); }
+function renderE(el){ stackGrids(el, [[E1, `<h2>🧪 E. Hydrolysis of disaccharides and polysaccharides</h2><p class="tip">At the bench, your group tests sucrose or starch and a neighboring group tests the other. Here you run both. E.1–E.2: heat all four tubes 10 minutes. Then neutralize only the two HCl tubes with NaOH, stopping as soon as red litmus turns blue (usually about 20 drops).</p>`],
+  [E3, '<h3>E.3 Iodine test</h3>'], [E4, '<h3>E.4 Benedict’s test</h3>']], e => { e.innerHTML = '<h3>E.5 Debrief: did hydrolysis occur?</h3>' + E5.html() + (E5.done() ? L.nextBtn('clean', 'Go to clean-up (E.6)') + '<p class="tip">Want more practice? The Extra station tests one more food. It is optional.</p>' : ''); E5.wire(e); L.wireGo(e); }); }
 const eDone = () => E1.allDone() && E3.allDone() && E4.allDone() && E5.done();
 
-/* ======================= F. food ======================= */
-const FCOLS = [{id: 'b', name: 'F.2 Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent; boiling bath'}, {id: 's', name: 'F.3 Seliwanoff’s (1 minute)', short: 'Seliwanoff’s', reagent: 'Seliwanoff’s reagent; boiling bath'}, {id: 'i', name: 'F.4 Iodine', short: 'Iodine', reagent: 'iodine reagent; spot plate'}];
+/* ======================= extra (optional): another food. Part F of the older manual; the Spring 2027 manual tests honey in Parts B–D instead ======================= */
+const FCOLS = [{id: 'b', name: 'Benedict’s', short: 'Benedict’s', reagent: 'Benedict’s reagent; 90–95 °C bath'}, {id: 's', name: 'Seliwanoff’s (1 minute)', short: 'Seliwanoff’s', reagent: 'Seliwanoff’s reagent; 90–95 °C bath'}, {id: 'i', name: 'Iodine', short: 'Iodine', reagent: 'iodine reagent; spot plate'}];
 const fRow = () => [{id: 'food', name: 'Food', short: 'Food'}];
 const fSel = t => { const f = food(), map = {fast: 'fru', slow: f.iod ? 'sta' : 'glu', none: 'wat'}; return selLevel(map[f.sel], t); };
 const F = Bench.grid({key: 'f', rows: fRow(), cols: FCOLS,
   steps: (r, c) => { const prep = [{id: 'p', kind: 'do', label: `Tube ${({b: 1, s: 2, i: 3})[c.id]}: a pea-sized piece (or 10 drops) of the food, plus about 2 mL of water; mix`}];
-    if (c.id === 'b') return [...prep, {id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath'}, {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out and look'}];
-    if (c.id === 's') return [...prep, {id: 'b', kind: 'do', label: 'Cautiously add 2 mL of Seliwanoff’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the boiling-water bath'}, {id: 'h1', kind: 'wait', label: 'Heat for 1 minute', secs: 30, need: 60, doneLabel: 'Take it out at 1 minute'}];
+    if (c.id === 'b') return [...prep, {id: 'b', kind: 'do', label: 'Add 2 mL of Benedict’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the 90–95 °C water bath'}, {id: 'h', kind: 'wait', label: 'Heat for 3–4 minutes', secs: 60, doneLabel: 'Stop heating'}, {id: 'out', kind: 'do', label: 'Take it out and look'}];
+    if (c.id === 's') return [...prep, {id: 'b', kind: 'do', label: 'Cautiously add 2 mL of Seliwanoff’s reagent'}, {id: 'in', kind: 'do', label: 'Put it in the 90–95 °C water bath'}, {id: 'h1', kind: 'wait', label: 'Heat for 1 minute', secs: 30, need: 60, doneLabel: 'Take it out at 1 minute'}];
     return [...prep, {id: 's', kind: 'do', label: 'Put 5 drops of the mixture in a well'}, {id: 'i', kind: 'do', label: 'Add 1 drop of iodine reagent'}]; },
-  look: (r, c, R) => { if (c.id === 'b') benShort(R, 'F.2'); const f = food(), chips = [];
+  look: (r, c, R) => { if (c.id === 'b') benShort(R, 'Extra food'); const f = food(), chips = [];
     if (c.id === 'i'){ const col = R.done.i ? iodColor(f.iod, 1, false) : null; return {tubes: [], extra: spotExtra([{t: f.name, c: col ? IODHEX[col] : R.done.s ? '#f1f1ec' : null}]), bottles: [['I₂/KI', IODHEX['yellow-brown']]], chips: [], alt: `Spot plate well with ${f.name}${col ? ': ' + col : ''}.`}; }
     if (c.id === 'b'){ const tb = benTube(Object.assign({}, R, {done: Object.assign({}, R.done, {s: R.done.p})}), f.red, f.name, false); const t = R.t.h || 0; if (t) chips.push(`heated ${t / 60} min`); if (f.iod && R.done.p) tb.layers = tb.layers.map(l => Object.assign({}, l, {cloud: Math.max(l.cloud || 0, .3)}));
-      return {tubes: [tb], bath: {T: 100}, bottles: [['Bened.', BENHEX.blue]], chips, alt: `Benedict’s test on ${f.name}: ${R.done.b && t ? benColor(benE(f.red, t)) : 'not heated yet'}.`}; }
+      return {tubes: [tb], bath: {T: BATHT}, bottles: [['Bened.', BENHEX.blue]], chips, alt: `Benedict’s test on ${f.name}: ${R.done.b && t ? benColor(benE(f.red, t)) : 'not heated yet'}.`}; }
     const t = R.t.h1 || 0, v = fSel(t); if (t) chips.push(`${+(t / 60).toFixed(1)} min: ${selColor(v)}`);
-    return {tubes: [{layers: R.done.p ? [{mL: R.done.b ? 4 : 2, c: R.done.b ? SELHEX[selColor(v)] : '#f1f1ec', op: .75, cloud: f.iod ? .3 : 0, cc: '#fafaf5'}] : [], px: 22, label: f.name, inBath: R.done.in && !R.done.h1, bubbles: R.done.in && !R.done.h1 ? 5 : 0}], bath: {T: 100}, bottles: [['Seliw.', '#f4f6f8']], chips, alt: `Seliwanoff’s test on ${f.name}: ${t ? selColor(v) : 'not heated yet'}.`}; },
+    return {tubes: [{layers: R.done.p ? [{mL: R.done.b ? 4 : 2, c: R.done.b ? SELHEX[selColor(v)] : '#f1f1ec', op: .75, cloud: f.iod ? .3 : 0, cc: '#fafaf5'}] : [], px: 22, label: f.name, inBath: R.done.in && !R.done.h1, bubbles: R.done.in && !R.done.h1 ? 5 : 0}], bath: {T: BATHT}, bottles: [['Seliw.', '#f4f6f8']], chips, alt: `Seliwanoff’s test on ${f.name}: ${t ? selColor(v) : 'not heated yet'}.`}; },
   ask: (r, c) => c.id === 's' ? 'What color is it after 1 minute?' : 'What color do you see?', keys: () => [[/blue|green|yellow|orange|red|brick|brown|black|purple|pink|colorless|clear|color|colou/i, 'What color do you see?']],
   choices: (r, c) => c.id === 'b' ? BEN_CH : c.id === 's' ? ['Deep red by 1 minute (+)', 'Light pink (slow)', 'Colorless (–)'] : IOD_CH.filter((x, i) => i !== 1),
   want: (r, c, R) => { const f = food(); if (c.id === 'b') return benCall(benE(f.red, R.t.h || 0)); if (c.id === 's'){ const col = selColor(fSel(R.t.h1 || 0)); return col === 'deep red' ? 'Deep red by 1 minute (+)' : col === 'light pink' ? 'Light pink (slow)' : 'Colorless (–)'; } return iodCall(iodColor(f.iod, 1, false)); },
@@ -307,42 +317,47 @@ const FC = Bench.choiceTable({key: 'fc', rows: [{id: 'c', name: 'Carbohydrate(s)
       [FOOD_CH[3]]: !red ? 'Your Benedict’s test was not strongly positive.' : 'Your Seliwanoff’s test turned red fast, so a ketose (fructose) is present.',
       [FOOD_CH[4]]: 'Your iodine test was not blue-black, so there is no starch.',
       [FOOD_CH[5]]: 'At least one of your tests was positive.'}; }}]});
-function renderF(el){ F.render(el, `<h2>🍯 F. Testing a food: ${esc(food().name)}</h2><p class="tip">The food is a lab material now: never taste it.</p>`);
-  if (F.allDone()){ const d = document.createElement('div'); d.innerHTML = FC.html() + L.discHTML(sub([1])) + (fDone() ? L.nextBtn('clean', 'Clean up') : ''); el.appendChild(d); FC.wire(d); L.wireDisc(d, QW, () => {}); L.wireGo(d); } }
-const fDone = () => F.allDone() && FC.done() && L.discDone(sub([1]));
+function renderF(el){ F.render(el, `<h2>🍎 Extra (optional): test another food, ${esc(food().name.toLowerCase())}</h2><p class="tip">This is not in the manual, and your report does not need it. The food is a lab material now: never taste it.</p>`);
+  if (F.allDone()){ const d = document.createElement('div'); d.innerHTML = FC.html() + L.discHTML(sub([5])) + (fDone() ? L.nextBtn('clean', 'Clean up') : ''); el.appendChild(d); FC.wire(d); L.wireDisc(d, QW, () => {}); L.wireGo(d); } }
+const fDone = () => F.allDone() && FC.done() && L.discDone(sub([5]));
+const fUsed = () => F.pairs().some(([r, c]) => F.rec(r, c).at > 0);
 
 /* ======================= clean-up ======================= */
-const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'aq', 'solid', 'trash', 'drain'], items: [
-  {id: 'fe', q: 'The contents of your fermentation tube (yeast and sugar solution)', want: 'aq', because: 'sugar and yeast are dissolved in water, and only plain water goes down the drain.', why: {drain: 'Only plain water goes down the drain. This tube has sugar and yeast dissolved in it.', non: 'There is no organic solvent here: sugar and yeast in water go to aqueous waste.'}},
-  {id: 'sp', q: 'The spot plates from every iodine test (D, E.3, F.4) and their acetone rinse', want: 'hal', because: 'they hold iodine (I₂).'},
-  {id: 'be', q: 'All Benedict’s tubes (B, E.4, F.2) and their water rinses', want: 'aq', because: 'copper and sugars dissolved in water; never down the drain.', why: {non: 'The manual sends Benedict’s tubes to aqueous waste (dissolved copper and sugars in water).', drain: 'Copper is toxic to aquatic life: never down the drain.'}},
-  {id: 'se', q: 'All Seliwanoff’s tubes (C, F.3) and their water rinses', want: 'non', because: 'resorcinol is an organic reagent (with HCl).', why: {aq: 'Resorcinol is organic, so these go in non-halogenated organic waste.'}},
-  {id: 'tr', q: 'Used litmus paper and leftover solid food', want: 'trash'}]});
-function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Rinse each tube with a little water into the same container as its contents. Leftover carbohydrate solutions go in aqueous waste, like the tubes below.</p>${WST.html()}${WST.done() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; WST.wire(el, rer); }
+Bench.BINS.bench = 'Bench waste beaker (hood)';
+const WST = Bench.waste({key: 'w', bins: ['hal', 'non', 'bench', 'aq', 'solid', 'trash', 'drain'], items: [
+  {id: 'fe', q: 'The contents of the fermentation tubes (Part A) and leftover carbohydrate solutions', want: 'drain', because: 'the manual sends these down the drain, with plenty of water.', why: Object.fromEntries(['aq', 'non', 'hal', 'solid', 'trash', 'bench'].map(b => [b, 'These hold only yeast, sugar or starch in water, with no test reagent. Check the Waste Instructions.']))},
+  {id: 'sp', q: 'Every iodine test (D.2 and E.3), with the water rinse from the spot plates', want: 'hal', because: 'they hold iodine (I₂).', why: {drain: 'These hold iodine (I₂): never down the drain.', bench: 'The bench waste beaker is only for the Benedict’s and Seliwanoff’s tubes. These hold iodine.'}},
+  {id: 'be', q: 'The cooled Benedict’s tubes (B.3 and E.4)', want: 'bench', because: 'they go into the open beaker first, before any Seliwanoff’s tube.', why: {non: 'Not straight into the container: these make CO₂ gas when they meet the Seliwanoff’s tubes, and the gas could burst it.', aq: 'The manual collects Benedict’s tubes in the open beaker with the Seliwanoff’s tubes.', drain: 'Copper is toxic to aquatic life: never down the drain.'}},
+  {id: 'se', q: 'The cooled Seliwanoff’s tubes (C.3)', want: 'bench', because: 'add them slowly, one at a time, after the Benedict’s tubes, and let the bubbling stop.', why: {non: 'Not straight into the container: the acid makes CO₂ gas with the Benedict’s tubes, and the gas could burst it.', aq: 'Resorcinol is an organic compound. These start in the open beaker with the Benedict’s tubes.', drain: 'Resorcinol and HCl: never down the drain.'}},
+  {id: 'bb', q: 'The bench waste beaker, after all bubbling has stopped (E.6)', want: 'non', because: 'it holds organic compounds (sugars and resorcinol).', why: {aq: 'It holds organic compounds (sugars and resorcinol), so it is organic waste.', drain: 'It holds copper and resorcinol: never down the drain.', bench: 'It is already in the beaker. Where does the beaker go at the end?'}},
+  {id: 'tr', q: 'Used litmus paper and gloves', want: 'trash', why: {drain: 'Paper and gloves never go in the sink.'}}]});
+const E6 = Bench.choiceTable({key: 'e6', rows: [{id: 'o', name: 'E.6 Which tubes go into the open 1-L beaker first?'}, {id: 'l', name: 'E.6 The bubbling has stopped, and blue litmus paper stays blue in the beaker. What do you do?'}], cols: [{id: 'a', name: 'Your answer',
+  choice: r => r.id === 'o' ? ['Benedict’s first, then Seliwanoff’s slowly, one at a time', 'Seliwanoff’s first, then all of the Benedict’s at once', 'Both at the same time, quickly'] : ['Slowly add 10% HCl until blue litmus turns red', 'Add 10% NaOH until the bubbling starts again', 'Pour it into the container as it is'],
+  want: r => r.id === 'o' ? 'Benedict’s first, then Seliwanoff’s slowly, one at a time' : 'Slowly add 10% HCl until blue litmus turns red',
+  hints: r => [r.id === 'o' ? 'The acid makes CO₂ from the carbonate. You want the gas to come off a little at a time.' : 'Blue litmus turns red only in acid. Leftover carbonate could still make gas later.'],
+  why: r => r.id === 'o' ? {'Seliwanoff’s first, then all of the Benedict’s at once': 'That makes a lot of CO₂ at once, and it can foam over.', 'Both at the same time, quickly': 'That makes a lot of CO₂ at once, and it can foam over.'}
+    : {'Add 10% NaOH until the bubbling starts again': 'Base does not make CO₂ from carbonate. Acid does.', 'Pour it into the container as it is': 'Carbonate is still left, so gas could form later inside the closed container.'}}]});
+const cleanDone = () => WST.done() && E6.done();
+function renderClean(el){ el.innerHTML = `<h2>🧽 Clean-up and waste</h2><p class="tip">Work in the fume hood, and let all tubes cool first. The Benedict’s and Seliwanoff’s reagents make CO₂ gas when they mix.</p>${E6.html()}${WST.html()}${cleanDone() ? fb('✅ Bench clean.', 'good') + L.nextBtn('qs', 'Go to the questions') : ''}`; E6.wire(el); WST.wire(el, rer); }
 
 /* ======================= questions ======================= */
 const QW = [
-  {t: 'D.3', q: () => `Explain how your results identify Unknown ${S().unk.num} and rule out the other carbohydrates.`, hint: 'Go test by test: which carbohydrates does each result leave?', ideas: [['fermentation', /ferment|gas|yeast/i], ['Benedict’s', /benedict/i], ['Seliwanoff’s', /seliwanoff/i], ['iodine', /iodine/i]],
+  {t: 'D.3', q: 'What does your match suggest that honey contains?', hint: 'What does each positive test detect?', ideas: [['the sugar it matches', /fructose/i], ['fast red means a ketose', /ketose|seliwanoff|red|fast/i], ['a reducing sugar', /reduc|benedict/i]],
+    sample: 'Honey matches fructose in all three tests. Benedict’s was brick red, so honey has a reducing sugar. Seliwanoff’s was deep red by 1 minute, so it has a ketose. This suggests that honey contains fructose. These tests cannot rule out glucose too, because the fast red hides its slow pink.'},
+  {t: 'D.4', q: () => `Explain how your results identify Unknown ${S().unk.num} and rule out the other carbohydrates.`, hint: 'Go test by test: which carbohydrates does each result leave?', ideas: [['fermentation', /ferment|gas|yeast/i], ['Benedict’s', /benedict/i], ['Seliwanoff’s', /seliwanoff/i], ['iodine', /iodine/i]],
     sample: 'Fermentation was positive, so it is glucose, fructose or sucrose. Benedict’s was positive, so it is not sucrose. Seliwanoff’s was slow pink, so it is not a ketose. That rules out fructose. The iodine test was negative, so it is not starch. Only glucose fits all four results.'},
-  {t: 'F', q: 'Explain which carbohydrate(s) your food may contain, using your three results.', hint: 'Name each test, your result, and what it means.', ideas: [['Benedict’s result', /benedict|reduc/i], ['Seliwanoff’s result', /seliwanoff|ketose|fructose|red|pink/i], ['iodine result', /iodine|starch/i]], sample: 'Benedict’s turned brick red, so the food has reducing sugars. Seliwanoff’s turned deep red within 1 minute. So it has fructose or sucrose. The iodine stayed yellow-brown, so there is no starch.'},
-  {t: 'Q.1', q: 'From your results in Part A, which sugars give a positive fermentation test? Explain why lactose does not.', hint: 'Which tubes had gas? What enzyme does yeast lack?', ideas: [['glucose, fructose, sucrose', /glucose|fructose|sucrose/i], ['yeast lacks the enzyme for lactose', /enzyme|lactase|cannot|can't|split|break/i]], sample: 'Glucose, fructose and sucrose gave gas. Lactose did not. Yeast does not have the enzyme that splits lactose into galactose and glucose. Yeast also ferments galactose very slowly.'},
-  {t: 'Q.2', q: 'From your results in Part B, list the sugars that are reducing sugars and those that are not.', hint: 'Positive Benedict’s = reducing.', ideas: [['reducing: glucose, fructose, lactose', /glucose|fructose|lactose/i], ['nonreducing: sucrose (starch little)', /sucrose/i]], sample: 'Reducing sugars: glucose, fructose and lactose. Nonreducing: sucrose. Starch gave little or no color.'},
-  {t: 'Q.3', q: 'From your results in Part C, which sugars contain a ketose or a ketose unit? Explain the result for sucrose.', hint: 'Which turned deep red within a minute?', ideas: [['fructose and sucrose', /fructose/i], ['sucrose has a fructose unit released by the acid', /hydroly|split|acid|unit|fructose/i]], sample: 'Fructose and sucrose turned red quickly. Sucrose is not a ketose. But the hot HCl in the reagent hydrolyzes it into glucose and fructose. The fructose gives the fast red color.'},
-  {t: 'Q.4', q: 'From your results in Part D, which carbohydrates give a blue-black color in the iodine test? Why do the other samples not give this color?', hint: 'Iodine fits inside the amylose helix.', ideas: [['starch', /starch|amylose/i], ['helix / too small', /helix|coil|small|short/i]], sample: 'Only starch gave blue-black. Iodine fits inside the coiled amylose chains. Mono- and disaccharides are too small to form a coil. So they stay the yellow-brown color of the reagent.'},
-  {t: 'Q.6', q: 'How do the iodine test results in Part E (E.3) show that hydrolysis of starch occurred? Why does the starch tube heated with water give a different result?', hint: 'Compare the two starch wells.', ideas: [['the color faded with HCl', /fad|less|red|brown|yellow|lighter|gone/i], ['chains cut too short', /short|chain|broken|hydroly|cut/i], ['water: no catalyst', /catalyst|no acid|without|water/i]], sample: 'The starch heated with HCl was no longer blue-black. The acid cut the amylose chains into pieces too short to hold iodine. The tube heated with water had no catalyst. So its starch stayed whole and was still blue-black.'},
-  {t: 'Q.7', q: 'How do the Benedict’s test results in Part E (E.4) show that hydrolysis of sucrose and starch occurred? Why do the tubes heated with water give different results?', hint: 'What do the hydrolysis products have that sucrose and starch do not?', ideas: [['HCl tubes turned positive', /positive|orange|red|green|yellow|color/i], ['products are reducing sugars', /reducing|glucose|fructose|maltose/i], ['water: no catalyst', /catalyst|no acid|without|water/i]], sample: 'After heating with HCl, both tubes gave a positive Benedict’s test. Hydrolysis released reducing sugars. Sucrose gave glucose and fructose. Starch gave maltose and glucose. The water tubes had no catalyst, so they stayed blue.'}];
+  {t: 'Q.1', q: 'A hygienist recommends gum sweetened with xylitol, which mouth bacteria cannot ferment well, instead of gum sweetened with sucrose. Use what you learned about fermentation to explain how this protects the teeth.', hint: 'What do mouth bacteria release when they ferment a sugar?', ideas: [['bacteria ferment sucrose', /sucrose|sugar/i], ['fermentation in the mouth releases acid', /acid/i], ['acid causes cavities', /cavit|decay|enamel|tooth|teeth/i]],
+    sample: 'Mouth bacteria use sucrose as food. They ferment it and release acid, and the acid causes cavities. They cannot ferment xylitol well, so they release much less acid. Less acid means fewer cavities.'},
+  {t: 'Q.2', q: 'Lactose-free milk is made by adding an enzyme that hydrolyzes lactose to glucose and galactose. Compare regular milk with lactose-free milk: what would the yeast fermentation test show for each?', hint: 'Which of these sugars gave gas in Part A?', ideas: [['regular milk: no gas', /no gas|negative|not ferment|cannot|can.t|no co/i], ['lactose-free milk: gas', /gas|positive|co2|co₂|bubble/i], ['glucose is fermented', /glucose/i]],
+    sample: 'Regular milk has lactose. Yeast cannot split lactose, so there is no gas and the test is negative. Lactose-free milk has glucose and galactose. Yeast ferments the glucose, so CO₂ gas collects and the test is positive.'},
+  {t: 'Q.3', q: 'You chew a plain cracker for several minutes, and it begins to taste sweet. What is happening to the starch? Predict how the iodine test and Benedict’s test would change from the first bite to the end.', hint: 'Saliva has the enzyme amylase. Which test shows long chains, and which shows small sugars?', ideas: [['starch is hydrolyzed to small sugars', /hydroly|amylase|broken|break|split|smaller|maltose|glucose/i], ['iodine: blue-black fades', /blue-black|blue black|iodine.*(fade|yellow|brown|negative|less|lighter)|fade/i], ['Benedict’s becomes positive', /benedict.*(positive|green|yellow|orange|red)|reducing/i]],
+    sample: 'Amylase in saliva hydrolyzes the starch to shorter chains and then small sugars, which taste sweet. At the first bite, iodine turns blue-black and Benedict’s stays mostly blue. By the end, the iodine color fades toward yellow-brown because the long coiled chains are gone. Benedict’s turns green to brick red because reducing sugars have formed.'},
+  {t: 'Extra food', q: 'Explain which carbohydrate(s) your food may contain, using your three results.', hint: 'Name each test, your result, and what it means.', ideas: [['Benedict’s result', /benedict|reduc/i], ['Seliwanoff’s result', /seliwanoff|ketose|fructose|red|pink/i], ['iodine result', /iodine|starch/i]], sample: 'Benedict’s turned brick red, so the food has reducing sugars. Seliwanoff’s turned deep red within 1 minute. So it has fructose or sucrose. The iodine stayed yellow-brown, so there is no starch.'}];
 QW.forEach(q => { if (typeof q.q === 'function') Object.defineProperty(q, 'q', {get: q.q.bind(q)}); });
 function sub(ids){ const a = new Array(QW.length); ids.forEach(i => { a[i] = QW[i]; }); return a; }
-const Q5 = Bench.choiceTable({key: 'q5', rows: [{id: 'a', name: 'Q.5a Reddish-orange solid with Benedict’s; deep red with Seliwanoff’s within 1 minute'}, {id: 'b', name: 'Q.5b Benedict’s color change; light pink with Seliwanoff’s only after 5 minutes; no gas in fermentation'}, {id: 'c', name: 'Q.5c No change with Benedict’s; no Seliwanoff’s color at 1 min (faint pink at most after 5 min); blue-black with iodine'}],
-  cols: [{id: 'a', name: 'Type of carbohydrate', choice: ['A ketose such as fructose', 'Sucrose', 'Glucose', 'Lactose (or galactose)', 'Starch (amylose)'], want: r => ({a: 'A ketose such as fructose', b: 'Lactose (or galactose)', c: 'Starch (amylose)'})[r.id],
-    hints: r => [({a: 'Reducing AND fast Seliwanoff’s.', b: 'Reducing, an aldose (slow), but yeast cannot ferment it.', c: 'Only one test is positive: the iodine test.'})[r.id]],
-    why: r => ({a: {Sucrose: 'Sucrose is not reducing: Benedict’s stays blue.', Glucose: 'Glucose is an aldose: slow in Seliwanoff’s.'}, b: {Glucose: 'Glucose ferments.', 'A ketose such as fructose': 'A ketose turns red fast.'}, c: {Sucrose: 'Sucrose does not give a blue-black iodine color.'}})[r.id]}]});
-const Q8R = [['glu', 'Glucose', '+', '+', '–', '–'], ['fru', 'Fructose', '+', '+', '+', '–'], ['gal', 'Galactose', '–', '+', '–', '–'], ['suc', 'Sucrose', '+', '–', '+', '–'], ['lac', 'Lactose', '–', '+', '–', '–'], ['mal', 'Maltose', '+', '+', '–', '–'], ['amy', 'Amylose', '–', '–', '–', '+'], ['amp', 'Amylopectin', '–', '–', '–', '+']];
-const Q8 = Bench.choiceTable({key: 'q8', rows: Q8R.map(([id, name]) => ({id, name})), cols: ['Fermentation', 'Benedict’s', 'Seliwanoff’s (1 min)', 'Iodine'].map((n, j) => ({id: 't' + j, name: n, choice: ['+', '–'], want: r => Q8R.find(x => x[0] === r.id)[2 + j],
-  hints: r => [['Yeast ferments glucose, fructose, sucrose and maltose; not lactose, galactose or starch.', 'Reducing = a ring that can open (free hemiacetal –OH).', 'Only ketoses (or sucrose, which contains fructose) are red in 1 minute.', 'Coiled polysaccharides: amylose blue-black, amylopectin red-purple.'][j]]}))});
-function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([2, 3, 4, 5]))}${Q5.html()}${L.discHTML(sub([6, 7]))}<h3>Q.8 Predict each test (+ or –)</h3>${Q8.html()}<div id="qnext">${qsDone() && eDone() && fDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
-  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() && eDone() && fDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); L.wireGo(el); Q5.wire(el); Q8.wire(el); }
-const qsDone = () => L.discDone(sub([2, 3, 4, 5, 6, 7])) && Q5.done() && Q8.done();
+function renderQs(el){ el.innerHTML = `<h2>❓ Questions and problems</h2>${L.discHTML(sub([2, 3, 4]))}<div id="qnext">${qsDone() && eDone() && cleanDone() ? L.nextBtn('det', 'Go to Lab detective') : ''}</div>`;
+  L.wireDisc(el, QW, () => { const n = $('qnext'); if (n){ n.innerHTML = qsDone() && eDone() && cleanDone() ? L.nextBtn('det', 'Go to Lab detective') : ''; L.wireGo(n); } }); L.wireGo(el); }
+const qsDone = () => L.discDone(sub([2, 3, 4]));
 
 /* ======================= lab detective ======================= */
 /* what the simulation really had in each tube, how the student's calls went, and the technique slips it recorded (never changes grades) */
@@ -353,7 +368,7 @@ function callTxt(k){ const c = L.S.calc, n = c.tries[k] || 0, f = DET().first[k]
 /* what a careful test shows for one carbohydrate id */
 const careful = id => ({f: fermCall(gasPocket(id, 5400, false, false)), b: benCall(benE(CARB[id].red, 210)), s: selCall(id, 60, 300), i: iodCall(iodColor(CARB[id].iod, 1, false))});
 function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), u = S().unk, cell = (g, rid, cid, truth) => g.pairs().some(([r, c]) => r.id === rid && c.id === cid) ? `${esc(truth)}<br><small>${callTxt(K(g, rid, cid))}</small>` : '—';
-  const tAD = TW('Parts A to D tubes', ['Sample', 'A. Fermentation', 'B. Benedict’s', 'C. Seliwanoff’s', 'D. Iodine'], ['glu', 'fru', 'suc', 'lac', 'sta', 'wat', 'unk'].map(rid => { const id = rid === 'unk' ? u.id : rid, T = careful(id);
+  const tAD = TW('Parts A to D tubes', ['Sample', 'A. Fermentation', 'B. Benedict’s', 'C. Seliwanoff’s', 'D. Iodine'], ['glu', 'fru', 'suc', 'lac', 'sta', 'hon', 'wat', 'unk'].map(rid => { const id = rid === 'unk' ? u.id : rid, T = careful(id);
     return [`<b>${rid === 'unk' ? `Unknown ${u.num}<br>(really ${CARB[id].name.toLowerCase()})` : esc(CARB[id].name)}</b>`, cell(A, rid, 'f', T.f), cell(B, rid, 'ben', T.b), cell(C, rid, 'sel', T.s), cell(D, rid, 'iod', T.i)]; }));
   const T = careful(u.id), cnt = n => ID_CH.filter(x => n.includes(x)).length;
   const ev = `<p><b>Unknown ${u.num} was ${esc(CARB[u.id].name.toLowerCase())}.</b> A careful run gives: fermentation “${esc(T.f)}”, Benedict’s “${esc(T.b)}”, Seliwanoff’s “${esc(T.s)}”, iodine “${esc(T.i)}”. ${CARB[u.id].name} is the only one of the five that fits all four. Your identification: ${callTxt(UID.kid({id: 'id'}, {id: 'a'}))}.</p>`;
@@ -361,15 +376,15 @@ function detHTML(){ const K = (g, rid, cid) => g.kid({id: rid}, {id: cid}), u = 
   const tE = TW('Part E tubes', ['Tube', 'What really happened', 'E.3 Iodine', 'E.4 Benedict’s'], EROWS.map(r => { const e = eState(r.id), R = E1R(r.id), d = naoh(R);
     return [`<b>${esc(r.name)}</b>`, `Heated ${+(e.t / 60).toFixed(1)} min (manual: 10).${r.s === 'sta' ? ` Amylose left: ${Math.round(e.idx * 100)} %.` : ''}${r.acid ? ` Your tube needed ${need} drops of NaOH to reach the litmus endpoint; you added ${d}${e.excess ? ' (too much base: it wipes out the iodine color)' : e.acidLeft ? ' (still acidic: Benedict’s cannot work)' : ''}.` : ' Control: no acid, no change.'}`,
       callTxt(K(E3, r.id, 'i')), callTxt(K(E4, r.id, 'b'))]; }));
-  const f = food(), tF = `<p><b>Your food, ${esc(f.name.toLowerCase())}:</b> ${esc(f.want)}. Benedict’s ${callTxt(K(F, 'food', 'b'))}; Seliwanoff’s ${callTxt(K(F, 'food', 's'))}; iodine ${callTxt(K(F, 'food', 'i'))}; conclusion ${callTxt(FC.kid({id: 'c'}, {id: 'a'}))}.</p>`;
+  const f = food(), tF = !fUsed() ? '' : `<h3>Extra food</h3><p><b>Your food, ${esc(f.name.toLowerCase())}:</b> ${esc(f.want)}. Benedict’s ${callTxt(K(F, 'food', 'b'))}; Seliwanoff’s ${callTxt(K(F, 'food', 's'))}; iodine ${callTxt(K(F, 'food', 'i'))}; conclusion ${callTxt(FC.kid({id: 'c'}, {id: 'a'}))}.</p>`;
   const sl = Object.values(DET().slip), grid = new Set([A, B, C, D, E1, E3, E4, F].flatMap(g => g.pairs().map(([r, c]) => g.kid(r, c))));
   const miss = Object.keys(L.cfg.calc).filter(k => !grid.has(k) && (L.S.calc.tries[k] || L.S.calc.as[k]));
-  return `<h3>Parts A–D: every tube and well</h3>${tAD}<p class="tip">Each cell shows what a careful test on that sample gives, then how your call went. Seliwanoff’s on starch: about two thirds of A students (FA22–FA25) saw a slow light pink or peach, like glucose, because the hot acid splits a little starch; the rest saw no change. Either way the iodine test is what picks out starch.</p><h3>D.3 Your unknown</h3>${ev}<h3>Part E: hydrolysis</h3>${tE}<h3>Part F: food</h3>${tF}
+  return `<h3>Parts A–D: every tube and well</h3>${tAD}<p class="tip">Each cell shows what a careful test on that sample gives, then how your call went. Seliwanoff’s on starch: about two thirds of A students (FA22–FA25) saw a slow light pink or peach, like glucose, because the hot acid splits a little starch; the rest saw no change. Either way the iodine test is what picks out starch.</p><h3>D.4 Your unknown</h3>${ev}<h3>Part E: hydrolysis</h3>${tE}${tF}
    <h3>Slips the lab recorded</h3>${sl.length ? `<ul>${sl.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tip">A slip stays on this list even if you redid the tube: it is what to watch for at the real bench.</p>` : '<p>None. Every tube was run the way the manual says.</p>'}
    <h3>Other answers you missed at first</h3>${miss.length ? `<ul>${miss.map(k => `<li>${esc(L.cfg.calc[k].lab)}: ${callTxt(k)}; right answer “${esc(L.cfg.calc[k].want())}”.</li>`).join('')}</ul>` : '<p>Every other answer was right on the first try.</p>'}`; }
 function techList(){ const d = DET().slip, W = (S().waste || {}).w || {miss: {}}, out = [], chk = (ok, g, b) => out.push([!!ok, ok ? g : b, g]);
   chk(!d.air, 'Fermentation arm filled with no air bubble', 'Air left in the fermentation arm');
-  chk(!d.boil, 'Fermentation tube kept at about 37 °C', 'Fermentation tube put in the boiling bath');
+  chk(!d.boil, 'Fermentation tube kept in the shared class bath', 'Fermentation tube put in the 90–95 °C bath');
   chk(!d.bshort, 'Benedict’s tubes heated 3–4 minutes', 'A Benedict’s tube was heated too briefly');
   chk(!d.iod10, 'One drop of iodine reagent per well', 'Too much iodine reagent in a well');
   chk(!d.eshort, 'Acid tubes neutralized to the litmus endpoint', 'NaOH stopped while a tube was still acidic');
@@ -384,48 +399,52 @@ function renderDet(el){ S().detSeen = true; save();
 const sec = (t, h) => `<section><h2>${t}</h2>${h}</section>`;
 function dataHTML(){ const u = S().unk.num;
   return L.reportHeader('Data') + sec('A. Fermentation (Unknown ' + u + ')', A.table()) + sec('B. Benedict’s test', B.table()) + sec('C. Seliwanoff’s test', C.table()) + sec('D. Iodine test', D.table())
-  + sec('D.3 Unknown ' + u, UNK.table() + UID.table()) + sec('E. Hydrolysis', E1.table() + `<p>Drops of NaOH: sucrose + HCl ${naoh(E1.rec(erow('sh'), {id: 'p'}))}, starch + HCl ${naoh(E1.rec(erow('ah'), {id: 'p'}))}.</p>` + E3.table() + E4.table() + E5.table())
-  + sec('F. Food: ' + esc(food().name), F.table() + FC.table()) + sec('Clean-up', `<p>${WST.done() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>`); }
-function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(QW, 'Written answers') + sec('Q.5', Q5.table()) + sec('Q.8 Predictions', Q8.table()) + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
+  + sec('D.3 Food sample: honey', HON.table()) + sec('D.4 Unknown ' + u, UNK.table() + UID.table()) + sec('E. Hydrolysis', E1.table() + `<p>Drops of NaOH: sucrose + HCl ${naoh(E1.rec(erow('sh'), {id: 'p'}))}, starch + HCl ${naoh(E1.rec(erow('ah'), {id: 'p'}))}.</p>` + E3.table() + E4.table() + E5.table())
+  + (fUsed() ? sec('Extra (optional) food: ' + esc(food().name), F.table() + FC.table()) : '') + sec('Clean-up', `<p>${cleanDone() ? 'Done.' : 'Not finished.'} ${esc(S().notes.join(' '))}</p>` + E6.table()); }
+function calcHTML(){ return L.reportHeader('Questions') + L.answersHTML(fUsed() ? QW : QW.slice(0, 5), 'Written answers') + sec('Technique summary', techHTML()) + sec('Lab detective', detHTML()); }
 
-L.start({id: 'e08', code: 'Exp 8', title: 'Tests for Carbohydrates', key: 'chem3b.e08.v1', source: 'CHEM 3B Laboratory Manual',
-  blurb: 'Run the fermentation, Benedict’s, Seliwanoff’s and iodine tests, identify an unknown carbohydrate, follow the hydrolysis of sucrose and starch, and test a food.', fresh,
-  calc: trackFirst(Object.assign({}, SAF.calc, A.calc, B.calc, C.calc, D.calc, UNK.calc, UID.calc, E1.calc, E3.calc, E4.calc, E5.calc, F.calc, FC.calc, Q5.calc, Q8.calc)),
+/* work saved before the Spring 2027 manual: written answers move with their question, and boxes whose answer changed open again */
+(() => { const K = 'chem3b.e08.v1', map = {0: 1, 1: 5}, drop = /^(saf_ben|saf_iod|a_unk$)/; try { const j = JSON.parse(localStorage.getItem(K)); if (!j || j.qv) return;
+  ['ans', 'ansAssist', 'ideaHint'].forEach(p => { const o = j[p] || [], n = []; Object.entries(map).forEach(([a, b]) => { if (o[a] != null) n[b] = o[a]; }); j[p] = n; });
+  Object.values(j.calc || {}).forEach(o => Object.keys(o || {}).forEach(k => { if (drop.test(k)) delete o[k]; })); delete j.waste; j.sent = null; j.qv = 27; localStorage.setItem(K, JSON.stringify(j)); } catch (e) {} })();
+L.start({id: 'e08', code: 'Exp 7', title: 'Tests for Carbohydrates', key: 'chem3b.e08.v1', source: 'CHEM 3B Laboratory Manual',
+  blurb: 'Run the fermentation, Benedict’s, Seliwanoff’s and iodine tests, find which known sample honey matches, identify an unknown carbohydrate, and follow the hydrolysis of sucrose and starch.', fresh,
+  calc: trackFirst(Object.assign({}, SAF.calc, A.calc, B.calc, C.calc, D.calc, HON.calc, UNK.calc, UID.calc, E1.calc, E3.calc, E4.calc, E5.calc, F.calc, FC.calc, E6.calc)),
   stations: [
     {id: 'intro', title: 'Intro and safety', short: 'Safety check', done: () => SAF.done(), open: () => true, render: renderIntro},
     {id: 'a', title: 'A. Fermentation', short: 'Yeast + sugar', done: () => A.allDone(), open: () => SAF.done(), render: renderA},
-    {id: 'b', title: 'B. Benedict’s', short: 'Reducing sugars', done: () => B.allDone(), open: () => SAF.done(), render: el => { B.render(el, `<h2>🔵 B. Benedict’s test for reducing sugars</h2><p class="tip">10 drops of each + 2 mL Benedict’s, then 3–4 minutes in the boiling bath. The water tube shows a negative.</p>`); }},
+    {id: 'b', title: 'B. Benedict’s', short: 'Reducing sugars', done: () => B.allDone(), open: () => SAF.done(), render: el => { B.render(el, `<h2>🔵 B. Benedict’s test for reducing sugars</h2><p class="tip">10 drops of each + 2 mL Benedict’s, then 3–4 minutes in the 90–95 °C bath. Heat these before the Part C tubes, so the bath is not crowded. The water tube shows a negative.</p>`); }},
     {id: 'c', title: 'C. Seliwanoff’s', short: 'Ketoses', done: () => C.allDone(), open: () => SAF.done(), render: el => { C.render(el, `<h2>🔴 C. Seliwanoff’s test for ketoses</h2><p class="tip">Gloves on. Read each tube at 1 minute and again at 5 minutes, then classify it as fast, slow, or none.</p>`); }},
     {id: 'd', title: 'D. Iodine', short: 'Starch', done: () => D.allDone(), open: () => SAF.done(), render: el => { D.render(el, `<h2>⚫ D. Iodine test for polysaccharides</h2><p class="tip">Spot plate at room temperature: 5 drops of each sample, then iodine reagent.</p>`); }},
-    {id: 'u', title: 'D.3 Unknown', short: 'Identify it', done: uDone, open: () => A.allDone() && B.allDone() && C.allDone() && D.allDone(), render: renderU},
+    {id: 'u', title: 'D.3–D.4 Honey, unknown', short: 'Identify them', done: uDone, open: () => A.allDone() && B.allDone() && C.allDone() && D.allDone(), render: renderU},
     {id: 'e', title: 'E. Hydrolysis', short: 'Sucrose, starch', done: eDone, open: () => SAF.done(), render: renderE},
-    {id: 'f', title: 'F. Food', short: 'Test a food', done: fDone, open: () => SAF.done(), render: renderF},
-    {id: 'clean', title: 'Clean-up', short: 'Waste', done: () => WST.done(), open: () => uDone() && eDone() && fDone(), render: renderClean},
-    {id: 'qs', title: 'Questions', short: 'Q.1–Q.8', done: qsDone, open: () => uDone(), render: renderQs},
-    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && eDone() && fDone(), render: renderDet},
-    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'c', 'd', 'u', 'e', 'f', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
-  howto: '<li>Do the safety check, then start Part A first: the fermentation tubes need time. Parts B–F can go in any order; D.3 opens when A–D are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
-  report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown ${S().unk.num}: ${L.S.calc.v[UID.kid({id: 'id'}, {id: 'a'})] || '?'} (actual ${CARB[S().unk.id].name}); food ${food().name}`,
+    {id: 'f', title: 'Extra: food', short: 'Optional', done: fDone, open: () => SAF.done(), render: renderF},
+    {id: 'clean', title: 'Clean-up', short: 'Waste', done: cleanDone, open: () => uDone() && eDone(), render: renderClean},
+    {id: 'qs', title: 'Questions', short: 'Q.1–Q.3', done: qsDone, open: () => uDone(), render: renderQs},
+    {id: 'det', title: 'Lab detective', short: 'What really happened', done: () => qsDone() && !!S().detSeen, open: () => qsDone() && eDone(), render: renderDet},
+    {id: 'report', title: 'Report', short: 'PDFs', done: () => !!S().sent, open: () => ['intro', 'a', 'b', 'c', 'd', 'u', 'e', 'clean', 'qs', 'det'].every(id => L.cfg.stations.find(m => m.id === id).done()), render: el => L.reportStation(el)}],
+  howto: '<li>Do the safety check, then start Part A first: the fermentation tubes need time. Parts B–E can go in any order; D.3 and D.4 open when A–D are done.</li><li>In each test, do the bench steps in order and watch the tube. Write what you see in your own words, then call the result.</li><li>💡 Hint gives a hint. 👀 Show answer opens only after 3 tries, and your report marks it “(shown)”.</li><li>Your work saves on this device. The last station makes your PDFs.</li>',
+  report: {data: dataHTML, calc: calcHTML, summary: () => `Unknown ${S().unk.num}: ${L.S.calc.v[UID.kid({id: 'id'}, {id: 'a'})] || '?'} (actual ${CARB[S().unk.id].name})${fUsed() ? `; extra food ${food().name}` : ''}`,
     payload: () => ({unk: S().unk, food: S().food, a: A.payload(), b: B.payload(), c: C.payload(), d: D.payload(), e1: E1.payload(), as: L.S.calc.as, notes: S().notes, det: DET(), technique: techList()})},
-  refs: `<div class="ref"><b>Table 2: the four tests</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Test</th><th>Positive</th><th>Negative</th></tr>
+  refs: `<div class="ref"><b>Table 1: the four tests</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Test</th><th>Positive</th><th>Negative</th></tr>
     <tr><td>Fermentation</td><td>gas (CO₂) at the top of the closed arm</td><td>arm stays full</td></tr>
     <tr><td>Benedict’s (blue)</td><td>green, yellow, orange or brick-red solid (Cu₂O)</td><td>clear blue</td></tr>
     <tr><td>Seliwanoff’s (colorless)</td><td>deep red within about 1 minute (ketose)</td><td>colorless at 1 min; aldoses turn only a slow light pink by 5 min</td></tr>
     <tr><td>Iodine (yellow-brown)</td><td>blue-black (amylose); red-purple to red-brown (branched)</td><td>stays yellow-brown</td></tr></table></div></div>
-   <div class="ref"><b>Table 1: carbohydrates in this experiment</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways)"><table><tr><th>Carbohydrate</th><th>Type</th><th>Made of</th></tr>
-    <tr><td>Glucose</td><td>monosaccharide, aldose</td><td>one glucose unit (dextrose, blood sugar)</td></tr><tr><td>Fructose</td><td>monosaccharide, ketose</td><td>one fructose unit (fruit sugar)</td></tr><tr><td>Galactose</td><td>monosaccharide, aldose</td><td>one galactose unit (part of lactose)</td></tr>
-    <tr><td>Maltose</td><td>disaccharide</td><td>glucose + glucose, α(1→4); formed when starch is broken down</td></tr><tr><td>Lactose</td><td>disaccharide</td><td>galactose + glucose, β(1→4) (milk sugar)</td></tr><tr><td>Sucrose</td><td>disaccharide</td><td>glucose + fructose, α,β(1→2) (table sugar)</td></tr>
+   <div class="ref"><b>Table 2: carbohydrates in this experiment</b><div class="tablewrap" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways)"><table><tr><th>Carbohydrate</th><th>Type</th><th>Made of</th></tr>
+    <tr><td>Glucose</td><td>monosaccharide, aldose</td><td>one glucose unit (dextrose, blood sugar)</td></tr><tr><td>Fructose</td><td>monosaccharide, ketose</td><td>one fructose unit (fruit sugar)</td></tr>
+    <tr><td>Lactose</td><td>disaccharide</td><td>galactose + glucose, β(1→4) (milk sugar)</td></tr><tr><td>Sucrose</td><td>disaccharide</td><td>glucose + fructose, α,β(1→2) (table sugar)</td></tr>
     <tr><td>Starch</td><td>polysaccharide</td><td>many glucose units: amylose (unbranched, α(1→4)) and amylopectin (branched, α(1→6) branch points)</td></tr></table></div></div>
    <div class="ref"><b>Fermentation (A)</b><br>Yeast enzymes break some sugars down to ethanol and carbon dioxide:<br>C₆H₁₂O₆ (glucose) → 2 C₂H₅OH (ethanol) + 2 CO₂(g)<br>The CO₂ collects at the top of the closed arm. Air left in the arm looks the same, so the arm must start completely full.</div>
    <div class="ref"><b>Benedict’s reaction (B)</b><br>R–CHO + 2 Cu²⁺ + 5 OH⁻ → R–COO⁻ + Cu₂O(s) + 3 H₂O<br>sugar (aldehyde) + blue copper(II) ions → oxidized sugar + brick-red solid. More reducing sugar: green → yellow → orange → brick-red.</div>
    <figure class="rfig"><a href="../../img/ref/e08_maltose_sucrose.png" target="_blank" rel="noopener"><img src="../../img/ref/e08_maltose_sucrose.png" alt="Haworth structures of two disaccharides. Maltose: two glucose rings joined by an oxygen bridge from carbon 1 of the first ring to carbon 4 of the second; the second ring has an OH on its carbon 1. Sucrose: a glucose ring joined by an oxygen bridge from its carbon 1 to carbon 2 of a five-membered fructose ring." loading="lazy"></a><figcaption><b>Figure 2:</b> Haworth structures of maltose, α(1→4), and sucrose, α,β(1→2). Tap to enlarge.</figcaption></figure>
    <div class="ref"><b>Hydrolysis (E)</b><br>sucrose + H₂O → glucose + fructose (H⁺, heat)<br>starch → dextrins (shorter chains) → maltose → glucose<br>Neutralize the HCl with NaOH before Benedict’s test: stop when red litmus turns blue.</div>
-   <div class="ref"><b>Waste</b><br>Halogenated waste: iodine spot plates and their acetone rinse. Aqueous waste: Benedict’s tubes and the fermentation tubes (only plain water goes down the drain). Non-halogenated organic: Seliwanoff’s tubes. Trash: litmus, leftover solid food.</div>`,
+   <div class="ref"><b>Waste</b><br>Drain, with plenty of water: the fermentation tubes and leftover carbohydrate solutions. Halogenated waste: every iodine test and the water rinse of the spot plate. Bench waste beaker in the hood: cooled Benedict’s tubes first, then cooled Seliwanoff’s tubes, one at a time. Non-halogenated organic waste: the bench waste beaker, only after all bubbling has stopped. Trash: used litmus paper and gloves.</div>`,
   media: [{t: 'Carbohydrate basics: aldoses and ketoses', u: 'https://www.youtube.com/watch?v=417CUTR3H1E', k: 'video', d: 'Dr. Dan: tell an aldose from a ketose.'},
     {t: 'Oxidation and reduction of carbohydrates', u: 'https://www.youtube.com/watch?v=pwyW-X99GI8', k: 'video', d: 'Dr. Dan: why some sugars reduce Cu²⁺.'},
     {t: 'Unit 9 lectures: carbohydrates', u: 'https://itsdrdan.github.io/demos/?course=3B&ch=9', k: 'lecture', d: 'Every lecture video for this unit in the Demo Library.'},
     {t: 'Carbohydrates game', u: 'https://itsdrdan.github.io/carbohydrates/', k: 'game', d: 'Practice sugar types, rings and glycosidic bonds.'}],
-  sources: '<p>Procedure, tables and questions follow Experiment 8 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Reaction speeds are set so the manual’s times (3–4 minutes for Benedict’s, 1 and 5 minutes for Seliwanoff’s, 10 minutes for hydrolysis) give the manual’s results.</p>'});
+  sources: '<p>Procedure, tables and questions follow Experiment 7 in the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski (CC BY 4.0). Reaction speeds are set so the manual’s times (3–4 minutes for Benedict’s, 1 and 5 minutes for Seliwanoff’s, 10 minutes for hydrolysis) give the manual’s results.</p>'});
 
 /* ======================= self test ======================= */
 window.selfTest = () => { const out = [], bad = m => out.push(m);
@@ -435,13 +454,14 @@ window.selfTest = () => { const out = [], bad = m => out.push(m);
   if (selCall('fru', 60, 300) !== SEL_CH[0] || selCall('suc', 60, 300) !== SEL_CH[0] || selCall('glu', 60, 300) !== SEL_CH[1] || selCall('lac', 60, 300) !== SEL_CH[1] || selCall('sta', 60, 300) !== SEL_CH[1] /* A-student class data FA22–FA25: starch slow light pink */ || selCall('wat', 60, 300) !== SEL_CH[2]) bad('Seliwanoff model');
   if (iodColor(1, 1, false) !== 'blue-black' || iodColor(0, 1, false) !== 'yellow-brown' || iodColor(0, 10, false) !== 'dark brown' || iodColor(1, 1, true) !== 'yellow-brown' || iodColor(Math.exp(-600 / 350), 1, false) !== 'red-purple') bad('iodine model');
   const ids = UNKS.map(u => [fermCall(gasPocket(u, 5400)), benCall(benE(CARB[u].red, 210)), selCall(u, 60, 300), CARB[u].iod].join('|')); if (new Set(ids).size !== UNKS.length) bad('the five unknowns are not all distinguishable');
+  if ([benCall(benE(CARB.hon.red, 210)), selCall('hon', 60, 300), CARB.hon.iod].join('|') !== [benCall(benE(CARB.fru.red, 210)), selCall('fru', 60, 300), CARB.fru.iod].join('|')) bad('D.3: honey must match fructose in all three tests');
   [A, B, C, D, E1, E3, E4, F].forEach(g => g.pairs().forEach(([r, c]) => { if (!L.cfg.calc[g.kid(r, c)]) bad('missing calc ' + g.kid(r, c)); }));
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
   return out.length ? out : 'OK'; };
 /* finishes every station through the page's own controls (used by tools/check.js) */
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); };
   const solve = () => { for (let i = 0; i < 80; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
-  const ans = () => document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Fermentation gas yeast enzyme, Benedict reducing glucose fructose lactose sucrose, Seliwanoff ketose red pink acid split unit, iodine starch amylose helix short chain faded hydrolysis catalyst water positive color.'));
+  const ans = () => document.querySelectorAll('#station textarea[id^="ans"]').forEach(t => typeIn(t, 'Fermentation gas yeast enzyme, Benedict reducing glucose fructose lactose sucrose, Seliwanoff ketose red pink acid split unit, iodine starch amylose helix short chain faded blue-black hydrolysis, bacteria release acid so cavities, no gas, positive color.'));
   const grid = (st, obs) => { L.go(st); for (let g = 0; g < 40; g++){ const cell = [...document.querySelectorAll('[data-bcell]')].find(b => !b.classList.contains('dn')); if (!cell) break; cell.click();
     for (let j = 0; j < 80; j++){ const now = q('.steps li.now'); if (!now) break; const tx = now.textContent, m = tx.match(/Heat for (\d+)/), tt = (now.querySelector('[data-bclkt]') || {}).textContent || '', heat = m && !(/min/.test(tt) && parseFloat(tt) >= +m[1]);   /* the live clock shows the minutes so far */
       let b; const pk = q('[data-bpick]');
@@ -454,7 +474,7 @@ window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn
   L.go('u'); solve(); ans(); L.go('u'); solve();
   grid('e', obs); grid('e', obs); grid('e', obs); L.go('e'); solve();
   grid('f', obs); L.go('f'); solve(); ans();
-  L.go('clean'); [['fe', 'aq'], ['sp', 'hal'], ['be', 'aq'], ['se', 'non'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
+  L.go('clean'); solve(); [['fe', 'drain'], ['sp', 'hal'], ['be', 'bench'], ['se', 'bench'], ['bb', 'non'], ['tr', 'trash']].forEach(([a, b]) => q(`[data-wst="${a}|${b}"]`).click());
   L.go('qs'); solve(); ans(); L.go('det'); L.go('report'); };
 </script>
 </body></html>

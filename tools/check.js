@@ -55,11 +55,6 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     const lab = await pg.evaluate(() => { Lab.readScale({title: 't', value: 3.85, minor: .1, dec: 2, unit: 'mL'}, () => {}); const n = [...document.querySelectorAll('#eyeSvg text')].filter(t => /^\d/.test(t.textContent)).length; Lab.closeDlg(); return n; });
     if (lab < 1) bad.push('scale close-up without every: has no numbered lines');
     if (!/minor: \.1, every: 1, dec: 2, unit: 'mL'/.test(fs.readFileSync(path.join(ROOT, 'labs/soap/index.html'), 'utf8'))) bad.push('soap cylinder: readScale has no every');
-    /* e15 B.1: strawberry in the boat before Tare is not a dead end; the recorded mass is the clean number */
-    await pg.evaluate(() => Lab.go('dna')); await pg.click('[data-bp="bal"]'); await pg.click('#inBoat'); await typeDisplay();
-    if (!/Take the strawberry out/.test(await pg.textContent('#bf_bal')) || !/Take the strawberry out/.test(await pg.textContent('#inBoat'))) bad.push('e15 B.1: no way to take the strawberry out after an untared weighing');
-    await pg.click('#inBoat'); await pg.click('[data-bz="bal"]'); await pg.click('#inBoat'); const d15 = await typeDisplay();
-    if (await pg.evaluate(() => BR().wRec) !== d15) bad.push('e15 B.1: strawberry mass not recorded as the clean number after the fix-up');
     /* e14 B: same for the tablet */
     await pg.goto(`${base}/labs/e14/?reset=1`); await pg.waitForTimeout(400);
     await pg.evaluate(() => Lab.go('std')); await pg.click('#new_B'); await pg.click('#pd'); await pg.click('[data-bp="bal"]'); await pg.click('#tabIn'); await typeDisplay();

@@ -47,6 +47,8 @@ const NAS = async fr => { await fr.evaluate(() => { const c = s => document.quer
     [...naUrl.seq].forEach((b, i) => { const e = document.querySelector(`#questionArea [data-pb="${i}"]`); e.value = naComp(b); e.dispatchEvent(new Event('change')); });
     c('.turnbtn'); c('[data-end="t"]'); c('[data-end="b"]'); c('[data-end="b"]'); c('[data-end="pf"]'); c('[data-end="pt"]'); c('[data-end="pt"]'); }); await fr.click('#checkBtn'); };
 const RX = smi => async fr => { await fr.evaluate(w => { document.getElementById('padSmiles').value = w; }, smi); await fr.click('#checkBtn'); };
+/* "1/4" runs the first quarter of the cases, so four copies can run side by side */
+const [PART, OF] = (process.argv[2] || '1/1').split('/').map((v, i) => i ? +v : v - 1);
 const CASES = [
   ['e04', 'models', 'a3', '1-butanol', '2-butanol', LEWIS, () => !!document.querySelector('#c_a3_b1_f')],
   ['e11', 'models', 'a1', 'glycine', 'alanine', LEWIS, () => !!document.querySelector('#c_a1_gly_w')],
@@ -76,7 +78,7 @@ const CASES = [
   ['e06', 'esters', 'b1', 'methylAcetate', 'methylAcetateHydrolysis', RX('CC(=O)OC'), () => !!document.querySelector('#c_b1_e_p')]];
 (async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch(); let fails = 0, n = 0; const fail = (c, m) => { fails++; console.log('FAIL', c, m); };
-  for (const [lab, st, key, id0, next, build, rowOpen, prep, srcHas] of CASES) { n++; let id = typeof id0 === 'string' ? id0 : '', tag = `${lab} ${key} ${id}`;
+  for (const [lab, st, key, id0, next, build, rowOpen, prep, srcHas] of CASES.filter((c, i) => i % OF === PART)) { n++; let id = typeof id0 === 'string' ? id0 : '', tag = `${lab} ${key} ${id}`;
     const ctx = await b.newContext({viewport: {width: 375, height: 812}}), pg = await ctx.newPage(), errs = [];
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
@@ -101,7 +103,7 @@ const CASES = [
     await pg.evaluate(([id, g]) => postMessage({source: 'drdan-game', game: g, id, done: true}, '*'), [id, game]); await pg.waitForTimeout(200);
     if (await pg.evaluate(([k, id]) => !!((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id])) fail(tag, 'a forged done message unlocked the step');
     /* the real build */
-    await build(fr, pg); await pg.waitForTimeout(800);
+    try { await build(fr, pg); } catch (e) { fail(tag, 'the build stopped: ' + e.message.split('\n')[0]); await ctx.close(); continue; } await pg.waitForTimeout(800);
     if (await pg.evaluate(([k, id]) => ((Lab.S.gf || {})[k] || {done: {}}).done[id], [key, id]) !== 'y') fail(tag, 'a correct build did not unlock the step');
     if (!await pg.evaluate(rowOpen)) fail(tag, 'question row did not open after the build');
     if (next) { const s2 = await pg.getAttribute(sel, 'data-id'); if (s2 !== next) fail(tag, 'next model not loaded: ' + s2); }
