@@ -217,11 +217,13 @@ const UNK = Bench.choiceTable({key: 'unk2', rows: [{id: 'n', name: 'D.2 Your unk
     : {Ethanol: 'Ethanol dissolves in water, and KMnO₄ oxidizes it. Compare that with your two results.', 't-Butyl alcohol': 't-Butyl alcohol dissolves in water and stays purple with KMnO₄. Compare that with your two results.', Cyclohexanol: 'Cyclohexanol does not dissolve in water, and KMnO₄ oxidizes it. Compare that with your two results.'},
   hints: r => r.id === 's' ? ['Use the name you found. How many carbons does it have, and which one holds the –OH?'] : ['Start with Part B: does your unknown dissolve in water?', 'Then use Part C: was it oxidized? Compare it with the three alcohols.']}]});
 const unkDone = () => wrote(23) && UNK.done();
+/* an unmixed Part B tube looks insoluble, so it would point to the wrong alcohol */
+const unkBad = () => B2.rec({id: 'unk'}, {id: 'w'}).val.mx === 'none';
 function renderUnk(el){ const s = S(), u = calls();
   el.innerHTML = `<h2>🔎 D. Identify Unknown ${s.unk.letter}</h2><p class="tip">Your unknown is one of the three alcohols you tested. You need both tests to identify it.</p>
    <h3>D.1 Your results</h3><table><tr><th>B.3 Solubility in water</th><td>${esc(u.sol)}</td></tr><tr><th>C.2–C.3 Oxidation test</th><td>${esc(u.col)}<br>Oxidized? ${esc(u.ox)}</td></tr></table>
    <p class="tip">If a result does not look right, go back and redo the test.</p>${L.discHTML(QW, [23])}
-   <h3>D.2 Name and structure</h3>${UNK.html()}${unkDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
+   <h3>D.2 Name and structure</h3>${unkBad() && !UNK.done() ? fb('You did not mix your unknown in Part B, so that tube does not show if it is soluble. Go back to Part B, open the unknown, and tap ↺ Redo this tube.', 'warn') + L.nextBtn('props', 'Back to Part B') : UNK.html()}${unkDone() ? L.nextBtn('clean', 'Clean up') : ''}`;
   UNK.wire(el); L.wireDisc(el, QW, () => {}); }
 
 /* ======================= clean-up ======================= */
