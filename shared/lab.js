@@ -232,7 +232,7 @@ function selectOnFocus(el){ const all = () => { try { el.setSelectionRange(0, el
    1 right after a miss, 3 answer shown. No names, emails or typed answers are sent. */
 function stat(k){ const c = S.calc; c.st = c.st || {}; if (c.st[k] || typeof window.ddTrack !== 'function') return; c.st[k] = 1; save();
   const m = CFG.stations.find(x => x.id === S.station) || {}, shown = !!c.as[k], miss = (c.tries[k] || 0) > 0;
-  try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code === 'New lab' ? CFG.title : CFG.code} · ${String(m.title || m.id || '').replace(/<[^>]+>/g, '')}`, correct: !shown && !miss,
+  try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${labName()} · ${String(m.title || m.id || '').replace(/<[^>]+>/g, '')}`, correct: !shown && !miss,
     item: (CFG.id + '.' + k).slice(0, 40), key: 0, ver: 'out1', pick: shown ? (miss ? 1 : 3) : (miss ? 1 : 0)}); } catch (e) {} }
 function calcAct(k, what, fromKey){ const c = S.calc; const el = $('c_' + k); if (el) c.v[k] = el.value; const was = !!c.ok[k];
   if (what === 'check') checkKey(k);
@@ -604,7 +604,7 @@ function practiceReport(el){
 function techStats(){ if (typeof window.techList !== 'function' || typeof window.ddTrack !== 'function') return; const c = S.calc; c.tst = c.tst || {}; let rows = [];
   try { rows = window.techList() || []; } catch (e) { return; }
   rows.forEach((r, i) => { if (!Array.isArray(r) || c.tst[i]) return; c.tst[i] = 1; const name = String(r[2] || r[1] || '').replace(/<[^>]+>/g, '').trim().slice(0, 90);
-    try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : CFG.code === 'New lab' ? CFG.title : CFG.code} · Technique: ${name}`, correct: !!r[0], item: (CFG.id + '.tech.' + i).slice(0, 40), key: 0, ver: 'out1', pick: r[0] ? 0 : 1}); } catch (e) {} });
+    try { window.ddTrack({game: 'chem3blabs', course: '3B', mode: CFG.id, topic: `${labName()} · Technique: ${name}`, correct: !!r[0], item: (CFG.id + '.tech.' + i).slice(0, 40), key: 0, ver: 'out1', pick: r[0] ? 0 : 1}); } catch (e) {} });
   save(); }
 function reportStation(el){ const R = CFG.report, to = reportTo(); setTimeout(techStats, 0);
   if (MAKEUP_REQUIRED && !MU) return practiceReport(el);
@@ -710,13 +710,16 @@ function wireHot(el, d, it){ let drag = null, holding = null;
 /* Work saves in this browser only. A student who switches devices (or clears the browser) can download a progress file
    and load it into the same lab anywhere. The file is the lab's own saved state; loading checks it is for this lab. */
 const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString(); };
+/* one name per lab for practice records, progress files and messages. The title is part of it: 'Extra Lab' covers several labs, and an experiment
+   number can move to another lab in a new manual edition */
+const labName = () => CFG.code === 'Workshop' ? 'Workshop: ' + CFG.title : `${CFG.code} ${CFG.title}`;
 function exportProgress(){ save(); const blob = new Blob([JSON.stringify({lab: CFG.key, code: CFG.code, title: CFG.title, savedAt: new Date().toISOString(), data: S}, null, 1)], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CHEM3B-${CFG.code.replace(/\W+/g, '')}-progress${S.name ? '-' + S.name.trim().replace(/\W+/g, '_') : ''}.json`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CHEM3B-${labName().replace(/\W+/g, '')}-progress${S.name ? '-' + S.name.trim().replace(/\W+/g, '_') : ''}.json`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); announce('Progress file downloaded.'); toast('💾 Progress file saved to your downloads.'); }
 function importProgress(){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
     rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {}
-      if (!j || !j.data || j.lab !== CFG.key){ toast(j && j.code ? `That file is for ${j.code}, not ${CFG.code}.` : 'That is not a progress file for this lab.'); return; }
+      if (!j || !j.data || j.lab !== CFG.key){ toast(j && j.code ? `That file is for ${j.code}${j.title ? ' ' + j.title : ''}, not ${labName()}.` : 'That is not a progress file for this lab.'); return; }
       if (!confirm(`Load the progress saved ${j.savedAt ? new Date(j.savedAt).toLocaleString() : ''}? It replaces the work in this lab on this device.`)) return;
       try { localStorage.setItem(CFG.key, JSON.stringify(j.data)); } catch (e) {} location.reload(); };
     rd.readAsText(f); }; inp.click(); }

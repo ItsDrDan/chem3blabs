@@ -1,4 +1,4 @@
-/* FCC CHEM 3B Virtual Lab Hub: shared lab kit (global LabKit), used by Exp 9, 10 and 11:
+/* FCC CHEM 3B Virtual Lab Hub: shared lab kit (global LabKit), used by labs e09, e10 and e11:
      LabKit.Flow(cfg)     a numbered list of bench steps (do / pick / wait / custom) for stations that are not samples × tests grids
      LabKit.ph            universal pH paper: the paper shows the chart color nearest the true pH; chart and strip pictures
      LabKit.TLC           thin-layer chromatography: solvent front (Lucas-Washburn: height² ∝ time), spots at Rf × distance, mistakes

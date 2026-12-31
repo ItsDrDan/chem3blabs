@@ -1,6 +1,6 @@
-# Saponification: Making and Testing Soap (virtual lab, instructor handout)
+# Extra Lab: Saponification: Making and Testing Soap — instructor handout
 
-Link: `labs/soap/` in the CHEM 3B Virtual Lab Hub. Draft lab, not yet run in a teaching lab.
+Link: `labs/soap/` in the CHEM 3B Virtual Lab Hub. This is a draft extra lab. It is not in the CHEM 3B Laboratory Manual, and it has not been run in a teaching lab.
 
 ## 1. Purpose
 Students make soap from coconut oil and 6 M NaOH, salt it out and filter it. Then they compare it with a commercial soap and a dish detergent: pH, foam, hard water, acid, and emulsions. It covers the course item "Lipids: Saponification – Making Soaps; Properties of soaps".
@@ -31,7 +31,7 @@ There is **no class data yet**. All values are modeled from the draft's notes.
 
 ## 5. Questions and answers (method, not a fixed key)
 - B.4 and C.3 are judged from the student's own calls, so a student who made a mistake is graded on what their tubes showed.
-- Q.1a: tristearin + 3 NaOH → glycerol + 3 sodium stearate (the three ester bonds break). Q.2: Ca²⁺ or Mg²⁺ replaces Na⁺ and the salt is insoluble. Q.3: same tail, sulfate head; detergent works in hard water and acid. Q.4: tails into the oil, heads to the water. Q.5a: RCOO⁻ + H₂O ⇌ RCOOH + OH⁻; Q.5b compares the student's own pH readings (leftover NaOH); Q.5c: H⁺ gives the insoluble fatty acid. Q.6: smaller droplets, more surface for lipase. Q.7: acid–base reaction; the fatty acid salt is a soap and the emulsifier.
+- Q.1a: tristearin + 3 NaOH → glycerol + 3 sodium stearate (the three ester bonds break). Q.2: Ca²⁺ or Mg²⁺ replaces Na⁺ and the salt is insoluble. Q.3: same tail, sulfate head; detergent works in hard water and acid. Q.4: tails into the oil, heads to the water. Q.5a: RCOO⁻ + H₂O ⇌ RCOOH + OH⁻; Q.5b compares the student's own pH readings (leftover NaOH); Q.5c: H⁺ gives the insoluble fatty acid. Q.6: smaller droplets, more surface for lipase. Q.7 (the hand lotion of Experiment 8): acid–base reaction; the fatty acid salt is a soap and the emulsifier.
 - Rounding: pH paper is read to whole numbers. Balances to 0.01 g. The cylinder to 0.01 mL (one digit past the 0.1-mL lines).
 
 ## 6. How to use it as a make-up
@@ -50,4 +50,4 @@ About 60–80 minutes. Part A is about 15–25 minutes (the clock runs at the sh
 - The foam height the student types is not graded; the Lab detective compares it with the picture.
 
 ## 9. License
-CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedures from the CHEM 3B Laboratory Manual by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0
+CHEM 3B Virtual Lab Hub © 2026 Daniel Kwasniewski, Fresno City College · procedure from a draft lab by Alexandra Aloia and Daniel Kwasniewski · CC BY 4.0
