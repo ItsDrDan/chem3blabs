@@ -207,7 +207,7 @@ function b3Look(id, R){ const c = CMP[id], ly = [], t = R.t.st || 0, fl = R.val.
     else if (c.dens < 1){ ly[0] = {mL: 2.25, c: WATER, op: .6, cloud: t < 30 ? .6 : .35, cc: '#f1f5f9'}; tag = 'cloudy'; }
     else { drops = 1; tag = 'oily drops on the bottom'; } }
   return {ly, ppt: drops ? {mL: .12, c: ORG} : null, tag}; }
-const B3 = Bench.grid({key: 'b3', rows: ROWS5, cols: [{id: 'w', name: 'B.3 Solubility', short: 'B.3 Water'}],
+const B3 = Bench.grid({key: 'b3', rows: ROWS5, void: (r, c, R) => R.val.mx !== 'flick' ? 'You did not mix this tube, so it does not show the real solubility. It does not count as a result.' : '', cols: [{id: 'w', name: 'B.3 Solubility', short: 'B.3 Water'}],
   steps: r => [{id: 'w', kind: 'do', label: 'Label a test tube and place 2 mL of distilled water in it'}, {id: 'a', kind: 'do', label: `Add 5 drops of ${sampleOf(r)}`},
     {id: 'mx', kind: 'mix', label: 'Flick the tube gently to mix', button: 'Flick the tube', vals: ['flick', 'none']}, {id: 'st', kind: 'wait', label: 'Look closely', secs: 15, need: 30, noSay: true}],
   look: (r, c, R) => { const k = b3Look(idOf(r.id), R); return {tubes: [{layers: k.ly, ppt: k.ppt, px: 30, label: rowName(r), tag: k.tag}], alt: `${rowName(r)} in water: ${k.tag || 'not mixed yet'}.`}; },
