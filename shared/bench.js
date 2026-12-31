@@ -128,6 +128,10 @@ const lamp = (x, y) => `<path d="M${n(x + 40)} ${n(y + 150)} V${n(y + 30)} L${n(
      wrong(row, col, rec) → {'wrong choice': 'why that call does not fit this tube'} (optional, shown instead of the generic message),
      hint(row, col) → hints for the call, minWords (default 4)}
    Bench.grid(cfg) returns {calc: CALC defs for Lab (merge them into cfg.calc), render(el), done(r, c), allDone(), table(), payload()} */
+/* does this step's text name this bottle? Bottle labels are short, so some need the full name from the step */
+const NICK = {'I₂/KI': 'iodine', 'SSA': 'sulfosalicylic', 'CuSO₄': 'biuret'};
+const named = (bot, step) => { const t = String(step).toLowerCase(), b = String(bot).toLowerCase().replace(/\.$/, ''); return t.includes(b) || (!!NICK[bot] && t.includes(NICK[bot])); };
+const nDrops = n => `${n} drop${+n === 1 ? '' : 's'}`;
 /* “Add 10 drops of …” (one amount, one tube) → 10; anything else → 0 */
 function dropN(t){ t = String(t).replace(/<[^>]+>/g, ''); if (/\beach\b|\bboth\b|\ball\b|\d\s*(mL|g|min)\b|\bthen\b/i.test(t) || !/^(?:[A-Z]\.\d+ )?(?:In the fume hood, )?(?:add|place|put)\b/i.test(t)) return 0;
   const m = t.match(/\b(\d+) (?:more )?drops?\b/g) || []; return m.length === 1 && !/[–-]\d+ drops/.test(t) ? +m[0].match(/\d+/)[0] : 0; }
@@ -215,7 +219,7 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
     const tb = T.length ? (() => { const xs = T.map(b => b[0]), x1 = Math.max(...T.map(b => b[0] + b[2])); return [Math.min(...xs), T[0][1], x1 - Math.min(...xs), T[0][3]]; })() : null;
     const items = [], lab = (s.label || '').toLowerCase();
     if (s.kind === 'drops' || s.kind === 'mix' || s.tap){ const btn = s.tap || (s.kind === 'mix' ? '[data-btap]' : '[data-bdrop]'), verb = s.kind === 'mix' ? 'tap to mix' : 'tap to add';
-      if (s.kind !== 'mix') GEO.bottles.forEach(b => { if (!b.lab || lab.includes(b.lab.toLowerCase()) || GEO.bottles.length === 1) items.push({box: b.box, label: b.lab, tap: btn, verb, below: true, nolab: true}); });
+      if (s.kind !== 'mix') GEO.bottles.forEach(b => { if (!b.lab || named(b.lab, lab)) items.push({box: b.box, label: b.lab, tap: btn, verb, below: true, nolab: true}); });
       if (tb) items.push({box: tb, label: 'Tube', tap: btn, verb, inside: true}); }
     else if (s.kind === 'do'){ const bt = GEO.bottles.find(b => b.lab && lab.includes(b.lab.toLowerCase().replace(/[^a-z0-9₀-₉ ]/gi, '').trim()));
       if (bt && tb) items.push({box: bt.box, label: bt.lab, drag: [{to: tb, btn: '[data-bdo]', label: 'the tube'}], below: true});
@@ -335,5 +339,5 @@ function bathSet(cfg){ const L = Lab, st = () => { const s = L.S; s.baths = s.ba
     L.scene(box.querySelector('.scene'), [{box: [80, 184, 140, 26], label: 'Hot plate', tap: `#${sel} [data-bh="u"]`, verb: 'tap to heat 1 min'}]); };
   return {html, wire, done, T: () => Math.round(((L.S.baths || {})[cfg.key] || {}).T || (cfg.lo + cfg.hi) / 2)}; }
 
-return {bathSet, tube, tubeD, bath, bottle, scene, litmus, lamp, grid, choiceTable, waste, gear, BINS, hr};
+return {nDrops, bathSet, tube, tubeD, bath, bottle, scene, litmus, lamp, grid, choiceTable, waste, gear, BINS, hr};
 })();

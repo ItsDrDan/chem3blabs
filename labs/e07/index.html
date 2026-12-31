@@ -32,7 +32,7 @@
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
 <script src="../../shared/lab.js?v=18"></script>
-<script src="../../shared/bench.js?v=12"></script>
+<script src="../../shared/bench.js?v=13"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -218,7 +218,7 @@ const C1 = Bench.grid({key: 'c1t', rows: AMR, hood: () => true, cols: [{id: 'hcl
   steps: (r, c) => { const R = C1.rec ? C1.rec(r, c) : {val: {}}, st = []; let k = 1;
     for (; k <= 14; k++){ st.push({id: 'h' + k, kind: 'pick', label: 'Add 5 drops of 10% HCl and stir. Touch the stirring rod to blue litmus paper. Repeat until the litmus turns red', choices: [['Add 5 drops, stir, test', 5], ['Stop adding HCl', 0]], fixed: true}); if (R.val['h' + k] == null || R.val['h' + k] === 0) break; }
     st.push({id: 'wf', kind: 'do', label: 'Breath of fresh air, then waft: any odor now?'}); return st; },
-  look: (r, c, R) => { const d = hclDrops(R), f = fracH(r.id, d), red = litmusRed(r.id, d), tested = d > 0; if (R.done.wf && !red) slip('hcl', `C.1: HCl was stopped at ${d} drops for ${r.name.toLowerCase()}, before blue litmus turned red.`);
+  look: (r, c, R) => { const d = hclDrops(R), f = fracH(r.id, d), red = litmusRed(r.id, d), tested = d > 0; if (R.done.wf && !red) slip('hcl', `C.1: HCl was stopped at ${Bench.nDrops(d)} for ${r.name.toLowerCase()}, before blue litmus turned red.`);
     const chips = [`${d} drop${d === 1 ? '' : 's'} of HCl added`]; if (tested) chips.push('🌡️ the tube feels warm'); if (R.done.wf) chips.push('👃 ' + (f >= 1 ? 'no amine smell' : 'amine smell still there'));
     const tb = amTube(r.id, {water: 1, stir: 1, f, hcl: d}, chips); if (tested) tb.alt += ` The litmus strip is ${red ? 'red' : 'blue'}.`;
     return Object.assign(tb, {bottles: [['HCl', '#e2e8f0']], extra: tested ? (K, g) => Bench.litmus(g.xs[0] + g.tw + 44, g.top + 90, red ? '#d9536f' : '#4c78d0') + K.label(g.xs[0] + g.tw + 44, g.top + 112, 'blue litmus', {fs: 9}) : null}); },
@@ -226,7 +226,7 @@ const C1 = Bench.grid({key: 'c1t', rows: AMR, hood: () => true, cols: [{id: 'hcl
   choices: () => CCH, want: (r, c, R) => cWant(r.id, hclDrops(R)),
   wrong: (r, c, R) => { const d = hclDrops(R), out = {}; CCH.forEach(x => { if (x !== cWant(r.id, d)) out[x] = /odor gone/.test(x) && fracH(r.id, d) < 1 ? 'Your tube still has free amine, so it still smells.' : /still cloudy/.test(x) ? 'Look at your tube: it is clear now.' : /as before/.test(x) ? 'The tube was not clear in B.3. Compare it with how it looks now.' : 'Compare with your tube and the chips above it.'; }); return out; },
   hint: () => ['Use your own tube: is it clear? Did the litmus turn red (acid in excess)?', 'Until the litmus turns red, some amine is still not protonated: it still smells and may stay cloudy.'],
-  why: (r, c, R) => fracH(r.id, hclDrops(R)) >= 1 ? 'Every amine molecule took an H⁺ and became an ammonium ion. Ions dissolve in water and do not evaporate, so the mixture is clear and odorless.' : `You stopped before the litmus turned red (${hclDrops(R)} drops), so some amine is still free. Redo the tube and keep adding HCl until the rod turns blue litmus red.`});
+  why: (r, c, R) => fracH(r.id, hclDrops(R)) >= 1 ? 'Every amine molecule took an H⁺ and became an ammonium ion. Ions dissolve in water and do not evaporate, so the mixture is clear and odorless.' : `You stopped before the litmus turned red (${Bench.nDrops(hclDrops(R))}), so some amine is still free. Redo the tube and keep adding HCl until the rod turns blue litmus red.`});
 const C2 = Bench.choiceTable({key: 'c2', rows: AM, cols: [
   {id: 'eq', name: 'C.2 Equation', choice: ['(CH₃CH₂)₃N + HCl → (CH₃CH₂)₃NH⁺ Cl⁻', '(CH₃CH₂)₃N + HCl → (CH₃CH₂)₃N–Cl + H⁺', '(CH₃CH₂)₃N + HCl → (CH₃CH₂)₂NH + CH₃CH₂Cl'], want: () => '(CH₃CH₂)₃N + HCl → (CH₃CH₂)₃NH⁺ Cl⁻', hints: () => ['The lone pair on N takes the H⁺. Nothing else changes, and Cl⁻ is the partner ion.'],
     why: () => ({'(CH₃CH₂)₃N + HCl → (CH₃CH₂)₃N–Cl + H⁺': 'Cl does not bond to N. The N gains H⁺, and Cl⁻ balances the charge.', '(CH₃CH₂)₃N + HCl → (CH₃CH₂)₂NH + CH₃CH₂Cl': 'No C–N bond breaks. The N just gains an H⁺.'})},
