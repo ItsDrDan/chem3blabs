@@ -110,6 +110,9 @@ function flaskSVG(o){ const K = Art.kit(), W = 380, H = 270, by = 236; let s = K
   if (o.solid > .01) s += `<g clip-path="${cl}"><path d="M${118 - 20 * o.solid} ${yb} Q150 ${yb - 6 - 14 * o.solid} ${182 + 20 * o.solid} ${yb} Z" fill="#ffffff" stroke="#57534e" stroke-width="1"/>${Array.from({length: Math.round(4 + 14 * o.solid)}, (_, k) => `<circle cx="${(126 + Bench.hr(k + 4) * 48).toFixed(1)}" cy="${(yb - 2 - Bench.hr(k + 8) * 6 * o.solid).toFixed(1)}" r="1.1" fill="#a8a29e"/>`).join('')}</g>`;
   s += K.glass(P, {sw: 1.6}) + K.rim(136, 164, 70 + dy) + K.hl(103, 180 + dy, 226 + dy, 2.4);
   if (o.vapor) for (let k = 0; k < 3; k++) s += `<path class="wisp" style="animation-delay:-${k * .8}s" d="M${144 + k * 6} ${62 + dy} q-6 -10 0 -18 q6 -8 0 -18" stroke="#94a3b8" stroke-width="2" fill="none" opacity=".55"/>`;
+  if (o.spat){ const B = (n, f) => Array.from({length: n}, (_, k) => f(k)).join('');
+    s += `<g clip-path="${cl}"><rect x="90" y="${84 + dy}" width="120" height="${yb - 84 - dy}" fill="#e2e8f0" opacity=".75"/>${B(46, k => `<circle cx="${(100 + Bench.hr(k + 2) * 100).toFixed(1)}" cy="${(90 + dy + Bench.hr(k + 21) * 138).toFixed(1)}" r="${(2 + Bench.hr(k + 5) * 4).toFixed(1)}" fill="#fff" stroke="#94a3b8" stroke-width=".7"/>`)}</g>`
+      + B(15, k => { const a = (k / 14 - .5) * 2.5, d = 26 + Bench.hr(k + 7) * 34, x = 150 + Math.sin(a) * d * 1.5, y = 66 + dy - Math.cos(a) * d * .9; return `<path d="M${x.toFixed(1)} ${(y - 6).toFixed(1)} q5 6 0 9 q-5 -3 0 -9z" fill="#94c5e8" stroke="#33658a" stroke-width=".8" transform="rotate(${(a * 57).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }); }
   if (o.rod) s += `<line x1="170" y1="${30 + dy}" x2="140" y2="${226 + dy}" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
   s += K.label(150, 250 + (H - 250) / 2 + 4, '125-mL flask', {fs: 10});
   (o.chips || []).forEach((t, i) => { s += K.label(10, 20 + i * 17, t, {anchor: 'start', fs: 10.5, fw: 700}); });
@@ -118,10 +121,11 @@ function filterSVG(o){ const K = Art.kit(), W = 380, H = 270, by = 236; let s = 
   s += K.base(90, by - 1, 250, 8) + K.rod(300, 20, by) + (o.n == null || o.n >= 2 ? K.boss(290, 184, 22, 14) + `<rect x="196" y="188" width="98" height="6" rx="3" fill="${K.metalV()}" stroke="#6b7682" stroke-width=".7"/><path d="M125 191 A35 7 0 0 1 195 191" fill="none" stroke="#6b7682" stroke-width="5"/>` : '');
   const has = k => o.n == null || o.n >= k;   /* how many parts are in place */
   const F = 'M150 120 V160 L104 226 Q102 234 110 234 H210 Q218 234 216 226 L170 160 V120', cl = K.clip(F + 'Z');
-  if (o.filt) s += K.liquid({xL: 100, xR: 220, y: 232 - o.filt * 1.1, yb: 236, c: '#eef4f8', op: .8, clip: cl});
+  if (o.filt) s += K.liquid({xL: 100, xR: 220, y: 232 - o.filt * 1.1, yb: 236, c: o.back ? '#bfe3f7' : '#eef4f8', op: .8, clip: cl});
   if (has(1)) s += K.glass(F, {sw: 1.6}) + `<path d="M170 132 H196" stroke="#5b7184" stroke-width="5"/><path d="M170 132 H196" stroke="#e7eef4" stroke-width="2.4"/>`;
   if (has(2)) s += `<path d="M125 191 A35 7 0 0 0 195 191" fill="none" stroke="#4b5563" stroke-width="6.5" stroke-linecap="round"/><path d="M125 190 A35 7 0 0 0 195 190" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>`;
   if (o.hose) s += K.hose('M196 132 Q240 120 260 180 T372 200');
+  if (o.back) s += `<path d="M196 132 Q240 120 260 180 T372 200" fill="none" stroke="#38bdf8" stroke-width="3.4" stroke-dasharray="9 4"/><path d="M196 132 H170 Q160 134 160 146 V172" fill="none" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round"/><path d="M330 178 h-26 m8 -7 l-9 7 l9 7" fill="none" stroke="#b91c1c" stroke-width="2.6"/>` + K.label(318, 164, 'tap water', {fs: 10.5, fw: 700});
   if (has(3)) s += `<rect x="146" y="106" width="28" height="16" rx="3" fill="#374151"/>`;
   if (has(4)) s += `<path d="M118 52 H202 L196 92 H124 Z" fill="${K.porcelain()}" stroke="#8a8478"/><rect x="154" y="92" width="12" height="20" fill="${K.porcelain()}" stroke="#8a8478"/>`;
   if (o.paper) s += `<rect x="126" y="80" width="68" height="4" fill="#fff" stroke="#cbd5e1" stroke-width=".6"/>`;
@@ -138,6 +142,30 @@ function balSVG(o){ const K = Art.kit(), W = 380, H = 230, by = 200; let s = K.r
   if (o.jar) s += K.jar(300, by - 50, 40, 50, o.jar, {fs: 7});
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt)}">${K.defs()}${s}</svg>`; }
 
+/* ======================= Part A mistakes, shown when they happen ======================= */
+/* PA[flow key][step id] = what went wrong in that step, or ''. It reads the saved batch, so older saved work shows it too. bad = a safety mistake */
+const PA_SAFE = ['drops', 'off'];
+const PA = {
+  w1: {xfer: () => A().wetFlask ? 'The flask is wet now. The water uses up some of the acetic anhydride, so less aspirin forms. Use a dry flask, and tap the solid in.' : ''},
+  rx: {cat: () => !A().cat ? 'There is no catalyst. The reaction is much slower without H₃PO₄, so a lot of salicylic acid will be left.' : '',
+    heat: () => A().heat < 8 ? `You took the flask out after ${A().heat} min. The reaction needed more time. Heat about 10 min, until all of the solid has dissolved.` : '',
+    cool: () => A().cool != null && A().cool < 4 ? `The flask cooled only ${A().cool} min and is still hot. Water spatters in a hot flask, and it turns some aspirin back into salicylic acid. Let it cool about 5 min.` : '',
+    drops: () => A().dump ? 'The water reacted with the acetic anhydride all at once. The mixture boiled up, and hot acid spattered out of the flask. In the real lab it could burn your face. Add the water one drop at a time, and keep your face away from the flask.' : '',
+    ice: () => A().ice < 10 ? `The flask was in the ice only ${A().ice} min, so some aspirin is still dissolved. Leave it in the ice 10 min.` : ''},
+  fi: {paper: () => A().paper === 'dry' ? 'Dry paper does not seal, so some crystals slip under it. Wet the paper with a little ice-cold water first.' : '',
+    rinse: () => A().rinse === 'warm' ? 'Room-temperature water dissolved some of your aspirin. Rinse with small portions of ice-cold water.' : A().rinse === 'none' ? 'Without a rinse, crystals stayed in the flask, and acid stayed on your crystals. Rinse with small portions of ice-cold water.' : '',
+    vac: () => A().vac < 5 ? `You dried the crystals only ${A().vac} min, so they still hold water. Leave the vacuum on 5–10 min.` : '',
+    off: () => A().backup ? 'The flask still had low pressure inside when the vacuum went off, so it pulled tap water back through the hose. The water wet your crystals again. Pull the hose off the flask first. Then turn off the vacuum.' : ''},
+  m8: {xfer: () => A().xfer === 'scrape' ? 'Paper fibers came off with the crystals, and they add mass. Lift the crystals off without scraping the paper.' : '',
+    air: () => A().air < 10 ? 'The crystals are still damp. You will weigh water as if it were aspirin. Air-dry them about 20 min.' : ''}};
+const paAll = (k, F) => Object.keys(PA[k]).filter(id => F.rec().done[id] && PA[k][id]());
+/* right after a step: the mistake made in it */
+function paNow(k, F){ if (F.done()) return ''; const last = Object.keys(F.rec().done).pop(), id = paAll(k, F).find(x => x === last); return id ? fb(`⚠️ <b>${PA_SAFE.includes(id) ? 'Safety: ' : ''}</b>${PA[k][id]()}`, PA_SAFE.includes(id) ? 'bad' : 'warn') : ''; }
+/* the end of a station: a green check only if every step went well */
+function paEnd(k, F, good, bad){ const L1 = paAll(k, F).sort((a, b) => PA_SAFE.includes(b) - PA_SAFE.includes(a)); if (!L1.length) return fb('✅ ' + good, 'good');
+  return fb(`⚠️ ${bad} ${L1.length === 1 ? 'One step' : L1.length + ' steps'} went wrong:<ul style="margin:6px 0 6px 18px;padding:0">${L1.map(id => `<li>${PA_SAFE.includes(id) ? '<b>Safety: </b>' : ''}${PA[k][id]()}</li>`).join('')}</ul>You can go on with this batch. Watch how it changes your results.`, L1.some(id => PA_SAFE.includes(id)) ? 'bad' : 'warn'); }
+const paSay = (k, id) => { const t = PA[k][id] && PA[k][id](); if (t) L.announce((PA_SAFE.includes(id) ? 'Safety: ' : '') + t); };
+
 /* ======================= A.1 weigh salicylic acid ======================= */
 const BALW = {id: 'top', type: 'top', label: 'Mass', onLabel: 'Watch glass on the pan', putLabel: 'Put the watch glass on the pan', tareWarn: true, item: () => 0, onRecord: null};
 const balOn = () => { const b = L.balanceState('top'); return !!(b && b.on); };
@@ -152,11 +180,11 @@ const W1 = LabKit.Flow({key: 'w1', steps: () => [
       L.wireBalance(BALW, rer); const add = d => { A().sa = Math.max(0, +(A().sa + d).toFixed(4)); const b = L.balanceState('top'); if (b) b.recent = []; save(); rer(); };
       $('saBig').onclick = () => add(rnd(.45, .75)); $('saSm').onclick = () => add(rnd(.03, .08)); $('saOut').onclick = () => add(-Math.min(A().sa, rnd(.03, .08))); }},
   {id: 'xfer', kind: 'pick', label: 'Transfer the salicylic acid to a clean, <b>dry</b> 125-mL Erlenmeyer flask.', choices: [['Tap it all into the dry flask', 'dry', true], ['Wash it in with a squirt of distilled water', 'wet']]}],
-  on: (id, v) => { if (id === 'xfer' && v === 'wet'){ A().wetFlask = true; note('Washed the salicylic acid into the flask with water: the water used up some of the acetic anhydride.'); } }});
+  on: (id, v) => { if (id === 'xfer' && v === 'wet'){ A().wetFlask = true; note('Washed the salicylic acid into the flask with water: the water used up some of the acetic anhydride.'); } paSay('w1', id); }});
 function renderWeigh(el){ const st = W1.rec().at;
   el.innerHTML = `<h2>⚖️ A.1 Weigh the salicylic acid</h2><p class="tip">Weigh the empty watch glass first, then the watch glass with about 2.00 g of salicylic acid on it.</p>
    <div class="bench"><div class="scene">${st < 2 ? balSVG({glass: true, onPan: balOn(), heap: A().sa, jar: 'salicylic acid', alt: `Top-loading balance${balOn() ? ' with the watch glass on the pan' : ''}. ${A().sa ? 'White salicylic acid powder on the watch glass.' : ''}`}) : flaskSVG({solid: .6, alt: 'The 125-mL flask with white salicylic acid powder in the bottom.', chips: A().wetFlask ? ['flask is wet'] : []})}</div>
-   <div class="ctl">${W1.html()}${notebook()}</div></div>${W1.done() ? fb('✅ Salicylic acid weighed and in the flask.', 'good') + L.nextBtn('rx', 'Go to the fume hood') : ''}`;
+   <div class="ctl">${W1.html()}${notebook()}</div></div>${W1.done() ? paEnd('w1', W1, 'Salicylic acid weighed and in the flask.', 'The salicylic acid is in the flask.') + L.nextBtn('rx', 'Go to the fume hood') : ''}`;
   W1.wire(el); balHands(el, st < 2, st === 1 ? '#saBig' : null); }
 /* hands-on (Lab.scene): in balSVG the watch glass sits at (70, 198) off the pan, the pan at (190, 146), the jar at (300, 150) */
 function balHands(el, show, add){ if (!show) return L.scene(el.querySelector('.scene'), []); const on = balOn(), items = [];
@@ -188,17 +216,18 @@ const RX = LabKit.Flow({key: 'rx', steps: R => [
     if (id === 'cool'){ a.cool = a.coolT; if (a.cool < 4) note(`Added the water after only ${a.cool} min of cooling, while the flask was still hot.`); }
     if (id === 'heat' && a.heat < 8) note(`Heated only ${a.heat} min.`);
     if (id === 'drops' && v === 'dump'){ a.dump = true; note('Squirted all 20 drops in together: it boiled up and spattered acetic acid vapor.'); }
-    if (id === 'ice'){ if (a.ice < 10) note(`Ice bath only ${a.ice} min.`); } }});
+    if (id === 'ice'){ if (a.ice < 10) note(`Ice bath only ${a.ice} min.`); } paSay('rx', id); }});
 function solidWord(){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)), s = 1 - X; return s > .6 ? 'most of it' : s > .25 ? 'some' : s > .04 ? 'a little' : 'none: clear solution'; }
 function rxScene(){ const R = RX.rec(), at = R.at, b = Bt(); let o = {alt: '', chips: []};
   if (at <= 3){ o.mL = R.done.anh ? 5 : 0; o.solid = .6; o.c = '#f4f7f9'; o.rod = !!R.done.stir; o.alt = `The flask in the fume hood with salicylic acid${R.done.anh ? ' and 5 mL of acetic anhydride' : ''}.`; o.chips = ['fume hood']; }
   else if (at === 4){ const X = 1 - Math.exp(-(A().heat || 0) / (A().cat ? 2.2 : 18)); o.mL = 5.5; o.solid = .6 * (1 - X); o.bath = 'hot'; o.vapor = true; o.alt = `The flask in the 75–80 °C water bath, with a thermometer. Solid left: ${solidWord()}.`; o.chips = ['hot water bath', LabKit.fmt(A().heat || 0, 'min')]; }
-  else if (at <= 7){ o.mL = R.done.water ? 56 : R.done.drops ? 6.5 : 5.5; o.vapor = (at === 6 || at === 7) && !!R.done.drops; o.cloud = R.done.water ? .25 : 0; o.alt = `The cooled flask${R.done.water ? ' with 50 mL of ice-cold water added' : ''}.`; o.chips = ['fume hood']; }
+  else if (at <= 7){ o.mL = R.done.water ? 56 : R.done.drops ? 6.5 : 5.5; o.vapor = (at === 6 || at === 7) && !!R.done.drops; o.cloud = R.done.water ? .25 : 0; o.alt = `The cooled flask${R.done.water ? ' with 50 mL of ice-cold water added' : ''}.`; o.chips = ['fume hood'];
+    if (at === 7 && A().dump){ o.spat = true; o.chips = ['fume hood', 'boiling over!']; o.alt = 'The mixture boils up to the top of the flask, and drops of hot acid fly out of the mouth.'; } }
   else { o.mL = 56; o.bath = at === 8 ? 'ice' : null; o.xtal = b.C; o.cloud = .1; o.rod = A().onset != null && E().stubborn; o.alt = `The flask ${at === 8 ? 'in the ice bath' : 'out of the ice'}; crystals: ${crysWord(b.C)}.`; o.chips = [at === 8 ? 'ice bath' : 'ready to filter', `crystals: ${crysWord(b.C)}`]; }
   return flaskSVG(o); }
 function renderRx(el){ el.innerHTML = `<h2>🔥 A.2–A.5 Make the aspirin</h2><p class="tip">Acetic anhydride is in excess; salicylic acid limits the yield. Water at the end destroys the extra anhydride and makes the aspirin crystallize.</p>
-   <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${RX.html()}</div></div>${RX.rec().at === 3 && !BSET.done() ? '<h3>The hot water bath</h3>' + BSET.html() : ''}${RX.done() ? fb('✅ Crystals formed.', 'good') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el); BSET.wire(el, rer);
-  L.scene(el.querySelector('.scene'), [{box: [88, 50, 124, 190], label: 'Flask', tap: ['[data-fdo="rx"]', '[data-fwait^="rx|"]'], verb: 'tap to do this step'}, {box: [150, 20, 50, 60], label: 'Stirring rod', tap: '[data-fmore^="rx|"]', verb: 'tap to scratch the flask', below: true}]); }
+   <div class="bench"><div class="scene">${rxScene()}</div><div class="ctl">${paNow('rx', RX)}${RX.html()}</div></div>${RX.rec().at === 3 && !BSET.done() ? '<h3>The hot water bath</h3>' + BSET.html() : ''}${RX.done() ? paEnd('rx', RX, 'Crystals formed.', 'Crystals formed.') + L.nextBtn('filt', 'Filter the crystals') : ''}`; RX.wire(el); BSET.wire(el, rer);
+  L.scene(el.querySelector('.scene'), RX.rec().at === 7 && A().dump ? [] : [{box: [88, 50, 124, 190], label: 'Flask', tap: ['[data-fdo="rx"]', '[data-fwait^="rx|"]'], verb: 'tap to do this step'}, {box: [150, 20, 50, 60], label: 'Stirring rod', tap: '[data-fmore^="rx|"]', verb: 'tap to scratch the flask', below: true}]); }
 
 /* ======================= A.6–A.7 vacuum filtration ======================= */
 /* A.6 put the filter together: first choose glass without a crack, then add the parts in order. R.asm = parts in place so far, R.asmOK = the glass was checked */
@@ -225,12 +254,12 @@ const FI = LabKit.Flow({key: 'fi', steps: () => [
     if (id === 'paper'){ a.paper = v; if (v === 'dry') note('Did not wet the filter paper: some crystals went under it.'); }
     if (id === 'rinse'){ a.rinse = v; if (v !== 'ice') note(v === 'warm' ? 'Rinsed with room-temperature water: some aspirin dissolved.' : 'Did not rinse the flask: crystals stayed behind and acid stayed on the crystals.'); }
     if (id === 'vac' && a.vac < 5) note(`Vacuum-dried only ${a.vac} min.`);
-    if (id === 'off'){ a.backup = v === 'vac'; if (a.backup) note('Turned off the vacuum before removing the hose: tap water backed up into the filter flask and wet the crystals again.'); } }});
+    if (id === 'off'){ a.backup = v === 'vac'; if (a.backup) note('Turned off the vacuum before removing the hose: tap water backed up into the filter flask and wet the crystals again.'); } paSay('fi', id); }});
 function renderFilt(el){ const R = FI.rec(), b = Bt();
-  const sc = filterSVG({n: R.at ? null : R.asm || 0, paper: R.at >= 1 || R.asm >= 5, hose: R.at >= 1, vac: R.at >= 2 && R.at < 6, cake: R.done.pour ? Math.min(1, b.solid / 2.4) : 0, wet: b.w, filt: R.done.pour ? 45 : 0, slurry: R.at === 3,
-    alt: `Vacuum filtration: Büchner funnel on a filter flask held by an iron ring${R.done.pour ? `, a white layer of crystals on the paper that looks ${wetWord(b.w)}` : ''}.`, chips: R.done.pour ? [`crystals look ${wetWord(b.w)}`] : []});
+  const sc = filterSVG({n: R.at ? null : R.asm || 0, paper: R.at >= 1 || R.asm >= 5, hose: R.at >= 1 && !(R.done.off && !A().backup), back: !!R.done.off && A().backup, vac: R.at >= 2 && R.at < 6, cake: R.done.pour ? Math.min(1, b.solid / 2.4) : 0, wet: b.w, filt: R.done.pour ? (R.done.off && A().backup ? 66 : 45) : 0, slurry: R.at === 3,
+    alt: `Vacuum filtration: Büchner funnel on a filter flask held by an iron ring${R.done.pour ? `, a white layer of crystals on the paper that looks ${wetWord(b.w)}` : ''}.${R.done.off ? A().backup ? ' Tap water runs back through the hose into the flask, and the level in the flask is higher.' : ' The hose is off the flask.' : ''}`, chips: R.done.pour ? [`crystals look ${wetWord(b.w)}`] : []});
   el.innerHTML = `<h2>🌀 A.6–A.7 Collect the crystals</h2><p class="tip">Cracked glass can implode under vacuum.</p>
-   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${FI.html()}</div></div>${FI.done() ? fb('✅ Crystals collected.', 'good') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el);
+   <div class="bench"><div class="scene">${sc}</div><div class="ctl">${paNow('fi', FI)}${FI.html()}</div></div>${FI.done() ? paEnd('fi', FI, 'Crystals collected.', 'You collected the crystals.') + L.nextBtn('mass', 'Weigh your aspirin') : ''}`; FI.wire(el);
   L.scene(el.querySelector('.scene'), [{box: [114, 46, 92, 70], label: 'Büchner funnel', tap: ['[data-fdo="fi"]', '[data-fwait^="fi|"]'], verb: 'tap to do this step'}]); }
 
 /* ======================= A.8 weigh the aspirin ======================= */
@@ -240,11 +269,11 @@ const M8 = LabKit.Flow({key: 'm8', steps: () => [
   {id: 'air', kind: 'pick', label: 'Let the crystals air-dry.', choices: [['Air-dry 20 min (work on Part C meanwhile)', 20, true], ['Air-dry 5 min', 5], ['Weigh them right away', 0]]},
   {id: 'wga', kind: 'custom', label: 'Weigh the watch glass with the aspirin. Save the crystals for Part B.', html: () => { BALW.label = 'Mass of watch glass + aspirin'; BALW.item = () => wgG() + Bt().wet; return `<p class="tip">The crystals look <b>${wetWord(Bt().w)}</b>.</p>` + L.balanceHTML(BALW); }, wire: (el, adv) => {
     BALW.onRecord = (raw, v) => { if (v < 20) return balMsg('Record the watch glass and aspirin together.', 'bad'); S().m.recWGA = raw; balOff(); adv(); }; L.wireBalance(BALW, rer); }}],
-  on: (id, v) => { if (id === 'xfer'){ A().xfer = v; if (v === 'scrape') note('Scraped the filter paper: paper fibers and acid went onto the watch glass.'); } if (id === 'air'){ A().air = v; if (v < 10) note(`Air-dried the crystals only ${v} min.`); } }});
+  on: (id, v) => { if (id === 'xfer'){ A().xfer = v; if (v === 'scrape') note('Scraped the filter paper: paper fibers and acid went onto the watch glass.'); } if (id === 'air'){ A().air = v; if (v < 10) note(`Air-dried the crystals only ${v} min.`); } paSay('m8', id); }});
 function renderMass(el){ const R = M8.rec(), on = balOn(), b = Bt();
   el.innerHTML = `<h2>⚖️ A.8 Weigh your aspirin</h2><p class="tip">Use the watch glass you weighed in A.1. Wash and dry it, move the crystals onto it, let them air-dry, and weigh it again.</p>
-   <div class="bench"><div class="scene">${balSVG({glass: true, onPan: on, heap: R.done.xfer ? b.solid : 0, alt: `Balance and watch glass${R.done.xfer ? ' with white aspirin crystals that look ' + wetWord(b.w) : ''}.`})}</div><div class="ctl">${M8.html()}${notebook()}</div></div>
-   ${M8.done() ? fb('✅ Aspirin weighed.', 'good') + L.nextBtn('calc', 'Calculate your yield') : ''}`; M8.wire(el); balHands(el, R.at === 3, null); }
+   <div class="bench"><div class="scene">${balSVG({glass: true, onPan: on, heap: R.done.xfer ? b.solid : 0, alt: `Balance and watch glass${R.done.xfer ? ' with white aspirin crystals that look ' + wetWord(b.w) : ''}.`})}</div><div class="ctl">${paNow('m8', M8)}${M8.html()}${notebook()}</div></div>
+   ${M8.done() ? paEnd('m8', M8, 'Aspirin weighed.', 'You weighed the aspirin.') + L.nextBtn('calc', 'Calculate your yield') : ''}`; M8.wire(el); balHands(el, R.at === 3, null); }
 
 /* ======================= A.9–A.12 calculations ======================= */
 const CALC = {
@@ -545,6 +574,8 @@ window.selfTest = () => { const out = [], bad = m => out.push(m), e = {residue: 
   if (fecl(.001) !== 0 || fecl(.01) !== 1 || fecl(.1) !== 2) bad('FeCl3 thresholds');
   if (PH.read(3.0) !== 3 || PH.read(6.2) !== 6) bad('pH paper');
   Object.entries(L.cfg.calc).forEach(([k, d]) => { if (d.choice && !d.choice.includes(d.want())) bad('want not in choices: ' + k + ' → ' + d.want()); });
+  { const a0 = Object.assign({}, A()), good = {wetFlask: false, cat: true, heat: 10, cool: 5, dump: false, ice: 10, paper: 'wet', rinse: 'ice', vac: 6, backup: false, xfer: 'care', air: 20}, bad1 = {wetFlask: true, cat: false, heat: 4, cool: 1, dump: true, ice: 4, paper: 'dry', rinse: 'warm', vac: 1, backup: true, xfer: 'scrape', air: 0}, all = () => Object.values(PA).flatMap(o => Object.values(o)).map(f => f());
+    Object.assign(A(), good); if (all().some(Boolean)) bad('a careful Part A shows a mistake'); Object.assign(A(), bad1); if (!all().every(Boolean)) bad('a Part A mistake is not shown'); Object.assign(A(), a0); }
   return out.length ? out : 'OK'; };
 window.autoPlay = async () => { const q = s => document.querySelector(s), typeIn = (el, t) => { el.value = t; el.dispatchEvent(new Event('input')); }, sleep = ms => new Promise(r => setTimeout(r, ms));
   const solve = () => { for (let i = 0; i < 120; i++){ const s = q('#station select.num:not([disabled])'); if (!s) break; const k = s.id.slice(2); s.value = Lab.cfg.calc[k].want(); s.dispatchEvent(new Event('change')); q(`[data-ck="${k}"]`).click(); } };
