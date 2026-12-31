@@ -185,8 +185,8 @@ function grid(cfg){ const L = Lab, S = () => L.S, G = () => { const st = S(); st
     const tb = T.length ? (() => { const xs = T.map(b => b[0]), x1 = Math.max(...T.map(b => b[0] + b[2])); return [Math.min(...xs), T[0][1], x1 - Math.min(...xs), T[0][3]]; })() : null;
     const items = [], lab = (s.label || '').toLowerCase();
     if (s.kind === 'do'){ const bt = GEO.bottles.find(b => b.lab && lab.includes(b.lab.toLowerCase().replace(/[^a-z0-9₀-₉ ]/gi, '').trim()));
-      if (bt && tb) items.push({box: bt.box, label: bt.lab, drag: [{to: tb, btn: '[data-bdo]', label: 'the tube'}], below: true});
-      if (tb) items.push({box: tb, label: 'Tube', tap: '[data-bdo]', verb: 'tap to do this step'}); }
+      if (bt && tb) items.push({box: bt.box, label: bt.lab, drag: [{to: tb, btn: s.tap || '[data-bdo]', label: 'the tube'}], below: true});
+      if (tb) items.push({box: tb, label: 'Tube', tap: s.tap || '[data-bdo]', verb: s.tap ? 'tap to add drops' : 'tap to do this step'}); }   /* s.tap: a step with its own add button; tapping the tube must never press Stop */
     else if (s.kind === 'wait'){ const z = GEO.bath || tb; if (z) items.push({box: z, label: GEO.bath ? 'Water bath' : 'Tube', tap: '[data-bclk]', verb: 'tap to start or pause the clock'});
       if (GEO.bath && GEO.bathTube) items.push({box: GEO.bathTube, label: 'Tube', tap: '[data-bnext]', verb: 'tap to take it out'}); }
     L.scene(sc, items); }

@@ -33,7 +33,7 @@
 </head><body>
 <script src="../../shared/art.js?v=4"></script>
 <script src="../../shared/lab.js?v=16"></script>
-<script src="../../shared/bench.js?v=10"></script>
+<script src="../../shared/bench.js?v=10.1"></script>
 <script src="../../shared/gameframe.js?v=2"></script>
 <script>
 'use strict';
@@ -172,7 +172,7 @@ const A5_CH = {aa: ['Vinegar odor gone; red litmus turned blue', 'Still smells o
 const A6_CH = {aa: ['Clear; vinegar odor back; blue litmus turned red', 'Clear; no vinegar odor; blue litmus still blue'], ba: ['White solid formed; blue litmus turned red', 'No solid; blue litmus still blue']};
 const vinegar = s => s.pH < 5.5;
 const GA5 = Bench.grid({key: 'a5', rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Add NaOH', short: 'A.5 NaOH'}],
-  steps: r => [{id: 'na', kind: 'do', label: 'Add 10% NaOH, about 10 drops at a time, mixing after each addition, until a drop turns red litmus paper blue', button: 'Stop adding NaOH'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
+  steps: r => [{id: 'na', kind: 'do', label: 'Add 10% NaOH, about 10 drops at a time, mixing after each addition, until a drop turns red litmus paper blue', button: 'Stop adding NaOH', tap: '[data-add]'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
   look: (r, c, R) => { const s = aState(r.id, true), aa = r.id === 'aa', n = addN('na_' + r.id), lit = n ? litRed(s.pH) : null; if (R.done.na && lit !== 'blue') slip('a5', `A.5: NaOH was stopped at ${n} drops for ${r.name.toLowerCase()}, before red litmus turned blue.`);
     const tag = aa ? (R.done.sm ? (vinegar(s) ? 'smells of vinegar' : 'no vinegar odor') : 'clear') : (s.solid > .01 ? 'white solid' : 'solid gone');
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6}], solid: !aa && s.solid > .01 ? {c: BZ, kind: 'powder'} : null, px: 30, label: r.name, tag}], bottles: [['NaOH', '#f1f5f9']],
@@ -184,7 +184,7 @@ const GA5 = Bench.grid({key: 'a5', rows: ROWS_A, cols: [{id: 'na', name: 'A.5 Ad
   why: r => { const s = aState(r.id, true); if (litRed(s.pH) !== 'blue') return `You stopped at ${addN('na_' + r.id)} drops: the acid is not used up yet (the litmus is still red). Redo it and keep adding NaOH until red litmus turns blue.`;
     return r.id === 'aa' ? 'All the acetic acid became sodium acetate, an ion with no vapor, so the vinegar odor is gone.' : 'Benzoic acid became sodium benzoate, an ionic salt that dissolves in water.'; }});
 const GA6 = Bench.grid({key: 'a6', rows: ROWS_A, cols: [{id: 'hc', name: 'A.6 Add HCl', short: 'A.6 HCl'}],
-  steps: r => [{id: 'hc', kind: 'do', label: 'Add 10% HCl, about 10 drops at a time, mixing after each addition, until a drop turns blue litmus paper red', button: 'Stop adding HCl'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
+  steps: r => [{id: 'hc', kind: 'do', label: 'Add 10% HCl, about 10 drops at a time, mixing after each addition, until a drop turns blue litmus paper red', button: 'Stop adding HCl', tap: '[data-add]'}, ...(r.id === 'aa' ? [{id: 'sm', kind: 'do', label: 'Breath of fresh air, then waft'}] : [])],
   look: (r, c, R) => { const s = aState(r.id), aa = r.id === 'aa', n = addN('hc_' + r.id), lit = n ? litBlue(s.pH) : null; if (R.done.hc && lit !== 'red') slip('a6', `A.6: HCl was stopped at ${n} drops for ${r.name.toLowerCase()}, before blue litmus turned red.`);
     const tag = aa ? (R.done.sm ? (vinegar(s) ? 'vinegar odor back' : 'no vinegar odor') : 'clear') : (s.solid > .01 ? 'white solid' : 'clear');
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6, cloud: !aa && s.solid > .01 ? .55 : 0, cc: '#f8fafc'}], solid: !aa && s.solid > .05 ? {c: BZ, kind: 'powder'} : null, px: 26, label: r.name, tag}], bottles: [['HCl', '#f1f5f9']],
@@ -350,7 +350,7 @@ const GC3 = Bench.grid({key: 'c3', rows: ROWC, cols: [{id: 'na', name: 'C.3 NaOH
     return 'NaOH split the ester into sodium salicylate and methanol, which both dissolve, so the oil and its odor are gone. The white solid that formed when the NaOH went in was the sodium salt of the ester’s phenol –OH; it dissolved as the ester was used up.'; }});
 const C5_CH = ['White solid formed; blue litmus turned red', 'No solid; blue litmus still blue'];
 const GC5 = Bench.grid({key: 'c5', rows: ROWC, cols: [{id: 'hc', name: 'C.5 Add HCl', short: 'C.5 HCl'}],
-  steps: () => [{id: 'hc', kind: 'do', label: 'Add 10% HCl about 5 drops at a time (about 20 drops in all), mixing after each addition, until a drop turns blue litmus paper red. Then add 5–10 more drops, until no more solid forms', button: 'Stop adding HCl'}],
+  steps: () => [{id: 'hc', kind: 'do', label: 'Add 10% HCl about 5 drops at a time (about 20 drops in all), mixing after each addition, until a drop turns blue litmus paper red. Then add 5–10 more drops, until no more solid forms', button: 'Stop adding HCl', tap: '[data-add]'}],
   look: () => { const s = cState(), n = addN('hc_ms'), lit = n ? litBlue(s.pH) : null; if (GC5.rec(ROWC[0], {id: 'hc'}).done.hc && !(s.solid && lit === 'red')) slip('c5', `C.5: HCl was stopped at ${n} drops, before blue litmus turned red.`);
     return {tubes: [{layers: [{mL: s.V, c: WATER, op: .6, cloud: s.solid ? .6 : 0, cc: '#f8fafc'}], ppt: s.solid ? {mL: +(.05 + .2 * s.all).toFixed(3), c: BZ} : s.oily ? {mL: .1, c: OIL} : null, px: 26, label: 'Methyl salicylate', tag: s.solid ? 'white solid' : 'clear'}], bottles: [['HCl', '#f1f5f9']],
       extra: side([`HCl: ${n} drops`], K => lit ? Bench.litmus(300, 110, lit === 'red' ? LITR : LITB) : ''), alt: `After ${n} drops of HCl: ${s.solid ? 'white solid' : 'clear'}${lit ? '; blue litmus ' + lit : ''}.`}; },
